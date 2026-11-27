@@ -372,76 +372,12 @@
         </div>
       </div>
 
-      <div class="donut-card-body">
-        <!-- SVG Donut Chart kích thước chuẩn 180px -->
-        <div class="donut-chart-wrap">
-          <svg viewBox="0 0 200 200" class="donut-svg">
-            <g transform="rotate(-90 100 100)">
-              <!-- Nền track mờ nhạt -->
-              <circle
-                cx="100"
-                cy="100"
-                r="72"
-                fill="none"
-                stroke="#efebe4"
-                stroke-width="20"
-              />
-              <!-- Từng cung tròn chức vụ -->
-              @for (seg of positionDonutSegments(); track seg.id) {
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="72"
-                  fill="none"
-                  [attr.stroke]="seg.color"
-                  stroke-width="20"
-                  [attr.stroke-dasharray]="seg.dashArray"
-                  [attr.stroke-dashoffset]="seg.dashOffset"
-                  class="donut-segment"
-                  (mouseenter)="setHoveredDonut(seg)"
-                  (mouseleave)="setHoveredDonut(null)"
-                />
-              }
-            </g>
-            <text x="100" y="94" text-anchor="middle" class="donut-center-total">
-              {{ totalEmployees() }}
-            </text>
-            <text x="100" y="116" text-anchor="middle" class="donut-center-sub">
-              Nhân sự
-            </text>
-          </svg>
-        </div>
-
-        <!-- Bảng chú giải Legend có mini progress bar -->
-        <div class="donut-legend-list">
-          @for (seg of positionDonutSegments(); track seg.id) {
-            <div
-              class="donut-legend-row"
-              [class.highlight]="hoveredDonutSegment()?.id === seg.id"
-              (mouseenter)="setHoveredDonut(seg)"
-              (mouseleave)="setHoveredDonut(null)"
-            >
-              <div class="legend-row-top">
-                <div class="legend-color-tag">
-                  <span class="legend-swatch" [style.background-color]="seg.color"></span>
-                  <span class="legend-label">{{ seg.label }}</span>
-                </div>
-                <div class="legend-values">
-                  <span class="legend-count">{{ seg.count }} người</span>
-                  <span class="legend-pct">{{ seg.percentage }}%</span>
-                </div>
-              </div>
-              <div class="legend-mini-track">
-                <div
-                  class="legend-mini-bar"
-                  [style.width.%]="seg.percentage"
-                  [style.background-color]="seg.color"
-                ></div>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
+      <app-admin-donut-chart
+        [items]="positionDonutItems()"
+        [centerValue]="totalEmployees()"
+        centerLabel="Nhân sự"
+        unitLabel="người"
+      />
     </section>
 
     <!-- CỘT PHẢI: BIỂU ĐỒ TỶ LỆ CHẤM CÔNG & KỶ LUẬT CA LÀM -->
@@ -463,65 +399,12 @@
         </div>
       </div>
 
-      <div class="donut-card-body">
-        <div class="donut-chart-wrap">
-          <svg viewBox="0 0 200 200" class="donut-svg">
-            <g transform="rotate(-90 100 100)">
-              <circle
-                cx="100"
-                cy="100"
-                r="72"
-                fill="none"
-                stroke="#efebe4"
-                stroke-width="20"
-              />
-              @for (seg of attendanceDonutSegments(); track seg.id) {
-                <circle
-                  cx="100"
-                  cy="100"
-                  r="72"
-                  fill="none"
-                  [attr.stroke]="seg.color"
-                  stroke-width="20"
-                  [attr.stroke-dasharray]="seg.dashArray"
-                  [attr.stroke-dashoffset]="seg.dashOffset"
-                  class="donut-segment"
-                />
-              }
-            </g>
-            <text x="100" y="94" text-anchor="middle" class="donut-center-total">
-              {{ attendanceTotalShifts() }}
-            </text>
-            <text x="100" y="116" text-anchor="middle" class="donut-center-sub">
-              Lượt ca
-            </text>
-          </svg>
-        </div>
-
-        <div class="donut-legend-list">
-          @for (seg of attendanceDonutSegments(); track seg.id) {
-            <div class="donut-legend-row">
-              <div class="legend-row-top">
-                <div class="legend-color-tag">
-                  <span class="legend-swatch" [style.background-color]="seg.color"></span>
-                  <span class="legend-label">{{ seg.label }}</span>
-                </div>
-                <div class="legend-values">
-                  <span class="legend-count">{{ seg.count }} lượt</span>
-                  <span class="legend-pct">{{ seg.percentage }}%</span>
-                </div>
-              </div>
-              <div class="legend-mini-track">
-                <div
-                  class="legend-mini-bar"
-                  [style.width.%]="seg.percentage"
-                  [style.background-color]="seg.color"
-                ></div>
-              </div>
-            </div>
-          }
-        </div>
-      </div>
+      <app-admin-donut-chart
+        [items]="attendanceDonutItems()"
+        [centerValue]="attendanceTotalShifts()"
+        centerLabel="Lượt ca"
+        unitLabel="lượt"
+      />
     </section>
   </div>
 

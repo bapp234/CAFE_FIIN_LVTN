@@ -1,0 +1,97 @@
+@if (isOpen()) {
+  <div class="modal-overlay" (click)="onBackdropClick()" aria-hidden="true"></div>
+
+  <div class="modal-wrapper">
+    <div
+      class="modal-card"
+      [class.size-sm]="size() === 'sm'"
+      [class.size-md]="size() === 'md'"
+      [class.size-lg]="size() === 'lg'"
+      [class.size-xl]="size() === 'xl'"
+      [class.mode-form]="mode() === 'form'"
+      [attr.role]="mode() === 'form' ? 'dialog' : 'alertdialog'"
+      aria-modal="true"
+      [attr.aria-label]="title()"
+    >
+      @if (mode() === 'form') {
+        <header class="modal-header">
+          <div class="modal-header-text">
+            <h2 class="modal-title">{{ title() }}</h2>
+            @if (subtitle()) {
+              <p class="modal-subtitle">{{ subtitle() }}</p>
+            }
+          </div>
+          <button
+            type="button"
+            class="modal-close-btn"
+            aria-label="Đóng hộp thoại"
+            [disabled]="isLoading()"
+            (click)="cancel.emit()"
+          >
+            <svg lucideX aria-hidden="true"></svg>
+          </button>
+        </header>
+      }
+
+      <div class="modal-body-scroll">
+        <div [class.modal-body]="mode() !== 'form'" [class.modal-form-body]="mode() === 'form'">
+          @if (mode() !== 'form') {
+            <div
+              class="icon-wrap"
+              [class.icon-danger]="variant() === 'danger'"
+              [class.icon-warning]="variant() === 'warning'"
+            >
+              @if (variant() === 'danger') {
+                <svg lucideAlertTriangle class="modal-icon" aria-hidden="true"></svg>
+              } @else if (variant() === 'warning') {
+                <svg lucideHelpCircle class="modal-icon" aria-hidden="true"></svg>
+              } @else {
+                <svg lucideCheckCircle class="modal-icon" aria-hidden="true"></svg>
+              }
+            </div>
+          }
+
+          <div class="content-wrap">
+            @if (mode() !== 'form') {
+              <h2 class="modal-title">{{ title() }}</h2>
+            }
+            @if (message()) {
+              <p class="modal-message" [class.modal-form-msg]="mode() === 'form'">{{ message() }}</p>
+            }
+            <ng-content></ng-content>
+          </div>
+        </div>
+      </div>
+
+      @if (!hideFooter()) {
+        <footer class="modal-footer">
+          <button
+            type="button"
+            class="btn-cancel"
+            [disabled]="isLoading()"
+            (click)="cancel.emit()"
+          >
+            {{ cancelText() }}
+          </button>
+
+          <button
+            type="button"
+            class="btn-confirm"
+            [class.btn-danger]="variant() === 'danger'"
+            [class.btn-warning]="variant() === 'warning'"
+            [class.btn-primary]="variant() === 'primary'"
+            [disabled]="isLoading()"
+            (click)="confirm.emit()"
+          >
+            @if (isLoading()) {
+              <span class="spinner" aria-hidden="true"></span>
+              <span>Đang xử lý...</span>
+            } @else {
+              <span>{{ confirmText() }}</span>
+            }
+          </button>
+        </footer>
+      }
+    </div>
+  </div>
+}

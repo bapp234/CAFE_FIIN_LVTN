@@ -27,7 +27,7 @@ export const ADMIN_ROUTES: Routes = [
       { path: '', pathMatch: 'full', canActivate: [adminHomeGuard], children: [] },
       {
         path: '_demo',
-        loadComponent: () => import('./shared/admin_demo/admin_demo').then((m) => m.AdminDemo),
+        loadComponent: () => import('./shared/components/admin_demo/admin_demo').then((m) => m.AdminDemo),
         title: 'Demo Thành phần Dùng chung · Cà Phê Fiin',
       },
       { path: 'khong-co-quyen', component: AdminForbidden, title: 'Không có quyền truy cập' },

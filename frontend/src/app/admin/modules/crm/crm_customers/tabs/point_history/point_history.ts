@@ -2,18 +2,19 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../../../core/api_config';
 
 interface ApiResponseDto<T> {
   success: boolean;
@@ -37,7 +38,7 @@ interface ApiResponseDto<T> {
 export class PointHistoryTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/crm/customers/point-transactions';
+  private readonly apiUrl = `${API_V1_URL}/crm/customers/point-transactions`;
 
   readonly searchQuery = signal('');
   readonly sortOrder = signal('newest');

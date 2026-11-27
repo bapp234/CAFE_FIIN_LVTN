@@ -15,12 +15,16 @@ import {
   LucideUserPlus,
 } from '@lucide/angular';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
-import { AdminStatCard } from '../../../shared/admin_stat_card/admin_stat_card';
-import { AdminButtonComponent } from '../../../components/admin_button/admin_button';
+import { AdminStatCard } from '../../../shared/components/admin_stat_card/admin_stat_card';
+import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../components/admin_combo_box/admin_combo_box';
+} from '../../../shared/components/admin_combo_box/admin_combo_box';
+import {
+  AdminDonutChartComponent,
+  DonutChartItem,
+} from '../../../shared/components/admin_donut_chart/admin_donut_chart';
 import { HrmSalaryTrendChart } from '../components/hrm_salary_trend_chart/hrm_salary_trend_chart';
 import {
   HrmEmployeeApi,
@@ -102,6 +106,7 @@ function computeNiceScale(
     AdminStatCard,
     AdminButtonComponent,
     AdminComboBoxComponent,
+    AdminDonutChartComponent,
     HrmSalaryTrendChart,
   ],
 })
@@ -144,13 +149,13 @@ export class HrmDashboard {
   ];
 
   readonly attendanceTotalShifts = computed<number>(() => {
-    const segs = this.attendanceDonutSegments();
-    return segs.reduce((sum, s) => sum + s.count, 0);
+    const items = this.attendanceDonutItems();
+    return items.reduce((sum, item) => sum + item.value, 0);
   });
 
   readonly punctualComplianceRate = computed<string>(() => {
-    const segs = this.attendanceDonutSegments();
-    const onTime = segs.find((s) => s.id === 'on_time')?.count ?? 0;
+    const items = this.attendanceDonutItems();
+    const onTime = items.find((item) => item.id === 'on_time')?.value ?? 0;
     const total = this.attendanceTotalShifts();
     if (total === 0) return '0.0';
     return ((onTime / total) * 100).toFixed(1);
@@ -172,10 +177,9 @@ export class HrmDashboard {
   readonly turnoverTicks = signal<ChartAxisTick[]>([]);
   readonly hoveredTurnover = signal<TurnoverPoint | null>(null);
 
-  // ---- 5. Cặp biểu đồ đôi: Cơ cấu Chức vụ & Tỷ lệ Chấm công ----
-  readonly positionDonutSegments = signal<DonutSegment[]>([]);
-  readonly attendanceDonutSegments = signal<DonutSegment[]>([]);
-  readonly hoveredDonutSegment = signal<DonutSegment | null>(null);
+  // ---- 5. Cặp biểu đồ đôi: Cơ cấu Chức vụ & Tỷ lệ Chấm công (dùng chung AdminDonutChartComponent) ----
+  readonly positionDonutItems = signal<DonutChartItem[]>([]);
+  readonly attendanceDonutItems = signal<DonutChartItem[]>([]);
 
   // =========================================================================
   // TOÁN TỬ VẼ ĐƯỜNG CONG SPLINE BÉZIER (THOÁNG, MƯỢT MÀ, KHÔNG GÃY KHÚC)
@@ -273,10 +277,6 @@ export class HrmDashboard {
 
   setHoveredTurnover(tp: TurnoverPoint | null): void {
     this.hoveredTurnover.set(tp);
-  }
-
-  setHoveredDonut(seg: DonutSegment | null): void {
-    this.hoveredDonutSegment.set(seg);
   }
 
   // =========================================================================
@@ -401,71 +401,28 @@ export class HrmDashboard {
   }
 
   // =========================================================================
-  // DONUT CƠ CẤU CHỨC VỤ (DỮ LIỆU THẬT TỪ DB)
+  // DONUT CƠ CẤU CHỨC VỤ (CHỈ TRUYỀN DỮ LIỆU VÀO AdminDonutChartComponent)
   // =========================================================================
   private buildPositionDonut(items: DashboardPositionItem[]): void {
-    const total = items.reduce((acc, it) => acc + it.count, 0);
-    const safeTotal = total || 1;
-    const circumference = 2 * Math.PI * 72; // r = 72 -> C ~ 452.389
-    let accumulated = 0;
-
-    const segments: DonutSegment[] = items.map((it) => {
-      const ratio = total > 0 ? it.count / safeTotal : 0;
-      const percentage = Math.round(ratio * 100);
-      const dashLen = ratio * circumference;
-      const dashArray = `${dashLen.toFixed(1)} ${circumference.toFixed(1)}`;
-      const dashOffset = -accumulated;
-      accumulated += dashLen;
-
-      return {
+    this.positionDonutItems.set(
+      items.map((it) => ({
         id: it.groupId,
         label: it.label,
-        count: it.count,
-        percentage,
+        value: it.count,
         color: it.color,
-        dashArray,
-        dashOffset: Number(dashOffset.toFixed(1)),
-      };
-    });
-
-    this.positionDonutSegments.set(segments);
+      })),
+    );
   }
 
   // =========================================================================
-  // DONUT KỶ LUẬT CHẤM CÔNG THÁNG (DỮ LIỆU THẬT TỪ dbo.Attendances)
+  // DONUT KỶ LUẬT CHẤM CÔNG THÁNG (CHỈ TRUYỀN DỮ LIỆU VÀO AdminDonutChartComponent)
   // =========================================================================
   private buildAttendanceDonut(att?: DashboardAttendanceSummary): void {
-    const items = [
-      { id: 'on_time', label: 'Đúng giờ (Chuẩn ca)', count: att?.onTimeCount ?? 0, color: '#15803d' },
-      { id: 'late', label: 'Đi muộn', count: att?.lateCount ?? 0, color: '#d97706' },
-      { id: 'early_leave', label: 'Về sớm', count: att?.earlyLeaveCount ?? 0, color: '#0284c7' },
-      { id: 'missing_punch', label: 'Quên chấm công', count: att?.missingPunchCount ?? 0, color: '#a8a29e' },
-    ];
-
-    const total = items.reduce((acc, it) => acc + it.count, 0);
-    const safeTotal = total || 1;
-    const circumference = 2 * Math.PI * 72;
-    let accumulated = 0;
-
-    const segments: DonutSegment[] = items.map((it) => {
-      const ratio = total > 0 ? it.count / safeTotal : 0;
-      const percentage = Math.round(ratio * 100);
-      const dashLen = ratio * circumference;
-      const dashArray = `${dashLen.toFixed(1)} ${circumference.toFixed(1)}`;
-      const dashOffset = -accumulated;
-      accumulated += dashLen;
-
-      return {
-        id: it.id,
-        label: it.label,
-        count: it.count,
-        percentage,
-        color: it.color,
-        dashArray,
-        dashOffset: Number(dashOffset.toFixed(1)),
-      };
-    });
-
-    this.attendanceDonutSegments.set(segments);
+    this.attendanceDonutItems.set([
+      { id: 'on_time', label: 'Đúng giờ (Chuẩn ca)', value: att?.onTimeCount ?? 0, color: '#15803d' },
+      { id: 'late', label: 'Đi muộn', value: att?.lateCount ?? 0, color: '#d97706' },
+      { id: 'early_leave', label: 'Về sớm', value: att?.earlyLeaveCount ?? 0, color: '#0284c7' },
+      { id: 'missing_punch', label: 'Quên chấm công', value: att?.missingPunchCount ?? 0, color: '#a8a29e' },
+    ]);
   }
 }

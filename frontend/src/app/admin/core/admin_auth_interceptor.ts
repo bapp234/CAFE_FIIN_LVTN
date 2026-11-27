@@ -2,6 +2,7 @@ import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { AdminSession, TAB_SESSION_STORAGE_KEY } from './admin_session';
+import { API_ORIGIN } from '../../core/api_config';
 
 /**
  * Tự động đính kèm HttpOnly Cookie (withCredentials: true) và X-Tab-Session-Id của từng tab.
@@ -10,7 +11,7 @@ import { AdminSession, TAB_SESSION_STORAGE_KEY } from './admin_session';
 export const adminAuthInterceptor: HttpInterceptorFn = (req, next) => {
   const session = inject(AdminSession);
   const isBackendRequest =
-    req.url.startsWith('http://localhost:5107/') ||
+    req.url.startsWith(`${API_ORIGIN}/`) ||
     req.url.startsWith('https://localhost:') ||
     req.url.startsWith('/api/');
 

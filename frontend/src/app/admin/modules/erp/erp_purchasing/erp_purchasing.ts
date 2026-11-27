@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 
 @Component({
   selector: 'app-erp-purchasing',
   templateUrl: './erp_purchasing.html',
-  styleUrl: './erp_purchasing.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AdminFolderShellComponent],
 })
-export class ErpPurchasing {}
+export class ErpPurchasing {
+  readonly tabs: readonly AdminFolderTab[] = [
+    { label: 'Phiếu nhập hàng (PO)', route: 'phieu-nhap-hang' },
+    { label: 'Nhà cung cấp', route: 'nha-cung-cap' },
+  ];
+}

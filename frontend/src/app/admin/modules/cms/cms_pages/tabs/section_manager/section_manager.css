@@ -1,0 +1,107 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  margin: -1.25rem -1rem -3rem;
+  display: flex;
+  flex-direction: column;
+  height: calc(100dvh - var(--topbar-h, 5rem));
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+
+@media (min-width: 1024px) {
+  :host {
+    margin: -2rem -2rem -3rem;
+  }
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.view-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  background-color: var(--color-trang);
+  overflow: hidden;
+}
+
+.vm-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  height: 2rem;
+  padding: 0 0.6rem;
+  border: none;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+  white-space: nowrap;
+}
+
+.vm-btn svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.vm-btn:hover:not(.is-active) {
+  background-color: var(--color-be);
+  color: var(--color-nau-dam);
+}
+
+.vm-btn.is-active {
+  background-color: var(--color-nau-dam);
+  color: var(--color-trang);
+}
+
+.full-preview-workspace {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-be);
+}
+
+.preview-stage.is-live-mode {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+  padding: 0;
+  overflow: hidden;
+}
+
+.live-frame-shell {
+  width: 100%;
+  height: 100%;
+  background-color: var(--color-trang);
+  border: none;
+  overflow: hidden;
+  transition: max-width 0.2s ease;
+}
+
+.live-frame-shell.is-mobile {
+  max-width: 24.5rem;
+  margin: 0.75rem auto;
+  height: calc(100% - 1.5rem);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  box-shadow: 0 4px 16px rgba(43, 30, 22, 0.08);
+}
+
+.live-preview-iframe {
+  width: 100%;
+  height: 100%;
+  border: none;
+  display: block;
+}

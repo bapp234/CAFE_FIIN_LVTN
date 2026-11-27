@@ -1,0 +1,577 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: block;
+  width: 100%;
+  font-family: var(--font-ui);
+}
+
+.prod-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.sub-search-wrap {
+  width: 14rem;
+}
+
+.prod-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.prod-stat-pill svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--color-do);
+}
+
+.prod-stat-pill b {
+  color: var(--color-nau-dam);
+}
+
+.prod-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));
+  gap: 1rem;
+}
+
+.prod-card {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  box-shadow: 0 1px 3px rgba(43, 30, 22, 0.04);
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+
+.prod-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-nau-dat);
+}
+
+.prod-card.is-custom {
+  border-top: 3px solid var(--color-xanh-dam);
+}
+
+.prod-visual {
+  position: relative;
+  aspect-ratio: 16 / 10;
+  background-color: var(--color-be);
+  overflow: hidden;
+  cursor: pointer;
+}
+
+.prod-visual img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.prod-visual-empty {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-nau-nhat);
+}
+
+.prod-visual-empty svg {
+  width: 2rem;
+  height: 2rem;
+}
+
+.img-source-pill {
+  position: absolute;
+  bottom: 0.4rem;
+  left: 0.4rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 2px;
+  font-size: 0.625rem;
+  font-weight: 700;
+  background-color: rgba(28, 21, 18, 0.72);
+  color: var(--color-trang);
+}
+
+.img-source-pill.is-cms {
+  background-color: var(--color-xanh-dam);
+}
+
+.promo-badge {
+  position: absolute;
+  top: 0.4rem;
+  right: 0.4rem;
+  padding: 0.14rem 0.5rem;
+  border-radius: 2px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-size: 0.65rem;
+  font-weight: 700;
+}
+
+.prod-body {
+  padding: 0.8rem 0.9rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  flex: 1;
+}
+
+.prod-code-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.7rem;
+}
+
+.prod-code {
+  font-family: monospace;
+  color: var(--color-nau-nhat);
+}
+
+.prod-price {
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.prod-name {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  line-height: 1.3;
+}
+
+.prod-slogan {
+  margin: 0;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-xanh-dam);
+}
+
+.prod-story {
+  margin: 0;
+  font-size: 0.74rem;
+  color: var(--color-nau-xam);
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.prod-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.6rem 0.9rem;
+  border-top: 1px solid rgba(107, 97, 87, 0.14);
+  background-color: #faf8f4;
+}
+
+.prod-empty {
+  padding: 4rem 1rem;
+  text-align: center;
+  background-color: var(--color-trang);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  color: var(--color-nau-nhat);
+}
+
+/* DESIGN DRAWER */
+.design-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.compare-images {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.cmp-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.cmp-lbl {
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+}
+
+.cmp-lbl.is-cms {
+  color: var(--color-xanh-dam);
+}
+
+.cmp-frame {
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-be-card);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cmp-frame.is-cms {
+  border-color: var(--color-xanh-dam);
+}
+
+.cmp-frame img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cmp-empty {
+  font-size: 0.72rem;
+  color: var(--color-nau-nhat);
+}
+
+.df-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.df-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.df-input,
+.df-textarea {
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  color: var(--color-den);
+  outline: none;
+}
+
+.df-input:focus,
+.df-textarea:focus {
+  border-color: var(--color-nau-dat);
+}
+
+.df-img-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.df-img-row .df-input {
+  flex: 1;
+}
+
+.df-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.badge-presets {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  margin-top: 0.2rem;
+}
+
+.bp-chip {
+  padding: 0.12rem 0.45rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 1px solid var(--color-vien-co);
+  border-radius: 2px;
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.bp-chip:hover {
+  background-color: var(--color-be);
+}
+
+.df-toggles {
+  padding-top: 0.35rem;
+}
+
+.df-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.star-ico {
+  width: 0.9rem;
+  height: 0.9rem;
+  color: var(--color-do);
+}
+
+.df-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.prod-card.is-hidden-web {
+  opacity: 0.68;
+  border-style: dashed;
+}
+
+.df-visibility-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.65rem 0.85rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-be-card);
+}
+
+.df-visibility-bar.is-hidden {
+  background-color: var(--color-be);
+}
+
+.req-star {
+  color: var(--color-do);
+}
+
+.cmp-empty.is-warn {
+  color: var(--color-do);
+  font-weight: 600;
+}
+
+.gallery-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gallery-empty {
+  padding: 0.75rem;
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  font-size: 0.76rem;
+  color: var(--color-nau-xam);
+  background-color: var(--color-be-card);
+}
+
+.gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(5.5rem, 1fr));
+  gap: 0.5rem;
+}
+
+.gallery-thumb {
+  position: relative;
+  aspect-ratio: 1 / 1;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  overflow: hidden;
+  background-color: var(--color-be);
+}
+
+.gallery-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.gallery-del-btn {
+  position: absolute;
+  top: 0.25rem;
+  right: 0.25rem;
+  width: 1.35rem;
+  height: 1.35rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: none;
+  border-radius: 50%;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  cursor: pointer;
+}
+
+.gallery-del-btn svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.sale-filter-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.2rem 0.6rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+}
+
+.view-mode-switch {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  overflow: hidden;
+}
+
+.vm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border: none;
+  background: transparent;
+  color: var(--color-nau-xam);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.vm-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.vm-btn.is-active {
+  background-color: var(--color-nau-dam);
+  color: var(--color-trang);
+}
+
+.prod-table-wrap {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  overflow-x: auto;
+}
+
+.prod-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.82rem;
+}
+
+.prod-table th {
+  text-align: left;
+  padding: 0.65rem 0.85rem;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-nau-xam);
+  background-color: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+  white-space: nowrap;
+}
+
+.prod-table td {
+  padding: 0.6rem 0.85rem;
+  border-bottom: 1px solid var(--color-vien-co);
+  color: var(--color-nau-dam);
+  vertical-align: middle;
+}
+
+.prod-table tr.is-hidden-row {
+  background-color: var(--color-be);
+}
+
+.tbl-prod-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.tbl-thumb {
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm, 3px);
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-be);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  color: var(--color-nau-nhat);
+}
+
+.tbl-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.tbl-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  min-width: 0;
+}
+
+.tbl-name {
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.tbl-code {
+  font-size: 0.72rem;
+  color: var(--color-nau-nhat);
+  font-family: monospace;
+}
+
+.tbl-cat {
+  display: inline-block;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.tbl-price {
+  font-weight: 700;
+  color: var(--color-do);
+  white-space: nowrap;
+}
+
+.tbl-gallery-cnt {
+  font-size: 0.76rem;
+  color: var(--color-nau-xam);
+}
+
+.col-act {
+  text-align: right;
+  white-space: nowrap;
+}

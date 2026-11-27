@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 
 @Component({
   selector: 'app-erp-inventory',
   templateUrl: './erp_inventory.html',
-  styleUrl: './erp_inventory.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AdminFolderShellComponent],
 })
-export class ErpInventory {}
+export class ErpInventory {
+  readonly tabs: readonly AdminFolderTab[] = [
+    { label: 'Tồn kho tổng & Vật tư', route: 'ton-kho-tong' },
+    { label: 'Duyệt cấp hàng & Định kỳ', route: 'duyet-cap-hang' },
+    { label: 'Sổ cái nhập – xuất tổng', route: 'so-cai-kho' },
+  ];
+}

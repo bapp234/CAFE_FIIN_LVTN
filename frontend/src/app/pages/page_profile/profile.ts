@@ -31,6 +31,7 @@ import {
 } from '../../services/customer_order_service';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
+import { API_ORIGIN, API_V1_URL } from '../../core/api_config';
 
 type ProfileTab = 'info' | 'password' | 'addresses' | 'vouchers' | 'cart' | 'orders';
 
@@ -251,7 +252,7 @@ export class PageProfile implements OnInit {
     this.activeTab.set('password');
     try {
       await firstValueFrom(
-        this.http.get('http://localhost:5107/api/v1/auth/change-password/confirm', {
+        this.http.get(`${API_V1_URL}/auth/change-password/confirm`, {
           params: { token },
           withCredentials: true,
         }),
@@ -265,7 +266,7 @@ export class PageProfile implements OnInit {
   async loadProvinces(): Promise<void> {
     try {
       const list = await firstValueFrom(
-        this.http.get<ProvinceOption[]>('http://localhost:5107/api/locations/provinces'),
+        this.http.get<ProvinceOption[]>(`${API_ORIGIN}/api/locations/provinces`),
       );
       this.provinces.set(list ?? []);
     } catch {
@@ -291,7 +292,7 @@ export class PageProfile implements OnInit {
     }
     try {
       const list = await firstValueFrom(
-        this.http.get<WardOption[]>('http://localhost:5107/api/locations/wards', {
+        this.http.get<WardOption[]>(`${API_ORIGIN}/api/locations/wards`, {
           params: { provinceId: nextProvinceId },
         }),
       );
@@ -398,7 +399,7 @@ export class PageProfile implements OnInit {
       if (this.selectedProvinceId() && this.selectedWardId() && savedStreet) {
         await firstValueFrom(
           this.http.put(
-            'http://localhost:5107/api/v1/customer/default-address',
+            `${API_V1_URL}/customer/default-address`,
             {
               receiverName: raw.fullName,
               receiverPhone: raw.phoneNumber || '',
@@ -453,7 +454,7 @@ export class PageProfile implements OnInit {
     try {
       await firstValueFrom(
         this.http.post(
-          'http://localhost:5107/api/v1/auth/change-password/request',
+          `${API_V1_URL}/auth/change-password/request`,
           { currentPassword, newPassword },
           { withCredentials: true },
         ),

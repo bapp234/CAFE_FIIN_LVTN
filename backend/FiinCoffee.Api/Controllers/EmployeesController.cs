@@ -1,12 +1,15 @@
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
 using FiinCoffee.Core.Interfaces;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class EmployeesController : ControllerBase

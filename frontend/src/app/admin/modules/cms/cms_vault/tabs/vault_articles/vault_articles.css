@@ -1,0 +1,183 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sub-search-wrap {
+  width: 15rem;
+}
+
+.vault-stat-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.article-grid-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-trang);
+}
+
+.article-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.article-title-text {
+  display: block;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.article-summary-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-plain-text {
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  white-space: nowrap;
+}
+
+.author-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+}
+
+.owner-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.4rem;
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-xanh-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.pub-date {
+  font-size: 0.75rem;
+  color: var(--color-nau-nhat);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.act-btn:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-nhat);
+}
+
+.act-btn svg {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.act-btn.is-danger {
+  color: var(--color-do);
+}
+
+.act-btn.is-danger:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-do);
+}
+
+.locked-hint {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.7rem;
+  color: var(--color-nau-nhat);
+  padding: 0.2rem 0.45rem;
+}
+
+.locked-hint svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.pv-article-body {
+  padding: 1rem 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  color: var(--color-den);
+}
+
+.pv-summary-box {
+  padding: 0.65rem 0.85rem;
+  background-color: var(--color-be);
+  border-left: 3px solid var(--color-do);
+  font-size: 0.82rem;
+  color: var(--color-nau-dam);
+}
+
+.pv-thumb {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.pv-rich-html {
+  font-size: 0.9rem;
+  line-height: 1.7;
+  color: var(--color-den);
+}

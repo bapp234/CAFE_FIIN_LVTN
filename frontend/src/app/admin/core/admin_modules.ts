@@ -59,7 +59,9 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     menu: [
       { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'CMS_MANAGE' },
       { label: 'Bài viết', path: 'bai-viet', icon: 'article', permission: 'CMS_MANAGE' },
-      { label: 'Banner hero', path: 'banner-hero', icon: 'image', permission: 'CMS_MANAGE' },
+      { label: 'Trang & Section', path: 'trang-va-section', icon: 'folder-tree', permission: 'CMS_MANAGE' },
+      { label: 'Sản phẩm hiển thị', path: 'san-pham', icon: 'product', permission: 'CMS_MANAGE' },
+      { label: 'Kho', path: 'kho', icon: 'folder-tree', permission: 'CMS_MANAGE' },
     ],
   },
   {
@@ -114,7 +116,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
       },
       { label: 'Thực đơn & Món', path: 'thuc-don', icon: 'product', permission: 'ERP_CATALOG' },
       { label: 'Kho tổng', path: 'kho', icon: 'warehouse', permission: 'ERP_INVENTORY' },
-      { label: 'Chi nhánh', path: 'chi-nhanh', icon: 'warehouse', permission: 'ERP_INVENTORY' },
+      { label: 'Chi nhánh', path: 'chi-nhanh', icon: 'supplier', permission: 'ERP_INVENTORY' },
       { label: 'Nhập hàng & NCC', path: 'nhap-hang-ncc', icon: 'purchase', permission: 'ERP_PURCHASE' },
       { label: 'Giám sát đơn & Trả món', path: 'giam-sat-don', icon: 'orders', permission: 'ERP_INVENTORY' },
       { label: 'Báo cáo doanh thu', path: 'bao-cao-doanh-thu', icon: 'report', permission: 'REPORT_VIEW' },

@@ -1,47 +1,24 @@
-using System.Data;
 using System.Security.Claims;
-using Dapper;
 using FiinCoffee.Api.Services;
+using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.Data.SqlClient;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
-public sealed class LocationsController : ControllerBase
+public sealed class LocationsController(ILocationRepository repo) : ControllerBase
 {
-    private readonly IConfiguration _config;
-
-    public LocationsController(IConfiguration config)
-    {
-        _config = config;
-    }
-
     [HttpGet("api/locations/provinces")]
-    public async Task<IActionResult> GetProvinces()
-    {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_ADDR_GetProvinces",
-            commandType: CommandType.StoredProcedure);
-        return Ok(rows);
-    }
+    public async Task<IActionResult> GetProvinces() => Ok(await repo.GetProvincesAsync());
 
     [HttpGet("api/locations/wards")]
     public async Task<IActionResult> GetWards([FromQuery] string provinceId)
     {
         if (string.IsNullOrWhiteSpace(provinceId))
-        {
             return BadRequest(new { message = "Thiếu provinceId." });
-        }
 
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_ADDR_GetWardsByProvince",
-            new { ProvinceId = provinceId },
-            commandType: CommandType.StoredProcedure);
-        return Ok(rows);
+        return Ok(await repo.GetWardsByProvinceAsync(provinceId));
     }
 
     [HttpPost("api/admin/locations/sync")]
@@ -57,23 +34,11 @@ public sealed class LocationsController : ControllerBase
     {
         var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
         if (!int.TryParse(userIdClaim, out var userId))
-        {
             return Unauthorized(new { message = "Phiên đăng nhập không hợp lệ." });
-        }
 
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        await conn.ExecuteAsync(
-            "dbo.sp_CUST_SaveDefaultAddress",
-            new
-            {
-                UserId = userId,
-                request.ReceiverName,
-                request.ReceiverPhone,
-                request.ProvinceId,
-                request.WardId,
-                request.StreetAddress
-            },
-            commandType: CommandType.StoredProcedure);
+        await repo.SaveDefaultAddressAsync(
+            userId, request.ReceiverName, request.ReceiverPhone,
+            request.ProvinceId, request.WardId, request.StreetAddress);
 
         return Ok(new { message = "Đã lưu địa chỉ mặc định." });
     }

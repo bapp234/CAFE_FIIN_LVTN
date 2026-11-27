@@ -1,0 +1,156 @@
+<app-admin-sub-header variant="stripe">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box placeholder="Tìm tên chuyên mục, slug..." ariaLabel="Tìm kiếm chuyên mục bài viết"
+        (searched)="searchQuery.set($event)" />
+    </div>
+
+    <app-admin-button title="Tải lại danh sách chuyên mục" (clicked)="loadCategories()">
+      <svg lucideRotateCcw aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+
+    @if (isInlineEditing()) {
+    <app-admin-button title="Lưu thay đổi chuyên mục" bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
+      [disabled]="isSaving()" (clicked)="saveInlineEdit()">
+      <svg lucideCheck aria-hidden="true"></svg>
+      <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu' }}</span>
+    </app-admin-button>
+    }
+
+    <app-admin-button title="Thêm một dòng chuyên mục mới trực tiếp trên bảng" bgColor="var(--color-do)"
+      textColor="var(--color-trang)" [disabled]="isInlineEditing()" (clicked)="startAddInlineRow()">
+      <span>Thêm chuyên mục</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="category-grid-container">
+  <app-admin-grid-table ariaLabel="Bảng danh sách chuyên mục bài viết" [columns]="columns" [rows]="gridRows()"
+    rowKey="_id" [loading]="isLoading()" [selectedKeys]="selectedCategoryIds()" [allowEditableRowClick]="true"
+    [showIndex]="true" indexLabel="STT" [frozenCount]="2" loadingText="Đang tải danh sách chuyên mục..."
+    emptyTitle="Chưa có chuyên mục bài viết nào"
+    emptyDescription="Nhấn 'Thêm chuyên mục' để thêm dòng mới trực tiếp trên bảng." [cellTemplates]="{
+      categoryId: idTpl,
+      categoryName: nameTpl,
+      categorySlug: slugTpl,
+      description: descTpl,
+      isActive: activeTpl,
+      totalArticles: countTpl
+    }" (rowClick)="onRowClick($event)" (rowDblClick)="onRowDblClick($event)" />
+
+  <app-admin-selection-bar [visible]="isInlineEditing() || selectedCategoryIds().length > 0"
+    [selectedCount]="selectedCategoryIds().length" [totalCount]="filteredCategories().length" itemLabel="chuyên mục"
+    [statusText]="isInlineEditing() ? editingStatusText() : ''" [hintText]="
+      isInlineEditing()
+        ? ''
+        : ''
+    " [showSelectAll]="!isInlineEditing()" [clearLabel]="isInlineEditing() ? 'Hủy' : 'Bỏ chọn'"
+    [clearDisabled]="isSaving()" ariaLabel="Thanh thao tác chuyên mục" (selectAll)="toggleSelectAll()"
+    (clear)="isInlineEditing() ? cancelInlineEdit() : clearSelection()">
+    @if (!isInlineEditing()) {
+    <app-admin-button actions [title]="'Xóa ' + selectedCategoryIds().length + ' chuyên mục đã chọn'"
+      bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openDeleteConfirm()">
+      <svg lucideTrash2 class="fab-icon" aria-hidden="true"></svg>
+      <span>{{
+        selectedCategoryIds().length === 1
+        ? 'Xóa'
+        : 'Xóa (' + selectedCategoryIds().length + ')'
+        }}</span>
+    </app-admin-button>
+    }
+  </app-admin-selection-bar>
+</div>
+
+<!-- TEMPLATES CỘT (HIỂN THỊ & SỬA TRỰC TIẾP KIỂU EXCEL) -->
+<ng-template #idTpl let-row="row">
+  @if (isNewRow(row)) {
+  <span class="new-row-badge">Mới</span>
+  } @else {
+  <span class="id-mono">{{ getRaw(row).categoryId }}</span>
+  }
+</ng-template>
+
+<ng-template #nameTpl let-row="row">
+  @if (isRowEditing(row)) {
+  <input type="text" class="excel-cell-input" maxlength="100" placeholder="Nhập tên chuyên mục..." [ngModel]="draftName()"
+    (ngModelChange)="draftName.set($event)" (keydown)="onInlineKeydown($event)" (click)="$event.stopPropagation()"
+    (dblclick)="$event.stopPropagation()" />
+  } @else {
+  <span class="category-name-text" title="Click đúp để chỉnh sửa">{{
+    getRaw(row).categoryName
+    }}</span>
+  }
+</ng-template>
+
+<ng-template #slugTpl let-row="row">
+  @if (isNewRow(row)) {
+  <span class="slug-mono slug-preview">/{{ previewNewSlug() || 'tu-dong-tao' }}</span>
+  } @else {
+  <span class="slug-mono">/{{ getRaw(row).categorySlug }}</span>
+  }
+</ng-template>
+
+<ng-template #descTpl let-row="row">
+  @if (isRowEditing(row)) {
+  <input type="text" class="excel-cell-input" maxlength="300" placeholder="Nhập mô tả ngắn cho chuyên mục..."
+    [ngModel]="draftDescription()" (ngModelChange)="draftDescription.set($event)" (keydown)="onInlineKeydown($event)"
+    (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()" />
+  } @else {
+  <span class="desc-text">{{ getRaw(row).description || '—' }}</span>
+  }
+</ng-template>
+
+<ng-template #activeTpl let-row="row">
+  <app-admin-checkbox [checked]="isRowEditing(row) ? draftIsActive() : getRaw(row).isActive"
+    [disabled]="!isRowEditing(row)" ariaLabel="Hiển thị chuyên mục" (checkedChange)="draftIsActive.set($event)" />
+</ng-template>
+
+<ng-template #countTpl let-row="row">
+  <span class="count-mono">{{ getRaw(row).totalArticles }}</span>
+</ng-template>
+
+<!-- MODAL XÁC NHẬN XÓA CHUYÊN MỤC -->
+<app-admin-modal
+  [isOpen]="isDeleteModalOpen()"
+  [title]="
+    deletableCategories().length === 1
+      ? 'Xác nhận xóa chuyên mục'
+      : 'Xác nhận xóa ' + deletableCategories().length + ' chuyên mục'
+  "
+  [message]="
+    blockedCategories().length > 0
+      ? 'Các chuyên mục còn bài viết sẽ tự động được giữ lại để bảo toàn dữ liệu.'
+      : 'Thao tác này sẽ xóa vĩnh viễn các chuyên mục rỗng đã chọn.'
+  "
+  [confirmText]="
+    deletableCategories().length === 1
+      ? 'Xóa chuyên mục'
+      : 'Xóa ' + deletableCategories().length + ' chuyên mục'
+  "
+  cancelText="Hủy"
+  variant="danger"
+  [isLoading]="isDeleting()"
+  (confirm)="executeDelete()"
+  (cancel)="closeDeleteModal()"
+>
+  <div class="delete-list-preview">
+    @for (cat of deletableCategories(); track cat.categoryId) {
+      <div class="delete-item-preview">
+        <b>{{ cat.categoryName }} (/{{ cat.categorySlug }})</b>
+        <span class="delete-item-meta">0 bài viết — Sẽ bị xóa</span>
+      </div>
+    }
+    @for (cat of blockedCategories(); track cat.categoryId) {
+      <div class="delete-item-preview is-blocked">
+        <b>{{ cat.categoryName }} (/{{ cat.categorySlug }})</b>
+        <span class="delete-item-meta is-blocked">
+          Đang có {{ cat.totalArticles }} bài viết — Bỏ qua không xóa
+        </span>
+      </div>
+    }
+  </div>
+</app-admin-modal>

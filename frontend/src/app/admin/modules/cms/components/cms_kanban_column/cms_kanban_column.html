@@ -1,0 +1,61 @@
+<section
+  class="kb-col"
+  [class.is-drag-over]="isDragOver()"
+  [class.is-drop-disabled]="isDropDisabled()"
+  [style.--col-accent]="accentColor()"
+  (dragover)="onDragOver($event)"
+  (dragleave)="onDragLeave($event)"
+  (drop)="onDrop($event)"
+>
+  <header class="kb-col-head">
+    <div class="kb-head-row">
+      <div class="kb-head-title">
+        <span class="kb-dot" aria-hidden="true"></span>
+        <h2 class="kb-title">{{ title() }}</h2>
+        <span class="kb-count">{{ articles().length }}</span>
+      </div>
+      <span class="kb-head-icon" aria-hidden="true">
+        @switch (statusKey()) {
+          @case ('PendingReview') {
+            <svg lucideClock></svg>
+          }
+          @case ('Scheduled') {
+            <svg lucideCalendar></svg>
+          }
+          @case ('Published') {
+            <svg lucideCheckCircle2></svg>
+          }
+          @case ('Archived') {
+            <svg lucideArchive></svg>
+          }
+        }
+      </span>
+    </div>
+    @if (subtitle()) {
+      <p class="kb-sub">{{ subtitle() }}</p>
+    }
+  </header>
+
+  <div class="kb-col-body">
+    @for (art of articles(); track art.articleId) {
+      <app-cms-kanban-card
+        [article]="art"
+        [currentStatus]="statusKey()"
+        (editArticle)="editArticle.emit($event)"
+        (previewArticle)="previewArticle.emit($event)"
+        (rescheduleArticle)="rescheduleArticle.emit($event)"
+        (returnToVault)="returnToVault.emit($event)"
+        (dragStarted)="dragStarted.emit($event)"
+        (dragEnded)="dragEnded.emit()"
+      />
+    } @empty {
+      <div class="kb-empty">
+        <svg lucideInbox class="kb-empty-icon" aria-hidden="true"></svg>
+        <span class="kb-empty-title">Chưa có bài viết</span>
+        <span class="kb-empty-hint">
+          {{ isDropDisabled() ? 'Không thể thả vào cột này' : 'Kéo thả thẻ bài viết vào đây' }}
+        </span>
+      </div>
+    }
+  </div>
+</section>

@@ -8,44 +8,52 @@ import {
   untracked,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { FormControl, FormGroup, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
+import { FormsModule } from '@angular/forms';
 import {
   LucideAlertTriangle,
-  LucideCalendar,
   LucideCheck,
   LucideDownload,
   LucidePlus,
   LucideRotateCcw,
-  LucideUser,
-  LucideWallet,
   LucideX,
 } from '@lucide/angular';
 import { AdminSession } from '../../../../../core/admin_session';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminDrawer } from '../../../../../shared/admin_drawer/admin_drawer';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
 import { AttendancePeriodStatus, HrmEmployeeApi } from '../../../services/hrm_employee_api';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
 import {
   EmployeeMonthlyQuotaItem,
   HrmPayrollApi,
   SalaryAdvanceItem,
 } from '../../../services/hrm_payroll_api';
-import { getCurrentYearMonth, getTodayIsoDate } from '../../../utils/hrm_date_helpers';
+import { getCurrentYearMonth } from '../../../utils/hrm_date_helpers';
+import {
+  ADVANCE_COLUMNS,
+  ADVANCE_STATUS_FILTER_OPTIONS,
+  AdvanceProcessAction,
+  buildAdvanceExportPayload,
+  buildAdvancePeriodOptions,
+  getAdvanceProcessMessage,
+  getAdvanceProcessTitle,
+  mapAdvanceRows,
+} from './payroll_advance_helpers';
+import { AdvanceCreateDrawerComponent, AdvanceCreateFormValue } from '../../../../../shared/components/admin_advance_create_drawer/advance_create_drawer';
 
 @Component({
   selector: 'app-payroll-advance-list',
@@ -56,17 +64,13 @@ import { getCurrentYearMonth, getTodayIsoDate } from '../../../utils/hrm_date_he
   imports: [
     CommonModule,
     FormsModule,
-    ReactiveFormsModule,
     LucideAlertTriangle,
-    LucideCalendar,
     LucideCheck,
     LucideDownload,
     LucidePlus,
     LucideRotateCcw,
-    LucideUser,
-    LucideWallet,
     LucideX,
-    AdminDrawer,
+    AdvanceCreateDrawerComponent,
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
@@ -77,6 +81,7 @@ import { getCurrentYearMonth, getTodayIsoDate } from '../../../utils/hrm_date_he
 export class PayrollAdvanceList {
   readonly branchService = inject(AdminBranchService);
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceOpsApi = inject(HrmAttendanceOpsApi);
   private readonly payrollApi = inject(HrmPayrollApi);
   private readonly session = inject(AdminSession);
   private readonly toastService = inject(AdminToastService);
@@ -98,248 +103,30 @@ export class PayrollAdvanceList {
   readonly attendancePeriodStatus = signal<AttendancePeriodStatus | null>(null);
   readonly isAttendanceLocked = computed(() => this.attendancePeriodStatus()?.isLocked ?? false);
 
-  // ---- Drawer lập phiếu tạm ứng ----
+  // ---- Drawer lập phiếu tạm ứng (form nằm trong AdvanceCreateDrawerComponent) ----
   readonly isDrawerOpen = signal(false);
   readonly isSaving = signal(false);
   readonly drawerError = signal('');
-  readonly selectedEmployeeId = signal<string>('');
-  readonly quickAmounts = [500000, 1000000, 1500000, 2000000];
-
-  readonly advanceForm = new FormGroup({
-    employeeId: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
-    requestDate: new FormControl(getTodayIsoDate(), { nonNullable: true, validators: [Validators.required] }),
-    amount: new FormControl(1000000, {
-      nonNullable: true,
-      validators: [Validators.required, Validators.min(100000)],
-    }),
-    paymentMethod: new FormControl('Chuyển khoản', { nonNullable: true }),
-    reason: new FormControl('', {
-      nonNullable: true,
-      validators: [Validators.required, Validators.minLength(3)],
-    }),
-  });
 
   // ---- Modal xác nhận Duyệt / Từ chối / Xin hủy / Duyệt hủy ----
-  readonly processingAction = signal<'approve' | 'reject' | 'request_cancel' | 'approve_cancel' | 'reject_cancel' | null>(null);
+  readonly processingAction = signal<AdvanceProcessAction | null>(null);
   readonly targetAdvance = signal<SalaryAdvanceItem | null>(null);
   readonly decisionNote = signal('');
   readonly decisionError = signal('');
   readonly isProcessing = signal(false);
-
-  readonly selectedEmployee = computed<Employee | null>(() => {
-    const idStr = this.selectedEmployeeId();
-    if (!idStr) return null;
-    return this.employees().find((e) => String(e.employeeId ?? e.id) === idStr) ?? null;
-  });
-
-  readonly selectedEmployeeBank = computed<string>(() => {
-    const emp = this.selectedEmployee();
-    if (!emp) return 'Chưa cập nhật';
-    const bank = (emp.bankName || '').trim();
-    const acc = (emp.bankAccountNumber || '').trim();
-    if (bank && acc) return `${bank} - ${acc}`;
-    return acc || bank || 'Chưa cập nhật';
-  });
 
   readonly branchOptions = computed<ComboOption[]>(() => [
     { value: 'all', label: 'Tất cả chi nhánh' },
     ...this.branchService.branches().map((b) => ({ value: String(b.id), label: b.name })),
   ]);
 
-  readonly employeeComboOptions = computed<ComboOption[]>(() =>
-    this.employees().map((emp) => ({
-      value: String(emp.employeeId ?? emp.id),
-      label: `${emp.code} — ${emp.fullName}`,
-    }))
+  readonly periodOptions: ComboOption[] = buildAdvancePeriodOptions();
+  readonly statusFilterOptions: ComboOption[] = ADVANCE_STATUS_FILTER_OPTIONS;
+  readonly advanceColumns: GridColumn[] = ADVANCE_COLUMNS;
+
+  readonly advanceRows = computed<GridRow[]>(() =>
+    mapAdvanceRows(this.advances(), this.searchQuery(), this.statusFilter())
   );
-
-  readonly periodOptions: ComboOption[] = (() => {
-    const list: ComboOption[] = [];
-    for (const year of [2025, 2026, 2027]) {
-      for (let month = 1; month <= 12; month++) {
-        const mm = String(month).padStart(2, '0');
-        list.push({ value: `${year}-${mm}`, label: `Kỳ ${mm}/${year}` });
-      }
-    }
-    return list;
-  })();
-
-  readonly statusFilterOptions: ComboOption[] = [
-    { value: 'all', label: 'Tất cả trạng thái' },
-    { value: 'pending', label: 'Chờ phê duyệt' },
-    { value: 'cancel_pending', label: 'Xin hủy đơn (Chờ duyệt)' },
-    { value: 'approved', label: 'Đã chi tạm ứng' },
-    { value: 'cancelled', label: 'Đã hủy đơn' },
-    { value: 'rejected', label: 'Đã từ chối' },
-    { value: 'deducted', label: 'Đã trừ vào lương' },
-  ];
-
-  // =========================================================================
-  // CỘT & DÒNG BẢNG DANH SÁCH TẠM ỨNG LƯƠNG + 6 CỘT HẠN MỨC OT & PHÉP NĂM
-  // =========================================================================
-  readonly advanceColumns: GridColumn[] = [
-    { key: 'advanceCode', label: 'Mã phiếu', type: 'code', width: '7.5rem', sortable: true },
-    { key: 'employeeCode', label: 'Mã NV', type: 'code', width: '6.25rem', sortable: true },
-    {
-      key: 'employeeName',
-      label: 'Họ và tên nhân sự',
-      type: 'text',
-      bold: true,
-      minWidth: '12rem',
-      sortable: true,
-      subKey: 'position',
-    },
-    { key: 'branchName', label: 'Chi nhánh', type: 'pill', minWidth: '8.75rem', sortable: true },
-    { key: 'requestDate', label: 'Ngày ứng', type: 'date', width: '7.25rem', sortable: true },
-    { key: 'period', label: 'Kỳ khấu trừ', type: 'code', width: '7rem', sortable: true },
-    {
-      key: 'amount',
-      label: 'Số tiền tạm ứng',
-      type: 'currency',
-      align: 'right',
-      width: '8.75rem',
-      bold: true,
-      tone: 'success',
-      sortable: true,
-      summary: 'sum',
-    },
-    {
-      key: 'otMonthlyLimit',
-      label: 'Hạn mức tháng (giờ)',
-      type: 'number',
-      align: 'right',
-      width: '8.5rem',
-      suffix: 'h',
-      sortable: true,
-    },
-    {
-      key: 'otApprovedHours',
-      label: 'Giờ OT đã duyệt',
-      type: 'number',
-      align: 'right',
-      width: '8rem',
-      suffix: 'h',
-      tone: 'info',
-      sortable: true,
-    },
-    {
-      key: 'otPendingHours',
-      label: 'Giờ OT chờ duyệt',
-      type: 'number',
-      align: 'right',
-      width: '8.25rem',
-      suffix: 'h',
-      tone: 'muted',
-      sortable: true,
-    },
-    {
-      key: 'otTotalRegisteredHours',
-      label: 'Tổng giờ OT đăng ký',
-      type: 'number',
-      align: 'right',
-      width: '9rem',
-      suffix: 'h',
-      bold: true,
-      sortable: true,
-    },
-    {
-      key: 'otRemainingHours',
-      label: 'Hạn mức còn lại (giờ)',
-      type: 'number',
-      align: 'right',
-      width: '9.25rem',
-      suffix: 'h',
-      bold: true,
-      tone: 'success',
-      sortable: true,
-    },
-    {
-      key: 'otWarningBadge',
-      label: 'Cảnh báo',
-      type: 'badge',
-      align: 'center',
-      width: '9.25rem',
-      sortable: true,
-      badgeMap: {
-        within: { label: 'Trong hạn mức', variant: 'success' },
-        near: { label: 'Sắp chạm trần (>=80%)', variant: 'warning' },
-        exceeded_pending: { label: 'Vượt hạn mức (Chờ duyệt)', variant: 'warning' },
-        maxed: { label: 'Đã đạt tối đa', variant: 'danger' },
-      },
-    },
-    {
-      key: 'annualLeaveRemainingText',
-      label: 'Phép năm còn lại',
-      type: 'text',
-      align: 'right',
-      width: '8rem',
-      bold: true,
-    },
-    { key: 'paymentMethod', label: 'Hình thức chi', type: 'text', width: '8rem' },
-    { key: 'reason', label: 'Lý do tạm ứng', type: 'text', minWidth: '12rem', tone: 'muted' },
-    {
-      key: 'status',
-      label: 'Trạng thái',
-      type: 'badge',
-      align: 'center',
-      width: '9.25rem',
-      sortable: true,
-      badgeMap: {
-        pending: { label: 'Chờ duyệt', variant: 'warning' },
-        cancel_pending: { label: 'Xin hủy đơn', variant: 'warning' },
-        approved: { label: 'Đã chi ứng', variant: 'info' },
-        cancelled: { label: 'Đã hủy đơn', variant: 'neutral' },
-        rejected: { label: 'Đã từ chối', variant: 'danger' },
-        deducted: { label: 'Đã khấu trừ', variant: 'success' },
-      },
-    },
-  ];
-
-  readonly advanceRows = computed<GridRow[]>(() => {
-    const kw = this.searchQuery().trim().toLowerCase();
-    const sf = this.statusFilter();
-
-    return this.advances()
-      .filter((item) => {
-        const matchStatus = sf === 'all' || item.status === sf;
-        const matchKw =
-          !kw ||
-          item.advanceCode.toLowerCase().includes(kw) ||
-          item.employeeName.toLowerCase().includes(kw) ||
-          item.employeeCode.toLowerCase().includes(kw) ||
-          item.reason.toLowerCase().includes(kw);
-        return matchStatus && matchKw;
-      })
-      .map((item) => {
-        const limit = item.otMonthlyLimit ?? 40;
-        const approved = item.otApprovedHours ?? 0;
-        const pending = item.otPendingHours ?? 0;
-        const totalReg = item.otTotalRegisteredHours ?? approved + pending;
-        const remaining = item.otRemainingHours ?? Math.max(0, limit - approved);
-        const leaveRem = item.annualLeaveRemainingDays ?? 12;
-        const leaveTot = item.annualLeaveTotalDays ?? 12;
-
-        let otWarningBadge = 'within';
-        if (approved >= limit) {
-          otWarningBadge = 'maxed';
-        } else if (totalReg > limit) {
-          otWarningBadge = 'exceeded_pending';
-        } else if (approved >= limit * 0.8) {
-          otWarningBadge = 'near';
-        }
-
-        return {
-          ...item,
-          otMonthlyLimit: limit,
-          otApprovedHours: approved,
-          otPendingHours: pending,
-          otTotalRegisteredHours: totalReg,
-          otRemainingHours: remaining,
-          otWarningBadge,
-          annualLeaveRemainingText: `${leaveRem}/${leaveTot} ngày`,
-        };
-      });
-  });
 
   constructor() {
     effect(() => {
@@ -371,7 +158,7 @@ export class PayrollAdvanceList {
     const period = this.selectedPeriod();
 
     const branchIdNum = branchId === 'all' ? null : this.employeeApi.normalizeBranchId(branchId);
-    this.employeeApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
+    this.attendanceOpsApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
       next: (st) => this.attendancePeriodStatus.set(st),
       error: () => this.attendancePeriodStatus.set(null),
     });
@@ -427,19 +214,7 @@ export class PayrollAdvanceList {
   // DRAWER TẠO PHIẾU TẠM ỨNG (NỐI API + DATABASE)
   // =========================================================================
   openCreateAdvanceDrawer(): void {
-    const firstEmp = this.employees()[0];
-    const defaultEmpId = firstEmp ? String(firstEmp.employeeId ?? firstEmp.id) : '';
-    const todayInPeriod = `${this.selectedPeriod()}-15`;
-
     this.drawerError.set('');
-    this.selectedEmployeeId.set(defaultEmpId);
-    this.advanceForm.reset({
-      employeeId: defaultEmpId,
-      requestDate: todayInPeriod,
-      amount: 1000000,
-      paymentMethod: 'Chuyển khoản',
-      reason: '',
-    });
     this.isDrawerOpen.set(true);
   }
 
@@ -448,52 +223,16 @@ export class PayrollAdvanceList {
     this.isDrawerOpen.set(false);
   }
 
-  onEmployeeSelectChange(empId: string): void {
-    this.selectedEmployeeId.set(empId);
-    this.advanceForm.controls.employeeId.setValue(empId);
-    this.drawerError.set('');
-  }
-
-  selectPaymentMethod(method: 'Chuyển khoản' | 'Tiền mặt tại quỹ'): void {
+  onAdvanceSaved(value: AdvanceCreateFormValue): void {
     if (this.isSaving()) return;
-    this.advanceForm.controls.paymentMethod.setValue(method);
-    this.drawerError.set('');
-  }
-
-  selectQuickAmount(amount: number): void {
-    if (this.isSaving()) return;
-    this.advanceForm.controls.amount.setValue(amount);
-    this.advanceForm.controls.amount.markAsDirty();
-    this.drawerError.set('');
-  }
-
-  saveAdvance(): void {
-    if (this.isSaving()) return;
-
-    if (this.advanceForm.invalid) {
-      this.advanceForm.markAllAsTouched();
-      this.drawerError.set('Vui lòng chọn nhân sự, nhập số tiền từ 100.000₫ và lý do (tối thiểu 3 ký tự).');
-      return;
-    }
-
-    const val = this.advanceForm.getRawValue();
-    const numericEmployeeId = Number(val.employeeId);
-    if (!Number.isFinite(numericEmployeeId) || numericEmployeeId <= 0) {
-      this.drawerError.set('Không xác định được mã nhân sự hợp lệ.');
-      return;
-    }
 
     this.isSaving.set(true);
     this.drawerError.set('');
 
     this.payrollApi
       .createSalaryAdvance({
-        employeeId: numericEmployeeId,
+        ...value,
         periodMonth: this.selectedPeriod(),
-        requestDate: val.requestDate,
-        amount: Number(val.amount),
-        paymentMethod: val.paymentMethod,
-        reason: val.reason.trim(),
         createdBy: this.getCurrentActorName(),
       })
       .subscribe({
@@ -523,10 +262,7 @@ export class PayrollAdvanceList {
     return row['status'] === 'approved';
   }
 
-  openProcessModal(
-    row: GridRow,
-    action: 'approve' | 'reject' | 'request_cancel' | 'approve_cancel' | 'reject_cancel'
-  ): void {
+  openProcessModal(row: GridRow, action: AdvanceProcessAction): void {
     const advanceId = Number(row['advanceId']);
     const item = this.advances().find((a) => a.advanceId === advanceId) ?? null;
     if (!item) return;
@@ -546,40 +282,11 @@ export class PayrollAdvanceList {
   }
 
   getProcessModalTitle(): string {
-    switch (this.processingAction()) {
-      case 'approve':
-        return 'Phê duyệt phiếu tạm ứng';
-      case 'reject':
-        return 'Từ chối phiếu tạm ứng';
-      case 'request_cancel':
-        return 'Xin hủy phiếu tạm ứng đã duyệt';
-      case 'approve_cancel':
-        return 'Duyệt yêu cầu xin hủy phiếu tạm ứng';
-      case 'reject_cancel':
-        return 'Từ chối yêu cầu hủy phiếu tạm ứng';
-      default:
-        return 'Xử lý phiếu tạm ứng';
-    }
+    return getAdvanceProcessTitle(this.processingAction());
   }
 
   getProcessModalMessage(): string {
-    const item = this.targetAdvance();
-    if (!item) return '';
-    const amountStr = item.amount.toLocaleString('vi-VN');
-    switch (this.processingAction()) {
-      case 'approve':
-        return `Xác nhận phê duyệt chi tạm ứng ${amountStr}₫ cho nhân sự ${item.employeeName} (${item.advanceCode})?`;
-      case 'reject':
-        return `Bạn đang từ chối phiếu tạm ứng ${item.advanceCode} của ${item.employeeName}. Vui lòng nhập lý do từ chối.`;
-      case 'request_cancel':
-        return `Khi bạn gửi yêu cầu xin hủy phiếu tạm ứng ${item.advanceCode} (${amountStr}₫), cấp duyệt của ${item.employeeName} sẽ nhận lại đơn với trạng thái "Xin hủy đơn" để xét duyệt.`;
-      case 'approve_cancel':
-        return `Xác nhận đồng ý hủy phiếu tạm ứng ${item.advanceCode} (${amountStr}₫) theo yêu cầu xin hủy của ${item.employeeName}?`;
-      case 'reject_cancel':
-        return `Từ chối yêu cầu xin hủy và giữ nguyên hiệu lực đã duyệt cho phiếu tạm ứng ${item.advanceCode} của ${item.employeeName}?`;
-      default:
-        return '';
-    }
+    return getAdvanceProcessMessage(this.processingAction(), this.targetAdvance());
   }
 
   confirmProcessAdvance(): void {
@@ -653,63 +360,15 @@ export class PayrollAdvanceList {
       return;
     }
 
-    const headers = [
-      'Mã phiếu',
-      'Mã NV',
-      'Họ và tên',
-      'Chi nhánh',
-      'Ngày ứng',
-      'Kỳ khấu trừ',
-      'Số tiền ứng',
-      'Hạn mức tháng (giờ)',
-      'Giờ OT đã duyệt',
-      'Giờ OT chờ duyệt',
-      'Tổng giờ OT đăng ký',
-      'Hạn mức còn lại (giờ)',
-      'Cảnh báo',
-      'Phép năm còn lại',
-      'Hình thức',
-      'Lý do',
-      'Trạng thái',
-    ];
-
-    const payloadRows = rows.map((r) => ({
-      'Mã phiếu': String(r['advanceCode'] ?? ''),
-      'Mã NV': String(r['employeeCode'] ?? ''),
-      'Họ và tên': String(r['employeeName'] ?? ''),
-      'Chi nhánh': String(r['branchName'] ?? ''),
-      'Ngày ứng': String(r['requestDate'] ?? ''),
-      'Kỳ khấu trừ': String(r['period'] ?? ''),
-      'Số tiền ứng': Number(r['amount'] ?? 0),
-      'Hạn mức tháng (giờ)': Number(r['otMonthlyLimit'] ?? 40),
-      'Giờ OT đã duyệt': Number(r['otApprovedHours'] ?? 0),
-      'Giờ OT chờ duyệt': Number(r['otPendingHours'] ?? 0),
-      'Tổng giờ OT đăng ký': Number(r['otTotalRegisteredHours'] ?? 0),
-      'Hạn mức còn lại (giờ)': Number(r['otRemainingHours'] ?? 40),
-      'Cảnh báo': String(r['otWarningStatus'] ?? 'Trong hạn mức'),
-      'Phép năm còn lại': String(r['annualLeaveRemainingText'] ?? ''),
-      'Hình thức': String(r['paymentMethod'] ?? ''),
-      'Lý do': String(r['reason'] ?? ''),
-      'Trạng thái': String(r['status'] ?? ''),
-    }));
-
-    const fileName = `Fiin_HRM_Tam_Ung_Luong_${this.selectedPeriod()}.xlsx`;
+    const payload = buildAdvanceExportPayload(rows, this.selectedPeriod());
     this.isExporting.set(true);
     this.employeeApi
-      .exportStandardExcel({
-        templateKey: 'Fiin_HRM_Advances',
-        sheetName: 'Tạm ứng lương',
-        reportTitle: `DANH SÁCH TẠM ỨNG LƯƠNG KỲ ${this.selectedPeriod()}`,
-        summaryLabel: 'Tổng số phiếu tạm ứng:',
-        fileName,
-        headers,
-        rows: payloadRows,
-      })
+      .exportStandardExcel(payload)
       .subscribe({
         next: (blob) => {
           this.isExporting.set(false);
           this.isExportConfirmOpen.set(false);
-          this.employeeApi.downloadExcelBlob(blob, fileName);
+          this.employeeApi.downloadExcelBlob(blob, payload.fileName);
           this.toastService.success(`Đã xuất ${rows.length} phiếu tạm ứng lương ra tệp Excel!`);
         },
         error: () => {

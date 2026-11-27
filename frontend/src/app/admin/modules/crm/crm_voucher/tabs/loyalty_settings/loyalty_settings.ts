@@ -3,15 +3,16 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { LucideCheck, LucidePlus, LucideRotateCcw, LucideTrash2, LucideX } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../../../core/api_config';
 
 export interface EditableLoyaltyRuleRow {
   ruleId: number | null;
@@ -60,7 +61,7 @@ interface ApiResponseDto<T> {
 export class LoyaltySettingsTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/crm/loyalty-rules';
+  private readonly apiUrl = `${API_V1_URL}/crm/loyalty-rules`;
 
   readonly searchQuery = signal('');
   readonly rows = signal<EditableLoyaltyRuleRow[]>([]);

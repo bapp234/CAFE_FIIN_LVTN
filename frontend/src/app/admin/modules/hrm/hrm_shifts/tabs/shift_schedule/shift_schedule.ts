@@ -12,7 +12,6 @@ import {
 import { CommonModule } from '@angular/common';
 import { forkJoin } from 'rxjs';
 import {
-  LucideCalendar,
   LucideCheck,
   LucideChevronLeft,
   LucideChevronRight,
@@ -22,20 +21,18 @@ import {
   LucideRotateCcw,
   LucideUnlock,
   LucideUpload,
-  LucideX,
 } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminDrawer } from '../../../../../shared/admin_drawer/admin_drawer';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridBadge,
@@ -43,7 +40,7 @@ import {
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
 import { ShiftAssignment, ShiftTemplate } from '../../../models/shift';
 import { HrmEmployeeApi, getPositionLevel } from '../../../services/hrm_employee_api';
@@ -52,58 +49,19 @@ import {
   HrmLockConfirmPayload,
   HrmLockModalComponent,
 } from '../../../components/hrm_lock_modal/hrm_lock_modal';
+import { ShiftPickerModalComponent } from '../../components/shift_picker_modal/shift_picker_modal';
+import { ShiftAssignDrawerComponent } from '../../components/shift_assign_drawer/shift_assign_drawer';
 import { getCurrentWeekMondayIso, getCurrentYearMonth } from '../../../utils/hrm_date_helpers';
-
-interface WeekDayMeta {
-  key: string;
-  iso: string;
-  dayName: string;
-  displayDate: string;
-  columnLabel: string;
-}
-
-function toIsoDate(d: Date): string {
-  const y = d.getFullYear();
-  const m = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${y}-${m}-${day}`;
-}
-
-function formatShortDate(d: Date): string {
-  return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
-}
-
-/** Tính danh sách các tuần (Thứ 2 -> Chủ Nhật) giao với tháng/năm được chọn */
-function buildWeeksOfMonth(yearMonth: string): ComboOption[] {
-  const [y, m] = yearMonth.split('-').map(Number);
-  const firstDayOfMonth = new Date(y, m - 1, 1);
-  const lastDayOfMonth = new Date(y, m, 0);
-
-  // Tìm ngày Thứ Hai đầu tiên (có thể nằm ở cuối tháng trước)
-  const dayOfWeek = firstDayOfMonth.getDay(); // 0 (CN) -> 6 (T7)
-  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
-  const currentMonday = new Date(firstDayOfMonth);
-  currentMonday.setDate(firstDayOfMonth.getDate() + diffToMonday);
-
-  const options: ComboOption[] = [];
-  let weekIdx = 1;
-
-  while (currentMonday <= lastDayOfMonth) {
-    const sunday = new Date(currentMonday);
-    sunday.setDate(currentMonday.getDate() + 6);
-
-    const mondayIso = toIsoDate(currentMonday);
-    options.push({
-      value: mondayIso,
-      label: `T${weekIdx} (${formatShortDate(currentMonday)}–${formatShortDate(sunday)})`,
-    });
-
-    currentMonday.setDate(currentMonday.getDate() + 7);
-    weekIdx++;
-  }
-
-  return options;
-}
+import {
+  PendingScheduleImportItem,
+  WeekDayMeta,
+  buildScheduleExportPayload,
+  buildShiftAssignmentPayload,
+  buildWeeksOfMonth,
+  formatShortDate,
+  parseScheduleImportItems,
+  toIsoDate,
+} from './shift_schedule_helpers';
 
 @Component({
   selector: 'app-shift-schedule',
@@ -113,7 +71,6 @@ function buildWeeksOfMonth(yearMonth: string): ComboOption[] {
   standalone: true,
   imports: [
     CommonModule,
-    LucideCalendar,
     LucideCheck,
     LucideChevronLeft,
     LucideChevronRight,
@@ -123,14 +80,14 @@ function buildWeeksOfMonth(yearMonth: string): ComboOption[] {
     LucideRotateCcw,
     LucideUnlock,
     LucideUpload,
-    LucideX,
     AdminModal,
-    AdminDrawer,
     AdminButtonComponent,
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
     HrmLockModalComponent,
+    ShiftPickerModalComponent,
+    ShiftAssignDrawerComponent,
   ],
 })
 export class ShiftSchedule {
@@ -156,7 +113,7 @@ export class ShiftSchedule {
   readonly isExporting = signal(false);
   readonly isImportConfirmOpen = signal(false);
   readonly isImporting = signal(false);
-  readonly pendingImportItems = signal<Array<{ emp: Employee; day: WeekDayMeta; shiftCode: string }>>([]);
+  readonly pendingImportItems = signal<PendingScheduleImportItem[]>([]);
   readonly pendingImportEmployeeCount = signal(0);
 
   // ---- Dữ liệu gốc & Phân trang cuộn lười 50 nhân sự ----
@@ -663,57 +620,11 @@ export class ShiftSchedule {
     const day = this.pickingDay();
     if (!emp || !day) return;
 
-    const existing = this.assignments().find(
-      (a) => a.employeeId === emp.id && a.date === day.iso && a.status !== 'cancelled'
-    );
-
-    if (!shiftCode || shiftCode === 'OFF') {
-      if (existing) {
-        this.shiftApi.removeShiftAssignment(existing.id).subscribe({
-          next: () => {
-            this.assignments.update((list) => list.filter((a) => a.id !== existing.id));
-            this.toastService.info(`Đã chuyển sang Nghỉ ngày ${day.displayDate} cho ${emp.fullName}`);
-            this.closeShiftPicker();
-          },
-          error: (err) => this.toastService.error(err.message),
-        });
-      } else {
-        this.closeShiftPicker();
-      }
-      return;
-    }
-
-    const tmpl = this.templates().find((t) => t.code === shiftCode);
-    if (!tmpl) return;
-
-    const newAsg: ShiftAssignment = {
-      id: existing ? existing.id : `asg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      employeeId: emp.id,
-      employeeCode: emp.code,
-      employeeName: emp.fullName,
-      branchId: emp.branchId,
-      date: day.iso,
-      shiftId: tmpl.id,
-      shiftCode: tmpl.code,
-      shiftName: tmpl.name,
-      startTime: tmpl.startTime,
-      endTime: tmpl.endTime,
-      registeredBy: 'manager',
-      status: 'scheduled',
-    };
-
-    this.shiftApi.saveShiftAssignment(newAsg).subscribe({
-      next: (saved) => {
-        this.assignments.update((list) => [
-          ...list.filter((a) => !(a.employeeId === emp.id && a.date === day.iso)),
-          saved,
-        ]);
-        this.toastService.success(
-          `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${day.dayName} ${day.displayDate})`
-        );
-        this.closeShiftPicker();
-      },
-      error: (err) => this.toastService.error(err.message),
+    this.saveOrRemoveSingleAssignment(emp, day.iso, shiftCode, {
+      removeMsg: `Đã chuyển sang Nghỉ ngày ${day.displayDate} cho ${emp.fullName}`,
+      saveMsg: (saved) =>
+        `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${day.dayName} ${day.displayDate})`,
+      onDone: () => this.closeShiftPicker(),
     });
   }
 
@@ -741,34 +652,11 @@ export class ShiftSchedule {
       return;
     }
 
-    const days = this.weekDaysMeta();
-    const headers = [
-      'Mã NV',
-      'Họ và tên',
-      'Chức vụ',
-      'Chi nhánh',
-      ...days.map((d) => `${d.dayName} (${d.displayDate})`),
-      'Tổng số ca',
-      'Tổng giờ công',
-    ];
-
-    const payloadRows = rows.map((r) => {
-      const record: Record<string, unknown> = {
-        'Mã NV': String(r['code'] ?? ''),
-        'Họ và tên': String(r['fullName'] ?? ''),
-        'Chức vụ': String(r['position'] ?? ''),
-        'Chi nhánh': String(r['branchName'] ?? ''),
-      };
-      for (const d of days) {
-        record[`${d.dayName} (${d.displayDate})`] = String(r[d.key] || 'OFF');
-      }
-      record['Tổng số ca'] = Number(r['totalShifts'] ?? 0);
-      record['Tổng giờ công'] = `${r['totalHours'] ?? 0}h`;
-      return record;
-    });
-
-    const endIso = days.length > 0 ? days[6].iso : '';
-    const fileName = `Fiin_HRM_Lich_Ca_Tuan_${this.weekStart()}_den_${endIso}.xlsx`;
+    const { headers, rows: payloadRows, fileName } = buildScheduleExportPayload(
+      rows,
+      this.weekDaysMeta(),
+      this.weekStart()
+    );
     this.isExporting.set(true);
     this.employeeApi
       .exportStandardExcel({
@@ -817,44 +705,14 @@ export class ShiftSchedule {
     this.employeeApi.parseExcelRows(file).subscribe({
       next: ({ headers, rows }) => {
         this.isImporting.set(false);
-        const days = this.weekDaysMeta();
-        const empByCode = new Map(
-          this.employees().map((e) => [e.code.trim().toUpperCase(), e])
-        );
-        const validShiftCodes = new Set(
-          this.templates().map((t) => t.code.trim().toUpperCase())
-        );
-
-        const items: Array<{ emp: Employee; day: WeekDayMeta; shiftCode: string }> = [];
-        const matchedEmpCodes = new Set<string>();
-
-        for (const row of rows) {
-          const rawCode = (row['Mã NV'] || row['Mã nhân viên'] || row['MaNhanVien'] || '').trim().toUpperCase();
-          if (!rawCode) continue;
-          const emp = empByCode.get(rawCode);
-          if (!emp) continue;
-
-          for (const day of days) {
-            const colKey =
-              headers.find((h) => h.trim() === `${day.dayName} (${day.displayDate})`) ||
-              headers.find((h) => h.includes(day.displayDate)) ||
-              headers.find((h) => h.toLowerCase().startsWith(day.dayName.toLowerCase()));
-            if (!colKey) continue;
-
-            const cellVal = (row[colKey] ?? '').trim().toUpperCase();
-            const normalized = !cellVal || cellVal === 'OFF' || cellVal === '-' ? 'OFF' : cellVal;
-            if (normalized !== 'OFF' && !validShiftCodes.has(normalized)) continue;
-
-            const currentExisting = this.assignments().find(
-              (a) => a.employeeId === emp.id && a.date === day.iso && a.status !== 'cancelled'
-            );
-            const currentCode = currentExisting?.shiftCode?.toUpperCase() || 'OFF';
-            if (currentCode === normalized) continue;
-
-            items.push({ emp, day, shiftCode: normalized });
-            matchedEmpCodes.add(emp.code);
-          }
-        }
+        const { items, employeeCount } = parseScheduleImportItems({
+          headers,
+          rows,
+          days: this.weekDaysMeta(),
+          employees: this.employees(),
+          templates: this.templates(),
+          assignments: this.assignments(),
+        });
 
         if (items.length === 0) {
           this.toastService.info('Không có thay đổi phân ca hợp lệ nào cần cập nhật từ tệp Excel.');
@@ -862,7 +720,7 @@ export class ShiftSchedule {
         }
 
         this.pendingImportItems.set(items);
-        this.pendingImportEmployeeCount.set(matchedEmpCodes.size);
+        this.pendingImportEmployeeCount.set(employeeCount);
         this.isImportConfirmOpen.set(true);
       },
       error: () => {
@@ -882,30 +740,13 @@ export class ShiftSchedule {
     this.isImporting.set(true);
     const ops = items
       .map(({ emp, day, shiftCode }) => {
-        const existing = this.assignments().find(
-          (a) => a.employeeId === emp.id && a.date === day.iso && a.status !== 'cancelled'
-        );
+        const existing = this.findActiveAssignment(emp.id, day.iso);
         if (shiftCode === 'OFF') {
           return existing ? this.shiftApi.removeShiftAssignment(existing.id) : null;
         }
         const tmpl = this.templates().find((t) => t.code.toUpperCase() === shiftCode);
         if (!tmpl) return null;
-        const newAsg: ShiftAssignment = {
-          id: existing ? existing.id : `asg-${Date.now()}-${Math.floor(Math.random() * 10000)}`,
-          employeeId: emp.id,
-          employeeCode: emp.code,
-          employeeName: emp.fullName,
-          branchId: emp.branchId,
-          date: day.iso,
-          shiftId: tmpl.id,
-          shiftCode: tmpl.code,
-          shiftName: tmpl.name,
-          startTime: tmpl.startTime,
-          endTime: tmpl.endTime,
-          registeredBy: 'manager',
-          status: 'scheduled',
-        };
-        return this.shiftApi.saveShiftAssignment(newAsg);
+        return this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, day.iso, tmpl, existing));
       })
       .filter((op): op is NonNullable<typeof op> => op !== null);
 
@@ -936,11 +777,9 @@ export class ShiftSchedule {
   onRowClick(row: GridRow): void {
     const code = String(row['code']);
     const current = this.selectedEmployeeCodes();
-    if (current.includes(code)) {
-      this.selectedEmployeeCodes.set(current.filter((c) => c !== code));
-    } else {
-      this.selectedEmployeeCodes.set([...current, code]);
-    }
+    this.selectedEmployeeCodes.set(
+      current.includes(code) ? current.filter((c) => c !== code) : [...current, code]
+    );
   }
 
   clearSelection(): void {
@@ -975,61 +814,61 @@ export class ShiftSchedule {
   }
 
   getEmployeeShiftCodeOnDate(employeeId: string, isoDate: string): string {
-    const found = this.assignments().find(
-      (a) => a.employeeId === employeeId && a.date === isoDate && a.status !== 'cancelled'
-    );
-    return found ? found.shiftCode : '';
+    return this.findActiveAssignment(employeeId, isoDate)?.shiftCode ?? '';
   }
 
-  onSelectShiftForDay(emp: Employee, isoDate: string, event: Event): void {
-    const select = event.target as HTMLSelectElement;
-    const shiftCode = select.value;
+  onSelectShiftForDay(emp: Employee, isoDate: string, shiftCode: string): void {
+    this.saveOrRemoveSingleAssignment(emp, isoDate, shiftCode, {
+      removeMsg: `Đã hủy ca ngày ${isoDate} của ${emp.fullName}`,
+      saveMsg: (saved) => `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${saved.date})`,
+    });
+  }
 
-    const existing = this.assignments().find(
-      (a) => a.employeeId === emp.id && a.date === isoDate && a.status !== 'cancelled'
+  private findActiveAssignment(employeeId: string, isoDate: string): ShiftAssignment | undefined {
+    return this.assignments().find(
+      (a) => a.employeeId === employeeId && a.date === isoDate && a.status !== 'cancelled'
     );
+  }
 
-    if (!shiftCode) {
-      if (existing) {
-        this.shiftApi.removeShiftAssignment(existing.id).subscribe({
-          next: () => {
-            this.assignments.update((list) => list.filter((a) => a.id !== existing.id));
-            this.toastService.info(`Đã hủy ca ngày ${isoDate} của ${emp.fullName}`);
-          },
-          error: (err) => this.toastService.error(err.message),
-        });
+  private saveOrRemoveSingleAssignment(
+    emp: Employee,
+    isoDate: string,
+    shiftCode: string,
+    opts: {
+      removeMsg: string;
+      saveMsg: (saved: ShiftAssignment) => string;
+      onDone?: () => void;
+    }
+  ): void {
+    const existing = this.findActiveAssignment(emp.id, isoDate);
+
+    if (!shiftCode || shiftCode === 'OFF') {
+      if (!existing) {
+        opts.onDone?.();
+        return;
       }
+      this.shiftApi.removeShiftAssignment(existing.id).subscribe({
+        next: () => {
+          this.assignments.update((list) => list.filter((a) => a.id !== existing.id));
+          this.toastService.info(opts.removeMsg);
+          opts.onDone?.();
+        },
+        error: (err) => this.toastService.error(err.message),
+      });
       return;
     }
 
     const tmpl = this.templates().find((t) => t.code === shiftCode);
     if (!tmpl) return;
 
-    const newAsg: ShiftAssignment = {
-      id: existing ? existing.id : `asg-${Date.now()}-${Math.floor(Math.random() * 1000)}`,
-      employeeId: emp.id,
-      employeeCode: emp.code,
-      employeeName: emp.fullName,
-      branchId: emp.branchId,
-      date: isoDate,
-      shiftId: tmpl.id,
-      shiftCode: tmpl.code,
-      shiftName: tmpl.name,
-      startTime: tmpl.startTime,
-      endTime: tmpl.endTime,
-      registeredBy: 'manager',
-      status: 'scheduled',
-    };
-
-    this.shiftApi.saveShiftAssignment(newAsg).subscribe({
+    this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, isoDate, tmpl, existing)).subscribe({
       next: (saved) => {
         this.assignments.update((list) => [
           ...list.filter((a) => !(a.employeeId === emp.id && a.date === isoDate)),
           saved,
         ]);
-        this.toastService.success(
-          `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${saved.date})`
-        );
+        this.toastService.success(opts.saveMsg(saved));
+        opts.onDone?.();
       },
       error: (err) => this.toastService.error(err.message),
     });
@@ -1121,25 +960,8 @@ export class ShiftSchedule {
     }
 
     const calls = targets.map((emp) => {
-      const existing = this.assignments().find(
-        (a) => a.employeeId === emp.id && a.date === dayIso && a.status !== 'cancelled'
-      );
-      const newAsg: ShiftAssignment = {
-        id: existing ? existing.id : `asg-${Date.now()}-${emp.id}-${Math.floor(Math.random() * 1000)}`,
-        employeeId: emp.id,
-        employeeCode: emp.code,
-        employeeName: emp.fullName,
-        branchId: emp.branchId,
-        date: dayIso,
-        shiftId: tmpl.id,
-        shiftCode: tmpl.code,
-        shiftName: tmpl.name,
-        startTime: tmpl.startTime,
-        endTime: tmpl.endTime,
-        registeredBy: 'manager',
-        status: 'scheduled',
-      };
-      return this.shiftApi.saveShiftAssignment(newAsg);
+      const existing = this.findActiveAssignment(emp.id, dayIso);
+      return this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, dayIso, tmpl, existing));
     });
 
     forkJoin(calls).subscribe({

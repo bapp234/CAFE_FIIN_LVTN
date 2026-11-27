@@ -1,0 +1,75 @@
+<div class="preview-workspace">
+  <div class="pv-toolbar">
+    <div class="pv-vp-switch">
+      <button
+        type="button"
+        class="pv-vp-btn"
+        [class.is-active]="viewport() === 'desktop'"
+        (click)="viewportChange.emit('desktop')"
+      >
+        <svg lucideMonitor aria-hidden="true"></svg>
+        <span>Desktop</span>
+      </button>
+      <button
+        type="button"
+        class="pv-vp-btn"
+        [class.is-active]="viewport() === 'mobile'"
+        (click)="viewportChange.emit('mobile')"
+      >
+        <svg lucideSmartphone aria-hidden="true"></svg>
+        <span>Mobile</span>
+      </button>
+    </div>
+
+    @if (canOpenPublic()) {
+      <app-admin-button (clicked)="openPublic.emit()">
+        <svg lucideExternalLink aria-hidden="true"></svg>
+        <span>Mở trên Web</span>
+      </app-admin-button>
+    }
+  </div>
+
+  <article class="pv-frame" [class.is-mobile]="viewport() === 'mobile'">
+    <div class="pv-meta">
+      <span class="pv-cat">{{ categoryName() }}</span>
+      <span>{{ authorName() }}</span>
+    </div>
+    @if (!hasInlineH1()) {
+      <h1 class="pv-title">{{ title() || 'Tiêu đề bài viết xem trước' }}</h1>
+    }
+    @if (summary()) {
+      <p class="pv-summary">{{ summary() }}</p>
+    }
+
+    @if (thumbnailUrl() && !imgError()) {
+      <figure class="pv-figure">
+        <img [src]="thumbnailUrl()" [alt]="title()" (error)="imgErrorChange.emit(true)" />
+        @if (caption()) {
+          <figcaption>{{ caption() }}</figcaption>
+        }
+      </figure>
+    } @else if (thumbnailUrl() && imgError()) {
+      <div class="pv-img-fallback">
+        <svg lucideImageOff aria-hidden="true"></svg>
+        <span>Không tải được ảnh đại diện ({{ thumbnailUrl() }})</span>
+      </div>
+    }
+
+    @if (pullQuote()) {
+      <blockquote class="pv-quote">“{{ pullQuote() }}”</blockquote>
+    }
+
+    <div class="pv-content" [innerHTML]="contentHtml() || '<p>Nội dung bài viết...</p>'"></div>
+
+    @if (relatedProducts().length > 0) {
+      <div class="pv-products">
+        <h4>Thức uống gợi ý cùng bài viết</h4>
+        <div class="pv-prod-list">
+          @for (p of relatedProducts(); track p.productId) {
+            <span class="pv-prod-tag">{{ p.productName }}</span>
+          }
+        </div>
+      </div>
+    }
+  </article>
+</div>

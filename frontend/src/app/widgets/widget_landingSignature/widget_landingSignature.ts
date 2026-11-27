@@ -5,6 +5,7 @@ import {
   DestroyRef,
   ElementRef,
   inject,
+  OnInit,
   PLATFORM_ID,
   signal,
   viewChild,
@@ -13,16 +14,19 @@ import { isPlatformBrowser } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import { resolveBackendUrl } from '../../core/api_config';
+import { CustomerOrderService } from '../../services/customer_order_service';
 
 gsap.registerPlugin(ScrollTrigger);
 
 export interface SignatureDrink {
   id: string;
+  productId: number;
   code: string;
   name: string;
   price: string;
   description: string;
-  cupStyle: 'muoi' | 'bac-xiu' | 'trung' | 'phin';
+  imageUrl: string;
   badge?: string;
   isHot?: boolean;
 }
@@ -35,59 +39,19 @@ export interface SignatureDrink {
   styleUrl: './widget_landingSignature.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class WidgetLandingSignature {
+export class WidgetLandingSignature implements OnInit {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly orderService = inject(CustomerOrderService);
 
   readonly counterSection = viewChild<ElementRef<HTMLElement>>('counterSection');
-  readonly activeIndex = signal<number>(1);
-
-  readonly drinks: SignatureDrink[] = [
-    {
-      id: 'sig-1',
-      code: '01',
-      name: 'Cà phê muối',
-      price: '35.000đ',
-      description: 'Lớp kem mặn béo nhẹ hòa quyện nền phin đậm đà',
-      cupStyle: 'muoi',
-      isHot: false,
-    },
-    {
-      id: 'sig-2',
-      code: '02',
-      name: 'Bạc xỉu nóng',
-      price: '32.000đ',
-      description: 'Sữa đặc sánh mịn cùng hương cà phê phin ấm nồng',
-      cupStyle: 'bac-xiu',
-      badge: 'ĐƯỢC YÊU THÍCH NHẤT',
-      isHot: true,
-    },
-    {
-      id: 'sig-3',
-      code: '03',
-      name: 'Cà phê trứng',
-      price: '42.000đ',
-      description: 'Kem trứng đánh bông mịn màng thơm nức mũi',
-      cupStyle: 'trung',
-      isHot: true,
-    },
-    {
-      id: 'sig-4',
-      code: '04',
-      name: 'Cà phê rang mộc',
-      price: '38.000đ',
-      description: 'Vị nguyên bản tinh tế, hậu vị ngọt thanh tự nhiên',
-      cupStyle: 'phin',
-      isHot: false,
-    },
-  ];
+  readonly activeIndex = signal<number>(0);
+  readonly drinks = signal<SignatureDrink[]>([]);
 
   constructor() {
     afterNextRender(() => {
       if (!isPlatformBrowser(this.platformId)) return;
-
-      const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (reduceMotion) return;
+      if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
       const sectionEl = this.counterSection()?.nativeElement;
       if (!sectionEl) return;
@@ -95,11 +59,7 @@ export class WidgetLandingSignature {
       const animCtx = gsap.context(() => {
         const tl = gsap.timeline({
           defaults: { ease: 'power3.out' },
-          scrollTrigger: {
-            trigger: sectionEl,
-            start: 'top 76%',
-            once: true,
-          },
+          scrollTrigger: { trigger: sectionEl, start: 'top 76%', once: true },
         });
 
         tl.from('[data-sig-header]', {
@@ -107,74 +67,61 @@ export class WidgetLandingSignature {
           autoAlpha: 0,
           duration: 0.55,
           clearProps: 'transform,opacity,visibility',
-        })
-          .from(
-            '[data-sig-plaque]',
-            {
-              y: -20,
-              autoAlpha: 0,
-              duration: 0.5,
-              stagger: 0.09,
-              clearProps: 'transform,opacity,visibility',
-            },
-            '-=0.3'
-          )
-          .from(
-            '[data-sig-stem]',
-            {
-              scaleY: 0,
-              transformOrigin: 'top center',
-              duration: 0.4,
-              stagger: 0.08,
-              clearProps: 'transform',
-            },
-            '-=0.35'
-          )
-          .from(
-            '[data-sig-cup]',
-            {
-              y: 26,
-              scale: 0.9,
-              autoAlpha: 0,
-              duration: 0.6,
-              stagger: 0.09,
-              clearProps: 'transform,opacity,visibility',
-            },
-            '-=0.35'
-          )
-          .from(
-            '[data-sig-counter]',
-            {
-              scaleX: 0.5,
-              autoAlpha: 0,
-              duration: 0.6,
-              clearProps: 'transform,opacity,visibility',
-            },
-            '-=0.45'
-          );
+        }).from(
+          '[data-sig-counter]',
+          {
+            scaleX: 0.5,
+            autoAlpha: 0,
+            duration: 0.6,
+            clearProps: 'transform,opacity,visibility',
+          },
+          '-=0.3'
+        );
       }, sectionEl);
 
-      this.destroyRef.onDestroy(() => {
-        animCtx.revert();
-      });
+      this.destroyRef.onDestroy(() => animCtx.revert());
     });
+  }
+
+  async ngOnInit(): Promise<void> {
+    try {
+      const menu = await this.orderService.getMenu();
+      const featured = menu.products.filter((p) => p.isFeatured);
+      const source = (featured.length > 0 ? featured : menu.products).slice(0, 4);
+
+      const mapped: SignatureDrink[] = source.map((p, idx) => {
+        const variants = menu.variants.filter((v) => v.productId === p.productId);
+        const defVar = variants.find((v) => v.isDefault) ?? variants[0];
+        const priceVal = defVar && defVar.price > 0 ? defVar.price : p.basePrice;
+        const lower = p.productName.toLowerCase();
+
+        return {
+          id: String(p.productId),
+          productId: p.productId,
+          code: String(idx + 1).padStart(2, '0'),
+          name: p.productName,
+          price: `${priceVal.toLocaleString('vi-VN')}đ`,
+          description: p.description || '',
+          imageUrl: resolveBackendUrl(p.imageUrl || '/assets/images/hero/slide-01-desktop.webp'),
+          badge: p.isFeatured ? 'ĐƯỢC YÊU THÍCH' : undefined,
+          isHot: lower.includes('nóng') || lower.includes('trứng'),
+        };
+      });
+
+      this.drinks.set(mapped);
+      if (mapped.length > 1) this.activeIndex.set(1);
+    } catch {
+      this.drinks.set([]);
+    }
   }
 
   selectDrink(index: number): void {
     if (index === this.activeIndex()) return;
     this.activeIndex.set(index);
-    this.pulseSelectedCup(index);
-  }
-
-  private pulseSelectedCup(index: number): void {
     if (!isPlatformBrowser(this.platformId)) return;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduceMotion) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 
-    const sectionEl = this.counterSection()?.nativeElement;
-    if (!sectionEl) return;
-    const cups = sectionEl.querySelectorAll<HTMLElement>('[data-sig-cup]');
-    const target = cups[index];
+    const target = this.counterSection()?.nativeElement.querySelectorAll<HTMLElement>('[data-sig-cup]')[index];
     if (target) {
       gsap.fromTo(
         target,

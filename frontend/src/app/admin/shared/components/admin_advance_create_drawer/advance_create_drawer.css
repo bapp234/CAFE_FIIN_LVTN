@@ -1,0 +1,10 @@
+/*
+ * Styles của drawer lập phiếu tạm ứng.
+ * CẮT (không copy) từ payroll_advance_list.css sang đây các rule dùng trong advance_create_drawer.html:
+ *   .drawer-form, .drawer-period-banner, .banner-icon, .banner-meta, .banner-caption, .banner-value,
+ *   .adv-field, .adv-label, .adv-req, .adv-input, .adv-input-num, .adv-textarea, .form-row-2,
+ *   .emp-preview-card, .emp-preview-row, .quick-amount-row, .quick-chip,
+ *   .method-segment, .method-btn, .btn-cancel-action, .btn-save, .adv-emp-combo
+ * RIÊNG .drawer-error: COPY (giữ nguyên ở file cha) vì modal duyệt/từ chối ở cha vẫn dùng class này.
+ * Nếu payroll_advance_list.css có dòng @reference "...styles.css" (Tailwind v4) thì chép dòng đó lên đầu file này.
+ */

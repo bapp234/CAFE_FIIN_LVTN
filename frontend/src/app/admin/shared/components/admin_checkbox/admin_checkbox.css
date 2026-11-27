@@ -1,0 +1,73 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.admin-checkbox {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  cursor: pointer;
+  user-select: none;
+  font-family: var(--font-ui);
+}
+
+.admin-checkbox.is-disabled {
+  cursor: default;
+  pointer-events: none;
+}
+
+.admin-checkbox-native {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+}
+
+.admin-checkbox-box {
+  width: 1.1rem;
+  height: 1.1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm, 2px);
+  border: 1.5px solid var(--color-vien-co);
+  background-color: var(--color-trang);
+  color: var(--color-trang);
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  flex-shrink: 0;
+}
+
+.admin-checkbox:hover:not(.is-disabled) .admin-checkbox-box {
+  border-color: var(--color-xanh-dam);
+}
+
+.admin-checkbox-native:focus-visible + .admin-checkbox-box {
+  outline: 2px solid var(--color-xanh-dam);
+  outline-offset: 1px;
+}
+
+.admin-checkbox.is-checked .admin-checkbox-box {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+}
+
+.admin-checkbox.is-disabled .admin-checkbox-box {
+  opacity: 0.72;
+}
+
+.admin-checkbox-icon {
+  width: 0.75rem;
+  height: 0.75rem;
+  stroke-width: 3;
+}
+
+.admin-checkbox-label {
+  font-size: 0.8125rem;
+  color: var(--color-nau-dam);
+}

@@ -1,0 +1,74 @@
+@reference "../../../../../../../styles.css";
+
+.day-assign-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.day-assign-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.625rem 0.75rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.day-meta {
+  display: flex;
+  flex-direction: column;
+}
+
+.day-title {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.day-date {
+  font-size: 0.6875rem;
+  color: var(--color-nau-xam);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+.day-select {
+  min-width: 13.5rem;
+  padding: 0.4rem 0.6rem;
+  font-size: 0.8125rem;
+  color: var(--color-den);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.drawer-footer-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+.btn-cancel-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 2rem;
+  padding: 0 1rem;
+  font-size: 0.75rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-trang);
+  color: var(--color-nau-xam);
+  cursor: pointer;
+  transition: all 0.15s ease;
+}
+
+.btn-cancel-action:hover {
+  border-color: var(--color-do);
+  color: var(--color-do);
+  background-color: color-mix(in srgb, var(--color-do) 8%, transparent);
+}

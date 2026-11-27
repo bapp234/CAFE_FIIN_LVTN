@@ -140,15 +140,26 @@ export class PageProductDetail {
         const variants = menu.variants.filter((v) => v.productId === dbProd.productId);
         this.currentVariants.set(variants);
         const defVar = variants.find((v) => v.isDefault) ?? variants[0];
+        const fullDesc = [
+          dbProd.marketingSubtitle,
+          dbProd.description,
+          dbProd.tastingNotes ? `Hương vị: ${dbProd.tastingNotes}` : '',
+        ]
+          .filter(Boolean)
+          .join('\n\n');
         found = {
           id: String(dbProd.productId),
           name: dbProd.productName,
           brand: 'CÀ PHÊ FIIN',
           price: defVar && defVar.price > 0 ? defVar.price : dbProd.basePrice,
           image: dbProd.imageUrl || '/assets/images/hero/slide-01-desktop.webp',
+          galleryImages:
+            dbProd.galleryImages && dbProd.galleryImages.length > 0
+              ? dbProd.galleryImages
+              : undefined,
           category: dbProd.categorySlug || 'ca-phe',
           servingType: 'both',
-          description: dbProd.description || 'Hương vị cà phê Sài Gòn truyền thống.',
+          description: fullDesc || 'Hương vị cà phê Sài Gòn truyền thống.',
         };
       }
     } catch {

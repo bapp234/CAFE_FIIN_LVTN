@@ -1,6 +1,162 @@
-@FiinCoffee.Api_HostAddress = http://localhost:5107
+@baseUrl = http://localhost:5107
+@adminUser = admin
+@adminPass = Fiin@123
 
-GET {{FiinCoffee.Api_HostAddress}}/weatherforecast/
+### =========================================================================
+### 0. ĐĂNG NHẬP ADMIN ĐỂ LẤY COOKIE PHIÊN (fiin_auth_session)
+### =========================================================================
+# @name adminLogin
+POST {{baseUrl}}/api/v1/auth/login
+Content-Type: application/json
+
+{
+  "identifier": "{{adminUser}}",
+  "password": "{{adminPass}}",
+  "tabSessionId": "rest-client-tab-01"
+}
+
+### Lấy Tab Session ID từ phản hồi đăng nhập (nếu cần gửi kèm header)
+@tabSessionId = {{adminLogin.response.body.data.sessionToken}}  
+
+
+### =========================================================================
+### 1. NHÓM PUBLIC API (KHÔNG CẦN ĐĂNG NHẬP - KHÁCH HÀNG)
+### =========================================================================
+
+### 1.1. Lấy trọn bộ dữ liệu Landing Page (Hero, Marquee, Album 3D, Tin tức, Footer)
+GET {{baseUrl}}/api/v1/cms/public/landing
 Accept: application/json
 
-###
+### 1.2. Lấy danh sách Banner theo khu vực (LANDING_HERO | LANDING_MARQUEE | HOME_SLIDER | HOME_PAIRING_BANNER)
+GET {{baseUrl}}/api/v1/cms/public/banners?area=HOME_SLIDER
+Accept: application/json
+
+### 1.3. Lấy danh sách Chuyên mục bài viết kèm số lượng bài đã đăng
+GET {{baseUrl}}/api/v1/cms/public/categories
+Accept: application/json
+
+### 1.4. Lấy danh sách Bài viết công khai (có phân trang & lọc)
+GET {{baseUrl}}/api/v1/cms/public/articles?page=1&pageSize=10
+Accept: application/json
+
+### 1.5. Lấy chi tiết Bài viết theo Slug (tự tăng ViewCount & trả kèm món ăn ERP liên quan)
+GET {{baseUrl}}/api/v1/cms/public/articles/ky-uc-ca-phe-vot-sai-gon-nhip-tho-tram-nam
+Accept: application/json
+
+### 1.6. Lấy nội dung Trang tĩnh / Cấu hình (ORDER_POLICY | PRIVACY_POLICY | FOOTER_INFO | LANDING_3D_ALBUM)
+GET {{baseUrl}}/api/v1/cms/public/pages/ORDER_POLICY
+Accept: application/json
+
+### 1.7. Lấy dữ liệu tổng hợp Footer (Thông tin liên hệ + Chi nhánh HRM + Món nổi bật ERP)
+GET {{baseUrl}}/api/v1/cms/public/footer
+Accept: application/json
+
+### 1.8. Đăng ký nhận Bản tin Email (Newsletter)
+POST {{baseUrl}}/api/v1/cms/public/newsletter
+Content-Type: application/json
+
+{
+  "email": "khachhang.test@fiincoffee.vn",
+  "sourcePage": "LANDING"
+}
+
+
+### =========================================================================
+### 2. NHÓM ADMIN API (YÊU CẦU COOKIE ADMIN + QUYỀN CMS_MANAGE)
+### =========================================================================
+
+### 2.1. Tổng quan Dashboard CMS (KPIs, Bài viết gần đây, Email mới, Thống kê chuyên mục)
+GET {{baseUrl}}/api/v1/cms/admin/dashboard
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.2. Danh sách tất cả Banner (Quản trị)
+GET {{baseUrl}}/api/v1/cms/admin/banners
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.3. Thêm mới / Cập nhật Banner
+POST {{baseUrl}}/api/v1/cms/admin/banners
+X-Tab-Session-Id: {{tabSessionId}}
+Content-Type: application/json
+
+{
+  "bannerId": 0,
+  "bannerArea": "HOME_SLIDER",
+  "bannerType": "IMAGE",
+  "title": "Ưu Đãi Cuối Tuần - Cà Phê Phin Truyền Thống",
+  "subtitle": "Giảm ngay 15% cho hóa đơn từ 2 ly",
+  "description": "Áp dụng tại toàn bộ hệ thống chi nhánh Fiin Coffee",
+  "imageUrl": "/assets/images/hero/slide-01-desktop.webp",
+  "mobileImageUrl": "/assets/images/hero/slide-01-desktop.webp",
+  "targetUrl": "/thuc-don",
+  "relatedProductId": 1,
+  "displayOrder": 4,
+  "isActive": true
+}
+
+### 2.4. Danh sách Chuyên mục bài viết (Quản trị)
+GET {{baseUrl}}/api/v1/cms/admin/categories
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.5. Danh sách Bài viết (Quản trị - gồm cả Draft, Scheduled, Published)
+GET {{baseUrl}}/api/v1/cms/admin/articles?page=1&pageSize=20
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.6. Chi tiết Bài viết theo ID (Quản trị)
+GET {{baseUrl}}/api/v1/cms/admin/articles/1
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.7. Tạo mới Bài viết
+POST {{baseUrl}}/api/v1/cms/admin/articles
+X-Tab-Session-Id: {{tabSessionId}}
+Content-Type: application/json
+
+{
+  "articleId": 0,
+  "title": "Bí Quyết Chọn Hạt Robusta Rang Mộc Chuẩn Vị Sài Gòn",
+  "slug": "bi-quyet-chon-hat-robusta-rang-moc-chuan-vi",
+  "categoryId": 1,
+  "summary": "Tìm hiểu quy trình tuyển chọn hạt chín cây và mức độ rang vừa giữ trọn hương sô-cô-la đắng dịu.",
+  "pullQuote": "Hạt cà phê ngon bắt đầu từ sự tỉ mỉ của người nông dân ngay trên nương rẫy.",
+  "content": "<p>Mỗi mẻ rang tại Fiin Coffee đều được kiểm soát chặt chẽ về biểu đồ nhiệt độ nhằm giữ trọn hương thơm tự nhiên của hạt Robusta.</p>",
+  "thumbnailUrl": "/assets/images/about/album-02.webp",
+  "caption": "Mẻ hạt Robusta vừa ra lò tại xưởng rang Fiin",
+  "authorName": "Ban Biên Tập Fiin",
+  "readTimeMinutes": 4,
+  "relatedProductIds": "1,2",
+  "isFeatured": false,
+  "status": "Published",
+  "isActive": true
+}
+
+### 2.8. Đổi nhanh trạng thái Bài viết (Draft | Scheduled | Published | Archived)
+PATCH {{baseUrl}}/api/v1/cms/admin/articles/5/status
+X-Tab-Session-Id: {{tabSessionId}}
+Content-Type: application/json
+
+{
+  "newStatus": "Published"
+}
+
+### 2.9. Danh sách Trang tĩnh & Cấu hình JSON (Quản trị)
+GET {{baseUrl}}/api/v1/cms/admin/pages
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.10. Lấy chi tiết 1 Trang tĩnh theo PageCode (FOOTER_INFO | LANDING_3D_ALBUM | ORDER_POLICY)
+GET {{baseUrl}}/api/v1/cms/admin/pages/FOOTER_INFO
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.11. Danh sách Email đăng ký nhận Bản tin (Quản trị)
+GET {{baseUrl}}/api/v1/cms/admin/subscribers?page=1&pageSize=20
+X-Tab-Session-Id: {{tabSessionId}}
+Accept: application/json
+
+### 2.12. Khóa / Kích hoạt lại Email đăng ký nhận Bản tin
+PATCH {{baseUrl}}/api/v1/cms/admin/subscribers/4/status?isActive=true
+X-Tab-Session-Id: {{tabSessionId}}

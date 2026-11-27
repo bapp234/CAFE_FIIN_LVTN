@@ -2,14 +2,18 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
+  input,
   PLATFORM_ID,
   viewChild,
 } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
+import { resolveBackendUrl } from '../../core/api_config';
+import { PublicCmsSectionDto } from '../../services/cms_public_service';
 
 @Component({
   selector: 'app-widget-landing-hero',
@@ -22,16 +26,28 @@ export class WidgetLandingHero {
   private readonly platformId = inject(PLATFORM_ID);
   private readonly destroyRef = inject(DestroyRef);
 
+  readonly section = input<PublicCmsSectionDto | null>(null);
+
   readonly heroImg = viewChild<ElementRef<HTMLElement>>('heroImg');
   readonly heroMarquee = viewChild<ElementRef<HTMLElement>>('heroMarquee');
 
-  readonly heroImage = '/assets/images/hero/slide-02-desktop.webp';
-  readonly heroAlt = 'Không gian hoài niệm bên tách cà phê vợt nóng hổi tại Cà Phê Fiin';
-  readonly marqueeItems = [
-    'CÀ PHÊ FIIN - SINCE 2016',
-    'HƯƠNG VỊ CŨ',
-    'ĐẬM VỊ XƯA',
-  ];
+  readonly heroImage = computed<string>(() => {
+    const sec = this.section();
+    const url = sec?.imageUrl || sec?.banners?.[0]?.imageUrl || '/assets/images/hero/slide-01-desktop.webp';
+    return resolveBackendUrl(url);
+  });
+
+  readonly heroAlt = computed<string>(
+    () => this.section()?.title || 'Không gian và cà phê phin truyền thống Cà Phê Fiin',
+  );
+
+  readonly marqueeItems = computed<string[]>(() => {
+    const sub = this.section()?.subtitle?.trim();
+    if (sub) {
+      return sub.split('•').map((s) => s.trim()).filter(Boolean);
+    }
+    return ['CÀ PHÊ PHIN TRUYỀN THỐNG', 'HƯƠNG VỊ SÀI GÒN XƯA', 'RANG XAY MỖI NGÀY', 'ĐẬM ĐÀ BẢN SẮC'];
+  });
 
   constructor() {
     afterNextRender(() => {

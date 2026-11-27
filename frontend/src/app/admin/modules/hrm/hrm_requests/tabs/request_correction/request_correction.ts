@@ -19,18 +19,18 @@ import {
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminFormField } from '../../../../../shared/admin_form_field/admin_form_field';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
 import {
   AttendanceCorrectionRequestItem,
@@ -38,6 +38,8 @@ import {
   EmployeePermissionSettingItem,
   HrmEmployeeApi,
 } from '../../../services/hrm_employee_api';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
+import { HrmRbacApi } from '../../../services/hrm_rbac_api';
 import { RequestCreateDrawerComponent } from '../../components/request_create_drawer/request_create_drawer';
 import { getTodayIsoDate } from '../../../utils/hrm_date_helpers';
 import {
@@ -75,6 +77,8 @@ export class RequestCorrectionTab implements OnInit {
   readonly branchService = inject(AdminBranchService);
   private readonly adminSession = inject(AdminSession);
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceOpsApi = inject(HrmAttendanceOpsApi);
+  private readonly rbacApi = inject(HrmRbacApi);
   private readonly toastService = inject(AdminToastService);
 
   readonly searchQuery = signal('');
@@ -233,7 +237,7 @@ export class RequestCorrectionTab implements OnInit {
 
   ngOnInit(): void {
     this.isLoadingApprovers.set(true);
-    this.employeeApi.getPermissionMatrix().subscribe({
+    this.rbacApi.getPermissionMatrix().subscribe({
       next: (matrix) => {
         this.permissionMatrix.set(matrix);
         this.isLoadingApprovers.set(false);
@@ -282,12 +286,12 @@ export class RequestCorrectionTab implements OnInit {
     const branchId = this.branchService.selectedBranchId();
 
     const branchIdNum = branchId === 'all' ? null : this.employeeApi.normalizeBranchId(branchId);
-    this.employeeApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
+    this.attendanceOpsApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
       next: (st) => this.periodStatus.set(st),
       error: () => this.periodStatus.set(null),
     });
 
-    this.employeeApi
+    this.attendanceOpsApi
       .getCorrectionRequests(period, branchId)
       .subscribe({
         next: (list) => {
@@ -332,7 +336,7 @@ export class RequestCorrectionTab implements OnInit {
     }
 
     this.isSubmitting.set(true);
-    this.employeeApi
+    this.attendanceOpsApi
       .createCorrectionRequest({
         employeeId: Number(this.formEmployeeId()),
         workDate: this.formWorkDate(),
@@ -388,7 +392,7 @@ export class RequestCorrectionTab implements OnInit {
       action === 'request_cancel'
         ? `Nhân sự ${raw.fullName} gửi yêu cầu xin hủy đơn bù công đã duyệt.`
         : undefined;
-    this.employeeApi
+    this.attendanceOpsApi
       .processCorrectionRequest(raw.requestId, { action, approverName, note })
       .subscribe({
         next: () => {

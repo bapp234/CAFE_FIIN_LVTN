@@ -2,25 +2,28 @@ using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
 using FiinCoffee.Core.Interfaces;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class AttendanceController : ControllerBase
 {
-    private readonly IEmployeeRepository _employeeRepository;
+    private readonly IAttendanceRepository _attendanceRepository;
     private readonly ILockPasswordVerifier _lockPasswordVerifier;
     private readonly ILogger<AttendanceController> _logger;
 
     public AttendanceController(
-        IEmployeeRepository employeeRepository,
+        IAttendanceRepository attendanceRepository,
         ILockPasswordVerifier lockPasswordVerifier,
         ILogger<AttendanceController> logger)
     {
-        _employeeRepository = employeeRepository;
+        _attendanceRepository = attendanceRepository;
         _lockPasswordVerifier = lockPasswordVerifier;
         _logger = logger;
     }
@@ -37,7 +40,7 @@ public class AttendanceController : ControllerBase
         [FromQuery] string? search = null,
         [FromQuery] string? currentUsername = null)
     {
-        var result = await _employeeRepository.GetDailyAttendanceMonitorAsync(workDate, branchId, status, search, currentUsername);
+        var result = await _attendanceRepository.GetDailyAttendanceMonitorAsync(workDate, branchId, status, search, currentUsername);
         return Ok(ApiResponse<DailyAttendanceMonitorResponse>.Ok(result, "Lấy dữ liệu chấm công ngày thành công"));
     }
 
@@ -57,7 +60,7 @@ public class AttendanceController : ControllerBase
             return BadRequest(ApiResponse.Fail("Ngày kết thúc không được nhỏ hơn ngày bắt đầu."));
         }
 
-        var report = await _employeeRepository.ExportAttendanceReportAsync(fromDate, toDate, branchId, currentUsername);
+        var report = await _attendanceRepository.ExportAttendanceReportAsync(fromDate, toDate, branchId, currentUsername);
         return Ok(ApiResponse<IEnumerable<AttendanceReportItemDto>>.Ok(report, "Xuất báo cáo chấm công thành công"));
     }
 
@@ -77,7 +80,7 @@ public class AttendanceController : ControllerBase
             return BadRequest(ApiResponse.Fail("Kỳ tháng (periodMonth) phải có định dạng YYYY-MM."));
         }
 
-        var items = await _employeeRepository.GetAttendanceMonthlySummaryAsync(periodMonth.Trim(), branchId, search);
+        var items = await _attendanceRepository.GetAttendanceMonthlySummaryAsync(periodMonth.Trim(), branchId, search);
         return Ok(ApiResponse<IEnumerable<AttendanceMonthlySummaryItemDto>>.Ok(items, "Lấy bảng tổng hợp công tháng thành công"));
     }
 
@@ -95,7 +98,7 @@ public class AttendanceController : ControllerBase
             return BadRequest(ApiResponse.Fail("Kỳ tháng (periodMonth) không được để trống."));
         }
 
-        var status = await _employeeRepository.GetAttendancePeriodStatusAsync(branchId, periodMonth.Trim());
+        var status = await _attendanceRepository.GetAttendancePeriodStatusAsync(branchId, periodMonth.Trim());
         return Ok(ApiResponse<AttendancePeriodStatusDto?>.Ok(status, "Lấy trạng thái kỳ công thành công"));
     }
 
@@ -123,7 +126,7 @@ public class AttendanceController : ControllerBase
 
         try
         {
-            var success = await _employeeRepository.LockAttendancePeriodAsync(request.BranchId, request.PeriodMonth.Trim(), lockedBy);
+            var success = await _attendanceRepository.LockAttendancePeriodAsync(request.BranchId, request.PeriodMonth.Trim(), lockedBy);
             return Ok(ApiResponse<bool>.Ok(success, $"Đã chốt và khóa bảng công tháng {request.PeriodMonth} thành công."));
         }
         catch (Exception ex)
@@ -161,7 +164,7 @@ public class AttendanceController : ControllerBase
 
         try
         {
-            var success = await _employeeRepository.UnlockAttendancePeriodAsync(
+            var success = await _attendanceRepository.UnlockAttendancePeriodAsync(
                 request.BranchId,
                 request.PeriodMonth.Trim(),
                 "__VERIFIED_BY_API__",
@@ -181,7 +184,7 @@ public class AttendanceController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<OvertimeTypeDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetOvertimeTypes([FromQuery] string? scope = null, [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetOvertimeTypesAsync(scope, search);
+        var items = await _attendanceRepository.GetOvertimeTypesAsync(scope, search);
         return Ok(ApiResponse<IEnumerable<OvertimeTypeDto>>.Ok(items, "Lấy danh mục mã tăng ca thành công"));
     }
 
@@ -191,7 +194,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.SaveOvertimeTypeAsync(request);
+            var id = await _attendanceRepository.SaveOvertimeTypeAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Lưu mã tăng ca thành công"));
         }
         catch (Exception ex)
@@ -204,7 +207,7 @@ public class AttendanceController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteOvertimeType(int id)
     {
-        var deleted = await _employeeRepository.DeleteOvertimeTypeAsync(id);
+        var deleted = await _attendanceRepository.DeleteOvertimeTypeAsync(id);
         return deleted
             ? Ok(ApiResponse<bool>.Ok(true, "Đã xóa mã tăng ca"))
             : NotFound(ApiResponse.Fail("Không tìm thấy mã tăng ca cần xóa."));
@@ -214,7 +217,7 @@ public class AttendanceController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<LeaveTypeDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetLeaveTypes([FromQuery] string? scope = null, [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetLeaveTypesAsync(scope, search);
+        var items = await _attendanceRepository.GetLeaveTypesAsync(scope, search);
         return Ok(ApiResponse<IEnumerable<LeaveTypeDto>>.Ok(items, "Lấy danh mục mã nghỉ phép thành công"));
     }
 
@@ -224,7 +227,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.SaveLeaveTypeAsync(request);
+            var id = await _attendanceRepository.SaveLeaveTypeAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Lưu mã nghỉ phép thành công"));
         }
         catch (Exception ex)
@@ -237,7 +240,7 @@ public class AttendanceController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteLeaveType(int id)
     {
-        var deleted = await _employeeRepository.DeleteLeaveTypeAsync(id);
+        var deleted = await _attendanceRepository.DeleteLeaveTypeAsync(id);
         return deleted
             ? Ok(ApiResponse<bool>.Ok(true, "Đã xóa mã nghỉ phép"))
             : NotFound(ApiResponse.Fail("Không tìm thấy mã nghỉ phép cần xóa."));
@@ -247,7 +250,7 @@ public class AttendanceController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<HolidayItemDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetHolidays([FromQuery] int? year = null)
     {
-        var items = await _employeeRepository.GetHolidaysByYearAsync(year);
+        var items = await _attendanceRepository.GetHolidaysByYearAsync(year);
         return Ok(ApiResponse<IEnumerable<HolidayItemDto>>.Ok(items, "Lấy danh sách ngày lễ thành công"));
     }
 
@@ -263,7 +266,7 @@ public class AttendanceController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetOvertimeRequestsAsync(periodMonth, branchId, status, search);
+        var items = await _attendanceRepository.GetOvertimeRequestsAsync(periodMonth, branchId, status, search);
         return Ok(ApiResponse<IEnumerable<OvertimeRequestItemDto>>.Ok(items, "Lấy danh sách đơn xin tăng ca thành công"));
     }
 
@@ -273,7 +276,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.CreateOvertimeRequestAsync(request);
+            var id = await _attendanceRepository.CreateOvertimeRequestAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Tạo đơn xin tăng ca thành công"));
         }
         catch (Exception ex)
@@ -288,7 +291,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var ok = await _employeeRepository.ProcessOvertimeRequestAsync(id, request);
+            var ok = await _attendanceRepository.ProcessOvertimeRequestAsync(id, request);
             return Ok(ApiResponse<bool>.Ok(ok, "Cập nhật trạng thái đơn tăng ca thành công"));
         }
         catch (Exception ex)
@@ -305,7 +308,7 @@ public class AttendanceController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetAttendanceCorrectionRequestsAsync(periodMonth, branchId, status, search);
+        var items = await _attendanceRepository.GetAttendanceCorrectionRequestsAsync(periodMonth, branchId, status, search);
         return Ok(ApiResponse<IEnumerable<AttendanceCorrectionRequestItemDto>>.Ok(items, "Lấy danh sách đơn bù công thành công"));
     }
 
@@ -315,7 +318,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.CreateAttendanceCorrectionRequestAsync(request);
+            var id = await _attendanceRepository.CreateAttendanceCorrectionRequestAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Tạo đơn bù công thành công"));
         }
         catch (Exception ex)
@@ -330,7 +333,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var ok = await _employeeRepository.ProcessAttendanceCorrectionRequestAsync(id, request);
+            var ok = await _attendanceRepository.ProcessAttendanceCorrectionRequestAsync(id, request);
             return Ok(ApiResponse<bool>.Ok(ok, "Cập nhật trạng thái đơn bù công thành công"));
         }
         catch (Exception ex)
@@ -347,7 +350,7 @@ public class AttendanceController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetLeaveRequestsAsync(periodMonth, branchId, status, search);
+        var items = await _attendanceRepository.GetLeaveRequestsAsync(periodMonth, branchId, status, search);
         return Ok(ApiResponse<IEnumerable<LeaveRequestItemDto>>.Ok(items, "Lấy danh sách đơn xin nghỉ phép thành công"));
     }
 
@@ -357,7 +360,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.CreateLeaveRequestAsync(request);
+            var id = await _attendanceRepository.CreateLeaveRequestAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Tạo đơn xin nghỉ phép thành công"));
         }
         catch (Exception ex)
@@ -372,7 +375,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var ok = await _employeeRepository.ProcessLeaveRequestAsync(id, request);
+            var ok = await _attendanceRepository.ProcessLeaveRequestAsync(id, request);
             return Ok(ApiResponse<bool>.Ok(ok, "Cập nhật trạng thái đơn nghỉ phép thành công"));
         }
         catch (Exception ex)
@@ -387,7 +390,7 @@ public class AttendanceController : ControllerBase
     {
         try
         {
-            var workHours = await _employeeRepository.AdjustAttendanceByEmployeeDateAsync(request);
+            var workHours = await _attendanceRepository.AdjustAttendanceByEmployeeDateAsync(request);
             return Ok(ApiResponse<decimal>.Ok(workHours, "Đã điều chỉnh giờ công và lưu Audit Trail thành công."));
         }
         catch (Exception ex)

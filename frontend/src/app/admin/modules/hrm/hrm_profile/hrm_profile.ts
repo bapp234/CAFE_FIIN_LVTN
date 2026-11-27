@@ -15,10 +15,7 @@ import {
   LucideChevronDown,
   LucideChevronUp,
   LucideCreditCard,
-  LucideEye,
-  LucideEyeOff,
   LucideFileText,
-  LucideLock,
   LucideMail,
   LucidePencil,
   LucidePhone,
@@ -32,11 +29,10 @@ import {
 import { AdminSession } from '../../../core/admin_session';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
-import { BadgeVariant } from '../../../shared/admin_status_badge/admin_status_badge';
-import { AdminFormField } from '../../../shared/admin_form_field/admin_form_field';
 import { ContractType, CreateEmployeeDto, Employee, EmployeeFullProfile, UpdateEmployeeProfileDto } from '../models/employee';
 import { HrmEmployeeApi, getPositionLevel } from '../services/hrm_employee_api';
-
+import { getHierarchyBadge, getStatusBadge } from './hrm_profile_helpers';
+import { HrmProfileCreateComponent } from './components/hrm_profile_create/hrm_profile_create';
 @Component({
   selector: 'app-hrm-profile',
   templateUrl: './hrm_profile.html',
@@ -50,7 +46,6 @@ import { HrmEmployeeApi, getPositionLevel } from '../services/hrm_employee_api';
     LucideBuilding,
     LucideCreditCard,
     LucideFileText,
-    LucideLock,
     LucidePlus,
     LucideSave,
     LucideX,
@@ -59,13 +54,11 @@ import { HrmEmployeeApi, getPositionLevel } from '../services/hrm_employee_api';
     LucidePhone,
     LucideMail,
     LucideAward,
-    LucideEye,
-    LucideEyeOff,
     LucideSearch,
     LucideChevronDown,
     LucideChevronUp,
     LucideUserCheck,
-    AdminFormField,
+    HrmProfileCreateComponent,
   ],
 })
 export class HrmProfile {
@@ -82,7 +75,6 @@ export class HrmProfile {
   readonly isCreateMode = signal(false);
   readonly isEditing = signal(false);
   readonly isSubmitting = signal(false);
-  readonly showPassword = signal(false);
   readonly accessDenied = signal(false);
   readonly accessDeniedMessage = signal('');
 
@@ -144,22 +136,6 @@ export class HrmProfile {
         (e.phoneNumber && e.phoneNumber.includes(q)) ||
         (e.citizenId && e.citizenId.includes(q))
     );
-  });
-
-  // Form tạo nhân viên mới (chỉ Họ tên + SĐT bắt buộc; chi nhánh/chức vụ/hợp đồng thiết lập ở mục khác)
-  readonly employeeForm = new FormGroup({
-    fullName: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.minLength(3)] }),
-    phone: new FormControl('', { nonNullable: true, validators: [Validators.required, Validators.pattern(/^[0-9\s]{9,12}$/)] }),
-    email: new FormControl('', { nonNullable: true, validators: [Validators.email] }),
-    dateOfBirth: new FormControl('2001-01-01', { nonNullable: true }),
-    gender: new FormControl<'male' | 'female' | 'other'>('male', { nonNullable: true }),
-    username: new FormControl('', { nonNullable: true, validators: [Validators.minLength(3)] }),
-    password: new FormControl('', { nonNullable: true, validators: [Validators.minLength(6)] }),
-    citizenId: new FormControl('', { nonNullable: true, validators: [Validators.pattern(/^[0-9]{12}$/)] }),
-    bankName: new FormControl('', { nonNullable: true }),
-    bankAccountNumber: new FormControl('', { nonNullable: true }),
-    bankAccountName: new FormControl('', { nonNullable: true }),
-    note: new FormControl('', { nonNullable: true }),
   });
 
   // Form chỉnh sửa thông tin nhân viên tại chỗ (in-place)
@@ -650,21 +626,6 @@ export class HrmProfile {
     this.isCreateMode.set(true);
     this.accessDenied.set(false);
     this.isComboboxOpen.set(false);
-
-    this.employeeForm.reset({
-      fullName: '',
-      phone: '',
-      email: '',
-      dateOfBirth: '2001-01-01',
-      gender: 'male',
-      username: '',
-      password: '',
-      citizenId: '',
-      bankName: '',
-      bankAccountNumber: '',
-      bankAccountName: '',
-      note: '',
-    });
   }
 
   cancelCreate(): void {
@@ -674,35 +635,13 @@ export class HrmProfile {
     });
   }
 
-  saveEmployee(): void {
-    if (this.employeeForm.invalid) {
-      this.employeeForm.markAllAsTouched();
+  saveEmployee(payload: CreateEmployeeDto | null): void {
+    if (!payload) {
       this.toastService.error('Vui lòng kiểm tra lại thông tin: Họ tên và SĐT là bắt buộc, các trường còn lại phải đúng định dạng nếu có nhập.');
       return;
     }
 
     this.isSubmitting.set(true);
-    const val = this.employeeForm.getRawValue();
-    const hasBankAccount = !!val.bankAccountNumber.trim();
-
-    // Chi nhánh, chức vụ, hợp đồng, mức lương không gửi từ form này (thiết lập ở mục khác)
-    const payload = {
-      username: val.username.trim() || undefined,
-      password: val.password || undefined,
-      fullName: val.fullName.trim(),
-      phoneNumber: val.phone.trim() || undefined,
-      email: val.email.trim() || undefined,
-      dateOfBirth: val.dateOfBirth ? val.dateOfBirth : null,
-      gender: val.gender,
-      citizenId: val.citizenId.trim() || undefined,
-      bankName: val.bankName.trim() || undefined,
-      bankAccountNumber: val.bankAccountNumber.trim() || undefined,
-      bankAccountName: hasBankAccount
-        ? (val.bankAccountName.trim() || val.fullName.trim()).toUpperCase()
-        : undefined,
-      note: val.note.trim() || undefined,
-    } as CreateEmployeeDto;
-
     this.employeeApi.createEmployee(payload).subscribe({
       next: (created) => {
         this.isSubmitting.set(false);
@@ -720,62 +659,9 @@ export class HrmProfile {
       },
     });
   }
-
   // ==========================================
-  // BADGE & HELPER FORMATTERS
+  // BADGE & HELPER FORMATTERS 
   // ==========================================
-  getStatusBadge(status?: string): { label: string; variant: BadgeVariant } {
-    switch (status) {
-      case 'active':
-      case 'working':
-        return { label: 'Đang làm việc', variant: 'success' };
-      case 'probation':
-        return { label: 'Đang thử việc', variant: 'warning' };
-      case 'resigned':
-        return { label: 'Đã thôi việc', variant: 'danger' };
-      default:
-        return { label: status || 'Hoạt động', variant: 'neutral' };
-    }
-  }
-
-  getHierarchyBadge(pos?: string): { title: string; level: number; variant: BadgeVariant; desc: string } {
-    const level = getPositionLevel(pos || '');
-    switch (level) {
-      case 5:
-        return {
-          title: 'Cấp 5 · Giám đốc / Ban Điều hành',
-          level: 5,
-          variant: 'danger',
-          desc: 'Toàn quyền kiểm soát hệ thống, phê duyệt ngân sách và duyệt chi cấp chuỗi.',
-        };
-      case 4:
-        return {
-          title: 'Cấp 4 · Trưởng phòng Nhân sự (HRM)',
-          level: 4,
-          variant: 'warning',
-          desc: 'Quản trị nhân sự toàn hệ thống, đối soát bảng lương và định biên nhân sự.',
-        };
-      case 3:
-        return {
-          title: 'Cấp 3 · Quản lý Cửa hàng (Store Manager)',
-          level: 3,
-          variant: 'info',
-          desc: 'Quản lý vận hành chi nhánh, thẩm định tuyển dụng và duyệt đơn chi nhánh.',
-        };
-      case 2:
-        return {
-          title: 'Cấp 2 · Trưởng ca Vận hành (Shift Leader)',
-          level: 2,
-          variant: 'success',
-          desc: 'Điều phối ca trực, chốt chấm công hàng ngày, duyệt đơn đổi ca/nghỉ phép ngắn.',
-        };
-      default:
-        return {
-          title: 'Cấp 1 · Nhân viên Quầy / Pha chế / Thu ngân',
-          level: 1,
-          variant: 'neutral',
-          desc: 'Nhân viên thực hiện nghiệp vụ quầy pha chế, thu ngân và phục vụ.',
-        };
-    }
-  }
+  readonly getStatusBadge = getStatusBadge;
+  readonly getHierarchyBadge = getHierarchyBadge;
 }

@@ -1,0 +1,33 @@
+<app-admin-drawer [isOpen]="isOpen()"
+  [title]="employee() ? 'Phân ca tuần: ' + employee()!.fullName : 'Phân ca tuần'"
+  [subtitle]="employee() ? 'Mã NV: ' + employee()!.code + ' · Tuần ' + weekRangeLabel() : ''"
+  width="28rem" (close)="closed.emit()">
+  @if (employee(); as emp) {
+  <div class="day-assign-list">
+    @for (day of weekDays(); track day.iso) {
+    <div class="day-assign-card">
+      <div class="day-meta">
+        <span class="day-title">{{ day.dayName }}</span>
+        <span class="day-date">{{ day.displayDate }} ({{ day.iso }})</span>
+      </div>
+
+      <select class="day-select" [value]="getShiftCode(emp.id, day.iso)"
+        (change)="onShiftChange(emp, day.iso, $event)">
+        <option value="">— Nghỉ / Chưa xếp ca —</option>
+        @for (tmpl of templates(); track tmpl.id) {
+        <option [value]="tmpl.code">
+          {{ tmpl.code }} · {{ tmpl.name }} ({{ tmpl.startTime }}–{{ tmpl.endTime }})
+        </option>
+        }
+      </select>
+    </div>
+    }
+  </div>
+  }
+
+  <div footer class="drawer-footer-actions">
+    <button type="button" class="btn-cancel-action" (click)="closed.emit()">
+      Đóng
+    </button>
+  </div>
+</app-admin-drawer>

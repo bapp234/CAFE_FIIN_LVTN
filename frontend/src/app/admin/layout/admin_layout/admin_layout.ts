@@ -1,10 +1,10 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { AdminSidebarComponent } from '../../components/admin_sidebar/admin_sidebar';
-import { AdminTopbarComponent } from '../../components/admin_topbar/admin_topbar';
+import { AdminSidebarComponent } from '../admin_sidebar/admin_sidebar';
+import { AdminTopbarComponent } from '../admin_topbar/admin_topbar';
 import { AdminNav } from '../../core/admin_nav';
 import { AdminSession } from '../../core/admin_session';
-import { AdminToast } from '../../shared/admin_toast/admin_toast';
+import { AdminToast } from '../../shared/components/admin_toast/admin_toast';
 import { AdminBranchService } from '../../shared/services/admin_branch_service';
 
 /** Khung chung của trang quản trị (/admin) và cổng nhân viên (/staff) */

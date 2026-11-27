@@ -3,17 +3,19 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../components/admin_button/admin_button';
-import { AdminComboBoxComponent, ComboOption } from '../../../components/admin_combo_box/admin_combo_box';
-import { AdminGridTableComponent, GridColumn, GridRow } from '../../../components/admin_grid_table/admin_grid_table';
+import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
+import { AdminGridTableComponent, GridColumn, GridRow } from '../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../core/api_config';
 
 type ReportTab = 'revenue' | 'profit' | 'products';
 
 @Component({
   selector: 'app-erp-reports',
   standalone: true,
-  imports: [CommonModule, LucideDownload, LucideRotateCcw, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [CommonModule, LucideDownload, LucideRotateCcw, AdminFolderShellComponent, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
   templateUrl: './erp_reports.html',
   styleUrl: './erp_reports.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -21,10 +23,15 @@ type ReportTab = 'revenue' | 'profit' | 'products';
 export class ErpReports implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/erp/reports';
-  private readonly excelUrl = 'http://localhost:5107/api/v1/hrm/excel/export-standard';
+  private readonly apiUrl = `${API_V1_URL}/erp/reports`;
+  private readonly excelUrl = `${API_V1_URL}/hrm/excel/export-standard`;
 
   private readonly now = new Date();
+  readonly reportTabs: readonly AdminFolderTab[] = [
+    { id: 'revenue', label: 'Doanh thu bán hàng' },
+    { id: 'profit', label: 'Chi phí & Lợi nhuận' },
+    { id: 'products', label: 'Doanh thu theo Món & Danh mục' },
+  ];
   readonly activeTab = signal<ReportTab>('revenue');
   readonly selectedYear = signal(String(this.now.getFullYear()));
   readonly isLoading = signal(false);

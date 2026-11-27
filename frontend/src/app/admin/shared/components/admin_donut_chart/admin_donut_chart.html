@@ -1,0 +1,81 @@
+@if (segments().length > 0) {
+  <div class="donut-body">
+    <div
+      class="donut-chart-wrap"
+      [style.width.px]="size()"
+      [style.height.px]="size()"
+    >
+      <svg viewBox="0 0 200 200" class="donut-svg" role="img" [attr.aria-label]="centerLabel() || 'Biểu đồ hình tròn'">
+        <g transform="rotate(-90 100 100)">
+          <circle
+            cx="100"
+            cy="100"
+            r="72"
+            fill="none"
+            stroke="#efebe4"
+            [attr.stroke-width]="strokeWidth()"
+          />
+          @for (seg of segments(); track seg.id) {
+            <circle
+              cx="100"
+              cy="100"
+              r="72"
+              fill="none"
+              [attr.stroke]="seg.color"
+              [attr.stroke-width]="hoveredId() === seg.id ? strokeWidth() + 4 : strokeWidth()"
+              [attr.stroke-dasharray]="seg.dashArray"
+              [attr.stroke-dashoffset]="seg.dashOffset"
+              class="donut-segment"
+              [class.is-dimmed]="hoveredId() !== null && hoveredId() !== seg.id"
+              (mouseenter)="onHover(seg)"
+              (mouseleave)="onHover(null)"
+            />
+          }
+        </g>
+
+        <text x="100" [attr.y]="centerLabel() ? 94 : 108" text-anchor="middle" class="donut-center-total">
+          {{ resolvedCenterValue() }}
+        </text>
+        @if (centerLabel()) {
+          <text x="100" y="116" text-anchor="middle" class="donut-center-sub">
+            {{ centerLabel() }}
+          </text>
+        }
+      </svg>
+    </div>
+
+    <div class="donut-legend-list">
+      @for (seg of segments(); track seg.id) {
+        <div
+          class="donut-legend-row"
+          [class.is-highlight]="hoveredId() === seg.id"
+          (mouseenter)="onHover(seg)"
+          (mouseleave)="onHover(null)"
+        >
+          <div class="legend-row-top">
+            <div class="legend-color-tag">
+              <span class="legend-swatch" [style.background-color]="seg.color"></span>
+              <span class="legend-label" [title]="seg.label">{{ seg.label }}</span>
+            </div>
+            <div class="legend-values">
+              <span class="legend-count">{{ seg.displayValue }}</span>
+              <span class="legend-pct">{{ seg.percentage }}%</span>
+            </div>
+          </div>
+
+          @if (showProgressBar()) {
+            <div class="legend-mini-track">
+              <div
+                class="legend-mini-bar"
+                [style.width.%]="seg.percentage"
+                [style.background-color]="seg.color"
+              ></div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  </div>
+} @else {
+  <div class="donut-empty">{{ emptyText() }}</div>
+}

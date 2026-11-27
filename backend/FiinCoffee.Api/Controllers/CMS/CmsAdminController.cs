@@ -1,0 +1,290 @@
+using FiinCoffee.Api.Extensions;
+using FiinCoffee.Core.Common;
+using FiinCoffee.Core.DTOs.CMS;
+using FiinCoffee.Core.Interfaces.CMS;
+using FiinCoffee.Core.Interfaces.Common;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FiinCoffee.Api.Controllers.CMS;
+
+[ApiController]
+[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+[Route("api/v1/cms/admin")]
+public class CmsAdminController : ControllerBase
+{
+    private readonly ICmsAdminRepository _adminRepo;
+    private readonly IMediaStorageService _mediaStorage;
+
+    public CmsAdminController(ICmsAdminRepository adminRepo, IMediaStorageService mediaStorage)
+    {
+        _adminRepo = adminRepo;
+        _mediaStorage = mediaStorage;
+    }
+
+    [HttpGet("dashboard")]
+    public async Task<IActionResult> GetDashboard([FromQuery] int? month = null, [FromQuery] int? year = null)
+    {
+        var data = await _adminRepo.GetDashboardSummaryAsync(User.GetUserId(), month, year);
+        return Ok(ApiResponse<CmsAdminDashboardDto>.Ok(data));
+    }
+
+    #region Banners
+
+    [HttpGet("banners")]
+    public async Task<IActionResult> GetBanners(
+        [FromQuery] string? area = null,
+        [FromQuery] bool? isActive = null,
+        [FromQuery] string? search = null)
+    {
+        var data = await _adminRepo.GetBannersAsync(User.GetUserId(), area, isActive, search);
+        return Ok(ApiResponse<IEnumerable<CmsBannerDto>>.Ok(data));
+    }
+
+    [HttpPost("banners")]
+    public async Task<IActionResult> SaveBanner([FromBody] SaveCmsBannerRequest request)
+    {
+        var (bannerId, message) = await _adminRepo.SaveBannerAsync(User.GetUserId(), request);
+        return Ok(ApiResponse<object>.Ok(new { bannerId }, message));
+    }
+
+    [HttpDelete("banners/{bannerId:int}")]
+    public async Task<IActionResult> DeleteBanner(int bannerId)
+    {
+        var message = await _adminRepo.DeleteBannerAsync(User.GetUserId(), bannerId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    #endregion
+
+    #region Placements
+
+    [HttpGet("placements")]
+    public async Task<IActionResult> GetPlacements(
+        [FromQuery] string? pageGroup = null,
+        [FromQuery] string? search = null)
+    {
+        var data = await _adminRepo.GetPlacementsAsync(User.GetUserId(), pageGroup, search);
+        return Ok(ApiResponse<IEnumerable<CmsPlacementDto>>.Ok(data));
+    }
+
+    [HttpPost("placements")]
+    public async Task<IActionResult> SavePlacement([FromBody] SaveCmsPlacementRequest request)
+    {
+        var (placementId, placementCode, message) = await _adminRepo.SavePlacementAsync(User.GetUserId(), request);
+        return Ok(ApiResponse<object>.Ok(new { placementId, placementCode }, message));
+    }
+
+    [HttpPatch("placements/{placementId:int}/visibility")]
+    public async Task<IActionResult> TogglePlacementVisibility(
+        int placementId,
+        [FromBody] TogglePlacementVisibilityRequest request)
+    {
+        var message = await _adminRepo.TogglePlacementVisibilityAsync(User.GetUserId(), placementId, request.IsVisible);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpDelete("placements/{placementId:int}")]
+    public async Task<IActionResult> DeletePlacement(int placementId)
+    {
+        var message = await _adminRepo.DeletePlacementAsync(User.GetUserId(), placementId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    #endregion
+
+    #region Categories
+
+    [HttpGet("categories")]
+    public async Task<IActionResult> GetCategories()
+    {
+        var data = await _adminRepo.GetCategoriesAsync(User.GetUserId());
+        return Ok(ApiResponse<IEnumerable<CmsArticleCategoryDto>>.Ok(data));
+    }
+
+    [HttpPost("categories")]
+    public async Task<IActionResult> SaveCategory([FromBody] SaveCmsArticleCategoryRequest request)
+    {
+        var (categoryId, message) = await _adminRepo.SaveCategoryAsync(User.GetUserId(), request);
+        return Ok(ApiResponse<object>.Ok(new { categoryId }, message));
+    }
+
+    [HttpDelete("categories/{categoryId:int}")]
+    public async Task<IActionResult> DeleteCategory(int categoryId)
+    {
+        var message = await _adminRepo.DeleteCategoryAsync(User.GetUserId(), categoryId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    #endregion
+
+    #region Articles
+
+    [HttpGet("articles")]
+    public async Task<IActionResult> GetArticles(
+        [FromQuery] int? categoryId = null,
+        [FromQuery] string? status = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? scope = null)
+    {
+        var data = await _adminRepo.GetArticlesAsync(User.GetUserId(), categoryId, status, search, page, pageSize, scope);
+        return Ok(ApiResponse<PagedResult<CmsArticleListItemDto>>.Ok(data));
+    }
+
+    [HttpGet("articles/{articleId:int}")]
+    public async Task<IActionResult> GetArticleById(int articleId)
+    {
+        var data = await _adminRepo.GetArticleByIdAsync(User.GetUserId(), articleId);
+        if (data == null)
+        {
+            return NotFound(ApiResponse.Fail("Không tìm thấy bài viết."));
+        }
+        return Ok(ApiResponse<CmsArticleDetailDto>.Ok(data));
+    }
+
+    [HttpPost("articles")]
+    public async Task<IActionResult> SaveArticle([FromBody] SaveCmsArticleRequest request)
+    {
+        var (articleId, slug, message) = await _adminRepo.SaveArticleAsync(User.GetUserId(), request);
+        return Ok(ApiResponse<object>.Ok(new { articleId, slug }, message));
+    }
+
+    [HttpPatch("articles/{articleId:int}/status")]
+    public async Task<IActionResult> ChangeArticleStatus(int articleId, [FromBody] ChangeArticleStatusRequest request)
+    {
+        var message = await _adminRepo.ChangeArticleStatusAsync(User.GetUserId(), articleId, request);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpDelete("articles/{articleId:int}")]
+    public async Task<IActionResult> DeleteArticle(int articleId)
+    {
+        var message = await _adminRepo.DeleteArticleAsync(User.GetUserId(), articleId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpGet("articles/{articleId:int}/collaborators")]
+    public async Task<IActionResult> GetArticleCollaborators(int articleId)
+    {
+        var data = await _adminRepo.GetArticleCollaboratorsAsync(User.GetUserId(), articleId);
+        return Ok(ApiResponse<CmsArticleCollaboratorsResponseDto>.Ok(data));
+    }
+
+    [HttpPost("articles/{articleId:int}/collaborators")]
+    public async Task<IActionResult> GrantArticleCollaborator(int articleId, [FromBody] GrantArticleCollaboratorRequest request)
+    {
+        var message = await _adminRepo.GrantArticleCollaboratorAsync(User.GetUserId(), articleId, request.TargetUserId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpDelete("articles/{articleId:int}/collaborators/{targetUserId:int}")]
+    public async Task<IActionResult> RevokeArticleCollaborator(int articleId, int targetUserId)
+    {
+        var message = await _adminRepo.RevokeArticleCollaboratorAsync(User.GetUserId(), articleId, targetUserId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    #endregion
+
+    #region Static Pages & Subscribers
+
+    [HttpGet("pages")]
+    public async Task<IActionResult> GetStaticPages()
+    {
+        var data = await _adminRepo.GetStaticPagesAsync(User.GetUserId());
+        return Ok(ApiResponse<IEnumerable<CmsStaticPageDto>>.Ok(data));
+    }
+
+    [HttpGet("pages/{pageCode}")]
+    public async Task<IActionResult> GetStaticPageByCode(string pageCode)
+    {
+        var data = await _adminRepo.GetStaticPageByCodeAsync(User.GetUserId(), pageCode);
+        if (data == null)
+        {
+            return NotFound(ApiResponse.Fail("Không tìm thấy trang cấu hình."));
+        }
+        return Ok(ApiResponse<CmsStaticPageDto>.Ok(data));
+    }
+
+    [HttpPost("pages")]
+    public async Task<IActionResult> SaveStaticPage([FromBody] SaveCmsStaticPageRequest request)
+    {
+        var message = await _adminRepo.SaveStaticPageAsync(User.GetUserId(), request);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpGet("subscribers")]
+    public async Task<IActionResult> GetSubscribers(
+        [FromQuery] bool? isActive = null,
+        [FromQuery] string? search = null,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        var data = await _adminRepo.GetSubscribersAsync(User.GetUserId(), isActive, search, page, pageSize);
+        return Ok(ApiResponse<PagedResult<CmsSubscriberDto>>.Ok(data));
+    }
+
+    [HttpPatch("subscribers/{subscriberId:int}/status")]
+    public async Task<IActionResult> ToggleSubscriberStatus(int subscriberId, [FromQuery] bool isActive)
+    {
+        var message = await _adminRepo.ToggleSubscriberStatusAsync(User.GetUserId(), subscriberId, isActive);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpDelete("subscribers/{subscriberId:int}")]
+    public async Task<IActionResult> DeleteSubscriber(int subscriberId)
+    {
+        var message = await _adminRepo.DeleteSubscriberAsync(User.GetUserId(), subscriberId);
+        return Ok(ApiResponse.Ok(message));
+    }
+
+    #endregion
+
+    #region Media Upload & Library
+
+    [HttpGet("media")]
+    public async Task<IActionResult> ListMedia(
+        [FromQuery] string? folder = null,
+        [FromQuery] string? search = null,
+        CancellationToken cancellationToken = default)
+    {
+        var items = await _mediaStorage.ListImagesAsync(folder, search, cancellationToken);
+        return Ok(ApiResponse<IReadOnlyList<MediaFileDto>>.Ok(items));
+    }
+
+    [HttpPost("media/upload")]
+    [RequestSizeLimit(10 * 1024 * 1024)] // Tối đa 10MB
+    public async Task<IActionResult> UploadMedia(IFormFile file, [FromQuery] string folder = "cms", CancellationToken cancellationToken = default)
+    {
+        if (file == null || file.Length == 0)
+        {
+            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp ảnh để tải lên."));
+        }
+
+        await using var stream = file.OpenReadStream();
+        var relativeUrl = await _mediaStorage.SaveImageAsync(stream, file.FileName, folder, cancellationToken);
+        return Ok(ApiResponse<object>.Ok(new { url = relativeUrl }, "Tải ảnh lên thành công."));
+    }
+
+    [HttpDelete("media")]
+    public async Task<IActionResult> DeleteMedia([FromQuery] string url, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(url))
+        {
+            return BadRequest(ApiResponse.Fail("Thiếu đường dẫn tệp ảnh cần xóa."));
+        }
+
+        var deleted = await _mediaStorage.DeleteImageAsync(url, cancellationToken);
+        if (!deleted)
+        {
+            return NotFound(ApiResponse.Fail("Không tìm thấy tệp ảnh trên máy chủ."));
+        }
+
+        return Ok(ApiResponse.Ok("Đã xóa tệp ảnh khỏi Kho Media."));
+    }
+
+    #endregion
+}

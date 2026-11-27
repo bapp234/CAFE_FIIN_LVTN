@@ -807,3 +807,42 @@
   }
 }
 
+/* Nội dung HTML giàu định dạng từ trình soạn thảo CMS (gồm khối chia 2 cột dọc) */
+.reader-html-body {
+  font-size: 1rem;
+  line-height: 1.8;
+  color: var(--color-nau-dam);
+}
+
+:host ::ng-deep .reader-html-body h2,
+:host ::ng-deep .reader-html-body h3 {
+  font-family: var(--font-heading);
+  margin: 1.35rem 0 0.65rem;
+  color: var(--color-nau-dam);
+}
+
+:host ::ng-deep .reader-html-body p {
+  margin: 0 0 0.9rem;
+}
+
+:host ::ng-deep .reader-html-body blockquote {
+  margin: 1.1rem 0;
+  padding: 0.75rem 1.1rem;
+  border-left: 3px solid var(--color-do);
+  background-color: var(--color-be-card);
+  font-style: italic;
+}
+
+:host ::ng-deep .reader-html-body .cms-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1.15rem 0;
+}
+
+@media (max-width: 640px) {
+  :host ::ng-deep .reader-html-body .cms-cols-2 {
+    grid-template-columns: 1fr;
+  }
+}
+

@@ -2,25 +2,28 @@ using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
 using FiinCoffee.Core.Interfaces;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class PayrollController : ControllerBase
 {
-    private readonly IEmployeeRepository _employeeRepository;
+    private readonly IPayrollRepository _payrollRepository;
     private readonly ILockPasswordVerifier _lockPasswordVerifier;
     private readonly ILogger<PayrollController> _logger;
 
     public PayrollController(
-        IEmployeeRepository employeeRepository,
+        IPayrollRepository payrollRepository,
         ILockPasswordVerifier lockPasswordVerifier,
         ILogger<PayrollController> logger)
     {
-        _employeeRepository = employeeRepository;
+        _payrollRepository = payrollRepository;
         _lockPasswordVerifier = lockPasswordVerifier;
         _logger = logger;
     }
@@ -37,7 +40,7 @@ public class PayrollController : ControllerBase
         [FromQuery] string? search = null,
         [FromQuery] string? currentUsername = null)
     {
-        var result = await _employeeRepository.GetPayrollPeriodDetailsAsync(periodMonth, branchId, status, search, currentUsername);
+        var result = await _payrollRepository.GetPayrollPeriodDetailsAsync(periodMonth, branchId, status, search, currentUsername);
         return Ok(ApiResponse<PayrollPeriodDetailsResponse>.Ok(result, $"Lấy dữ liệu bảng lương kỳ {periodMonth} thành công"));
     }
 
@@ -56,7 +59,7 @@ public class PayrollController : ControllerBase
 
         try
         {
-            var periodId = await _employeeRepository.CalculatePayrollAsync(request.PeriodMonth, request.BranchId, "Hệ thống");
+            var periodId = await _payrollRepository.CalculatePayrollAsync(request.PeriodMonth, request.BranchId, "Hệ thống");
             _logger.LogInformation("Đã tính toán bảng lương kỳ {PeriodMonth} thành công (PeriodId = {PeriodId})", request.PeriodMonth, periodId);
 
             return Ok(ApiResponse<object>.Ok(new { periodId, request.PeriodMonth }, "Tính toán bảng lương thành công"));
@@ -89,7 +92,7 @@ public class PayrollController : ControllerBase
 
         try
         {
-            await _employeeRepository.LockPayrollPeriodAsync(request.PeriodId, request.ApproverName);
+            await _payrollRepository.LockPayrollPeriodAsync(request.PeriodId, request.ApproverName);
             return Ok(ApiResponse<object>.Ok(new { request.PeriodId }, "Đã phê duyệt và khóa sổ kỳ tính lương thành công"));
         }
         catch (Exception ex)
@@ -124,7 +127,7 @@ public class PayrollController : ControllerBase
 
         try
         {
-            await _employeeRepository.UnlockPayrollPeriodAsync(request.PeriodId, request.UnlockedBy, request.Reason.Trim());
+            await _payrollRepository.UnlockPayrollPeriodAsync(request.PeriodId, request.UnlockedBy, request.Reason.Trim());
             return Ok(ApiResponse<object>.Ok(new { request.PeriodId }, "Đã mở khóa kỳ tính lương thành công"));
         }
         catch (Exception ex)
@@ -140,7 +143,7 @@ public class PayrollController : ControllerBase
         [FromQuery] string? calcType = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetPayrollSettingsAsync(category, calcType, search);
+        var items = await _payrollRepository.GetPayrollSettingsAsync(category, calcType, search);
         return Ok(ApiResponse<IEnumerable<PayrollSettingItemDto>>.Ok(items, "Lấy danh mục thiết lập lương thành công"));
     }
 
@@ -150,7 +153,7 @@ public class PayrollController : ControllerBase
     {
         try
         {
-            var id = await _employeeRepository.SavePayrollSettingAsync(request);
+            var id = await _payrollRepository.SavePayrollSettingAsync(request);
             return Ok(ApiResponse<int>.Ok(id, "Lưu khoản mục thiết lập lương thành công"));
         }
         catch (Exception ex)
@@ -163,7 +166,7 @@ public class PayrollController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeletePayrollSetting(int id)
     {
-        var deleted = await _employeeRepository.DeletePayrollSettingAsync(id);
+        var deleted = await _payrollRepository.DeletePayrollSettingAsync(id);
         return deleted
             ? Ok(ApiResponse<bool>.Ok(true, "Đã xóa khoản mục thiết lập lương"))
             : NotFound(ApiResponse.Fail("Không tìm thấy khoản mục thiết lập lương."));
@@ -177,7 +180,7 @@ public class PayrollController : ControllerBase
         [FromQuery] string? status = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetSalaryAdvancesAsync(periodMonth, branchId, status, search);
+        var items = await _payrollRepository.GetSalaryAdvancesAsync(periodMonth, branchId, status, search);
         return Ok(ApiResponse<IEnumerable<SalaryAdvanceItemDto>>.Ok(items, "Lấy danh sách phiếu tạm ứng lương thành công"));
     }
 
@@ -189,7 +192,7 @@ public class PayrollController : ControllerBase
         [FromQuery] int? employeeId = null,
         [FromQuery] string? search = null)
     {
-        var items = await _employeeRepository.GetEmployeeMonthlyQuotasAsync(periodMonth, branchId, employeeId, search);
+        var items = await _payrollRepository.GetEmployeeMonthlyQuotasAsync(periodMonth, branchId, employeeId, search);
         return Ok(ApiResponse<IEnumerable<EmployeeMonthlyQuotaItemDto>>.Ok(items, "Lấy bảng đối soát hạn mức tăng ca & nghỉ phép thành công"));
     }
 
@@ -213,7 +216,7 @@ public class PayrollController : ControllerBase
 
         try
         {
-            var result = await _employeeRepository.CreateSalaryAdvanceAsync(request);
+            var result = await _payrollRepository.CreateSalaryAdvanceAsync(request);
             return Ok(ApiResponse<CreateSalaryAdvanceResultDto>.Ok(result, $"Đã tạo phiếu tạm ứng {result.AdvanceCode} thành công"));
         }
         catch (Exception ex)
@@ -240,7 +243,7 @@ public class PayrollController : ControllerBase
 
         try
         {
-            var ok = await _employeeRepository.ProcessSalaryAdvanceAsync(advanceId, request);
+            var ok = await _payrollRepository.ProcessSalaryAdvanceAsync(advanceId, request);
             var msg = action switch
             {
                 "approve" => "Đã phê duyệt phiếu tạm ứng lương thành công",

@@ -1,0 +1,218 @@
+@reference "../../../../../../styles.css";
+
+:host {
+  display: block;
+}
+
+.editorial-card {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  box-shadow: 0 1px 2px rgba(43, 30, 22, 0.04);
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  padding: 0.65rem 0.75rem;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  font-family: var(--font-ui);
+}
+
+.editorial-card:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 10px rgba(43, 30, 22, 0.08);
+  border-color: var(--color-nau-dat);
+}
+
+.editorial-card:active {
+  cursor: grabbing;
+}
+
+.editorial-card.is-dragging {
+  opacity: 0.42;
+  border-style: dashed;
+  border-color: var(--color-do);
+}
+
+/* DÒNG 1: TOP BAR */
+.ec-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem;
+}
+
+.ec-badges {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.ec-cat-tag {
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  background-color: var(--color-be);
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm, 2px);
+  white-space: nowrap;
+  max-width: 10.5rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ec-featured-star {
+  font-size: 0.78rem;
+  line-height: 1;
+  color: var(--color-do);
+  flex-shrink: 0;
+}
+
+.ec-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  flex-shrink: 0;
+  opacity: 0.25;
+  transition: opacity 0.15s ease;
+}
+
+.editorial-card:hover .ec-top-actions,
+.editorial-card:focus-within .ec-top-actions {
+  opacity: 1;
+}
+
+.ec-icon-btn {
+  width: 1.45rem;
+  height: 1.45rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 2px);
+  background: transparent;
+  color: var(--color-nau-xam);
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ec-icon-btn svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.ec-icon-btn:hover {
+  background-color: var(--color-be-card);
+  border-color: var(--color-vien-co);
+  color: var(--color-nau-dam);
+}
+
+/* DÒNG 2: TIÊU ĐỀ */
+.ec-title {
+  margin: 0;
+  font-size: 0.825rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  line-height: 1.38;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  cursor: pointer;
+}
+
+/* DÒNG 3: MỐC THÔNG TIN THEO NGỮ CẢNH */
+.ec-footer {
+  padding-top: 0.35rem;
+  border-top: 1px solid rgba(107, 97, 87, 0.14);
+}
+
+.ec-meta-item,
+.ec-meta-views {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.6875rem;
+  color: var(--color-nau-xam);
+  min-width: 0;
+}
+
+.ec-meta-item span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ec-meta-item svg,
+.ec-meta-views svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex-shrink: 0;
+}
+
+.ec-metrics-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.ec-meta-views {
+  font-weight: 600;
+  color: var(--color-xanh-dam);
+  flex-shrink: 0;
+}
+
+.ec-schedule-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  color: var(--color-xanh-duong);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+.ec-schedule-row.is-overdue {
+  color: var(--color-do);
+}
+
+.ec-schedule-time {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.ec-schedule-time svg {
+  width: 0.75rem;
+  height: 0.75rem;
+  flex-shrink: 0;
+}
+
+.ec-schedule-hint {
+  font-style: normal;
+  font-weight: 500;
+  opacity: 0.85;
+}
+
+.ec-reschedule-btn {
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  padding: 0.1rem 0.4rem;
+  font-size: 0.65rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.ec-reschedule-btn:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-xanh-duong);
+  color: var(--color-xanh-duong);
+}

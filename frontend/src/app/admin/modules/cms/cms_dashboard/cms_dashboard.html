@@ -1,0 +1,132 @@
+<div class="cms-dashboard">
+  <!-- 1. THANH CÔNG CỤ SUB-HEADER -->
+  <app-admin-sub-header variant="card">
+    <div start class="stripe-left">
+      <app-admin-combo-box
+        class="combo-month"
+        [options]="monthOptions"
+        [value]="selectedMonthString()"
+        (valueChange)="onMonthChange($event)"
+        ariaLabel="Chọn tháng báo cáo"
+      />
+      <app-admin-combo-box
+        class="combo-year"
+        [options]="yearOptions"   
+        [value]="selectedYear()"
+        (valueChange)="onYearChange($event)"
+        ariaLabel="Chọn năm báo cáo"
+      />
+      <app-admin-button
+        title="Làm mới dữ liệu CMS"
+        [disabled]="isLoading()"
+        (clicked)="loadDashboard()"
+      >
+        <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+        <span>Làm mới dữ liệu</span>
+      </app-admin-button>
+    </div>
+
+    <div end class="stripe-right">
+      <div class="system-time-tag">
+        <svg lucideClock class="w-3.5 h-3.5 text-stone-500" aria-hidden="true"></svg>
+        <span>Kỳ báo cáo: <b>Tháng {{ selectedMonth() }}/{{ selectedYear() }}</b></span>
+      </div>
+    </div>
+  </app-admin-sub-header>
+
+  <div class="cms-dashboard-content">
+    <!-- 2. HÀNG 1: 4 THẺ CHỈ SỐ KPI CHÍNH (ĐỒNG BỘ VỚI CRM / HRM / ERP) -->
+    <section class="stat-grid" aria-label="Chỉ số tổng quan CMS">
+      <app-admin-stat-card
+        label="Bài viết xuất bản"
+        [value]="kpi().totalPublishedArticles"
+        [diff]="'Tổng ' + kpi().totalArticles + ' bài'"
+        trend="up"
+        [trendLabel]="(kpi().totalDraftArticles + kpi().totalScheduledArticles) + ' nháp / hẹn giờ'"
+        icon="activity"
+      />
+      <app-admin-stat-card
+        label="Banner đang chạy"
+        [value]="kpi().totalActiveBanners"
+        [diff]="kpi().totalStaticPages + ' trang tĩnh'"
+        trend="up"
+        trendLabel="chiến dịch hiển thị"
+        icon="activity"
+      />
+      <app-admin-stat-card
+        label="Đăng ký nhận tin"
+        [value]="kpi().totalActiveSubscribers"
+        diff="Newsletter"
+        trend="up"
+        trendLabel="đang theo dõi"
+        icon="users"
+      />
+      <app-admin-stat-card
+        label="Tổng lượt đọc bài"
+        [value]="kpi().totalArticleViews"
+        [diff]="kpi().totalCategories + ' chuyên mục'"
+        trend="neutral"
+        trendLabel="tương tác bài viết"
+        icon="clock"
+      />
+    </section>
+
+    <!-- 3. CẶP BIỂU ĐỒ ĐÔI (2 CỘT CÂN ĐỐI: TIẾN ĐỘ XUẤT BẢN & CƠ CẤU CHUYÊN MỤC) -->
+    <section class="dashboard-columns">
+      <!-- CỘT TRÁI: BIỂU ĐỒ DONUT TIẾN ĐỘ & TRẠNG THÁI XUẤT BẢN -->
+      <div class="cms-card">
+        <div class="cms-card-header">
+          <div class="card-title-group">
+            <svg lucideLayers class="card-icon" aria-hidden="true"></svg>
+            <div>
+              <h2 class="card-title">Cơ cấu tiến độ xuất bản</h2>
+              <p class="card-desc">Tỷ lệ bài viết theo từng giai đoạn biên tập trong hệ thống</p>
+            </div>
+          </div>
+          <a routerLink="/admin/cms/bai-viet/quy-trinh-xuat-ban" class="card-action-link">
+            <span>Bảng Kanban &rarr;</span>
+          </a>
+        </div>
+
+        <app-admin-donut-chart
+          [items]="statusDonutItems()"
+          [centerValue]="kpi().totalArticles"
+          centerLabel="Tổng bài"
+          unitLabel="bài"
+          [size]="160"
+          emptyText="Chưa có dữ liệu trạng thái bài viết."
+        />
+      </div>
+
+      <!-- CỘT PHẢI: BIỂU ĐỒ DONUT PHÂN BỐ CHUYÊN MỤC -->
+      <div class="cms-card">
+        <div class="cms-card-header">
+          <div class="card-title-group">
+            <svg lucidePieChart class="card-icon" aria-hidden="true"></svg>
+            <div>
+              <h2 class="card-title">Cơ cấu chuyên mục bài viết</h2>
+              <p class="card-desc">Tỷ trọng bài viết phân bổ theo danh mục</p>
+            </div>
+          </div>
+          <a routerLink="/admin/cms/bai-viet/chuyen-muc-bai-viet" class="card-action-link">
+            <span>Quản lý &rarr;</span>
+          </a>
+        </div>
+
+        <app-admin-donut-chart
+          [items]="categoryDonutItems()"
+          [centerValue]="kpi().totalArticles"
+          centerLabel="Bài viết"
+          [size]="160"
+          emptyText="Chưa có dữ liệu chuyên mục."
+        />
+      </div>
+    </section>
+
+    <!-- 4. HÀNG DƯỚI CÙNG (FULL WIDTH): BÀI VIẾT MỚI CẬP NHẬT -->
+    <app-cms-recent-articles-card
+      [articles]="recentArticles()"
+      [loading]="isLoading()"
+    />
+  </div>
+</div>

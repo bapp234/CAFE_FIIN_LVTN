@@ -1,0 +1,79 @@
+@baseUrl = http://localhost:5107/api/v1/cms
+
+### ===================================================================
+### 1. PUBLIC CMS APIS (AllowAnonymous)
+### ===================================================================
+
+### Lấy toàn bộ dữ liệu trang Landing (1-roundtrip)
+GET {{baseUrl}}/public/landing
+Accept: application/json
+
+### Lấy danh sách Banner theo khu vực
+GET {{baseUrl}}/public/banners?area=HOME_SLIDER
+Accept: application/json
+
+### Lấy danh sách Chuyên mục bài viết
+GET {{baseUrl}}/public/categories
+Accept: application/json
+
+### Lấy danh sách Bài viết công khai (Phân trang)
+GET {{baseUrl}}/public/articles?page=1&pageSize=10
+Accept: application/json
+
+### Lấy chi tiết Bài viết theo Slug
+GET {{baseUrl}}/public/articles/ky-uc-ca-phe-vot-sai-gon-nhip-tho-tram-nam
+Accept: application/json
+
+### Lấy nội dung Trang tĩnh theo PageCode
+GET {{baseUrl}}/public/pages/ORDER_POLICY
+Accept: application/json
+
+### Lấy dữ liệu Footer tổng hợp
+GET {{baseUrl}}/public/footer
+Accept: application/json
+
+### Đăng ký nhận bản tin (Newsletter)
+POST {{baseUrl}}/public/newsletter
+Content-Type: application/json
+
+{
+  "email": "khachhang.test@fiincoffee.vn",
+  "sourcePage": "LANDING"
+}
+
+### ===================================================================
+### 2. ADMIN CMS APIS (Yêu cầu Cookie Auth + Quyền CMS_MANAGE)
+### ===================================================================
+
+### Dashboard tổng quan CMS
+GET {{baseUrl}}/admin/dashboard?month=11&year=2026
+Accept: application/json
+
+### Danh sách Banner Admin
+GET {{baseUrl}}/admin/banners
+Accept: application/json
+
+### Danh sách Chuyên mục Admin
+GET {{baseUrl}}/admin/categories
+Accept: application/json
+
+### Danh sách Bài viết Admin
+GET {{baseUrl}}/admin/articles?page=1&pageSize=20
+Accept: application/json
+
+### Đổi nhanh trạng thái Bài viết
+PATCH {{baseUrl}}/admin/articles/1/status
+Content-Type: application/json
+
+{
+  "newStatus": "Published",
+  "publishedAt": null
+}
+
+### Danh sách Trang tĩnh & Cấu hình JSON
+GET {{baseUrl}}/admin/pages
+Accept: application/json
+
+### Danh sách Subscribers
+GET {{baseUrl}}/admin/subscribers?page=1&pageSize=20
+Accept: application/json

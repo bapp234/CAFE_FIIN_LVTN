@@ -1,0 +1,32 @@
+{
+  "/api": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/assets/images/articles": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/assets/images/banners": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/assets/images/cms": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/assets/images/products": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/assets/images/about": {
+    "target": "http://localhost:5107",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

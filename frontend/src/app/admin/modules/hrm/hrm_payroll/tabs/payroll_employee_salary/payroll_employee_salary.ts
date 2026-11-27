@@ -14,19 +14,19 @@ import { LucideDownload, LucideFileText, LucideRotateCcw } from '@lucide/angular
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { ContractType, Employee } from '../../../models/employee';
 import { HrmEmployeeApi } from '../../../services/hrm_employee_api';
 import { ContractItem, HrmContractApi } from '../../../services/hrm_contract_api';

@@ -1,7 +1,7 @@
-using System.Data;
 using ClosedXML.Excel;
-using Dapper;
 using FiinCoffee.Core.Common;
+using FiinCoffee.Core.DTOs.ERP;
+using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -11,15 +11,8 @@ namespace FiinCoffee.Api.Controllers;
 [ApiController]
 [Route("api/v1/erp")]
 [Authorize]
-public sealed class ErpProductsController : ControllerBase
+public sealed class ErpProductsController(IErpProductsRepository repo) : ControllerBase
 {
-    private readonly IConfiguration _config;
-
-    public ErpProductsController(IConfiguration config)
-    {
-        _config = config;
-    }
-
     [HttpGet("dashboard/summary")]
     public async Task<IActionResult> GetDashboardSummary(
         [FromQuery] int? branchId = null,
@@ -27,22 +20,8 @@ public sealed class ErpProductsController : ControllerBase
         [FromQuery] int? month = null)
     {
         var now = DateTime.Now;
-        var y = year ?? now.Year;
-        var m = month ?? now.Month;
-
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        using var multi = await conn.QueryMultipleAsync(
-            "dbo.sp_ERP_GetDashboardSummary",
-            new { BranchId = branchId, Year = y, Month = m },
-            commandType: CommandType.StoredProcedure);
-
-        var stats = await multi.ReadFirstOrDefaultAsync();
-        var lowStockItems = (await multi.ReadAsync()).ToList();
-        var monthlyReports = (await multi.ReadAsync()).ToList();
-
-        return Ok(ApiResponse<object>.Ok(
-            new { stats, lowStockItems, monthlyReports },
-            "Lấy tổng quan ERP từ dữ liệu thật thành công."));
+        var summary = await repo.GetDashboardSummaryAsync(branchId, year ?? now.Year, month ?? now.Month);
+        return Ok(ApiResponse<object>.Ok(summary, "Lấy tổng quan ERP từ dữ liệu thật thành công."));
     }
 
     [HttpGet("products")]
@@ -53,23 +32,9 @@ public sealed class ErpProductsController : ControllerBase
         [FromQuery] string? sortOrder = "newest",
         [FromQuery] int offset = 0,
         [FromQuery] int limit = 50)
-    {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_ERP_GetProductList",
-            new
-            {
-                Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
-                CategoryId = categoryId,
-                IsActive = isActive,
-                SortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "newest" : sortOrder,
-                Offset = Math.Max(0, offset),
-                FetchCount = Math.Clamp(limit, 1, 200)
-            },
-            commandType: CommandType.StoredProcedure);
-
-        return Ok(ApiResponse<object>.Ok(rows, "Lấy danh sách món thành công."));
-    }
+        => Ok(ApiResponse<object>.Ok(
+            await repo.GetProductsAsync(search, categoryId, isActive, sortOrder, offset, limit),
+            "Lấy danh sách món thành công."));
 
     [HttpPost("products")]
     public async Task<IActionResult> SaveProduct([FromBody] SaveProductRequest request)
@@ -79,27 +44,10 @@ public sealed class ErpProductsController : ControllerBase
 
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            var productId = await conn.QueryFirstOrDefaultAsync<int>(
-                "dbo.sp_ERP_SaveProduct",
-                new
-                {
-                    request.ProductId,
-                    request.ProductCode,
-                    request.ProductName,
-                    request.CategoryId,
-                    request.BasePrice,
-                    request.ImageUrl,
-                    request.IsActive
-                },
-                commandType: CommandType.StoredProcedure);
-
+            var productId = await repo.SaveProductAsync(request);
             return Ok(ApiResponse<object>.Ok(new { productId }, "Lưu món thành công."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpDelete("products/{productId:int}")]
@@ -107,36 +55,15 @@ public sealed class ErpProductsController : ControllerBase
     {
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            await conn.ExecuteAsync(
-                "dbo.sp_ERP_DeleteProduct",
-                new { ProductId = productId },
-                commandType: CommandType.StoredProcedure);
+            await repo.DeleteProductAsync(productId);
             return Ok(ApiResponse.Ok("Đã xóa món."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpGet("categories")]
-    public async Task<IActionResult> GetCategories(
-        [FromQuery] string? search = null,
-        [FromQuery] bool? isActive = null)
-    {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_ERP_GetCategoryList",
-            new
-            {
-                Search = string.IsNullOrWhiteSpace(search) ? null : search.Trim(),
-                IsActive = isActive
-            },
-            commandType: CommandType.StoredProcedure);
-
-        return Ok(ApiResponse<object>.Ok(rows, "Lấy danh sách danh mục thành công."));
-    }
+    public async Task<IActionResult> GetCategories([FromQuery] string? search = null, [FromQuery] bool? isActive = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetCategoriesAsync(search, isActive), "Lấy danh sách danh mục thành công."));
 
     [HttpPost("categories")]
     public async Task<IActionResult> SaveCategory([FromBody] SaveCategoryRequest request)
@@ -146,24 +73,10 @@ public sealed class ErpProductsController : ControllerBase
 
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            var categoryId = await conn.QueryFirstOrDefaultAsync<int>(
-                "dbo.sp_ERP_SaveCategory",
-                new
-                {
-                    request.CategoryId,
-                    request.CategoryName,
-                    request.DisplayOrder,
-                    request.IsActive
-                },
-                commandType: CommandType.StoredProcedure);
-
+            var categoryId = await repo.SaveCategoryAsync(request);
             return Ok(ApiResponse<object>.Ok(new { categoryId }, "Lưu danh mục thành công."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpDelete("categories/{categoryId:int}")]
@@ -171,55 +84,31 @@ public sealed class ErpProductsController : ControllerBase
     {
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            await conn.ExecuteAsync(
-                "dbo.sp_ERP_DeleteCategory",
-                new { CategoryId = categoryId },
-                commandType: CommandType.StoredProcedure);
+            await repo.DeleteCategoryAsync(categoryId);
             return Ok(ApiResponse.Ok("Đã xóa danh mục."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpGet("categories/products-pool")]
     public async Task<IActionResult> GetProductsPool()
-    {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_ERP_GetProductsForCategoryModal",
-            commandType: CommandType.StoredProcedure);
-        return Ok(ApiResponse<object>.Ok(rows));
-    }
+        => Ok(ApiResponse<object>.Ok(await repo.GetProductsPoolAsync()));
 
     [HttpPost("categories/{categoryId:int}/assign/{productId:int}")]
     public async Task<IActionResult> AssignProductToCategory(int categoryId, int productId)
     {
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            await conn.ExecuteAsync(
-                "dbo.sp_ERP_AssignProductToCategory",
-                new { CategoryId = categoryId, ProductId = productId },
-                commandType: CommandType.StoredProcedure);
+            await repo.AssignProductToCategoryAsync(categoryId, productId);
             return Ok(ApiResponse.Ok("Đã thêm sản phẩm vào danh mục."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpPost("categories/unassign/{productId:int}")]
     public async Task<IActionResult> UnassignProduct(int productId)
     {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        await conn.ExecuteAsync(
-            "dbo.sp_ERP_RemoveProductFromCategory",
-            new { ProductId = productId },
-            commandType: CommandType.StoredProcedure);
+        await repo.UnassignProductAsync(productId);
         return Ok(ApiResponse.Ok("Đã gỡ sản phẩm khỏi danh mục hiện tại."));
     }
 
@@ -314,19 +203,4 @@ public sealed class ErpProductsController : ControllerBase
 
         return Ok(ApiResponse<object>.Ok(new { imageUrl = $"/mon/{fileName}" }, "Tải ảnh lên thành công."));
     }
-
-    public sealed record SaveProductRequest(
-        int? ProductId,
-        string ProductCode,
-        string ProductName,
-        int? CategoryId,
-        decimal BasePrice,
-        string? ImageUrl,
-        bool IsActive);
-
-    public sealed record SaveCategoryRequest(
-        int? CategoryId,
-        string CategoryName,
-        int DisplayOrder,
-        bool IsActive);
 }

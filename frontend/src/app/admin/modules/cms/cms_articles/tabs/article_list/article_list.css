@@ -1,0 +1,100 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sub-search-wrap {
+  width: 14rem;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.article-grid-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-trang);
+}
+
+.article-title-text {
+  display: block;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-plain-text {
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  white-space: nowrap;
+}
+
+.author-text,
+.pub-date {
+  font-size: 0.75rem;
+  color: var(--color-nau-nhat);
+}
+
+.view-num {
+  font-weight: 600;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}
+
+.fab-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+.delete-list-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.delete-item-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+}
+
+.delete-item-meta {
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}

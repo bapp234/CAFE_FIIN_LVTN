@@ -12,11 +12,11 @@ import {
   LucideShieldCheck,
   LucideUserCheck,
 } from '@lucide/angular';
-import { AdminDrawer } from '../../../../../shared/admin_drawer/admin_drawer';
+import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { Employee } from '../../../models/employee';
 import {
   buildEmployeeComboOptions,

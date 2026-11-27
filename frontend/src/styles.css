@@ -12,6 +12,7 @@
     --color-vang-chanh: #E3D45A;
     --color-den: #231F1C;
     --color-nau-xam: #6B6157;
+    --color-nau-nhat: #8C7E72;
     --color-trang: #FFFDF7;
     --color-nau-dam: #1C1512;
     --color-nau-dat: #B86B43;
@@ -26,7 +27,10 @@
     --font-ui: "Be Vietnam Pro", sans-serif;
 }
 
-html,
+html {
+    overflow-x: clip;
+}
+
 body {
     margin: 0;
     padding: 0;

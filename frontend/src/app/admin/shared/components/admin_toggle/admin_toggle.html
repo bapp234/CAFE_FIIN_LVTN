@@ -1,0 +1,19 @@
+<button
+  type="button"
+  role="switch"
+  class="admin-toggle"
+  [class.is-checked]="checked()"
+  [class.is-sm]="size() === 'sm'"
+  [attr.aria-checked]="checked()"
+  [attr.aria-label]="ariaLabel() || displayLabel() || 'Chuyển trạng thái'"
+  [title]="title() || displayLabel()"
+  [disabled]="disabled()"
+  (click)="onToggle($event)"
+>
+  <span class="toggle-track" aria-hidden="true">
+    <span class="toggle-thumb"></span>
+  </span>
+  @if (displayLabel()) {
+    <span class="toggle-label">{{ displayLabel() }}</span>
+  }
+</button>

@@ -1,0 +1,124 @@
+<section class="recent-card" aria-labelledby="cms-recent-articles-heading">
+  <header class="rc-header">
+    <div class="rc-title-group">
+      <svg lucideFileText class="rc-icon" aria-hidden="true"></svg>
+      <div>
+        <h2 id="cms-recent-articles-heading" class="rc-title">Bài viết mới cập nhật</h2>
+        <p class="rc-desc">Danh sách bài viết được chỉnh sửa hoặc xuất bản gần đây</p>
+      </div>
+    </div>
+
+    <a routerLink="/admin/cms/bai-viet/danh-sach-bai-viet" class="rc-link">
+      <span>Xem tất cả bài viết &rarr;</span>
+    </a>
+  </header>
+
+  <!-- BẢNG DỮ LIỆU DÙNG CHUNG ADMIN GRID TABLE (FROZENCOUNT = 0, FULL WIDTH) -->
+  <div class="rc-table-shell">
+    <app-admin-grid-table
+      ariaLabel="Bảng bài viết mới cập nhật CMS"
+      [columns]="columns"
+      [rows]="rows()"
+      rowKey="_id"
+      [loading]="loading()"
+      [showIndex]="true"
+      indexLabel="STT"
+      [frozenCount]="0"
+      [showEndOfList]="false"
+      actionsLabel="Thao tác"
+      actionsWidth="5.5rem"
+      emptyTitle="Chưa có bài viết nào được cập nhật."
+      [cellTemplates]="{
+        title: titleTpl,
+        status: statusTpl,
+        authorName: authorTpl,
+        viewCount: viewCountTpl,
+        updatedAt: dateTpl
+      }"
+    >
+      <ng-template #actions let-row>
+        @let art = getRaw(row);
+        <div class="rc-actions" (click)="$event.stopPropagation()">
+          @if ((art.effectiveStatus || art.status) === 'Published') {
+            <button
+              type="button"
+              class="rc-act-btn"
+              title="Mở bài viết trên Web"
+              (click)="openPublicArticle(art.slug)"
+            >
+              <svg lucideExternalLink aria-hidden="true"></svg>
+            </button>
+          }
+          <button
+            type="button"
+            class="rc-act-btn"
+            title="Chỉnh sửa bài viết"
+            (click)="navigateToEdit(art)"
+          >
+            <svg lucidePencil aria-hidden="true"></svg>
+          </button>
+        </div>
+      </ng-template>
+    </app-admin-grid-table>
+  </div>
+</section>
+
+<!-- CỘT 1: TÊN BÀI VIẾT + ĐƯỜNG DẪN TRANG -->
+<ng-template #titleTpl let-row="row">
+  @let art = getRaw(row);
+  <div class="rc-title-cell">
+    <div class="rc-title-top">
+      <button type="button" class="rc-article-link" [title]="art.title" (click)="navigateToEdit(art)">
+        {{ art.title }}
+      </button>
+      @if (art.isFeatured) {
+        <span class="rc-featured-tag">★ Nổi bật</span>
+      }
+    </div>
+    <span class="rc-slug" [title]="'/tin-tuc/' + art.slug">/tin-tuc/{{ art.slug }}</span>
+  </div>
+</ng-template>
+
+<!-- CỘT 2: TRẠNG THÁI -->
+<ng-template #statusTpl let-row="row">
+  @let st = getRaw(row).effectiveStatus || getRaw(row).status;
+  <app-admin-status-badge
+    [label]="getStatusLabel(st)"
+    [variant]="getStatusVariant(st)"
+    size="sm"
+  />
+</ng-template>
+
+<!-- CỘT 3: NGƯỜI VIẾT -->
+<ng-template #authorTpl let-row="row">
+  @let art = getRaw(row);
+  <div class="rc-author-cell">
+    <span class="rc-author-name" [title]="art.authorName">{{ art.authorName || 'Ban biên tập Fiin' }}</span>
+    <span class="rc-cat-sub">{{ art.categoryName }}</span>
+  </div>
+</ng-template>
+
+<!-- CỘT 4: LƯỢT XEM -->
+<ng-template #viewCountTpl let-row="row">
+  <span class="rc-views">
+    <svg lucideEye aria-hidden="true"></svg>
+    <span>{{ getRaw(row).viewCount | number: '1.0-0' }}</span>
+  </span>
+</ng-template>
+
+<!-- CỘT 5: NGÀY TẠO / SỬA ĐỔI -->
+<ng-template #dateTpl let-row="row">
+  @let art = getRaw(row);
+  <div class="rc-date-cell">
+    @if (art.updatedAt) {
+      <span class="rc-date-main" title="Cập nhật lần cuối">{{ art.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+      <span class="rc-date-sub">Sửa đổi</span>
+    } @else if (art.publishedAt) {
+      <span class="rc-date-main" title="Ngày xuất bản">{{ art.publishedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+      <span class="rc-date-sub">Xuất bản</span>
+    } @else {
+      <span class="rc-date-main" title="Ngày tạo">{{ art.createdAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+      <span class="rc-date-sub">Ngày tạo</span>
+    }
+  </div>
+</ng-template>

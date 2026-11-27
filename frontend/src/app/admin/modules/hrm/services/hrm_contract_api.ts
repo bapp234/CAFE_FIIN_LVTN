@@ -2,6 +2,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, catchError, map, throwError } from 'rxjs';
 import { ContractType } from '../models/employee';
+import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -108,7 +109,7 @@ export interface ContractImportSaveResult {
 @Injectable({ providedIn: 'root' })
 export class HrmContractApi {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5107/api/v1/hrm/contracts';
+  private readonly baseUrl = `${API_V1_URL}/hrm/contracts`;
 
   getContracts(params: {
     tabMode: ContractTabMode;

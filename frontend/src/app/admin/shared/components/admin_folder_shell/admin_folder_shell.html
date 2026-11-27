@@ -1,0 +1,30 @@
+<div class="folder-shell">
+  <nav class="folder-tabs-header" [attr.aria-label]="ariaLabel()">
+    <div class="tabs-container">
+      @for (tab of tabs(); track tab.route ?? tab.id ?? tab.label) {
+        @if (tab.route) {
+          <a [routerLink]="tab.route" routerLinkActive="active" class="folder-tab-btn">
+            <span class="tab-label">{{ tab.label }}</span>
+          </a>
+        } @else {
+          <button
+            type="button"
+            class="folder-tab-btn"
+            [class.active]="activeTabId() === tab.id"
+            (click)="tabSelect.emit(tab.id ?? '')"
+          >
+            <span class="tab-label">{{ tab.label }}</span>
+          </button>
+        }
+      }
+    </div>
+  </nav>
+
+  <div class="folder-body-outlet">
+    @if (useRouterOutlet()) {
+      <router-outlet />
+    } @else {
+      <ng-content />
+    }
+  </div>
+</div>

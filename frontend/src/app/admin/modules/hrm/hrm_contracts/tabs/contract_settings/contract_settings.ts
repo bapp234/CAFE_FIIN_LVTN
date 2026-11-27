@@ -18,13 +18,13 @@ import {
   LucideTrash2,
 } from '@lucide/angular';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { ContractType } from '../../../models/employee';
 import { HrmContractApi } from '../../../services/hrm_contract_api';
 

@@ -12,4 +12,6 @@ public interface IAuthRepository
     Task<AuthTokenIssueResult> CreateAuthTokenAsync(string email, string tokenType, string tokenHash, int expireMinutes);
     Task<bool> VerifyEmailTokenAsync(string tokenHash);
     Task<bool> ResetPasswordByTokenAsync(string tokenHash, string newPasswordHash);
+    Task CreatePasswordChangeRequestAsync(int userId, string newPasswordHash, string token);
+    Task<int> ConfirmPasswordChangeAsync(string token);
 }

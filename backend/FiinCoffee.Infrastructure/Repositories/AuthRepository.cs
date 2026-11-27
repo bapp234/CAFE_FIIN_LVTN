@@ -143,6 +143,24 @@ public class AuthRepository : IAuthRepository
         public bool ResetSuccess { get; set; }
     }
 
+    public async Task CreatePasswordChangeRequestAsync(int userId, string newPasswordHash, string token)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_AUTH_CreatePasswordChangeRequest",
+            new { UserId = userId, NewPasswordHash = newPasswordHash, Token = token },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<int> ConfirmPasswordChangeAsync(string token)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync<int>(
+            "dbo.sp_AUTH_ConfirmPasswordChange",
+            new { Token = token },
+            commandType: CommandType.StoredProcedure);
+    }
+
     private static async Task<AuthUserRecord?> ReadAuthUserRecordAsync(SqlMapper.GridReader multi)
     {
         if (multi.IsConsumed) return null;

@@ -1,7 +1,7 @@
-using System.Data;
 using System.Security.Claims;
-using Dapper;
 using FiinCoffee.Core.Common;
+using FiinCoffee.Core.DTOs.CRM;
+using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
@@ -11,24 +11,11 @@ namespace FiinCoffee.Api.Controllers;
 [ApiController]
 [Route("api/v1/crm/loyalty-rules")]
 [Authorize]
-public sealed class LoyaltyRulesController : ControllerBase
+public sealed class LoyaltyRulesController(ICrmRepository repo) : ControllerBase
 {
-    private readonly IConfiguration _config;
-
-    public LoyaltyRulesController(IConfiguration config)
-    {
-        _config = config;
-    }
-
     [HttpGet]
     public async Task<IActionResult> GetAll()
-    {
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-        var rows = await conn.QueryAsync(
-            "dbo.sp_CRM_GetLoyaltyRules",
-            commandType: CommandType.StoredProcedure);
-        return Ok(ApiResponse<object>.Ok(rows, "Lấy danh sách quy tắc Điểm Fiin thành công."));
-    }
+        => Ok(ApiResponse<object>.Ok(await repo.GetLoyaltyRulesAsync(), "Lấy danh sách quy tắc Điểm Fiin thành công."));
 
     [HttpPost]
     public async Task<IActionResult> Save([FromBody] SaveLoyaltyRuleRequest request)
@@ -41,33 +28,10 @@ public sealed class LoyaltyRulesController : ControllerBase
 
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            var ruleId = await conn.QueryFirstOrDefaultAsync<int>(
-                "dbo.sp_CRM_SaveLoyaltyRule",
-                new
-                {
-                    request.RuleId,
-                    request.RuleCode,
-                    request.RuleName,
-                    request.RuleType,
-                    request.EarnAmountPerPoint,
-                    request.PointsPerStep,
-                    request.Multiplier,
-                    request.MinOrderAmount,
-                    request.RedeemValuePerPoint,
-                    request.StartDate,
-                    request.EndDate,
-                    request.IsActive,
-                    UpdatedByUserId = userId
-                },
-                commandType: CommandType.StoredProcedure);
-
+            var ruleId = await repo.SaveLoyaltyRuleAsync(request, userId);
             return Ok(ApiResponse<object>.Ok(new { ruleId }, "Lưu quy tắc Điểm Fiin thành công."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
 
     [HttpDelete("{ruleId:int}")]
@@ -75,30 +39,9 @@ public sealed class LoyaltyRulesController : ControllerBase
     {
         try
         {
-            await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
-            await conn.ExecuteAsync(
-                "dbo.sp_CRM_DeleteLoyaltyRule",
-                new { RuleId = ruleId },
-                commandType: CommandType.StoredProcedure);
+            await repo.DeleteLoyaltyRuleAsync(ruleId);
             return Ok(ApiResponse.Ok("Đã xóa quy tắc Điểm Fiin."));
         }
-        catch (SqlException ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
+        catch (SqlException ex) { return BadRequest(ApiResponse.Fail(ex.Message)); }
     }
-
-    public sealed record SaveLoyaltyRuleRequest(
-        int? RuleId,
-        string RuleCode,
-        string RuleName,
-        string RuleType,
-        decimal EarnAmountPerPoint,
-        int PointsPerStep,
-        decimal Multiplier,
-        decimal MinOrderAmount,
-        decimal RedeemValuePerPoint,
-        DateTime? StartDate,
-        DateTime? EndDate,
-        bool IsActive);
 }

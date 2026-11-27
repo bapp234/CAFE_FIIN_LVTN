@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 
 @Component({
   selector: 'app-hrm-shifts',
   templateUrl: './hrm_shifts.html',
-  styleUrl: './hrm_shifts.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AdminFolderShellComponent],
 })
-export class HrmShifts {}
+export class HrmShifts {
+  readonly tabs: readonly AdminFolderTab[] = [
+    { label: 'Lưới xếp lịch tuần', route: 'lich-tuan' },
+    { label: 'Danh mục mẫu ca', route: 'mau-ca' },
+  ];
+}

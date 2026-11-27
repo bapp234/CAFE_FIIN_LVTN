@@ -1,6 +1,7 @@
 import { HttpClient, HttpErrorResponse, HttpHeaders } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { API_V1_URL } from '../core/api_config';
 
 export interface CustomerAuthUser {
   userId: number;
@@ -65,8 +66,8 @@ const TAB_SESSION_STORAGE_KEY = 'fiin_customer_tab_session_id';
 @Injectable({ providedIn: 'root' })
 export class CustomerAuthService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5107/api/v1/auth';
-  private readonly customerUrl = 'http://localhost:5107/api/v1/customer';
+  private readonly baseUrl = `${API_V1_URL}/auth`;
+  private readonly customerUrl = `${API_V1_URL}/customer`;
 
   readonly user = signal<CustomerAuthUser | null>(null);
   readonly isAuthenticated = computed(() => this.user() !== null);

@@ -1,12 +1,16 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 
 @Component({
   selector: 'app-crm-orders',
   templateUrl: './crm_orders.html',
-  styleUrl: './crm_orders.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AdminFolderShellComponent],
 })
-export class CrmOrders {}
+export class CrmOrders {
+  readonly tabs: readonly AdminFolderTab[] = [
+    { label: 'Danh sách đơn hàng', route: 'danh-sach-don-hang' },
+    { label: 'Giỏ hàng đang chọn', route: 'gio-hang-dang-chon' },
+  ];
+}

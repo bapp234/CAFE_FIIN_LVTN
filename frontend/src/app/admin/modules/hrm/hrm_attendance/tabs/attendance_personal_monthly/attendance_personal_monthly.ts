@@ -11,22 +11,23 @@ import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angula
 import { LucideDownload, LucideEdit, LucideRotateCcw } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminFormField } from '../../../../../shared/admin_form_field/admin_form_field';
-import { AdminDrawer } from '../../../../../shared/admin_drawer/admin_drawer';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
+import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
 import { HrmEmployeeApi } from '../../../services/hrm_employee_api';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
 import { getCurrentMonthRange } from '../../../utils/hrm_date_helpers';
 
 @Component({
@@ -51,6 +52,7 @@ import { getCurrentMonthRange } from '../../../utils/hrm_date_helpers';
 })
 export class AttendancePersonalMonthly {
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceOpsApi = inject(HrmAttendanceOpsApi);
   private readonly toastService = inject(AdminToastService);
   private readonly route = inject(ActivatedRoute);
 
@@ -412,7 +414,7 @@ export class AttendancePersonalMonthly {
     const empId = Number((emp as unknown as { employeeId?: number }).employeeId || emp.id || 0);
 
     if (empId > 0) {
-      this.employeeApi
+      this.attendanceOpsApi
         .adjustAttendanceManual({
           employeeId: empId,
           workDate: dateIso,

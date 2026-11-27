@@ -13,11 +13,13 @@
           (closed)="isSidebarOpen.set(false)" />
 
         <!-- Widget Hero Banner -->
-        <div class="hero-wrapper">
-          <app-widget-home-hero [slides]="heroSlides" [currentSlide]="currentSlide()"
-            (slideClick)="onHeroSlideClick($event)" (prevClick)="prevSlide()" (nextClick)="nextSlide()"
-            (selectSlide)="goToSlide($event)" />
-        </div>
+        @if (showHomeSlider()) {
+          <div class="hero-wrapper" data-section-key="HOME_SLIDER">
+            <app-widget-home-hero [slides]="heroSlides()" [currentSlide]="currentSlide()"
+              (slideClick)="onHeroSlideClick($event)" (prevClick)="prevSlide()" (nextClick)="nextSlide()"
+              (selectSlide)="goToSlide($event)" />
+          </div>
+        }
       </div>
 
       <!-- Khu vực nội dung bên dưới (Vouchers, Kệ sản phẩm... luôn trải rộng 100%) -->
@@ -30,10 +32,18 @@
           (selectProduct)="openProductModal($event)" />
 
         <!-- Widget Kệ 2: Vị Ký Ức (Kèm Banner Điểm Tâm) -->
-        <app-widget-home-pairing [sectionId]="'banh-mi-que'"
-          [heroImage]="'/assets/images/newsletter/fiin-newsletter.png'" [foodItems]="pastryProducts"
-          [drinkOptions]="phinProducts.slice(0, 3)" (selectSingleProduct)="openProductModal($event)"
-          (addComboToCart)="onPairingComboAdded($event)" />
+        @if (showPairingBanner()) {
+          <app-widget-home-pairing [sectionId]="'banh-mi-que'"
+            data-section-key="HOME_PAIRING_BANNER"
+            [heroImage]="pairingHeroImage()" [foodItems]="pastryProducts"
+            [drinkOptions]="phinProducts.slice(0, 3)" (selectSingleProduct)="openProductModal($event)"
+            (addComboToCart)="onPairingComboAdded($event)" />
+        }
+
+        <!-- Các Section động thêm mới từ Admin (BANNER, SLIDER, RICH_TEXT, MARQUEE) -->
+        @for (sec of customHomeSections(); track sec.placementCode) {
+          <app-widget-cms-dynamic-section [section]="sec" [attr.data-section-key]="sec.placementCode" />
+        }
       </main>
 
     </div>
@@ -53,5 +63,7 @@
   }
 
   <!-- 7. FOOTER CHÍNH -->
-  <app-widget-landing-footer></app-widget-landing-footer>
+  @if (showFooter()) {
+    <app-widget-landing-footer data-section-key="GLOBAL_FOOTER"></app-widget-landing-footer>
+  }
 </div>

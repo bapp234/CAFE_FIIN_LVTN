@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { toSignal } from '@angular/core/rxjs-interop';
 import { ActivatedRoute } from '@angular/router';
 import { LucideConstruction } from '@lucide/angular';
-import { AdminIconComponent } from '../../components/admin_icon/admin_icon';
+import { AdminIconComponent } from '../../shared/components/admin_icon/admin_icon';
 import { getAdminModule } from '../../core/admin_modules';
 
 /**

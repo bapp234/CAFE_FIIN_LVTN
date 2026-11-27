@@ -1,0 +1,139 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sub-search-wrap {
+  width: 14rem;
+}
+
+.count-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.category-grid-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-trang);
+}
+
+.category-name-text {
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+}
+
+.id-mono,
+.count-mono {
+  font-family: monospace;
+  font-size: 0.8125rem;
+  color: var(--color-nau-dam);
+}
+
+.slug-mono {
+  font-family: monospace;
+  font-size: 0.75rem;
+  color: var(--color-nau-nhat);
+}
+
+.slug-preview {
+  font-style: italic;
+  color: var(--color-nau-xam);
+}
+
+.desc-text {
+  font-size: 0.8125rem;
+  color: var(--color-nau-dam);
+}
+
+.new-row-badge {
+  display: inline-block;
+  padding: 0.1rem 0.45rem;
+  border-radius: var(--radius-sm, 2px);
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-size: 0.6875rem;
+  font-weight: 600;
+}
+
+/* Ô nhập trực tiếp kiểu Excel */
+.excel-cell-input {
+  width: 100%;
+  padding: 0.3rem 0.5rem;
+  font-size: 0.8125rem;
+  font-family: var(--font-ui);
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-xanh-dam);
+  border-radius: var(--radius-sm, 2px);
+  outline: none;
+}
+
+.excel-cell-input:focus {
+  box-shadow: 0 0 0 1px var(--color-xanh-dam);
+}
+
+.fab-icon {
+  width: 0.875rem;
+  height: 0.875rem;
+}
+
+/* Danh sách xem trước trong modal xóa */
+.delete-list-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  margin-top: 0.75rem;
+  max-height: 12rem;
+  overflow-y: auto;
+}
+
+.delete-item-preview {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+}
+
+.delete-item-meta {
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}
+
+.delete-item-preview.is-blocked {
+  opacity: 0.72;
+  border-style: dashed;
+}
+
+.delete-item-meta.is-blocked {
+  color: var(--color-do);
+  font-weight: 500;
+}

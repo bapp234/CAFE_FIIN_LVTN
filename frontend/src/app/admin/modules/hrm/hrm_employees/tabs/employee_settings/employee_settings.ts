@@ -19,24 +19,24 @@ import {
 } from '@lucide/angular';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import {
   EmployeePermissionSettingItem,
-  HrmEmployeeApi,
   PermissionItem,
   RoleModalItem,
   RolePermissionMapping,
-} from '../../../services/hrm_employee_api';
+} from '../../../services/hrm_api_models';
+import { HrmRbacApi } from '../../../services/hrm_rbac_api';
 
 export const APPROVAL_LEVEL_OPTIONS: ComboOption[] = [
   { value: 'all', label: 'Tất cả cấp duyệt' },
@@ -76,7 +76,7 @@ export const ROW_APPROVAL_LEVEL_OPTIONS = [
 export class EmployeeSettings {
   readonly branchService = inject(AdminBranchService);
   readonly toastService = inject(AdminToastService);
-  readonly employeeApi = inject(HrmEmployeeApi);
+  readonly rbacApi = inject(HrmRbacApi);
 
   // ---- Dữ liệu chính ----
   readonly isLoading = signal(false);
@@ -254,7 +254,7 @@ export class EmployeeSettings {
 
   constructor() {
     this.loadData();
-    this.employeeApi.getRolePermissionMatrix().subscribe((matrix) => {
+    this.rbacApi.getRolePermissionMatrix().subscribe((matrix) => {
       this.allPermissions.set(matrix.permissions || []);
       this.rolePermMappings.set(matrix.mappings || []);
     });
@@ -276,7 +276,7 @@ export class EmployeeSettings {
     const lvl = this.levelFilter();
     const lvlParam = lvl !== 'all' ? Number(lvl) : undefined;
 
-    this.employeeApi
+    this.rbacApi
       .getPermissionMatrix({
         branchId: branchIdParam,
         search: this.searchQuery(),
@@ -342,7 +342,7 @@ export class EmployeeSettings {
     this.isBulkUpdatingLevel.set(true);
 
     const requests = targets.map((emp) =>
-      this.employeeApi.updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId)
+      this.rbacApi.updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId)
     );
 
     forkJoin(requests).subscribe({
@@ -385,7 +385,7 @@ export class EmployeeSettings {
 
     this.updatingEmployeeIds.update((curr) => ({ ...curr, [emp.employeeId]: true }));
 
-    this.employeeApi
+    this.rbacApi
       .updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId)
       .subscribe({
         next: () => {
@@ -437,7 +437,7 @@ export class EmployeeSettings {
     this.isRoleModalOpen.set(true);
     this.isModalLoading.set(true);
 
-    this.employeeApi.getEmployeeRolesForModal(emp.employeeId).subscribe({
+    this.rbacApi.getEmployeeRolesForModal(emp.employeeId).subscribe({
       next: (roles) => {
         this.modalRoles.set(roles);
         const assignedIds = roles.filter((r) => r.isAssigned).map((r) => r.roleId);
@@ -479,7 +479,7 @@ export class EmployeeSettings {
     this.isSavingRoles.set(true);
     const roleIdsStr = this.selectedRoleIds().join(',');
 
-    this.employeeApi.assignRolesToEmployee(emp.employeeId, roleIdsStr).subscribe({
+    this.rbacApi.assignRolesToEmployee(emp.employeeId, roleIdsStr).subscribe({
       next: (res) => {
         this.isSavingRoles.set(false);
         this.toastService.success(

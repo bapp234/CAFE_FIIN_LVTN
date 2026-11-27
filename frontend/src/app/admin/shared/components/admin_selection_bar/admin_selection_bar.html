@@ -1,0 +1,35 @@
+@if (visible()) {
+  <div class="selection-bar" role="region" [attr.aria-label]="ariaLabel()">
+    <div class="selection-bar-left">
+      <span class="selection-bar-count">
+        @if (statusText()) {
+          {{ statusText() }}
+        } @else {
+          Đã chọn <b>{{ selectedCount() }}</b> {{ itemLabel() }}
+        }
+      </span>
+      @if (hintText()) {
+        <span class="selection-bar-hint">{{ hintText() }}</span>
+      }
+    </div>
+
+    <div class="selection-bar-right">
+      @if (canSelectAll()) {
+        <button type="button" class="selection-bar-btn" (click)="selectAll.emit()">
+          Chọn tất cả ({{ totalCount() }})
+        </button>
+      }
+      @if (showClear()) {
+        <button
+          type="button"
+          class="selection-bar-btn-clear"
+          [disabled]="clearDisabled()"
+          (click)="clear.emit()"
+        >
+          {{ clearLabel() }}
+        </button>
+      }
+      <ng-content select="[actions]" />
+    </div>
+  </div>
+}

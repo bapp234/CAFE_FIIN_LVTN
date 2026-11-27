@@ -1,12 +1,17 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
-import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 
 @Component({
   selector: 'app-hrm-requests',
   templateUrl: './hrm_requests.html',
-  styleUrl: './hrm_requests.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive],
+  imports: [AdminFolderShellComponent],
 })
-export class HrmRequests {}
+export class HrmRequests {
+  readonly tabs: readonly AdminFolderTab[] = [
+    { label: 'Đơn xin tăng ca', route: 'don-tang-ca' },
+    { label: 'Đơn bù công', route: 'don-bu-cong' },
+    { label: 'Đơn nghỉ phép', route: 'don-nghi-phep' },
+  ];
+}

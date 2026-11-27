@@ -1,0 +1,88 @@
+<app-admin-drawer
+  [isOpen]="isOpen()"
+  title="Chọn hình ảnh từ Kho Media"
+  subtitle="Duyệt thư viện tài nguyên hình ảnh CMS hoặc tải lên tệp mới"
+  width="46rem"
+  (close)="closed.emit()"
+>
+  <div class="mp-toolbar">
+    <div class="mp-search">
+      <app-admin-search-box
+        placeholder="Tìm tên tệp ảnh..."
+        ariaLabel="Tìm ảnh trong Kho Media"
+        (searched)="searchQuery.set($event); loadMedia()"
+      />
+    </div>
+    <app-admin-combo-box
+      [options]="folderOptions"
+      [value]="folderFilter()"
+      width="11rem"
+      ariaLabel="Lọc thư mục Media"
+      (valueChange)="folderFilter.set($event); loadMedia()"
+    />
+    <app-admin-button title="Tải lại Kho Media" (clicked)="loadMedia()">
+      <svg lucideRotateCcw aria-hidden="true"></svg>
+    </app-admin-button>
+
+    <input #pickerUpload type="file" accept="image/*" style="display: none" (change)="onFileUpload($event)" />
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      [disabled]="isUploading()"
+      (clicked)="pickerUpload.click()"
+    >
+      <svg lucideUpload aria-hidden="true"></svg>
+      <span>{{ isUploading() ? 'Đang tải...' : 'Tải ảnh lên' }}</span>
+    </app-admin-button>
+  </div>
+
+  @if (isLoading()) {
+    <div class="mp-empty">Đang tải danh sách hình ảnh...</div>
+  } @else if (items().length === 0) {
+    <div class="mp-empty">
+      <svg lucideImage class="mp-empty-ico" aria-hidden="true"></svg>
+      <span>Chưa có hình ảnh nào trong thư mục này.</span>
+    </div>
+  } @else {
+    <div class="mp-grid">
+      @for (item of items(); track item.url) {
+        <button
+          type="button"
+          class="mp-item"
+          [class.is-selected]="activeUrl() === item.url"
+          (click)="activeUrl.set(item.url)"
+          (dblclick)="activeUrl.set(item.url); confirmPick()"
+        >
+          <div class="mp-thumb">
+            <img [src]="item.url" [alt]="item.fileName" loading="lazy" />
+            @if (activeUrl() === item.url) {
+              <span class="mp-check"><svg lucideCheck aria-hidden="true"></svg></span>
+            }
+            <span class="mp-folder-pill">{{ item.folder }}</span>
+          </div>
+          <div class="mp-meta">
+            <span class="mp-name" [title]="item.fileName">{{ item.fileName }}</span>
+            <span class="mp-size">{{ formatSize(item.sizeBytes) }}</span>
+          </div>
+        </button>
+      }
+    </div>
+  }
+
+  <div footer class="mp-footer">
+    <span class="mp-selected-url" [title]="activeUrl()">
+      {{ activeUrl() || 'Chưa chọn hình ảnh nào' }}
+    </span>
+    <div class="mp-footer-btns">
+      <app-admin-button (clicked)="closed.emit()"><span>Hủy</span></app-admin-button>
+      <app-admin-button
+        variant="primary"
+        [disabled]="!activeUrl()"
+        (clicked)="confirmPick()"
+      >
+        <svg lucideCheck aria-hidden="true"></svg>
+        <span>Sử dụng ảnh này</span>
+      </app-admin-button>
+    </div>
+  </div>
+</app-admin-drawer>

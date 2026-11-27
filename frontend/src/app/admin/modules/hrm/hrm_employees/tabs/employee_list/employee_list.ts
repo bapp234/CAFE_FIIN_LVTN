@@ -22,21 +22,21 @@ import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminSession } from '../../../../../core/admin_session';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { Employee, EmployeeImportItem, EmployeeImportPreviewResult } from '../../../models/employee';
 import { HrmEmployeeApi, EmployeeSimpleItem } from '../../../services/hrm_employee_api';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 
 @Component({
   selector: 'app-employee-list',

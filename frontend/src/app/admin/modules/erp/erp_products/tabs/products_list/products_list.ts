@@ -11,19 +11,20 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../../../core/api_config';
 
 export interface EditableProductRow {
   productId: number | null;
@@ -77,9 +78,9 @@ interface ApiResponseDto<T> {
 export class ProductsListTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/erp/products';
-  private readonly catUrl = 'http://localhost:5107/api/v1/erp/categories';
-  private readonly excelUrl = 'http://localhost:5107/api/v1/hrm/excel/export-standard';
+  private readonly apiUrl = `${API_V1_URL}/erp/products`;
+  private readonly catUrl = `${API_V1_URL}/erp/categories`;
+  private readonly excelUrl = `${API_V1_URL}/hrm/excel/export-standard`;
 
   readonly searchQuery = signal('');
   readonly categoryFilter = signal('');

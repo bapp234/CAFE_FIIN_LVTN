@@ -1,0 +1,234 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.sub-search-wrap {
+  width: 15rem;
+}
+
+.draft-privacy-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.draft-privacy-pill svg {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--color-do);
+}
+
+.article-grid-container {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-trang);
+}
+
+.article-title-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+.article-title-text {
+  display: block;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  font-size: 0.8125rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.article-summary-sub {
+  display: block;
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-plain-text {
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+  white-space: nowrap;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.15rem 0.45rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm, 2px);
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-be);
+  color: var(--color-nau-dam);
+}
+
+.role-pill.is-owner {
+  color: var(--color-xanh-dam);
+}
+
+.role-pill.is-collab {
+  color: var(--color-xanh-duong);
+}
+
+.collab-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}
+
+.collab-badge.has-items {
+  color: var(--color-nau-dam);
+  font-weight: 600;
+}
+
+.pub-date {
+  font-size: 0.75rem;
+  color: var(--color-nau-nhat);
+}
+
+.row-actions {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.35rem;
+}
+
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.act-btn:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-nhat);
+}
+
+.act-btn svg {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.act-btn.is-primary {
+  background-color: var(--color-be);
+  color: var(--color-xanh-dam);
+  font-weight: 600;
+}
+
+.act-btn.is-danger {
+  color: var(--color-do);
+}
+
+/* Modal cấp quyền đồng chỉnh sửa bản nháp */
+.collab-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.5rem;
+}
+
+.collab-note {
+  padding: 0.55rem 0.75rem;
+  font-size: 0.76rem;
+  line-height: 1.45;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.collab-grant-row {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.collab-grant-select {
+  flex: 1;
+  min-width: 0;
+}
+
+.collab-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  max-height: 13rem;
+  overflow-y: auto;
+}
+
+.collab-empty {
+  padding: 0.9rem;
+  text-align: center;
+  font-size: 0.78rem;
+  color: var(--color-nau-nhat);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.collab-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.collab-user-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.collab-user-name {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.collab-user-sub {
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+}

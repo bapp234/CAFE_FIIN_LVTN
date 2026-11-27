@@ -1,0 +1,152 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+
+.donut-body {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 1.5rem;
+  padding: 0.75rem 0;
+}
+
+.donut-chart-wrap {
+  position: relative;
+  flex-shrink: 0;
+}
+
+.donut-svg {
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.donut-segment {
+  cursor: pointer;
+  transition: stroke-width 0.18s ease, opacity 0.18s ease;
+}
+
+.donut-segment.is-dimmed {
+  opacity: 0.45;
+}
+
+.donut-center-total {
+  font-size: 28px;
+  font-weight: 800;
+  fill: var(--color-nau-dam, #3c2619);
+  font-family: var(--font-ui, system-ui, sans-serif);
+}
+
+.donut-center-sub {
+  font-size: 11px;
+  font-weight: 600;
+  fill: #8c7a6b;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.donut-legend-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
+.donut-legend-row {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 0.4375rem 0.625rem;
+  border-radius: 4px;
+  background-color: #faf8f5;
+  border: 1px solid #f0e9df;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+  cursor: pointer;
+}
+
+.donut-legend-row:hover,
+.donut-legend-row.is-highlight {
+  background-color: #f3ece1;
+  border-color: #dfd4c4;
+}
+
+.legend-row-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.legend-color-tag {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.legend-swatch {
+  width: 0.625rem;
+  height: 0.625rem;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.legend-label {
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--color-nau-dam, #3c2619);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.legend-values {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+.legend-count {
+  font-size: 0.75rem;
+  color: #78716c;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.legend-pct {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-nau-dam, #3c2619);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  min-width: 2.25rem;
+  text-align: right;
+}
+
+.legend-mini-track {
+  height: 4px;
+  background-color: #ede7dd;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.legend-mini-bar {
+  height: 100%;
+  border-radius: 2px;
+  transition: width 0.3s ease;
+}
+
+.donut-empty {
+  padding: 2rem 1rem;
+  text-align: center;
+  font-size: 0.8125rem;
+  font-style: italic;
+  color: var(--color-nau-nhat, #8c7e72);
+}

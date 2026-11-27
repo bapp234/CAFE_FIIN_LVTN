@@ -1,0 +1,306 @@
+<div class="media-shell">
+  <app-admin-sub-header variant="stripe" ariaLabel="Thanh công cụ Kho Media CMS">
+    <div start class="stripe-left">
+      <div class="sub-search-wrap">
+        <app-admin-search-box
+          placeholder="Tìm tên tệp ảnh..."
+          ariaLabel="Tìm kiếm tệp trong Kho Media"
+          (searched)="searchQuery.set($event); loadMedia()"
+        />
+      </div>
+      <app-admin-combo-box
+        [options]="folderOptions()"
+        [value]="folderFilter()"
+        width="11.5rem"
+        ariaLabel="Lọc theo thư mục"
+        (valueChange)="folderFilter.set($event); loadMedia()"
+      />
+      <app-admin-button title="Làm mới Kho Media" [disabled]="isLoading()" (clicked)="loadMedia()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+        <span>Làm mới</span>
+      </app-admin-button>
+    </div>
+
+    <div end class="stripe-right">
+      <div class="view-mode-switch" role="tablist" aria-label="Chế độ hiển thị Kho Media">
+        <button
+          type="button"
+          role="tab"
+          class="vm-btn"
+          [class.is-active]="viewMode() === 'grid'"
+          [attr.aria-selected]="viewMode() === 'grid'"
+          title="Xem dạng lưới"
+          (click)="viewMode.set('grid')"
+        >
+          <svg lucideLayoutGrid aria-hidden="true"></svg>
+          <span>Lưới</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="vm-btn"
+          [class.is-active]="viewMode() === 'list'"
+          [attr.aria-selected]="viewMode() === 'list'"
+          title="Xem dạng danh sách"
+          (click)="viewMode.set('list')"
+        >
+          <svg lucideList aria-hidden="true"></svg>
+          <span>Danh sách</span>
+        </button>
+      </div>
+
+      <span class="media-stat-pill">
+        <svg lucideFolderOpen aria-hidden="true"></svg>
+        <b>{{ items().length }}</b> tệp · <b>{{ totalSizeLabel() }}</b>
+      </span>
+
+      <input
+        #fileInput
+        type="file"
+        accept="image/*"
+        multiple
+        style="display: none"
+        (change)="onFilesSelected($event)"
+      />
+      <app-admin-button
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        [disabled]="isUploading()"
+        (clicked)="fileInput.click()"
+      >
+        <svg lucideUpload aria-hidden="true"></svg>
+        <span>{{ isUploading() ? 'Đang tải...' : 'Tải ảnh lên' }}</span>
+      </app-admin-button>
+    </div>
+  </app-admin-sub-header>
+
+  @if (viewMode() === 'list') {
+    <div class="media-list-container">
+      <app-admin-grid-table
+        ariaLabel="Bảng danh sách tệp Kho Media"
+        [columns]="columns"
+        [rows]="gridRows()"
+        rowKey="_id"
+        [loading]="isLoading()"
+        [selectedKeys]="selectedUrls()"
+        [allowEditableRowClick]="true"
+        [showIndex]="true"
+        indexLabel="STT"
+        [frozenCount]="1"
+        loadingText="Đang quét thư viện hình ảnh..."
+        emptyTitle="Chưa có tệp ảnh nào"
+        emptyDescription="Không tìm thấy hình ảnh nào trong thư mục đang chọn."
+        [cellTemplates]="{
+          fileName: fileNameTpl,
+          folder: folderTpl,
+          sizeBytes: sizeTpl,
+          updatedAt: updatedAtTpl,
+          actions: actionsTpl
+        }"
+        (rowClick)="onRowClick($event)"
+        (rowDblClick)="onRowDblClick($event)"
+      />
+    </div>
+  } @else {
+    @if (isLoading()) {
+      <div class="media-empty-state">Đang quét thư viện hình ảnh...</div>
+    } @else if (items().length === 0) {
+      <div class="media-empty-state">
+        <svg lucideImage class="empty-ico" aria-hidden="true"></svg>
+        <p>Không tìm thấy hình ảnh nào trong thư mục đang chọn.</p>
+      </div>
+    } @else {
+      <div class="media-grid">
+        @for (item of items(); track item.url) {
+          @let selected = isSelected(item.url);
+          <article
+            class="media-card"
+            [class.is-selected]="selected"
+            (click)="toggleSelect(item.url)"
+            (dblclick)="previewItem.set(item)"
+          >
+            <div class="media-thumb">
+              <img [src]="item.url" [alt]="item.fileName" loading="lazy" />
+              <span class="media-folder-badge">{{ item.folder }}</span>
+              <button
+                type="button"
+                class="media-select-check"
+                [class.is-checked]="selected"
+                [attr.aria-pressed]="selected"
+                [title]="selected ? 'Bỏ chọn ảnh này' : 'Chọn ảnh này'"
+                (click)="toggleSelect(item.url, $event)"
+              >
+                @if (selected) {
+                  <svg lucideCheck aria-hidden="true"></svg>
+                }
+              </button>
+            </div>
+
+            <div class="media-info">
+              <span class="media-name" [title]="item.fileName">{{ item.fileName }}</span>
+              <span class="media-meta">
+                {{ formatSize(item.sizeBytes) }} · {{ item.updatedAt | date: 'dd/MM/yyyy' }}
+              </span>
+            </div>
+
+            <footer class="media-actions" (click)="$event.stopPropagation()">
+              <button type="button" class="m-btn" title="Tải ảnh xuống" (click)="downloadFile(item, $event)">
+                <svg lucideDownload aria-hidden="true"></svg>
+                <span>Tải xuống</span>
+              </button>
+              <button type="button" class="m-btn" title="Xem chi tiết" (click)="previewItem.set(item)">
+                <svg lucideEye aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="m-btn is-danger"
+                title="Xóa tệp ảnh"
+                (click)="requestDeleteSingle(item, $event)"
+              >
+                <svg lucideTrash2 aria-hidden="true"></svg>
+              </button>
+            </footer>
+          </article>
+        }
+      </div>
+    }
+  }
+
+  <!-- THANH CHỌN DƯỚI -->
+  <app-admin-selection-bar
+    [visible]="selectedUrls().length > 0"
+    [selectedCount]="selectedUrls().length"
+    [totalCount]="items().length"
+    itemLabel="tệp ảnh"
+    ariaLabel="Thanh thao tác tệp ảnh đã chọn"
+    (selectAll)="toggleSelectAll()"
+    (clear)="clearSelection()"
+  >
+    @if (singleSelectedItem(); as singleItem) {
+      <app-admin-button
+        actions
+        title="Xem chi tiết tệp ảnh đã chọn"
+        bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)"
+        (clicked)="previewItem.set(singleItem)"
+      >
+        <svg lucideEye class="fab-icon" aria-hidden="true"></svg>
+        <span>Xem chi tiết</span>
+      </app-admin-button>
+    }
+    <app-admin-button
+      actions
+      title="Tải xuống các tệp ảnh đã chọn"
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      (clicked)="downloadSelected()"
+    >
+      <svg lucideDownload class="fab-icon" aria-hidden="true"></svg>
+      <span>{{ selectedUrls().length === 1 ? 'Tải xuống' : 'Tải xuống (' + selectedUrls().length + ')' }}</span>
+    </app-admin-button>
+    <app-admin-button
+      actions
+      [title]="'Xóa ' + selectedUrls().length + ' tệp ảnh đã chọn'"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="requestDeleteSelected()"
+    >
+      <svg lucideTrash2 class="fab-icon" aria-hidden="true"></svg>
+      <span>{{ selectedUrls().length === 1 ? 'Xóa' : 'Xóa (' + selectedUrls().length + ')' }}</span>
+    </app-admin-button>
+  </app-admin-selection-bar>
+</div>
+
+<ng-template #fileNameTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="list-file-cell">
+    <img class="list-thumb-mini" [src]="item.url" [alt]="item.fileName" loading="lazy" />
+    <span class="list-file-name" [title]="item.fileName">{{ item.fileName }}</span>
+  </div>
+</ng-template>
+
+<ng-template #folderTpl let-row="row">
+  <span class="list-folder-pill">{{ getRaw(row).folder }}</span>
+</ng-template>
+
+<ng-template #sizeTpl let-row="row">
+  <span class="cell-plain-text">{{ formatSize(getRaw(row).sizeBytes) }}</span>
+</ng-template>
+
+<ng-template #updatedAtTpl let-row="row">
+  <span class="cell-muted-text">{{ getRaw(row).updatedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+</ng-template>
+
+<ng-template #actionsTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="list-row-actions" (click)="$event.stopPropagation()">
+    <button type="button" class="m-btn" title="Tải ảnh xuống" (click)="downloadFile(item, $event)">
+      <svg lucideDownload aria-hidden="true"></svg>
+      <span>Tải xuống</span>
+    </button>
+  </div>
+</ng-template>
+
+<!-- DRAWER XEM CHI TIẾT TỆP ẢNH -->
+<app-admin-drawer
+  [isOpen]="!!previewItem()"
+  [title]="previewItem()?.fileName || 'Chi tiết hình ảnh'"
+  [subtitle]="'Thư mục: ' + (previewItem()?.folder || '')"
+  width="34rem"
+  (close)="previewItem.set(null)"
+>
+  @if (previewItem(); as pv) {
+    <div class="pv-box">
+      <div class="pv-img-wrap">
+        <img [src]="pv.url" [alt]="pv.fileName" />
+      </div>
+      <div class="pv-details">
+        <div><span>Tên tệp:</span> <strong>{{ pv.fileName }}</strong></div>
+        <div><span>Thư mục:</span> <strong>{{ pv.folder }}</strong></div>
+        <div><span>Dung lượng:</span> <strong>{{ formatSize(pv.sizeBytes) }}</strong></div>
+        <div><span>Cập nhật:</span> <strong>{{ pv.updatedAt | date: 'dd/MM/yyyy HH:mm' }}</strong></div>
+      </div>
+    </div>
+  }
+  <div footer class="pv-foot">
+    @if (previewItem(); as pv) {
+      <app-admin-button (clicked)="downloadFile(pv)">
+        <svg lucideDownload aria-hidden="true"></svg>
+        <span>Tải xuống</span>
+      </app-admin-button>
+    }
+    <app-admin-button variant="primary" (clicked)="previewItem.set(null)">
+      <span>Đóng</span>
+    </app-admin-button>
+  </div>
+</app-admin-drawer>
+
+<!-- MODAL XÁC NHẬN XÓA -->
+<app-admin-modal
+  [isOpen]="pendingDeleteItems().length > 0"
+  [title]="
+    pendingDeleteItems().length === 1
+      ? 'Xác nhận xóa tệp hình ảnh'
+      : 'Xác nhận xóa ' + pendingDeleteItems().length + ' tệp hình ảnh'
+  "
+  message="Hành động này sẽ xóa vĩnh viễn các tệp đã chọn khỏi Kho Media. Các bài viết hoặc banner đang tham chiếu đường dẫn này sẽ bị mất ảnh."
+  [confirmText]="
+    pendingDeleteItems().length === 1
+      ? 'Xóa vĩnh viễn'
+      : 'Xóa (' + pendingDeleteItems().length + ') tệp'
+  "
+  cancelText="Hủy bỏ"
+  variant="danger"
+  [isLoading]="isDeleting()"
+  (confirm)="confirmDelete()"
+  (cancel)="closeDeleteModal()"
+>
+  <div class="delete-list-preview">
+    @for (item of pendingDeleteItems(); track item.url) {
+      <div class="delete-item-preview">
+        <b>{{ item.fileName }}</b>
+        <span class="delete-item-meta">Thư mục: {{ item.folder }} · {{ formatSize(item.sizeBytes) }}</span>
+      </div>
+    }
+  </div>
+</app-admin-modal>

@@ -18,7 +18,7 @@ import {
   LucideLock,
   LucideUnlock,
 } from '@lucide/angular';
-import { AdminModal } from '../../../../shared/admin_modal/admin_modal';
+import { AdminModal } from '../../../../shared/components/admin_modal/admin_modal';
 
 export interface HrmLockConfirmPayload {
   password: string;

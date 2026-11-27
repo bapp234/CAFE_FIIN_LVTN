@@ -1,0 +1,116 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* ==========================================================================
+   ADMIN SUB HEADER - Phong cách Cafe Saigon Vintage (HRM Design)
+   ========================================================================== */
+.admin-sub-header {
+  background-color: var(--color-be-card, #f7f3ee);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  font-family: var(--font-ui, system-ui, sans-serif);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+/* Biến thể 1: Dạng Card (Dành cho Dashboard CRM, HRM, ERP, CMS) */
+.admin-sub-header.is-card {
+  border: 1px solid var(--color-vien-co, #d8ceba);
+  border-radius: var(--radius-sm, 4px);
+  padding: 0.625rem 1rem;
+  box-shadow: 0 1px 2px rgba(43, 30, 22, 0.04);
+}
+
+/* Biến thể 2: Dạng Stripe (Dành cho các tab danh sách nghiệp vụ) */
+.admin-sub-header.is-stripe {
+  border-bottom: 1px solid var(--color-vien-co, #d8ceba);
+  border-radius: 0;
+  padding: 0.5rem 1rem;
+}
+
+@media (min-width: 1024px) {
+  .admin-sub-header.is-stripe {
+    padding-left: 1.5rem;
+    padding-right: 1.5rem;
+  }
+}
+
+/* Khu vực bên trái: Các bộ lọc, search box, nút làm mới */
+.stripe-left,
+:host ::ng-deep [start],
+:host ::ng-deep [left],
+:host ::ng-deep .stripe-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.625rem;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Khu vực bên phải: Thẻ thời gian, count badge, nút xuất file, nút tạo mới */
+.stripe-right,
+:host ::ng-deep [end],
+:host ::ng-deep [right],
+:host ::ng-deep .stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  flex-shrink: 0;
+}
+
+/* Đảm bảo căn chỉnh trục dọc chuẩn cho các custom element controls */
+:host ::ng-deep app-admin-button,
+:host ::ng-deep app-admin-combo-box,
+:host ::ng-deep app-admin-search-box {
+  display: inline-flex;
+  align-items: center;
+  vertical-align: middle;
+}
+
+/* Định dạng tự động cho các phần tử con phổ biến khi được truyền vào */
+:host ::ng-deep .system-time-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam, #78716c);
+  background-color: var(--color-trang, #ffffff);
+  border: 1px solid var(--color-vien-co, #d8ceba);
+  padding: 0.375rem 0.625rem;
+  border-radius: var(--radius-sm, 2px);
+  white-space: nowrap;
+}
+
+:host ::ng-deep .system-time-tag b {
+  color: var(--color-nau-dam, #3c2619);
+}
+
+:host ::ng-deep .count-badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam, #78716c);
+  background-color: var(--color-trang, #ffffff);
+  border: 1px solid var(--color-vien-co, #d8ceba);
+  padding: 0.35rem 0.625rem;
+  border-radius: var(--radius-sm, 2px);
+  white-space: nowrap;
+}
+
+:host ::ng-deep .count-badge b {
+  color: var(--color-nau-dam, #3c2619);
+  margin: 0 0.15rem;
+}

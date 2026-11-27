@@ -33,61 +33,71 @@
     <div class="news-container">
 
       <!-- BÀI VIẾT TIÊU ĐIỂM (CHỈ HIỂN THỊ KHI CHỌN "TẤT CẢ" HOẶC CHUYÊN MỤC CỦA NÓ) -->
-      @if (selectedCategory() === 'all' || selectedCategory() === featuredArticle().category) {
-        <section class="featured-story-section" aria-label="Bài viết tiêu điểm">
-          <article class="featured-card">
-            <div class="featured-image-col">
-              <div class="image-frame-retro">
-                <img
-                  [src]="featuredArticle().image"
-                  [alt]="featuredArticle().title"
-                  class="featured-photo"
-                  loading="lazy"
-                />
-                <span class="frame-tag">TIÊU ĐIỂM KỲ NÀY</span>
-                <span class="frame-stamp" aria-hidden="true">✳</span>
-              </div>
-            </div>
-
-            <div class="featured-body-col">
-              <div class="story-meta-row">
-                <span class="meta-category-badge">{{ featuredArticle().categoryLabel }}</span>
-                <span class="meta-dot" aria-hidden="true">•</span>
-                <div class="meta-clock">
-                  <svg lucideClock class="meta-svg"></svg>
-                  <span>{{ featuredArticle().readTime }}</span>
+      @if (isLoading()) {
+        <p style="text-align:center; padding: 3rem 1rem; color: var(--color-nau-xam);">
+          Đang tải danh sách bài viết từ Nhật báo Fiin...
+        </p>
+      } @else if (articles().length === 0) {
+        <p style="text-align:center; padding: 3rem 1rem; color: var(--color-nau-xam); font-style: italic;">
+          Hiện chưa có bài viết nào được xuất bản.
+        </p>
+      } @else if (featuredArticle(); as featured) {
+        @if (selectedCategory() === 'all' || selectedCategory() === featured.category) {
+          <section class="featured-story-section" aria-label="Bài viết tiêu điểm">
+            <article class="featured-card">
+              <div class="featured-image-col">
+                <div class="image-frame-retro">
+                  <img
+                    [src]="featured.image"
+                    [alt]="featured.title"
+                    class="featured-photo"
+                    loading="lazy"
+                  />
+                  <span class="frame-tag">TIÊU ĐIỂM KỲ NÀY</span>
+                  <span class="frame-stamp" aria-hidden="true">✳</span>
                 </div>
               </div>
 
-              <h2 class="featured-story-title">
-                <button type="button" class="title-link-btn" (click)="openArticleModal(featuredArticle())">
-                  {{ featuredArticle().title }}
-                </button>
-              </h2>
-
-              <p class="featured-story-excerpt">
-                {{ featuredArticle().excerpt }}
-              </p>
-
-              <div class="featured-card-footer">
-                <div class="author-info">
-                  <span class="author-name">Bút ký: {{ featuredArticle().author }}</span>
-                  <span class="publish-date">{{ featuredArticle().date }}</span>
+              <div class="featured-body-col">
+                <div class="story-meta-row">
+                  <span class="meta-category-badge">{{ featured.categoryLabel }}</span>
+                  <span class="meta-dot" aria-hidden="true">•</span>
+                  <div class="meta-clock">
+                    <svg lucideClock class="meta-svg"></svg>
+                    <span>{{ featured.readTime }}</span>
+                  </div>
                 </div>
 
-                <button
-                  type="button"
-                  class="btn-read-story"
-                  (click)="openArticleModal(featuredArticle())"
-                  [attr.aria-label]="'Đọc bài viết: ' + featuredArticle().title"
-                >
-                  <span>Đọc Toàn Bộ Câu Chuyện</span>
-                  <svg lucideArrowRight class="btn-arrow-icon"></svg>
-                </button>
+                <h2 class="featured-story-title">
+                  <button type="button" class="title-link-btn" (click)="openArticleModal(featured)">
+                    {{ featured.title }}
+                  </button>
+                </h2>
+
+                <p class="featured-story-excerpt">
+                  {{ featured.excerpt }}
+                </p>
+
+                <div class="featured-card-footer">
+                  <div class="author-info">
+                    <span class="author-name">Bút ký: {{ featured.author }}</span>
+                    <span class="publish-date">{{ featured.date }}</span>
+                  </div>
+
+                  <button
+                    type="button"
+                    class="btn-read-story"
+                    (click)="openArticleModal(featured)"
+                    [attr.aria-label]="'Đọc bài viết: ' + featured.title"
+                  >
+                    <span>Đọc Toàn Bộ Câu Chuyện</span>
+                    <svg lucideArrowRight class="btn-arrow-icon"></svg>
+                  </button>
+                </div>
               </div>
-            </div>
-          </article>
-        </section>
+            </article>
+          </section>
+        }
       }
 
       <!-- LƯỚI CÁC BÀI VIẾT TIẾP THEO -->
@@ -220,10 +230,14 @@
           </div>
 
           <div class="reader-prose-body">
-            @for (paragraph of article.content; track $index; let isFirst = $first) {
-              <p class="reader-paragraph" [class.drop-cap-paragraph]="isFirst">
-                {{ paragraph }}
-              </p>
+            @if (article.contentHtml) {
+              <div class="reader-html-body" [innerHTML]="article.contentHtml"></div>
+            } @else {
+              @for (paragraph of article.content; track $index; let isFirst = $first) {
+                <p class="reader-paragraph" [class.drop-cap-paragraph]="isFirst">
+                  {{ paragraph }}
+                </p>
+              }
             }
           </div>
 

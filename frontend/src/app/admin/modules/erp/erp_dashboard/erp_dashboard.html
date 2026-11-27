@@ -1,6 +1,6 @@
 <div class="erp-dashboard">
-  <div class="sub-header-stripe">
-    <div class="stripe-left">
+  <app-admin-sub-header variant="card">
+    <div start class="stripe-left">
       <app-admin-combo-box
         class="combo-branch"
         [options]="branchOptions()"
@@ -28,13 +28,13 @@
       </app-admin-button>
     </div>
 
-    <div class="stripe-right">
+    <div end class="stripe-right">
       <div class="system-time-tag">
         <svg lucideClock class="w-3.5 h-3.5" aria-hidden="true"></svg>
         <span>Kỳ báo cáo: <b>Tháng {{ selectedMonth() }}/{{ selectedYear() }}</b></span>
       </div>
     </div>
-  </div>
+  </app-admin-sub-header>
 
   <!-- 4 THẺ KPI -->
   <section class="stat-grid" aria-label="Chỉ số tổng quan ERP">

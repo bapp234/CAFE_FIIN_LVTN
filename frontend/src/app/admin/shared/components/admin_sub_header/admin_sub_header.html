@@ -1,0 +1,15 @@
+<header
+  class="admin-sub-header"
+  [class.is-card]="variant() === 'card'"
+  [class.is-stripe]="variant() === 'stripe'"
+  [attr.aria-label]="ariaLabel()"
+>
+  <div class="stripe-left">
+    <ng-content select="[start], [left]" />
+    <ng-content />
+  </div>
+
+  <div class="stripe-right">
+    <ng-content select="[end], [right]" />
+  </div>
+</header>

@@ -1,0 +1,104 @@
+<app-admin-sub-header variant="stripe">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box placeholder="Tìm tiêu đề, tóm tắt, tác giả..." ariaLabel="Tìm kiếm bài viết"
+        (searched)="searchQuery.set($event); refreshTab()" />
+    </div>
+    <app-admin-button title="Tải lại danh sách bài viết" (clicked)="refreshTab()">
+      <svg lucideRotateCcw aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button title="Chuyển sang trang soạn bài viết mới" bgColor="var(--color-do)"
+      textColor="var(--color-trang)" (clicked)="navigateToCreate()">
+      <span>Thêm bài viết</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="article-grid-container">
+  <app-admin-grid-table ariaLabel="Bảng danh sách bài viết CMS" [columns]="columns" [rows]="gridRows()" rowKey="_id"
+    [loading]="isLoading()" [selectedKeys]="selectedArticleIds()" [allowEditableRowClick]="true" [showIndex]="true"
+    indexLabel="STT" [frozenCount]="1" loadingText="Đang tải danh sách bài viết..." emptyTitle="Chưa có bài viết nào"
+    emptyDescription="Nhấn 'Thêm bài viết' để bắt đầu soạn nội dung mới." [cellTemplates]="{
+      title: titleTpl,
+      categoryName: categoryTpl,
+      authorName: authorTpl,
+      status: statusTpl,
+      viewCount: viewCountTpl,
+      publishedAt: publishedAtTpl
+    }" (rowClick)="onRowClick($event)" (rowDblClick)="onRowDblClick($event)" />
+
+  <app-admin-selection-bar [visible]="selectedArticleIds().length > 0" [selectedCount]="selectedArticleIds().length"
+    [totalCount]="articles().length" itemLabel="bài viết"
+    ariaLabel="Thanh thao tác bài viết đã chọn" (selectAll)="toggleSelectAll()" (clear)="clearSelection()">
+    @if (singleSelectedPublished(); as pubItem) {
+    <app-admin-button actions title="Mở bài viết trên website khách hàng" bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)" (clicked)="openPublicArticle(pubItem.slug)">
+      <svg lucideExternalLink class="fab-icon" aria-hidden="true"></svg>
+      <span>Mở trên Web</span>
+    </app-admin-button>
+    }
+    <app-admin-button actions [title]="'Xóa ' + selectedArticleIds().length + ' bài viết đã chọn'"
+      bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openDeleteConfirm()">
+      <svg lucideTrash2 class="fab-icon" aria-hidden="true"></svg>
+      <span>{{
+        selectedArticleIds().length === 1
+        ? 'Xóa'
+        : 'Xóa (' + selectedArticleIds().length + ')'
+        }}</span>
+    </app-admin-button>
+  </app-admin-selection-bar>
+</div>
+<ng-template #titleTpl let-row="row">
+  @let item = getRaw(row);
+  <span class="article-title-text" [title]="item.title">{{ item.title }}</span>
+</ng-template>
+
+<ng-template #categoryTpl let-row="row">
+  <span class="cell-plain-text">{{ getRaw(row).categoryName }}</span>
+</ng-template>
+
+<ng-template #authorTpl let-row="row">
+  <span class="author-text">{{ getRaw(row).authorName }}</span>
+</ng-template>
+
+<ng-template #statusTpl let-row="row">
+  @let item = getRaw(row);
+  @let st = item.effectiveStatus || item.status || item.storedStatus || 'Draft';
+  <span class="cell-plain-text">{{ getStatusLabel(st) }}</span>
+</ng-template>
+
+<ng-template #viewCountTpl let-row="row">
+  <span class="view-num">{{ getRaw(row).viewCount }}</span>
+</ng-template>
+
+<ng-template #publishedAtTpl let-row="row">
+  @let item = getRaw(row);
+  <span class="pub-date">{{ item.publishedAt ? (item.publishedAt | date: 'dd/MM/yyyy HH:mm') : '—' }}</span>
+</ng-template>
+
+<!-- MODAL XÁC NHẬN XÓA BÀI VIẾT -->
+<app-admin-modal [isOpen]="isDeleteModalOpen()" [title]="
+    selectedArticles().length === 1
+      ? 'Xác nhận xóa bài viết'
+      : 'Xác nhận xóa ' + selectedArticles().length + ' bài viết'
+  " message="Hành động này sẽ xóa vĩnh viễn các bài viết đã chọn và không thể hoàn tác." [confirmText]="
+    selectedArticles().length === 1
+      ? 'Xóa bài viết'
+      : 'Xóa ' + selectedArticles().length + ' bài viết'
+  " cancelText="Hủy" variant="danger" [isLoading]="isDeleting()" (confirm)="executeDelete()"
+  (cancel)="closeDeleteModal()">
+  <div class="delete-list-preview">
+    @for (item of selectedArticles(); track item.articleId) {
+    <div class="delete-item-preview">
+      <b>{{ item.title }}</b>
+      <span class="delete-item-meta">
+        Chuyên mục: {{ item.categoryName }} · Trạng thái: {{ item.status }}
+      </span>
+    </div>
+    }
+  </div>
+</app-admin-modal>

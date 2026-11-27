@@ -3,9 +3,10 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import { LucideCheck, LucideRotateCcw, LucideX } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
-import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../components/admin_grid_table/admin_grid_table';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../../../core/api_config';
 
 export interface EditableDeliveryRow {
   branchId: number;
@@ -30,7 +31,7 @@ export interface EditableDeliveryRow {
 export class DeliverySettingsTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/erp/branch/delivery-settings';
+  private readonly apiUrl = `${API_V1_URL}/erp/branch/delivery-settings`;
 
   readonly rows = signal<EditableDeliveryRow[]>([]);
   readonly isLoading = signal(false);

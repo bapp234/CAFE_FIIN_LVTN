@@ -1,0 +1,105 @@
+.dyn-marquee-strip {
+  width: 100%;
+  background-color: var(--color-nau-dam, #3b281e);
+  color: var(--color-trang, #fffdf9);
+  padding: 0.7rem 1rem;
+  text-align: center;
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.dyn-banner-wrap,
+.dyn-richtext-wrap {
+  max-width: 72rem;
+  margin: 1.5rem auto;
+  padding: 0 1.25rem;
+}
+
+.dyn-banner-card {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr));
+  align-items: center;
+  gap: 1.5rem;
+  padding: 1.5rem;
+  background-color: var(--color-be-card, #f7f1e3);
+  border: 1px solid var(--color-vien-co, #d8ccb8);
+  border-radius: var(--radius-md, 4px);
+}
+
+.dyn-banner-media {
+  overflow: hidden;
+  border-radius: var(--radius-sm, 3px);
+  border: 1px solid var(--color-vien-co, #d8ccb8);
+  aspect-ratio: 16 / 9;
+  background-color: var(--color-be, #f2ead9);
+}
+
+.dyn-banner-media img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.dyn-banner-body {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.6rem;
+}
+
+.dyn-kicker {
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: var(--color-do, #9e2a2b);
+}
+
+.dyn-title {
+  margin: 0;
+  font-family: var(--font-heading, serif);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-nau-dam, #3b281e);
+}
+
+.dyn-subtitle {
+  margin: 0;
+  font-size: 0.92rem;
+  font-weight: 600;
+  color: var(--color-do, #9e2a2b);
+}
+
+.dyn-desc,
+.dyn-html-body {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--color-nau-xam, #5c4e43);
+}
+
+.dyn-cta-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.55rem 1.15rem;
+  margin-top: 0.25rem;
+  background-color: var(--color-do, #9e2a2b);
+  color: var(--color-trang, #fffdf9);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-sm, 3px);
+}
+
+.dyn-richtext-card {
+  padding: 1.5rem;
+  background-color: var(--color-trang, #fffdf9);
+  border: 1px solid var(--color-vien-co, #d8ccb8);
+  border-radius: var(--radius-md, 4px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}

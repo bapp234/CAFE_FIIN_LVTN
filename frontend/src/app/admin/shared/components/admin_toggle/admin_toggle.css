@@ -1,0 +1,86 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: inline-flex;
+  align-items: center;
+}
+
+.admin-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.15rem 0;
+  border: none;
+  background: transparent;
+  font-family: var(--font-ui);
+  cursor: pointer;
+  user-select: none;
+  color: var(--color-nau-dam);
+}
+
+.admin-toggle:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.toggle-track {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  width: 2.35rem;
+  height: 1.3rem;
+  padding: 2px;
+  border-radius: 9999px;
+  background-color: var(--color-nau-nhat);
+  border: 1px solid var(--color-vien-co);
+  transition: background-color 0.18s ease, border-color 0.18s ease;
+  flex-shrink: 0;
+}
+
+.admin-toggle.is-sm .toggle-track {
+  width: 2.05rem;
+  height: 1.15rem;
+}
+
+.toggle-thumb {
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 9999px;
+  background-color: var(--color-trang);
+  box-shadow: 0 1px 2px rgba(43, 30, 22, 0.25);
+  transition: transform 0.18s ease;
+}
+
+.admin-toggle.is-sm .toggle-thumb {
+  width: 0.82rem;
+  height: 0.82rem;
+}
+
+.admin-toggle.is-checked .toggle-track {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+}
+
+.admin-toggle.is-checked .toggle-thumb {
+  transform: translateX(1.02rem);
+}
+
+.admin-toggle.is-sm.is-checked .toggle-thumb {
+  transform: translateX(0.88rem);
+}
+
+.toggle-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  white-space: nowrap;
+  transition: color 0.15s ease;
+}
+
+.admin-toggle.is-sm .toggle-label {
+  font-size: 0.72rem;
+}
+
+.admin-toggle.is-checked .toggle-label {
+  color: var(--color-xanh-dam);
+}

@@ -18,19 +18,19 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   HolidayItem,
-  HrmEmployeeApi,
   LeaveTypeItem,
   OvertimeTypeItem,
-} from '../../../services/hrm_employee_api';
+} from '../../../services/hrm_api_models';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
 
 type SettingsSection = 'ot' | 'leave';
 
@@ -68,7 +68,7 @@ export interface EditableLeaveRow extends LeaveTypeItem {
   ],
 })
 export class AttendanceSettings implements OnInit {
-  private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceApi = inject(HrmAttendanceOpsApi);
   private readonly toastService = inject(AdminToastService);
   private localSeq = 0;
 
@@ -139,7 +139,7 @@ export class AttendanceSettings implements OnInit {
 
   loadAll(): void {
     this.isLoading.set(true);
-    this.employeeApi.getOvertimeTypes().subscribe({
+    this.attendanceApi.getOvertimeTypes().subscribe({
       next: (items) => {
         this.otRows.set(
           items.map((item) => ({
@@ -157,7 +157,7 @@ export class AttendanceSettings implements OnInit {
       },
     });
 
-    this.employeeApi.getLeaveTypes().subscribe({
+    this.attendanceApi.getLeaveTypes().subscribe({
       next: (items) => {
         this.leaveRows.set(
           items.map((item) => ({
@@ -171,7 +171,7 @@ export class AttendanceSettings implements OnInit {
       error: (err: Error) => this.toastService.error(err.message),
     });
 
-    this.employeeApi.getHolidaysByYear(this.holidayYear).subscribe({
+    this.attendanceApi.getHolidaysByYear(this.holidayYear).subscribe({
       next: (items) => this.holidays.set(items),
       error: () => this.holidays.set([]),
     });
@@ -273,7 +273,7 @@ export class AttendanceSettings implements OnInit {
 
     const calls = [
       ...dirtyOts.map((r) =>
-        this.employeeApi.saveOvertimeType({
+        this.attendanceApi.saveOvertimeType({
           overtimeTypeId: r._isNew ? null : r.overtimeTypeId,
           otCode: r.otCode.trim().toUpperCase(),
           otName: r.otName.trim(),
@@ -291,7 +291,7 @@ export class AttendanceSettings implements OnInit {
         })
       ),
       ...dirtyLeaves.map((r) =>
-        this.employeeApi.saveLeaveType({
+        this.attendanceApi.saveLeaveType({
           leaveTypeId: r._isNew ? null : r.leaveTypeId,
           leaveCode: r.leaveCode.trim().toUpperCase(),
           leaveName: r.leaveName.trim(),
@@ -367,8 +367,8 @@ export class AttendanceSettings implements OnInit {
     this.isSaving.set(true);
     const req$ =
       target.type === 'ot'
-        ? this.employeeApi.deleteOvertimeType(target.id)
-        : this.employeeApi.deleteLeaveType(target.id);
+        ? this.attendanceApi.deleteOvertimeType(target.id)
+        : this.attendanceApi.deleteLeaveType(target.id);
 
     req$.subscribe({
       next: () => {

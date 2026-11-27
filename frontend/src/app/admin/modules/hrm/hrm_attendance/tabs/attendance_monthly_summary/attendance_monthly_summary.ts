@@ -19,23 +19,24 @@ import {
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminSession } from '../../../../../core/admin_session';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import {
   AttendanceMonthlySummaryItem,
   AttendancePeriodStatus,
   HrmEmployeeApi,
 } from '../../../services/hrm_employee_api';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
 import {
   HrmLockConfirmPayload,
   HrmLockModalComponent,
@@ -65,6 +66,7 @@ import {
 export class AttendanceMonthlySummary {
   readonly branchService = inject(AdminBranchService);
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceOpsApi = inject(HrmAttendanceOpsApi);
   private readonly toastService = inject(AdminToastService);
   private readonly session = inject(AdminSession);
   private readonly router = inject(Router);
@@ -307,7 +309,7 @@ export class AttendanceMonthlySummary {
     const branchId = this.branchService.selectedBranchId();
     const periodMonth = this.selectedMonthYear();
 
-    this.employeeApi
+    this.attendanceOpsApi
       .getAttendanceMonthlySummary(periodMonth, branchId)
       .subscribe({
         next: (items) => {
@@ -328,7 +330,7 @@ export class AttendanceMonthlySummary {
     const branchId = rawBranch === 'all' ? null : this.employeeApi.normalizeBranchId(rawBranch);
     const periodMonth = this.selectedMonthYear();
 
-    this.employeeApi.getAttendancePeriodStatus(branchId, periodMonth).subscribe({
+    this.attendanceOpsApi.getAttendancePeriodStatus(branchId, periodMonth).subscribe({
       next: (status) => {
         this.periodStatus.set(status);
         this.isCheckingStatus.set(false);
@@ -354,7 +356,7 @@ export class AttendanceMonthlySummary {
 
     this.isLocking.set(true);
     this.lockError.set('');
-    this.employeeApi
+    this.attendanceOpsApi
       .lockAttendancePeriod({
         branchId,
         periodMonth,
@@ -397,7 +399,7 @@ export class AttendanceMonthlySummary {
     this.isUnlocking.set(true);
     this.unlockError.set('');
 
-    this.employeeApi
+    this.attendanceOpsApi
       .unlockAttendancePeriod({
         branchId,
         periodMonth,

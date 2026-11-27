@@ -1,0 +1,54 @@
+<app-admin-modal
+  [isOpen]="isOpen()"
+  title="Lên lịch phát hành bài viết"
+  message="Bài viết sẽ tự động chuyển sang trạng thái hiển thị công khai trên website khi đến mốc thời gian đã chọn."
+  confirmText="Xác nhận lên lịch"
+  cancelText="Hủy bỏ"
+  variant="primary"
+  [isLoading]="isLoading()"
+  (confirm)="onConfirm()"
+  (cancel)="cancel.emit()"
+>
+  <div class="sched-form">
+    @if (article(); as art) {
+      <div class="sched-article-box">
+        <span class="sched-caption">{{ art.categoryName }}</span>
+        <strong class="sched-title">{{ art.title }}</strong>
+      </div>
+    }
+
+    <div class="sched-field">
+      <label class="sched-label" for="cms-sched-input">
+        <svg lucideCalendar class="sched-ico" aria-hidden="true"></svg>
+        Thời gian dự kiến xuất bản
+      </label>
+      <input
+        id="cms-sched-input"
+        type="datetime-local"
+        class="sched-input"
+        [ngModel]="dateTimeValue()"
+        (ngModelChange)="dateTimeValue.set($event); errorText.set('')"
+      />
+    </div>
+
+    <div class="sched-presets">
+      <span class="preset-lbl">
+        <svg lucideClock class="sched-ico" aria-hidden="true"></svg>
+        Chọn nhanh:
+      </span>
+      <button type="button" class="preset-chip" (click)="applyPreset('tomorrow_morning')">
+        Sáng mai 08:00
+      </button>
+      <button type="button" class="preset-chip" (click)="applyPreset('tomorrow_afternoon')">
+        Chiều mai 14:00
+      </button>
+      <button type="button" class="preset-chip" (click)="applyPreset('weekend')">
+        Thứ 7 · 09:00
+      </button>
+    </div>
+
+    @if (errorText()) {
+      <p class="sched-error" role="alert">{{ errorText() }}</p>
+    }
+  </div>
+</app-admin-modal>

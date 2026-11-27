@@ -1,0 +1,176 @@
+using System.Data;
+using Dapper;
+using FiinCoffee.Core.DTOs.HRM;
+using FiinCoffee.Core.Interfaces;
+using FiinCoffee.Infrastructure.Data;
+
+namespace FiinCoffee.Infrastructure.Repositories;
+
+/// <summary>
+/// Kho dữ liệu Mẫu ca, Lịch phân ca tuần & Phân ca thực tế (HRM)
+/// </summary>
+public class ShiftRepository : BaseRepository, IShiftRepository
+{
+    public ShiftRepository(IDbConnectionFactory connectionFactory)
+        : base(connectionFactory) { }
+
+    public async Task<int> UpsertShiftTemplateAsync(UpsertShiftTemplateRequest request)
+    {
+        using var connection = CreateConnection();
+
+        var parameters = new DynamicParameters();
+        parameters.Add("@TemplateId", request.TemplateId, dbType: DbType.Int32, direction: ParameterDirection.InputOutput);
+        parameters.Add("@ShiftCode", request.ShiftCode.Trim());
+        parameters.Add("@ShiftName", request.ShiftName.Trim());
+        parameters.Add("@StartTime", request.StartTime);
+        parameters.Add("@EndTime", request.EndTime);
+        parameters.Add("@BreakMinutes", request.BreakMinutes);
+        parameters.Add("@StandardHours", request.StandardHours);
+        parameters.Add("@ColorCode", request.ColorCode);
+        parameters.Add("@IsActive", request.IsActive);
+
+        await connection.ExecuteAsync(
+            "dbo.sp_HRM_UpsertShiftTemplate",
+            parameters,
+            commandType: CommandType.StoredProcedure);
+
+        return parameters.Get<int>("@TemplateId");
+    }
+
+    public async Task<IEnumerable<ShiftTemplateDto>> GetShiftTemplatesAsync()
+    {
+        using var connection = CreateConnection();
+        const string sql = @"
+            SELECT 
+                TemplateId, ShiftCode, ShiftName, StartTime, EndTime, 
+                BreakMinutes, StandardHours, ColorCode, IsActive, CreatedAt
+            FROM dbo.ShiftTemplates
+            WHERE IsActive = 1
+            ORDER BY StartTime";
+
+        return await connection.QueryAsync<ShiftTemplateDto>(sql);
+    }
+
+    public async Task<bool> DeleteShiftTemplateAsync(int templateId)
+    {
+        using var connection = CreateConnection();
+        var affected = await connection.ExecuteAsync(
+            "UPDATE dbo.ShiftTemplates SET IsActive = 0 WHERE TemplateId = @TemplateId",
+            new { TemplateId = templateId });
+        return affected > 0;
+    }
+
+    public async Task<IEnumerable<WeeklyScheduleMatrixRowDto>> ExportWeeklyScheduleAsync(
+        int branchId,
+        DateTime startDate,
+        DateTime endDate,
+        string? currentUsername = null)
+    {
+        using var connection = CreateConnection();
+
+        var parameters = new DynamicParameters();
+        parameters.Add("@BranchId", branchId);
+        parameters.Add("@StartDate", startDate.Date);
+        parameters.Add("@EndDate", endDate.Date);
+        parameters.Add("@CurrentUsername", NormalizeSearch(currentUsername));
+
+        return await connection.QueryAsync<WeeklyScheduleMatrixRowDto>(
+            "dbo.sp_HRM_ExportWeeklySchedule",
+            parameters,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<ShiftScheduleWeekStatusDto?> GetShiftScheduleWeekStatusAsync(int branchId, DateTime startDate)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@BranchId", branchId);
+        param.Add("@StartDate", ClampSqlDate(startDate));
+
+        return await connection.QuerySingleOrDefaultAsync<ShiftScheduleWeekStatusDto>(
+            "dbo.sp_HRM_GetShiftScheduleWeekStatus",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<bool> LockShiftScheduleAsync(int branchId, DateTime startDate, string lockedBy)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@BranchId", branchId);
+        param.Add("@StartDate", ClampSqlDate(startDate));
+        param.Add("@LockedBy", lockedBy);
+
+        await connection.ExecuteAsync(
+            "dbo.sp_HRM_LockShiftSchedule",
+            param,
+            commandType: CommandType.StoredProcedure);
+        return true;
+    }
+
+    public async Task<bool> UnlockShiftScheduleAsync(int branchId, DateTime startDate)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@BranchId", branchId);
+        param.Add("@StartDate", ClampSqlDate(startDate));
+
+        await connection.ExecuteAsync(
+            "dbo.sp_HRM_UnlockShiftSchedule",
+            param,
+            commandType: CommandType.StoredProcedure);
+        return true;
+    }
+
+    public async Task<IEnumerable<ShiftAssignmentDto>> GetWeekShiftAssignmentsAsync(
+        int? branchId,
+        DateTime startDate,
+        DateTime endDate)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@BranchId", branchId <= 0 ? null : branchId);
+        param.Add("@StartDate", startDate.Date);
+        param.Add("@EndDate", endDate.Date);
+
+        return await connection.QueryAsync<ShiftAssignmentDto>(
+            "dbo.sp_HRM_GetWeekShiftAssignments",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<ShiftAssignmentDto> SaveShiftAssignmentAsync(SaveShiftAssignmentRequest request)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", request.EmployeeId);
+        param.Add("@WorkDate", request.WorkDate.Date);
+        param.Add("@ShiftCode", request.ShiftCode);
+        param.Add("@TemplateId", request.TemplateId);
+        param.Add("@BranchId", request.BranchId <= 0 ? null : request.BranchId);
+        param.Add("@RegisteredBy", request.RegisteredBy ?? "manager");
+        param.Add("@Status", request.Status ?? "scheduled");
+        param.Add("@Note", request.Note);
+
+        return await connection.QuerySingleAsync<ShiftAssignmentDto>(
+            "dbo.sp_HRM_SaveShiftAssignment",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<bool> RemoveShiftAssignmentAsync(int assignmentId)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@AssignmentId", assignmentId);
+
+        var removed = await connection.QuerySingleOrDefaultAsync<int>(
+            "dbo.sp_HRM_RemoveShiftAssignment",
+            param,
+            commandType: CommandType.StoredProcedure);
+        return removed > 0;
+    }
+
+    private static DateTime ClampSqlDate(DateTime date)
+        => date < new DateTime(1753, 1, 1) ? DateTime.Today : date.Date;
+}

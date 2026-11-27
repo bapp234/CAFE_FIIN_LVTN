@@ -1,0 +1,21 @@
+<div class="img-uploader">
+    <div class="img-preview" [class.has-img]="!!url()">
+        @if (url()) {
+        <img [src]="url()" alt="Xem trước ảnh" />
+        } @else {
+        <svg lucideImage class="placeholder-icon" aria-hidden="true"></svg>
+        <span>Chưa có ảnh</span>
+        }
+    </div>
+
+    <div class="img-controls">
+        <input type="text" class="url-input" [value]="url()" [placeholder]="placeholder()"
+            (input)="url.set($any($event.target).value)" />
+        <label class="upload-btn" [class.is-loading]="uploading()">
+            <svg lucideUpload class="btn-icon" aria-hidden="true"></svg>
+            <span>{{ uploading() ? 'Đang tải...' : 'Tải ảnh lên' }}</span>
+            <input type="file" accept=".webp,.jpg,.jpeg,.png,.gif" hidden [disabled]="uploading()"
+                (change)="onFileSelected($event)" />
+        </label>
+    </div>
+</div>

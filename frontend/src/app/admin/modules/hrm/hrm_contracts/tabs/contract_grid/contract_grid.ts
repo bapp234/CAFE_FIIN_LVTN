@@ -14,10 +14,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import {
-  LucideAlertCircle,
-  LucideAlertTriangle,
   LucideCheck,
-  LucideCheckCircle,
   LucideDownload,
   LucideFilePlus2,
   LucideFileText,
@@ -25,26 +22,25 @@ import {
   LucideRotateCcw,
   LucideSave,
   LucideUndo2,
-  LucideUpload,
   LucideX,
 } from '@lucide/angular';
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminDrawer } from '../../../../../shared/admin_drawer/admin_drawer';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
-import { AdminFormField } from '../../../../../shared/admin_form_field/admin_form_field';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { ContractType, Employee } from '../../../models/employee';
 import { HrmEmployeeApi } from '../../../services/hrm_employee_api';
 import {
@@ -59,17 +55,14 @@ import {
   getCurrentUsername,
   getEmployeeNumericId,
 } from '../../../hrm_requests/request_helpers';
-
-interface EditableContractRow {
-  contractId: number;
-  contractTypeId: number;
-  position: string;
-  hourlyRate: number;
-  allowance: number;
-  startDate: string;
-  endDate: string;
-  note: string;
-}
+import { ContractImportPreviewModalComponent } from '../../components/contract_import_preview_modal/contract_import_preview_modal';
+import {
+  EditableContractRow,
+  buildContractExportPayload,
+  buildContractGridRows,
+  calcContractEndDate,
+  toIsoDateStr,
+} from './contract_grid_helpers';
 
 @Component({
   selector: 'app-contract-grid-tab',
@@ -80,10 +73,7 @@ interface EditableContractRow {
   imports: [
     CommonModule,
     FormsModule,
-    LucideAlertCircle,
-    LucideAlertTriangle,
     LucideCheck,
-    LucideCheckCircle,
     LucideDownload,
     LucideFilePlus2,
     LucideFileText,
@@ -91,7 +81,6 @@ interface EditableContractRow {
     LucideRotateCcw,
     LucideSave,
     LucideUndo2,
-    LucideUpload,
     LucideX,
     AdminDrawer,
     AdminModal,
@@ -100,6 +89,7 @@ interface EditableContractRow {
     AdminButtonComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
+    ContractImportPreviewModalComponent,
   ],
 })
 export class ContractGridTab implements OnInit {
@@ -181,17 +171,7 @@ export class ContractGridTab implements OnInit {
   readonly selectedFileName = signal('');
   readonly isImportModalOpen = signal(false);
   readonly isImporting = signal(false);
-  readonly previewTab = signal<'all' | 'valid' | 'error'>('all');
   readonly importPreview = signal<ContractImportPreviewResult | null>(null);
-
-  readonly filteredPreviewItems = computed(() => {
-    const pv = this.importPreview();
-    if (!pv) return [];
-    const tab = this.previewTab();
-    if (tab === 'valid') return pv.items.filter((i) => i.isValid);
-    if (tab === 'error') return pv.items.filter((i) => !i.isValid);
-    return pv.items;
-  });
 
   readonly employeeFilterOptions = computed<ComboOption[]>(() =>
     buildEmployeeComboOptions(this.employees(), true)
@@ -281,64 +261,9 @@ export class ContractGridTab implements OnInit {
     return cols;
   });
 
-  readonly gridRows = computed<GridRow[]>(() => {
-    const drafts = this.draftEdits();
-    return this.items().map((item) => {
-      const draft = drafts[item.contractId];
-      const actionMap: Record<string, string> = {
-        new: 'Ký mới',
-        renew: 'Gia hạn',
-        adjust: 'Điều chỉnh',
-        terminate: 'Thanh lý',
-      };
-      const days = item.daysRemaining;
-      const daysLeftText =
-        days === null || days === undefined
-          ? 'Không thời hạn'
-          : days < 0
-            ? `Quá hạn ${Math.abs(days)} ngày`
-            : days === 0
-              ? 'Hết hạn hôm nay'
-              : `Còn ${days} ngày`;
-
-      const traceParts: string[] = [];
-      if (item.requestedByName) traceParts.push(`Đề xuất: ${item.requestedByName}`);
-      if (item.approvedByName) traceParts.push(`Duyệt: ${item.approvedByName}`);
-
-      const startIso = this.toIsoDate(item.startDate);
-      const endIso = this.toIsoDate(item.endDate);
-
-      return {
-        _raw: item,
-        _dirty: !!draft,
-        _contractTypeId: draft ? draft.contractTypeId : item.contractTypeId,
-        _startDateIso: draft ? draft.startDate : startIso,
-        _endDateIso: draft ? draft.endDate : endIso,
-        contractId: item.contractId,
-        contractCode: item.contractCode,
-        actionLabel: item.actionType ? actionMap[item.actionType] ?? item.actionType : 'Hợp đồng',
-        employeeCode: item.employeeCode,
-        fullName: item.fullName,
-        position: draft ? draft.position : item.position,
-        branchName: item.branchName || '—',
-        contractName: item.contractName,
-        hourlyRate: draft ? draft.hourlyRate : item.hourlyRate,
-        allowance: draft ? draft.allowance : item.allowance,
-        startDate: draft ? draft.startDate : item.startDate,
-        endDateText: draft
-          ? draft.endDate
-            ? this.formatDate(draft.endDate)
-            : 'Không xác định'
-          : item.endDate
-            ? this.formatDate(item.endDate)
-            : 'Không xác định',
-        daysLeftText,
-        status: item.status.toLowerCase(),
-        approvalTrace: traceParts.join(' · ') || 'Khởi tạo hệ thống',
-        note: item.note || '',
-      };
-    });
-  });
+  readonly gridRows = computed<GridRow[]>(() =>
+    buildContractGridRows(this.items(), this.draftEdits())
+  );
 
   constructor() {
     effect(() => {
@@ -438,8 +363,8 @@ export class ContractGridTab implements OnInit {
         position: raw.position,
         hourlyRate: raw.hourlyRate,
         allowance: raw.allowance,
-        startDate: this.toIsoDate(raw.startDate),
-        endDate: this.toIsoDate(raw.endDate),
+        startDate: toIsoDateStr(raw.startDate),
+        endDate: toIsoDateStr(raw.endDate),
         note: `Điều chỉnh trực tiếp trên bảng từ HĐ ${raw.contractCode}`,
       };
 
@@ -452,10 +377,10 @@ export class ContractGridTab implements OnInit {
         if (found) {
           if (found.standardHourlyRate > 0) next.hourlyRate = found.standardHourlyRate;
           next.allowance = found.allowance || 0;
-          next.endDate = this.calcEndDate(typeId, next.startDate);
+          next.endDate = calcContractEndDate(this.contractTypes(), typeId, next.startDate);
         }
       } else if (field === 'startDate') {
-        next.endDate = this.calcEndDate(next.contractTypeId, String(value));
+        next.endDate = calcContractEndDate(this.contractTypes(), next.contractTypeId, String(value));
       }
 
       return { ...map, [raw.contractId]: next };
@@ -583,7 +508,7 @@ export class ContractGridTab implements OnInit {
       : baseDate.toISOString().slice(0, 10);
 
     this.formStartDate.set(startIso);
-    this.formEndDate.set(this.calcEndDate(raw.contractTypeId, startIso));
+    this.formEndDate.set(calcContractEndDate(this.contractTypes(), raw.contractTypeId, startIso));
     this.formNote.set(`Gia hạn từ hợp đồng ${raw.contractCode}`);
     this.isCreateDrawerOpen.set(true);
   }
@@ -608,13 +533,13 @@ export class ContractGridTab implements OnInit {
     if (found) {
       if (found.standardHourlyRate > 0) this.formHourlyRate.set(found.standardHourlyRate);
       this.formAllowance.set(found.allowance || 0);
-      this.formEndDate.set(this.calcEndDate(typeId, this.formStartDate()));
+      this.formEndDate.set(calcContractEndDate(this.contractTypes(), typeId, this.formStartDate()));
     }
   }
 
   onDrawerStartDateChange(dateStr: string): void {
     this.formStartDate.set(dateStr);
-    this.formEndDate.set(this.calcEndDate(this.formContractTypeId(), dateStr));
+    this.formEndDate.set(calcContractEndDate(this.contractTypes(), this.formContractTypeId(), dateStr));
   }
 
   submitCreateDrawer(): void {
@@ -653,33 +578,11 @@ export class ContractGridTab implements OnInit {
       });
   }
 
-  private calcEndDate(typeId: number, startDateStr: string): string {
-    const found = this.contractTypes().find((t) => t.contractTypeId === typeId);
-    if (!found || !found.durationMonths || !startDateStr) return '';
-    const d = new Date(startDateStr);
-    if (isNaN(d.getTime())) return '';
-    d.setMonth(d.getMonth() + found.durationMonths);
-    return d.toISOString().slice(0, 10);
-  }
-
-  private toIsoDate(raw?: string | null): string {
-    if (!raw) return '';
-    const s = String(raw);
-    return s.length >= 10 ? s.slice(0, 10) : s;
-  }
-
-  private formatDate(iso: string): string {
-    if (!iso) return '—';
-    const d = new Date(iso);
-    if (isNaN(d.getTime())) return iso;
-    return d.toLocaleDateString('vi-VN');
-  }
-
   // ---- Xuất Word (.docx) theo file mẫu ----
   exportWordRow(row: GridRow): void {
     const raw = row['_raw'] as ContractItem;
     this.contractApi.exportWord(raw.contractId).subscribe({
-      next: (blob) => this.triggerBlobDownload(blob, `HopDong_${raw.employeeCode}_${raw.contractCode}.docx`),
+      next: (blob) => this.employeeApi.downloadExcelBlob(blob, `HopDong_${raw.employeeCode}_${raw.contractCode}.docx`),
       error: (err: Error) => this.toastService.error(err.message),
     });
   }
@@ -697,58 +600,14 @@ export class ContractGridTab implements OnInit {
       return;
     }
 
-    const cols = this.columns();
-    const headers = cols.map((c) => c.label || c.key);
-    const statusLabelMap: Record<string, string> = {
-      pending: 'Chờ duyệt',
-      active: 'Hiệu lực',
-      expired: 'Hết hạn',
-      terminated: 'Đã thanh lý',
-      rejected: 'Từ chối',
-    };
-
-    const payloadRows = rows.map((r) => {
-      const record: Record<string, unknown> = {};
-      for (const c of cols) {
-        const headerName = c.label || c.key;
-        let val = r[c.key];
-        if (c.key === 'startDate' && val) {
-          val = this.formatDate(String(val));
-        } else if (c.key === 'status') {
-          val = statusLabelMap[String(val ?? '')] ?? String(val ?? '');
-        } else if (c.key === 'hourlyRate' || c.key === 'allowance') {
-          val = Number(val ?? 0);
-        } else {
-          val = val ?? '';
-        }
-        record[headerName] = val;
-      }
-      return record;
-    });
-
-    const titleMap: Record<ContractTabMode, string> = {
-      current: 'DANH SÁCH HỢP ĐỒNG HIỆN TẠI',
-      expiring: 'DANH SÁCH HỢP ĐỒNG ĐẾN HẠN KÝ',
-      history: 'LỊCH SỬ KÝ HỢP ĐỒNG LAO ĐỘNG',
-    };
-    const mode = this.tabMode();
-    const fileName = `Fiin_HRM_HopDong_${mode}_${new Date().toISOString().slice(0, 10)}.xlsx`;
-
+    const payload = buildContractExportPayload(rows, this.columns(), this.tabMode());
     this.isExporting.set(true);
     this.employeeApi
-      .exportStandardExcel({
-        templateKey: `Fiin_HRM_Contracts_${mode}`,
-        sheetName: 'Hợp đồng',
-        reportTitle: titleMap[mode] ?? 'DANH SÁCH HỢP ĐỒNG',
-        summaryLabel: 'Tổng số hợp đồng:',
-        fileName,
-        headers,
-        rows: payloadRows,
-      })
+      .exportStandardExcel(payload)
       .subscribe({
         next: (blob) => {
           this.isExporting.set(false);
-          this.employeeApi.downloadExcelBlob(blob, fileName);
+          this.employeeApi.downloadExcelBlob(blob, payload.fileName);
           this.toastService.success(`Đã xuất ${rows.length} hợp đồng ra tệp Excel!`);
         },
         error: () => {
@@ -760,7 +619,7 @@ export class ContractGridTab implements OnInit {
 
   downloadImportTemplate(): void {
     this.contractApi.downloadImportTemplate().subscribe({
-      next: (blob) => this.triggerBlobDownload(blob, 'Fiin_HRM_Contracts_Import_Template.xlsx'),
+      next: (blob) => this.employeeApi.downloadExcelBlob(blob, 'Fiin_HRM_Contracts_Import_Template.xlsx'),
       error: () => this.toastService.error('Không thể tải file Excel mẫu.'),
     });
   }
@@ -780,7 +639,6 @@ export class ContractGridTab implements OnInit {
     this.selectedFileName.set(file.name);
     this.isUploading.set(true);
     this.uploadProgress.set(35);
-    this.previewTab.set('all');
 
     this.contractApi.previewImportExcel(file).subscribe({
       next: (res) => {
@@ -820,14 +678,5 @@ export class ContractGridTab implements OnInit {
         this.toastService.error(err.message);
       },
     });
-  }
-
-  private triggerBlobDownload(blob: Blob, filename: string): void {
-    const url = window.URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = filename;
-    a.click();
-    window.URL.revokeObjectURL(url);
   }
 }

@@ -3,6 +3,7 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { delay } from 'rxjs/operators';
 import { ShiftAssignment, ShiftTemplate, WeekScheduleQuery } from '../models/shift';
+import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -240,7 +241,7 @@ export class HrmShiftApi {
   }
 
   getShiftTemplates(branchId?: string): Observable<ShiftTemplate[]> {
-    return this.http.get<ApiResponse<any[]>>('http://localhost:5107/api/v1/shifts/templates').pipe(
+    return this.http.get<ApiResponse<any[]>>(`${API_V1_URL}/shifts/templates`).pipe(
       map((res) => {
         const items = res?.data || [];
         const mapped: ShiftTemplate[] = items.map((t, idx) => ({
@@ -280,7 +281,7 @@ export class HrmShiftApi {
 
     return this.http
       .post<ApiResponse<{ templateId: number; shiftCode: string }>>(
-        'http://localhost:5107/api/v1/shifts/templates',
+        `${API_V1_URL}/shifts/templates`,
         payload
       )
       .pipe(
@@ -314,7 +315,7 @@ export class HrmShiftApi {
 
     return this.http
       .post<ApiResponse<{ templateId: number; shiftCode: string }>>(
-        'http://localhost:5107/api/v1/shifts/templates',
+        `${API_V1_URL}/shifts/templates`,
         payload
       )
       .pipe(
@@ -338,7 +339,7 @@ export class HrmShiftApi {
       return of(void 0);
     }
     return this.http
-      .delete<ApiResponse<boolean>>(`http://localhost:5107/api/v1/shifts/templates/${numId}`)
+      .delete<ApiResponse<boolean>>(`${API_V1_URL}/shifts/templates/${numId}`)
       .pipe(map(() => void 0));
   }
 
@@ -355,7 +356,7 @@ export class HrmShiftApi {
     }
 
     return this.http
-      .get<ApiResponse<any[]>>('http://localhost:5107/api/v1/shifts/assignments', { params })
+      .get<ApiResponse<any[]>>(`${API_V1_URL}/shifts/assignments`, { params })
       .pipe(
         map((res) => (res?.data || []).map((d) => this.mapAssignmentDto(d))),
         catchError(() => of([]))
@@ -382,7 +383,7 @@ export class HrmShiftApi {
     };
 
     return this.http
-      .post<ApiResponse<any>>('http://localhost:5107/api/v1/shifts/assignments', payload)
+      .post<ApiResponse<any>>(`${API_V1_URL}/shifts/assignments`, payload)
       .pipe(
         map((res) => this.mapAssignmentDto(res.data)),
         catchError((err) => {
@@ -400,7 +401,7 @@ export class HrmShiftApi {
     }
 
     return this.http
-      .delete<ApiResponse<boolean>>(`http://localhost:5107/api/v1/shifts/assignments/${numId}`)
+      .delete<ApiResponse<boolean>>(`${API_V1_URL}/shifts/assignments/${numId}`)
       .pipe(
         map(() => void 0),
         catchError((err) => {
@@ -434,7 +435,7 @@ export class HrmShiftApi {
       .set('branchId', branchId.toString())
       .set('startDate', startDate);
 
-    return this.http.get<ApiResponse<ShiftScheduleWeekStatus | null>>('http://localhost:5107/api/v1/shifts/week-status', { params }).pipe(
+    return this.http.get<ApiResponse<ShiftScheduleWeekStatus | null>>(`${API_V1_URL}/shifts/week-status`, { params }).pipe(
       map(res => res.data),
       catchError(err => {
         console.warn('Lỗi lấy trạng thái khóa ca tuần từ backend:', err);
@@ -447,7 +448,7 @@ export class HrmShiftApi {
    * Khóa lịch phân ca tuần
    */
   lockShiftSchedule(req: LockShiftScheduleRequest): Observable<boolean> {
-    return this.http.post<ApiResponse<boolean>>('http://localhost:5107/api/v1/shifts/lock-week', req).pipe(
+    return this.http.post<ApiResponse<boolean>>(`${API_V1_URL}/shifts/lock-week`, req).pipe(
       map(res => res.success),
       catchError(err => {
         const msg = err.error?.message || err.message || 'Không thể khóa lịch phân ca tuần';
@@ -460,7 +461,7 @@ export class HrmShiftApi {
    * Mở khóa lịch phân ca tuần
    */
   unlockShiftSchedule(req: UnlockShiftScheduleRequest): Observable<boolean> {
-    return this.http.post<ApiResponse<boolean>>('http://localhost:5107/api/v1/shifts/unlock-week', req).pipe(
+    return this.http.post<ApiResponse<boolean>>(`${API_V1_URL}/shifts/unlock-week`, req).pipe(
       map(res => res.success),
       catchError(err => {
         const msg = err.error?.message || err.message || 'Không thể mở khóa lịch phân ca tuần';

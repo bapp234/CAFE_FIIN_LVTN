@@ -121,7 +121,7 @@
         @if (!isWeekLocked()) {
         <svg lucideClock class="shift-clock-hint" aria-hidden="true"></svg>
         } @else {
-        <svg lucideLock class="shift-clock-hint text-red-600" aria-hidden="true"></svg>
+        <svg lucideLock class="shift-clock-hint shift-lock-icon" aria-hidden="true"></svg>
         }
       </button>
     </ng-template>
@@ -204,128 +204,28 @@
 />
 
 <!-- MODAL CHỌN CA LÀM VIỆC NHANH CHO Ô NGÀY -->
-@if (isShiftPickerOpen() && pickingEmployee() && pickingDay()) {
-<div class="modal-overlay" (click)="closeShiftPicker()" aria-hidden="true"></div>
-
-<div class="modal-wrapper">
-  <div class="shift-picker-card" role="dialog" aria-modal="true"
-    [attr.aria-label]="'Chọn ca làm việc cho ' + pickingEmployee()?.fullName">
-    <header class="picker-header">
-      <div class="picker-header-title">
-        <div class="picker-icon-wrap">
-          <svg lucideClock class="w-5 h-5 text-amber-900" aria-hidden="true"></svg>
-        </div>
-        <div>
-          <h3 class="picker-title">Chọn ca làm việc</h3>
-          <p class="picker-subtitle">
-            <b>{{ pickingEmployee()?.fullName }}</b> ({{ pickingEmployee()?.code }}) · {{ pickingEmployee()?.position }}
-          </p>
-        </div>
-      </div>
-      <button type="button" class="picker-close-btn" (click)="closeShiftPicker()" title="Đóng">
-        <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
-      </button>
-    </header>
-
-    <div class="picker-target-banner">
-      <svg lucideCalendar class="w-4 h-4 text-emerald-700 shrink-0" aria-hidden="true"></svg>
-      <span>
-        Ngày làm việc: <b>{{ pickingDay()?.dayName }} ({{ pickingDay()?.displayDate }})</b> · Năm {{ selectedYear() }}
-      </span>
-    </div>
-
-    <div class="picker-options-list">
-      <div class="picker-section-label">Danh sách mẫu ca của chi nhánh:</div>
-
-      @for (tmpl of templates(); track tmpl.id) {
-      <button type="button" class="shift-option-card" [class.is-active]="currentShiftCode() === tmpl.code"
-        (click)="selectShiftForPicking(tmpl.code)">
-        <div class="option-color-bar" [class]="'bar-' + tmpl.color"></div>
-        <div class="option-info">
-          <div class="option-title-row">
-            <span class="option-code">{{ tmpl.code }}</span>
-            <span class="option-name">{{ tmpl.name }}</span>
-            @if (currentShiftCode() === tmpl.code) {
-            <span class="option-current-tag">Đang xếp</span>
-            }
-          </div>
-          <div class="option-time-row">
-            <span class="option-time">{{ tmpl.startTime }} – {{ tmpl.endTime }}</span>
-            <span class="option-hours">({{ tmpl.standardHours }}h tiêu chuẩn)</span>
-          </div>
-        </div>
-        @if (currentShiftCode() === tmpl.code) {
-        <svg lucideCheck class="w-5 h-5 text-emerald-600 shrink-0" aria-hidden="true"></svg>
-        }
-      </button>
-      }
-
-      <!-- TÙY CHỌN NGHỈ / HỦY CA -->
-      <button type="button" class="shift-option-card option-off"
-        [class.is-active]="!currentShiftCode() || currentShiftCode() === 'OFF'" (click)="selectShiftForPicking('OFF')">
-        <div class="option-color-bar bar-gray"></div>
-        <div class="option-info">
-          <div class="option-title-row">
-            <span class="option-code text-gray-600">OFF</span>
-            <span class="option-name">Nghỉ / Không xếp ca</span>
-            @if (!currentShiftCode() || currentShiftCode() === 'OFF') {
-            <span class="option-current-tag bg-gray-200 text-gray-700">Đang nghỉ</span>
-            }
-          </div>
-          <div class="option-time-row">
-            <span class="option-time text-gray-500">Hủy ca làm của nhân sự trong ngày này</span>
-          </div>
-        </div>
-        @if (!currentShiftCode() || currentShiftCode() === 'OFF') {
-        <svg lucideCheck class="w-5 h-5 text-gray-600 shrink-0" aria-hidden="true"></svg>
-        }
-      </button>
-    </div>
-
-    <footer class="picker-footer">
-      <button type="button" class="btn-cancel-picker" (click)="closeShiftPicker()">
-        Đóng
-      </button>
-    </footer>
-  </div>
-</div>
-}
+<app-shift-picker-modal
+  [isOpen]="isShiftPickerOpen()"
+  [employee]="pickingEmployee()"
+  [day]="pickingDay()"
+  [year]="selectedYear()"
+  [templates]="templates()"
+  [currentShiftCode]="currentShiftCode()"
+  (selectShift)="selectShiftForPicking($event)"
+  (closed)="closeShiftPicker()"
+/>
 
 <!-- DRAWER ĐIỀU PHỐI CA TRONG TUẦN CHO 1 NHÂN SỰ -->
-<app-admin-drawer [isOpen]="isAssignDrawerOpen()"
-  [title]="editingEmployee() ? 'Phân ca tuần: ' + editingEmployee()!.fullName : 'Phân ca tuần'"
-  [subtitle]="editingEmployee() ? 'Mã NV: ' + editingEmployee()!.code + ' · Tuần ' + weekRangeLabel() : ''"
-  width="28rem" (close)="isAssignDrawerOpen.set(false)">
-  @if (editingEmployee(); as emp) {
-  <div class="day-assign-list">
-    @for (day of weekDaysMeta(); track day.iso) {
-    <div class="day-assign-card">
-      <div class="day-meta">
-        <span class="day-title">{{ day.dayName }}</span>
-        <span class="day-date">{{ day.displayDate }} ({{ day.iso }})</span>
-      </div>
-
-      <select class="day-select" [value]="getEmployeeShiftCodeOnDate(emp.id, day.iso)"
-        (change)="onSelectShiftForDay(emp, day.iso, $event)">
-        <option value="">— Nghỉ / Chưa xếp ca —</option>
-        @for (tmpl of templates(); track tmpl.id) {
-        <option [value]="tmpl.code">
-          {{ tmpl.code }} · {{ tmpl.name }} ({{ tmpl.startTime }}–{{ tmpl.endTime }})
-        </option>
-        }
-      </select>
-    </div>
-    }
-  </div>
-  }
-
-  <div footer class="flex items-center justify-end gap-2">
-    <button type="button" class="btn-cancel-action px-4 py-2 text-xs font-semibold rounded cursor-pointer"
-      (click)="isAssignDrawerOpen.set(false)">
-      Đóng
-    </button>
-  </div>
-</app-admin-drawer>
+<app-shift-assign-drawer
+  [isOpen]="isAssignDrawerOpen()"
+  [employee]="editingEmployee()"
+  [weekRangeLabel]="weekRangeLabel()"
+  [weekDays]="weekDaysMeta()"
+  [templates]="templates()"
+  [assignments]="assignments()"
+  (selectShift)="onSelectShiftForDay($event.employee, $event.isoDate, $event.shiftCode)"
+  (closed)="isAssignDrawerOpen.set(false)"
+/>
 
 <!-- MODAL XÁC NHẬN XUẤT EXCEL -->
 <app-admin-modal

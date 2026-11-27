@@ -2,26 +2,29 @@ using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
 using FiinCoffee.Core.Interfaces;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Data.SqlClient;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
+[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
 public class ShiftsController : ControllerBase
 {
-    private readonly IEmployeeRepository _employeeRepository;
+    private readonly IShiftRepository _shiftRepository;
     private readonly ILockPasswordVerifier _lockPasswordVerifier;
     private readonly ILogger<ShiftsController> _logger;
 
     public ShiftsController(
-        IEmployeeRepository employeeRepository,
+        IShiftRepository shiftRepository,
         ILockPasswordVerifier lockPasswordVerifier,
         ILogger<ShiftsController> logger)
     {
-        _employeeRepository = employeeRepository;
+        _shiftRepository = shiftRepository;
         _lockPasswordVerifier = lockPasswordVerifier;
         _logger = logger;
     }
@@ -33,7 +36,7 @@ public class ShiftsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<ShiftTemplateDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetTemplates()
     {
-        var templates = await _employeeRepository.GetShiftTemplatesAsync();
+        var templates = await _shiftRepository.GetShiftTemplatesAsync();
         return Ok(ApiResponse<IEnumerable<ShiftTemplateDto>>.Ok(templates, "Lấy danh mục ca mẫu thành công"));
     }
 
@@ -52,7 +55,7 @@ public class ShiftsController : ControllerBase
 
         try
         {
-            var templateId = await _employeeRepository.UpsertShiftTemplateAsync(request);
+            var templateId = await _shiftRepository.UpsertShiftTemplateAsync(request);
             return Ok(ApiResponse<object>.Ok(new { templateId, request.ShiftCode }, "Lưu mẫu ca làm việc thành công"));
         }
         catch (Exception ex)
@@ -69,7 +72,7 @@ public class ShiftsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     public async Task<IActionResult> DeleteTemplate(int id)
     {
-        var ok = await _employeeRepository.DeleteShiftTemplateAsync(id);
+        var ok = await _shiftRepository.DeleteShiftTemplateAsync(id);
         return ok
             ? Ok(ApiResponse<bool>.Ok(true, "Đã xóa mẫu ca làm việc thành công"))
             : NotFound(ApiResponse.Fail("Không tìm thấy mẫu ca làm việc."));
@@ -97,7 +100,7 @@ public class ShiftsController : ControllerBase
             return BadRequest(ApiResponse.Fail("Ngày kết thúc không được nhỏ hơn ngày bắt đầu."));
         }
 
-        var schedule = await _employeeRepository.ExportWeeklyScheduleAsync(branchId, startDate, endDate, currentUsername);
+        var schedule = await _shiftRepository.ExportWeeklyScheduleAsync(branchId, startDate, endDate, currentUsername);
         return Ok(ApiResponse<IEnumerable<WeeklyScheduleMatrixRowDto>>.Ok(schedule, "Xuất lịch phân ca tuần thành công"));
     }
 
@@ -119,7 +122,7 @@ public class ShiftsController : ControllerBase
             ? startDate.Value
             : DateTime.Today;
 
-        var status = await _employeeRepository.GetShiftScheduleWeekStatusAsync(branchId, queryDate);
+        var status = await _shiftRepository.GetShiftScheduleWeekStatusAsync(branchId, queryDate);
         return Ok(ApiResponse<ShiftScheduleWeekStatusDto?>.Ok(status, "Lấy trạng thái lịch ca tuần thành công"));
     }
 
@@ -143,7 +146,7 @@ public class ShiftsController : ControllerBase
 
         try
         {
-            var success = await _employeeRepository.LockShiftScheduleAsync(request.BranchId, request.StartDate, lockedBy);
+            var success = await _shiftRepository.LockShiftScheduleAsync(request.BranchId, request.StartDate, lockedBy);
             return Ok(ApiResponse<bool>.Ok(success, $"Đã khóa lịch phân ca tuần bắt đầu {request.StartDate:dd/MM/yyyy} thành công."));
         }
         catch (Exception ex)
@@ -174,7 +177,7 @@ public class ShiftsController : ControllerBase
 
         try
         {
-            var success = await _employeeRepository.UnlockShiftScheduleAsync(request.BranchId, request.StartDate);
+            var success = await _shiftRepository.UnlockShiftScheduleAsync(request.BranchId, request.StartDate);
             return Ok(ApiResponse<bool>.Ok(success, $"Đã mở khóa lịch phân ca tuần bắt đầu {request.StartDate:dd/MM/yyyy} thành công."));
         }
         catch (Exception ex)
@@ -193,7 +196,7 @@ public class ShiftsController : ControllerBase
         [FromQuery] DateTime startDate,
         [FromQuery] DateTime endDate)
     {
-        var list = await _employeeRepository.GetWeekShiftAssignmentsAsync(branchId, startDate, endDate);
+        var list = await _shiftRepository.GetWeekShiftAssignmentsAsync(branchId, startDate, endDate);
         return Ok(ApiResponse<IEnumerable<ShiftAssignmentDto>>.Ok(list, "Lấy danh sách phân ca tuần thành công"));
     }
 
@@ -211,7 +214,7 @@ public class ShiftsController : ControllerBase
 
         try
         {
-            var saved = await _employeeRepository.SaveShiftAssignmentAsync(request);
+            var saved = await _shiftRepository.SaveShiftAssignmentAsync(request);
             return Ok(ApiResponse<ShiftAssignmentDto>.Ok(saved, "Lưu phân ca làm việc thành công"));
         }
         catch (SqlException ex)
@@ -233,7 +236,7 @@ public class ShiftsController : ControllerBase
     {
         try
         {
-            var removed = await _employeeRepository.RemoveShiftAssignmentAsync(id);
+            var removed = await _shiftRepository.RemoveShiftAssignmentAsync(id);
             return Ok(ApiResponse<bool>.Ok(removed, "Đã hủy phân ca thành công"));
         }
         catch (SqlException ex)

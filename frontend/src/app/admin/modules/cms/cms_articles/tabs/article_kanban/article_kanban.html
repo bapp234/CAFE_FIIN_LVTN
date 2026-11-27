@@ -1,0 +1,393 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh công cụ quy trình xuất bản Kanban">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm tiêu đề, tác giả..."
+        ariaLabel="Tìm bài viết trên bảng Kanban"
+        (searched)="searchTerm.set($event)"
+      />
+    </div>
+    <app-admin-combo-box
+      [options]="categoryOptions()"
+      [value]="selectedCategory()"
+      [searchable]="false"
+      width="11.5rem"
+      ariaLabel="Lọc theo chuyên mục"
+      (valueChange)="selectedCategory.set($event)"
+    />
+    <app-admin-button title="Tải lại danh sách bài viết" [disabled]="isLoading()" (clicked)="loadArticles()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <!-- BỘ CHUYỂN CHẾ ĐỘ XEM: BẢNG KANBAN | DÒNG THỜI GIAN -->
+    <div class="view-mode-switch" role="tablist" aria-label="Chế độ xem quy trình và lịch đăng">
+      <button
+        type="button"
+        role="tab"
+        class="vm-btn"
+        [class.is-active]="viewMode() === 'kanban'"
+        [attr.aria-selected]="viewMode() === 'kanban'"
+        (click)="viewMode.set('kanban')"
+      >
+        <svg lucideColumns3 aria-hidden="true"></svg>
+        <span>Bảng Kanban</span>
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="vm-btn"
+        [class.is-active]="viewMode() === 'timeline'"
+        [attr.aria-selected]="viewMode() === 'timeline'"
+        (click)="viewMode.set('timeline')"
+      >
+        <svg lucideCalendarClock aria-hidden="true"></svg>
+        <span>Dòng thời gian</span>
+      </button>
+    </div>
+
+    <app-admin-button
+      title="Chọn bài viết hoàn chỉnh từ Kho đưa lên bảng Kanban"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openVaultPicker()"
+    >
+      <svg lucideFolderInput aria-hidden="true"></svg>
+      <span>Chọn từ Kho</span>
+    </app-admin-button>
+
+    <app-admin-button
+      title="Soạn bài viết mới"
+      (clicked)="navigateToCreate()"
+    >
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Soạn bài mới</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+@if (viewMode() === 'kanban') {
+  <!-- KHUNG KANBAN 4 CỘT -->
+  <div class="kanban-viewport">
+    <div class="kanban-grid">
+      <app-cms-kanban-column
+        statusKey="PendingReview"
+        title="Chờ duyệt"
+        subtitle="Bài viết chọn từ Kho chờ duyệt đăng"
+        accentColor="#B86B43"
+        [articles]="pendingReviewArticles()"
+        [isDropDisabled]="isColumnDropDisabled('PendingReview')"
+        (articleDropped)="handleArticleDropped($event)"
+        (editArticle)="navigateToEdit($event)"
+        (previewArticle)="openPreview($event)"
+        (returnToVault)="returnArticleToVault($event)"
+        (dragStarted)="onCardDragStart($event)"
+        (dragEnded)="onCardDragEnd()"
+      />
+
+      <app-cms-kanban-column
+        statusKey="Scheduled"
+        title="Đã lên lịch"
+        subtitle="Sắp xếp theo giờ hẹn tăng dần"
+        accentColor="#2E5A88"
+        [articles]="scheduledArticles()"
+        [isDropDisabled]="isColumnDropDisabled('Scheduled')"
+        (articleDropped)="handleArticleDropped($event)"
+        (editArticle)="navigateToEdit($event)"
+        (previewArticle)="openPreview($event)"
+        (rescheduleArticle)="openScheduleModal($event)"
+        (dragStarted)="onCardDragStart($event)"
+        (dragEnded)="onCardDragEnd()"
+      />
+
+      <app-cms-kanban-column
+        statusKey="Published"
+        title="Đã xuất bản"
+        subtitle="Đang hiển thị trên website"
+        accentColor="#2F5D58"
+        [articles]="publishedArticles()"
+        [isDropDisabled]="isColumnDropDisabled('Published')"
+        (articleDropped)="handleArticleDropped($event)"
+        (editArticle)="navigateToEdit($event)"
+        (previewArticle)="openPreview($event)"
+        (dragStarted)="onCardDragStart($event)"
+        (dragEnded)="onCardDragEnd()"
+      />
+
+      <app-cms-kanban-column
+        statusKey="Archived"
+        title="Lưu trữ"
+        subtitle="Bài cũ hoặc tạm ẩn"
+        accentColor="#6B6157"
+        [articles]="archivedArticles()"
+        [isDropDisabled]="isColumnDropDisabled('Archived')"
+        (articleDropped)="handleArticleDropped($event)"
+        (editArticle)="navigateToEdit($event)"
+        (previewArticle)="openPreview($event)"
+        (dragStarted)="onCardDragStart($event)"
+        (dragEnded)="onCardDragEnd()"
+      />
+    </div>
+  </div>
+} @else {
+  <!-- CHẾ ĐỘ DÒNG THỜI GIAN (LỊCH ĐĂNG BÀI) -->
+  <div class="timeline-viewport">
+    @if (timelineGroups().length === 0) {
+      <div class="tl-empty">
+        <svg lucideCalendar class="tl-empty-icon" aria-hidden="true"></svg>
+        <p class="tl-empty-title">Chưa có bài viết nào được lên lịch hoặc xuất bản</p>
+        <p class="tl-empty-hint">Chuyển sang Bảng Kanban để kéo bài từ Bản nháp sang Đã lên lịch.</p>
+      </div>
+    } @else {
+      <div class="tl-container">
+        @for (group of timelineGroups(); track group.key) {
+          <section class="tl-group" [attr.data-tone]="group.tone">
+            <header class="tl-group-head">
+              <span class="tl-group-dot" aria-hidden="true"></span>
+              <h3 class="tl-group-title">{{ group.label }}</h3>
+              <span class="tl-group-count">{{ group.items.length }} bài</span>
+            </header>
+
+            <div class="tl-list">
+              @for (art of group.items; track art.articleId) {
+                @let isScheduled = (art.effectiveStatus || art.status) === 'Scheduled';
+                <div class="tl-item" (click)="openPreview(art)">
+                  <div class="tl-time-col" [class.is-scheduled]="isScheduled">
+                    <span class="tl-time-hm">
+                      <svg lucideClock aria-hidden="true"></svg>
+                      {{ art.publishedAt ? (art.publishedAt | date: 'HH:mm') : '--:--' }}
+                    </span>
+                    <span class="tl-time-date">
+                      {{ art.publishedAt ? (art.publishedAt | date: 'dd/MM/yyyy') : 'Chưa hẹn' }}
+                    </span>
+                  </div>
+
+                  <div class="tl-content-col">
+                    <div class="tl-meta-top">
+                      <span class="tl-status-pill" [class.is-scheduled]="isScheduled">
+                        {{ isScheduled ? 'Đã lên lịch' : 'Đã xuất bản' }}
+                      </span>
+                      <span class="tl-cat-tag">{{ art.categoryName }}</span>
+                      @if (art.isFeatured) {
+                        <span class="tl-star" title="Nổi bật">★</span>
+                      }
+                    </div>
+                    <h4 class="tl-title">{{ art.title }}</h4>
+                    <span class="tl-author">{{ art.authorName || 'Ban biên tập Fiin' }}</span>
+                  </div>
+
+                  <div class="tl-actions" (click)="$event.stopPropagation()">
+                    @if (isScheduled) {
+                      <button type="button" class="tl-action-pill" (click)="openScheduleModal(art)">
+                        Đổi giờ
+                      </button>
+                    }
+                    <button
+                      type="button"
+                      class="tl-icon-btn"
+                      title="Xem nhanh"
+                      (click)="openPreview(art)"
+                    >
+                      <svg lucideEye aria-hidden="true"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      class="tl-icon-btn"
+                      title="Chỉnh sửa"
+                      (click)="navigateToEdit(art)"
+                    >
+                      <svg lucidePencil aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          </section>
+        }
+      </div>
+    }
+  </div>
+}
+
+<!-- MODAL HẸN GIỜ (CMS MODULE COMPONENT BỌC SHARED ADMIN-MODAL) -->
+<app-cms-schedule-modal
+  [isOpen]="isScheduleModalOpen()"
+  [article]="schedulingArticle()"
+  [isLoading]="isSavingStatus()"
+  (confirmSchedule)="onConfirmSchedule($event)"
+  (cancel)="closeScheduleModal()"
+/>
+
+<!-- MODAL XÁC NHẬN GỠ BÀI ĐANG XUẤT BẢN -->
+<app-admin-modal
+  [isOpen]="pendingUnpublish() !== null"
+  [title]="
+    pendingUnpublish()?.targetStatus === 'PendingReview'
+      ? 'Xác nhận thu hồi bài về Chờ duyệt'
+      : 'Xác nhận gỡ bài sang Lưu trữ'
+  "
+  [message]="
+    'Bài viết &quot;' +
+    (pendingUnpublish()?.article?.title || '') +
+    '&quot; hiện đang hiển thị trên website khách hàng. Chuyển trạng thái sẽ gỡ bài khỏi trang công khai.'
+  "
+  [confirmText]="
+    pendingUnpublish()?.targetStatus === 'PendingReview' ? 'Thu hồi về Chờ duyệt' : 'Chuyển sang lưu trữ'
+  "
+  cancelText="Giữ nguyên"
+  variant="warning"
+  [isLoading]="isSavingStatus()"
+  (confirm)="confirmUnpublish()"
+  (cancel)="cancelUnpublish()"
+/>
+
+<!-- DRAWER CHỌN BÀI VIẾT TỪ KHO ĐƯA LÊN KANBAN -->
+<app-admin-drawer
+  [isOpen]="isVaultPickerOpen()"
+  title="Chọn bài viết từ Kho"
+  subtitle="Chỉ các bài đã hoàn thiện trong Kho bài viết mới có thể đưa lên quy trình Kanban"
+  width="40rem"
+  (close)="closeVaultPicker()"
+>
+  <div class="vault-picker-body">
+    <div class="vault-picker-toolbar">
+      <div class="vault-picker-search">
+        <app-admin-search-box
+          placeholder="Tìm bài viết trong Kho..."
+          ariaLabel="Tìm kiếm bài viết trong Kho"
+          (searched)="vaultSearchTerm.set($event)"
+        />
+      </div>
+      <app-admin-button (clicked)="navigateToVault()">
+        <span>Mở Kho bài viết</span>
+      </app-admin-button>
+    </div>
+
+    @if (isLoadingVault()) {
+      <div class="vault-picker-empty">Đang tải danh sách bài viết trong Kho...</div>
+    } @else if (filteredVaultArticles().length === 0) {
+      <div class="vault-picker-empty">
+        <p>Chưa có bài viết nào sẵn sàng trong Kho bài viết.</p>
+        <span>Sau khi tác giả bấm "Lưu vào Kho" ở trình soạn thảo, bài viết sẽ xuất hiện tại đây.</span>
+      </div>
+    } @else {
+      <div class="vault-picker-list">
+        @for (item of filteredVaultArticles(); track item.articleId) {
+          <article class="vault-picker-card">
+            <div class="vp-card-info">
+              <div class="vp-card-meta">
+                <span class="vp-cat">{{ item.categoryName }}</span>
+                <span class="vp-author">Tác giả: {{ item.authorName }}</span>
+              </div>
+              <h4 class="vp-title">{{ item.title }}</h4>
+              @if (item.summary) {
+                <p class="vp-summary">{{ item.summary }}</p>
+              }
+            </div>
+            <div class="vp-card-action">
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                [disabled]="pullingArticleId() === item.articleId"
+                (clicked)="pullArticleToKanban(item)"
+              >
+                <span>{{ pullingArticleId() === item.articleId ? 'Đang chọn...' : 'Đưa lên Kanban' }}</span>
+              </app-admin-button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+
+  <div footer class="pv-footer">
+    <app-admin-button (clicked)="closeVaultPicker()"><span>Đóng</span></app-admin-button>
+  </div>
+</app-admin-drawer>
+
+<!-- DRAWER XEM TRƯỚC NHANH (SHARED ADMIN-DRAWER) -->
+<app-admin-drawer
+  [isOpen]="isPreviewDrawerOpen()"
+  [title]="previewArticle()?.title || 'Xem trước bài viết'"
+  [subtitle]="(previewArticle()?.categoryName || '') + ' · ' + (previewArticle()?.authorName || '')"
+  width="46rem"
+  (close)="closePreview()"
+>
+  @if (previewArticle(); as art) {
+    <div class="pv-controls">
+      <div class="pv-viewport-switch">
+        <button
+          type="button"
+          class="pv-vp-btn"
+          [class.is-active]="previewViewport() === 'desktop'"
+          (click)="previewViewport.set('desktop')"
+        >
+          <svg lucideMonitor aria-hidden="true"></svg>
+          <span>Desktop</span>
+        </button>
+        <button
+          type="button"
+          class="pv-vp-btn"
+          [class.is-active]="previewViewport() === 'mobile'"
+          (click)="previewViewport.set('mobile')"
+        >
+          <svg lucideSmartphone aria-hidden="true"></svg>
+          <span>Mobile</span>
+        </button>
+      </div>
+
+      @if ((art.effectiveStatus || art.status) === 'Published') {
+        <app-admin-button (clicked)="openPublicArticle(art.slug)">
+          <svg lucideExternalLink aria-hidden="true"></svg>
+          <span>Mở trên Web</span>
+        </app-admin-button>
+      }
+    </div>
+
+    <div class="pv-stage" [class.is-mobile]="previewViewport() === 'mobile'">
+      <article class="pv-article">
+        <span class="pv-cat">{{ art.categoryName }}</span>
+        <h1 class="pv-title">{{ art.title }}</h1>
+        <div class="pv-byline">
+          <span>{{ art.authorName }}</span>
+          <span>·</span>
+          <span>{{ art.readTimeMinutes }} phút đọc</span>
+          @if (art.publishedAt) {
+            <span>·</span>
+            <span>{{ art.publishedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+        @if (art.thumbnailUrl && !previewImgError()) {
+          <figure class="pv-figure">
+            <img [src]="art.thumbnailUrl" [alt]="art.title" (error)="previewImgError.set(true)" />
+            @if (art.caption) {
+              <figcaption>{{ art.caption }}</figcaption>
+            }
+          </figure>
+        } @else if (art.thumbnailUrl && previewImgError()) {
+          <div class="pv-img-fallback">
+            <svg lucideImageOff aria-hidden="true"></svg>
+            <span>Ảnh đại diện chưa sẵn sàng ({{ art.thumbnailUrl }})</span>
+          </div>
+        }
+        @if (art.pullQuote) {
+          <blockquote class="pv-quote">“{{ art.pullQuote }}”</blockquote>
+        }
+        <p class="pv-summary">{{ art.summary }}</p>
+      </article>
+    </div>
+  }
+
+  <div footer class="pv-footer">
+    <app-admin-button (clicked)="closePreview()"><span>Đóng</span></app-admin-button>
+    @if (previewArticle(); as art) {
+      @if (art.canEdit !== false) {
+        <app-admin-button variant="primary" (clicked)="navigateToEdit(art)">
+          <span>Mở trình soạn thảo đầy đủ</span>
+        </app-admin-button>
+      }
+    }
+  </div>
+</app-admin-drawer>

@@ -1,0 +1,195 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh công cụ Kho bài viết hoàn chỉnh">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm tiêu đề, tác giả trong Kho..."
+        ariaLabel="Tìm kiếm trong Kho bài viết"
+        (searched)="searchQuery.set($event); loadVaultArticles(1)"
+      />
+    </div>
+    <app-admin-combo-box
+      [options]="categoryOptions()"
+      [value]="selectedCategory()"
+      width="12rem"
+      ariaLabel="Lọc theo chuyên mục"
+      (valueChange)="selectedCategory.set($event); loadVaultArticles(1)"
+    />
+    <app-admin-button title="Tải lại Kho bài viết" [disabled]="isLoading()" (clicked)="loadVaultArticles(1)">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button
+      title="Soạn bài viết mới"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="navigateToCreate()"
+    >
+      <span>Thêm bài viết</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="article-grid-container">
+  <app-admin-grid-table
+    ariaLabel="Bảng Kho bài viết hoàn chỉnh chờ lên Kanban"
+    [columns]="columns"
+    [rows]="gridRows()"
+    rowKey="_id"
+    [loading]="isLoading()"
+    [selectedKeys]="selectedArticleIds()"
+    [allowEditableRowClick]="true"
+    [showIndex]="true"
+    indexLabel="STT"
+    [frozenCount]="1"
+    loadingText="Đang tải Kho bài viết..."
+    emptyTitle="Kho bài viết đang trống"
+    emptyDescription="Bài viết sau khi hoàn tất bấm 'Lưu vào Kho' sẽ nằm tại đây để chờ chọn lên bảng Kanban."
+    [cellTemplates]="{
+      title: titleTpl,
+      categoryName: categoryTpl,
+      status: statusTpl,
+      authorName: authorTpl,
+      updatedAt: updatedAtTpl
+    }"
+    (rowClick)="onRowClick($event)"
+    (rowDblClick)="onRowDblClick($event)"
+  />
+
+  <app-admin-selection-bar
+    [visible]="selectedArticleIds().length > 0"
+    [selectedCount]="selectedArticleIds().length"
+    [totalCount]="articles().length"
+    itemLabel="bài viết"
+    ariaLabel="Thanh thao tác bài viết trong Kho"
+    (selectAll)="toggleSelectAll()"
+    (clear)="clearSelection()"
+  >
+    @if (singleSelectedArticle(); as single) {
+      <app-admin-button
+        actions
+        title="Xem nội dung bài viết"
+        bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)"
+        (clicked)="openPreview(single)"
+      >
+        <svg lucideEye aria-hidden="true"></svg>
+        <span>Xem</span>
+      </app-admin-button>
+
+      @if (single.canEdit) {
+        <app-admin-button
+          actions
+          title="Chỉnh sửa bài viết của bạn"
+          bgColor="var(--color-trang)"
+          textColor="var(--color-nau-dam)"
+          (clicked)="navigateToEdit(single)"
+        >
+          <svg lucidePencil aria-hidden="true"></svg>
+          <span>Sửa</span>
+        </app-admin-button>
+      }
+    }
+
+    @if (selectedEditableArticles().length > 0) {
+      <app-admin-button
+        actions
+        title="Chuyển bài viết của bạn về Kho lưu nháp cá nhân"
+        bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)"
+        (clicked)="moveSelectedToDraft()"
+      >
+        <svg lucideUndo2 aria-hidden="true"></svg>
+        <span>
+          {{ selectedEditableArticles().length === 1 ? 'Về nháp' : 'Về nháp (' + selectedEditableArticles().length + ')' }}
+        </span>
+      </app-admin-button>
+
+      <app-admin-button
+        actions
+        title="Xóa bài viết khỏi Kho"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        (clicked)="openDeleteConfirm()"
+      >
+        <svg lucideTrash2 aria-hidden="true"></svg>
+        <span>
+          {{ selectedEditableArticles().length === 1 ? 'Xóa' : 'Xóa (' + selectedEditableArticles().length + ')' }}
+        </span>
+      </app-admin-button>
+    }
+  </app-admin-selection-bar>
+</div>
+
+<ng-template #titleTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="article-title-wrap">
+    <span class="article-title-text" [title]="item.title">{{ item.title }}</span>
+    @if (item.summary) {
+      <span class="article-summary-sub" [title]="item.summary">{{ item.summary }}</span>
+    }
+  </div>
+</ng-template>
+
+<ng-template #categoryTpl let-row="row">
+  <span class="cell-plain-text">{{ getRaw(row).categoryName }}</span>
+</ng-template>
+
+<ng-template #statusTpl let-row="row">
+  @let item = getRaw(row);
+  @let st = item.effectiveStatus || item.status || item.storedStatus || 'InVault';
+  <span class="cell-plain-text">{{ getStatusLabel(st) }}</span>
+</ng-template>
+
+<ng-template #authorTpl let-row="row">
+  <span class="cell-plain-text">{{ getRaw(row).authorName }}</span>
+</ng-template>
+
+<ng-template #updatedAtTpl let-row="row">
+  @let item = getRaw(row);
+  <span class="pub-date">{{ (item.updatedAt || item.createdAt) | date: 'dd/MM/yyyy HH:mm' }}</span>
+</ng-template>
+
+<!-- DRAWER XEM TRƯỚC BÀI VIẾT TRONG KHO -->
+<app-admin-drawer
+  [isOpen]="previewDetail() !== null"
+  [title]="previewDetail()?.title || 'Xem trước bài viết'"
+  [subtitle]="(previewDetail()?.categoryName || '') + ' · Tác giả: ' + (previewDetail()?.authorName || '')"
+  width="46rem"
+  (close)="closePreview()"
+>
+  @if (previewDetail(); as detail) {
+    <div class="pv-article-body">
+      @if (detail.summary) {
+        <div class="pv-summary-box">{{ detail.summary }}</div>
+      }
+      @if (detail.thumbnailUrl) {
+        <img class="pv-thumb" [src]="detail.thumbnailUrl" [alt]="detail.title" />
+      }
+      <div class="pv-rich-html" [innerHTML]="detail.content"></div>
+    </div>
+  }
+</app-admin-drawer>
+
+<!-- MODAL XÁC NHẬN XÓA -->
+<app-admin-modal
+  [isOpen]="isDeleteModalOpen()"
+  [title]="
+    selectedEditableArticles().length === 1
+      ? 'Xác nhận xóa bài viết khỏi Kho'
+      : 'Xác nhận xóa ' + selectedEditableArticles().length + ' bài viết khỏi Kho'
+  "
+  message="Hành động này sẽ xóa vĩnh viễn các bài viết đã chọn khỏi Kho lưu trữ và không thể hoàn tác."
+  [confirmText]="
+    selectedEditableArticles().length === 1
+      ? 'Xóa bài viết'
+      : 'Xóa (' + selectedEditableArticles().length + ') bài viết'
+  "
+  cancelText="Hủy"
+  variant="danger"
+  [isLoading]="isDeleting()"
+  (confirm)="executeDelete()"
+  (cancel)="closeDeleteModal()"
+/>

@@ -3,6 +3,7 @@ import { inject, Injectable } from '@angular/core';
 import { Observable, catchError, map, of, throwError } from 'rxjs';
 import { AdminModuleKey } from './admin_modules';
 import { AdminPortal, AdminUser } from './admin_session';
+import { API_ORIGIN, API_V1_URL } from '../../core/api_config';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -44,7 +45,7 @@ export interface AuthLoginError {
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
   private readonly http = inject(HttpClient);
-  private readonly baseUrl = 'http://localhost:5107/api/v1/auth';
+  private readonly baseUrl = `${API_V1_URL}/auth`;
 
   login(identifier: string, password: string, portal: AdminPortal): Observable<AdminUser> {
     return this.http
@@ -61,7 +62,7 @@ export class AdminAuthService {
             message:
               (typeof body?.['message'] === 'string' && body['message']) ||
               (err.status === 0
-                ? 'Không thể kết nối máy chủ Backend API (http://localhost:5107).'
+                ? `Không thể kết nối máy chủ Backend API (${API_ORIGIN}).`
                 : 'Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.'),
             code: typeof body?.['code'] === 'string' ? body['code'] : undefined,
             redirectUrl: typeof body?.['redirectUrl'] === 'string' ? body['redirectUrl'] : undefined,

@@ -1,0 +1,113 @@
+<div class="create-card">
+  <div class="card-header">
+    <h1 class="card-title">Tiếp nhận nhân sự mới</h1>
+  </div>
+
+  <form class="create-form" [formGroup]="employeeForm" (ngSubmit)="onSubmit()">
+    <div class="form-group-box">
+      <div class="group-title">
+        <svg lucideUser class="group-icon" aria-hidden="true"></svg>
+        <span>1. Thông tin cá nhân & Liên hệ</span>
+      </div>
+      <div class="grid-2-col">
+        <app-admin-form-field label="Họ và tên nhân viên" htmlFor="emp-fullName" [required]="true"
+          [error]="employeeForm.controls.fullName.touched && employeeForm.controls.fullName.invalid ? 'Họ tên bắt buộc, tối thiểu 3 ký tự' : null">
+          <input id="emp-fullName" type="text" formControlName="fullName" placeholder="Ví dụ: Đặng Quốc Anh" />
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Số điện thoại" htmlFor="emp-phone" [required]="true"
+          [error]="employeeForm.controls.phone.touched && employeeForm.controls.phone.invalid ? 'Số điện thoại không hợp lệ (9-12 chữ số)' : null">
+          <input id="emp-phone" type="tel" formControlName="phone" placeholder="Ví dụ: 0901 234 567" />
+        </app-admin-form-field>
+      </div>
+
+      <div class="grid-3-col">
+        <app-admin-form-field label="Email liên hệ" htmlFor="emp-email">
+          <input id="emp-email" type="email" formControlName="email" placeholder="quocanh@fiin.vn" />
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Ngày sinh" htmlFor="emp-dob">
+          <input id="emp-dob" type="date" formControlName="dateOfBirth" />
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Giới tính" htmlFor="emp-gender">
+          <select id="emp-gender" formControlName="gender">
+            <option value="male">Nam</option>
+            <option value="female">Nữ</option>
+            <option value="other">Khác</option>
+          </select>
+        </app-admin-form-field>
+      </div>
+    </div>
+
+    <div class="form-group-box">
+      <div class="group-title">
+        <svg lucideLock class="group-icon" aria-hidden="true"></svg>
+        <span>2. Tài khoản đăng nhập hệ thống nội bộ <em class="opt-note">(không bắt buộc)</em></span>
+      </div>
+      <div class="grid-2-col">
+        <app-admin-form-field label="Tên đăng nhập (Username)" htmlFor="emp-username"
+          [error]="employeeForm.controls.username.touched && employeeForm.controls.username.invalid ? 'Username tối thiểu 3 ký tự' : null">
+          <input id="emp-username" type="text" formControlName="username" placeholder="Ví dụ: quocanh.barista" />
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Mật khẩu khởi tạo" htmlFor="emp-password"
+          [error]="employeeForm.controls.password.touched && employeeForm.controls.password.invalid ? 'Mật khẩu tối thiểu 6 ký tự' : null">
+          <div class="password-input-wrap">
+            <input id="emp-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
+              placeholder="Để trống nếu tạo tài khoản sau" />
+            <button type="button" class="btn-toggle-pwd" (click)="showPassword.set(!showPassword())"
+              aria-label="Ẩn / hiện mật khẩu">
+              @if (showPassword()) {
+              <svg lucideEyeOff class="pwd-icon" aria-hidden="true"></svg>
+              } @else {
+              <svg lucideEye class="pwd-icon" aria-hidden="true"></svg>
+              }
+            </button>
+          </div>
+        </app-admin-form-field>
+      </div>
+    </div>
+
+    <div class="form-group-box">
+      <div class="group-title">
+        <svg lucideCreditCard class="group-icon" aria-hidden="true"></svg>
+        <span>3. Định danh & Tài khoản chi trả lương <em class="opt-note">(không bắt buộc)</em></span>
+      </div>
+      <div class="grid-3-col">
+        <app-admin-form-field label="Số CCCD (12 chữ số)" htmlFor="emp-citizenId"
+          [error]="employeeForm.controls.citizenId.touched && employeeForm.controls.citizenId.invalid ? 'CCCD phải đủ 12 chữ số' : null">
+          <input id="emp-citizenId" type="text" maxlength="12" formControlName="citizenId"
+            placeholder="079000012345" />
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Ngân hàng thụ hưởng" htmlFor="emp-bankName">
+          <select id="emp-bankName" formControlName="bankName">
+            <option value="">— Chưa chọn —</option>
+            <option value="Vietcombank">Vietcombank</option>
+            <option value="MB Bank">MB Bank</option>
+            <option value="Techcombank">Techcombank</option>
+            <option value="ACB">ACB</option>
+            <option value="BIDV">BIDV</option>
+            <option value="VietinBank">VietinBank</option>
+            <option value="TPBank">TPBank</option>
+            <option value="VPBank">VPBank</option>
+          </select>
+        </app-admin-form-field>
+
+        <app-admin-form-field label="Số tài khoản ngân hàng" htmlFor="emp-bankAcc">
+          <input id="emp-bankAcc" type="text" formControlName="bankAccountNumber" placeholder="1000987654" />
+        </app-admin-form-field>
+      </div>
+    </div>
+
+    <div class="form-actions-bottom">
+      <button type="button" class="btn-tool" (click)="cancelled.emit()" [disabled]="isSubmitting()">
+        Hủy bỏ
+      </button>
+      <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
+        {{ isSubmitting() ? 'Đang lưu vào CSDL SQL Server...' : 'Xác nhận tạo hồ sơ nhân viên' }}
+      </button>
+    </div>
+  </form>
+</div>

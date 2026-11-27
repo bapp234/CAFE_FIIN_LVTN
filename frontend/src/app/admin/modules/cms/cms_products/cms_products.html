@@ -1,0 +1,309 @@
+<div class="prod-shell">
+  <app-admin-sub-header variant="card" ariaLabel="Quản lý sản phẩm hiển thị trên Website từ ERP">
+    <div start class="stripe-left">
+      <div class="sub-search-wrap">
+        <app-admin-search-box placeholder="Tìm tên món, mã sản phẩm..." ariaLabel="Tìm kiếm sản phẩm CMS"
+          (searched)="searchQuery.set($event)" />
+      </div>
+      <app-admin-combo-box [options]="categoryOptions()" [value]="categoryFilter()" width="13.5rem"
+        ariaLabel="Lọc theo danh mục món" (valueChange)="categoryFilter.set($event)" />
+      <div class="sale-filter-pill">
+        <app-admin-toggle size="sm" [checked]="filterOnWeb()" activeLabel="Đang bán trên Web" inactiveLabel="Ngừng bán trên Web"
+          ariaLabel="Lọc sản phẩm đang bán hoặc ngừng bán trên Web" (checkedChange)="filterOnWeb.set($event)" />
+      </div>
+      <app-admin-button title="Tải lại danh sách món từ ERP" [disabled]="isLoading()" (clicked)="loadAll()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+        <span>Đồng bộ ERP</span>
+      </app-admin-button>
+    </div>
+
+    <div end class="stripe-right">
+      <div class="view-mode-switch" role="group" aria-label="Chế độ hiển thị danh sách">
+        <button type="button" class="vm-btn" [class.is-active]="viewMode() === 'grid'" title="Dạng thẻ lưới"
+          (click)="viewMode.set('grid')">
+          <svg lucideLayoutGrid aria-hidden="true"></svg>
+        </button>
+        <button type="button" class="vm-btn" [class.is-active]="viewMode() === 'table'" title="Dạng bảng danh sách"
+          (click)="viewMode.set('table')">
+          <svg lucideList aria-hidden="true"></svg>
+        </button>
+      </div>
+      <span class="prod-stat-pill">
+        <svg lucideEye aria-hidden="true"></svg>
+        Đang bán Web: <b>{{ onWebCount() }}</b> / {{ mergedProducts().length }}
+      </span>
+    </div>
+  </app-admin-sub-header>
+
+  @if (isLoading()) {
+  <div class="prod-empty">Đang đồng bộ danh mục sản phẩm từ ERP...</div>
+  } @else if (filteredProducts().length === 0) {
+  <div class="prod-empty">
+    Không có sản phẩm nào {{ filterOnWeb() ? 'đang bán trên Web' : 'đang ngừng bán trên Web' }} khớp điều kiện lọc.
+  </div>
+  } @else if (viewMode() === 'table') {
+  <div class="prod-table-wrap">
+    <table class="prod-table">
+      <thead>
+        <tr>
+          <th>Sản phẩm</th>
+          <th>Danh mục</th>
+          <th>Giá bán ERP</th>
+          <th>Ảnh mô tả</th>
+          <th>Bán trên Web</th>
+          <th class="col-act">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (item of filteredProducts(); track item.productId) {
+        <tr [class.is-hidden-row]="item.showcase.isHiddenOnWeb">
+          <td>
+            <div class="tbl-prod-cell">
+              <div class="tbl-thumb" (click)="openDesignDrawer(item)">
+                @if (item.effectiveCoverUrl) {
+                <img [src]="item.effectiveCoverUrl" [alt]="item.erpProductName" loading="lazy" />
+                } @else {
+                <svg lucideImage aria-hidden="true"></svg>
+                }
+              </div>
+              <div class="tbl-info">
+                <span class="tbl-name">{{ item.showcase.cmsDisplayTitle || item.erpProductName }}</span>
+                <span class="tbl-code">{{ item.productCode }}</span>
+              </div>
+            </div>
+          </td>
+          <td><span class="tbl-cat">{{ item.categoryName }}</span></td>
+          <td class="tbl-price">{{ item.basePrice | number: '1.0-0' }} đ</td>
+          <td>
+            <span class="tbl-gallery-cnt">
+              {{ (item.showcase.galleryImages?.length || 0) + (item.effectiveCoverUrl ? 1 : 0) }} ảnh
+            </span>
+          </td>
+          <td>
+            <app-admin-toggle size="sm" [checked]="!item.showcase.isHiddenOnWeb" [disabled]="isSaving()"
+              activeLabel="Đang bán" inactiveLabel="Ngừng bán" (checkedChange)="setWebSale(item, $event)" />
+          </td>
+          <td class="col-act">
+            <app-admin-button variant="primary" (clicked)="openDesignDrawer(item)">
+              <svg lucidePencil aria-hidden="true"></svg>
+              <span>Thiết kế</span>
+            </app-admin-button>
+          </td>
+        </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+  } @else {
+  <div class="prod-grid">
+    @for (item of filteredProducts(); track item.productId) {
+    <article class="prod-card" [class.is-custom]="item.hasCustomCmsDesign"
+      [class.is-hidden-web]="item.showcase.isHiddenOnWeb">
+      <div class="prod-visual" (click)="openDesignDrawer(item)">
+        @if (item.effectiveCoverUrl) {
+        <img [src]="item.effectiveCoverUrl" [alt]="item.erpProductName" loading="lazy" />
+        } @else {
+        <div class="prod-visual-empty">
+          <svg lucideImage aria-hidden="true"></svg>
+          <span>Thiếu ảnh bìa</span>
+        </div>
+        }
+
+        <span class="img-source-pill" [class.is-cms]="!!item.showcase.cmsDisplayImageUrl">
+          @if ((item.showcase.galleryImages?.length || 0) > 0) {
+          · +{{ item.showcase.galleryImages?.length }} ảnh
+          }
+        </span>
+
+        @if (item.showcase.badgeText) {
+        <span class="promo-badge">{{ item.showcase.badgeText }}</span>
+        }
+      </div>
+
+      <div class="prod-body">
+        <div class="prod-code-row">
+          <span class="prod-code">{{ item.productCode }}</span>
+          <span class="prod-price">{{ item.basePrice | number: '1.0-0' }} đ</span>
+        </div>
+
+        <h3 class="prod-name" [title]="item.showcase.cmsDisplayTitle || item.erpProductName">
+          {{ item.showcase.cmsDisplayTitle || item.erpProductName }}
+        </h3>
+
+        @if (item.showcase.marketingSubtitle) {
+        <p class="prod-slogan">{{ item.showcase.marketingSubtitle }}</p>
+        }
+
+        <p class="prod-story">
+          {{ item.showcase.marketingStory || item.erpDescription || 'Chưa có mô tả chi tiết CMS.' }}
+        </p>
+      </div>
+
+      <footer class="prod-foot">
+        <app-admin-toggle
+          size="sm"
+          [checked]="!item.showcase.isHiddenOnWeb"
+          [disabled]="isSaving()"
+          activeLabel="Bán trên Web"
+          inactiveLabel="Đang ẩn"
+          [title]="item.showcase.isHiddenOnWeb ? 'Bật để mở bán món này trên Website' : 'Tắt để ẩn món này khỏi Website'"
+          (checkedChange)="setWebSale(item, $event)"
+        />
+
+        <app-admin-button variant="primary" (clicked)="openDesignDrawer(item)">
+          <svg lucidePencil aria-hidden="true"></svg>
+          <span>Thiết kế</span>
+        </app-admin-button>
+      </footer>
+    </article>
+    }
+  </div>
+  }
+</div>
+
+<!-- DRAWER THIẾT KẾ ẢNH BÌA, GALLERY ẢNH MÔ TẢ & MÔ TẢ CHI TIẾT -->
+<app-admin-drawer [isOpen]="isDrawerOpen()" [title]="'Sản phẩm hiển thị: ' + (editingProduct()?.erpProductName || '')"
+  [subtitle]="'Mã gốc ERP: ' + (editingProduct()?.productCode || '') + ' · Giá bán ERP giữ nguyên'" width="46rem"
+  (close)="closeDrawer()">
+  @if (editingProduct(); as ed) {
+  <div class="design-form">
+    <!-- TRẠNG THÁI BÁN TRÊN WEB -->
+    <div class="df-visibility-bar" [class.is-hidden]="ed.showcase.isHiddenOnWeb">
+      <app-admin-toggle
+        [checked]="!ed.showcase.isHiddenOnWeb"
+        label="Cho phép hiển thị & bán sản phẩm này trên Website"
+        (checkedChange)="updateShowcase('isHiddenOnWeb', !$event)"
+      />
+      <app-admin-status-badge [label]="ed.showcase.isHiddenOnWeb ? 'Tạm ẩn khỏi Web' : 'Đang mở bán Web'"
+        [variant]="ed.showcase.isHiddenOnWeb ? 'neutral' : 'success'" size="sm" />
+    </div>
+
+    <!-- ẢNH BÌA SẢN PHẨM (BẮT BUỘC) -->
+    <div class="compare-images">
+      <div class="cmp-col">
+        <span class="cmp-lbl">Ảnh gốc từ kho ERP</span>
+        <div class="cmp-frame">
+          @if (ed.erpImageUrl) {
+          <img [src]="resolveImg(ed.erpImageUrl)" [alt]="ed.erpProductName" />
+          } @else {
+          <span class="cmp-empty">Chưa có ảnh ERP</span>
+          }
+        </div>
+      </div>
+      <div class="cmp-col">
+        <span class="cmp-lbl is-cms">Ảnh bìa sản phẩm trên Web <span class="req-star">*</span></span>
+        <div class="cmp-frame is-cms">
+          @if (ed.showcase.cmsDisplayImageUrl || ed.erpImageUrl) {
+          <img [src]="resolveImg(ed.showcase.cmsDisplayImageUrl || ed.erpImageUrl)" [alt]="ed.erpProductName" />
+          } @else {
+          <span class="cmp-empty is-warn">Bắt buộc chọn 1 ảnh bìa!</span>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="df-field">
+      <label class="df-label">
+        Ảnh bìa sản phẩm <span class="req-star">*</span> (Bắt buộc có ít nhất 1 ảnh bìa — để trống sẽ dùng ảnh gốc ERP
+        nếu có)
+      </label>
+      <div class="df-img-row">
+        <input type="text" class="df-input" placeholder="Chọn ảnh bìa từ Kho Media hoặc nhập đường dẫn..."
+          [ngModel]="ed.showcase.cmsDisplayImageUrl || ''"
+          (ngModelChange)="updateShowcase('cmsDisplayImageUrl', $event)" />
+        <app-admin-button (clicked)="openMediaPicker('cover')">
+          <svg lucideImage aria-hidden="true"></svg>
+          <span>Đổi ảnh bìa</span>
+        </app-admin-button>
+      </div>
+    </div>
+
+    <!-- THƯ VIỆN ẢNH MÔ TẢ CHI TIẾT (GALLERY) -->
+    <div class="df-field">
+      <div class="gallery-head">
+        <label class="df-label">Ảnh mô tả sản phẩm (Hiển thị ở trang chi tiết)</label>
+        <app-admin-button (clicked)="openMediaPicker('gallery')">
+          <svg lucidePlus aria-hidden="true"></svg>
+          <span>Thêm ảnh mô tả</span>
+        </app-admin-button>
+      </div>
+
+      @if ((ed.showcase.galleryImages?.length || 0) === 0) {
+      <div class="gallery-empty">
+        Chưa có ảnh mô tả thêm. Khi khách vào trang chi tiết, hệ thống sẽ hiển thị ảnh bìa sản phẩm.
+      </div>
+      } @else {
+      <div class="gallery-grid">
+        @for (imgUrl of ed.showcase.galleryImages || []; track imgUrl + '-' + $index) {
+        <div class="gallery-thumb">
+          <img [src]="resolveImg(imgUrl)" [alt]="'Ảnh mô tả ' + ($index + 1)" />
+          <button type="button" class="gallery-del-btn" title="Xóa ảnh mô tả này" (click)="removeGalleryImage($index)">
+            <svg lucideX aria-hidden="true"></svg>
+          </button>
+        </div>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="df-row-2">
+      <div class="df-field">
+        <label class="df-label">Tên gọi hiển thị trên Web (Tùy chọn)</label>
+        <input type="text" class="df-input" [placeholder]="ed.erpProductName"
+          [ngModel]="ed.showcase.cmsDisplayTitle || ''" (ngModelChange)="updateShowcase('cmsDisplayTitle', $event)" />
+      </div>
+      <div class="df-field">
+        <label class="df-label">Nhãn nổi bật (Badge)</label>
+        <input type="text" class="df-input" placeholder="VD: Best Seller, Món Mới..."
+          [ngModel]="ed.showcase.badgeText || ''" (ngModelChange)="updateShowcase('badgeText', $event)" />
+        <div class="badge-presets">
+          @for (b of badgePresets; track b) {
+          <button type="button" class="bp-chip" (click)="updateShowcase('badgeText', b)">{{ b }}</button>
+          }
+        </div>
+      </div>
+    </div>
+
+    <div class="df-field">
+      <label class="df-label">Khẩu hiệu ngắn / Slogan món (Subtitle)</label>
+      <input type="text" class="df-input" placeholder="VD: Đậm vị Robusta rang mộc, hậu ngọt sâu lắng..."
+        [ngModel]="ed.showcase.marketingSubtitle || ''" (ngModelChange)="updateShowcase('marketingSubtitle', $event)" />
+    </div>
+
+    <div class="df-field">
+      <label class="df-label">Mô tả sản phẩm chi tiết (Hiển thị ở trang chi tiết món)</label>
+      <textarea rows="5" class="df-textarea"
+        placeholder="Viết mô tả chi tiết thành phần, cách pha chế, hương vị cho khách hàng khi bấm vào xem sản phẩm..."
+        [ngModel]="ed.showcase.marketingStory || ''"
+        (ngModelChange)="updateShowcase('marketingStory', $event)"></textarea>
+    </div>
+
+    <div class="df-field">
+      <label class="df-label">Ghi chú hương vị (Tasting Notes)</label>
+      <input type="text" class="df-input" placeholder="VD: Hương socola đen · Hạt dẻ rang · Chua thanh nhẹ"
+        [ngModel]="ed.showcase.tastingNotes || ''" (ngModelChange)="updateShowcase('tastingNotes', $event)" />
+    </div>
+
+    <div class="df-toggles">
+      <label class="df-check">
+        <input type="checkbox" [ngModel]="ed.showcase.isFeaturedOnWeb"
+          (ngModelChange)="updateShowcase('isFeaturedOnWeb', $event)" />
+        <svg lucideStar class="star-ico" aria-hidden="true"></svg>
+        <span>Ghim sản phẩm vào khối Nổi bật trên trang chủ</span>
+      </label>
+    </div>
+  </div>
+  }
+
+  <div footer class="df-footer">
+    <app-admin-button (clicked)="closeDrawer()"><span>Hủy</span></app-admin-button>
+    <app-admin-button variant="primary" [disabled]="isSaving()" (clicked)="saveShowcase()">
+      <svg lucideSave aria-hidden="true"></svg>
+      <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu cấu hình sản phẩm' }}</span>
+    </app-admin-button>
+  </div>
+</app-admin-drawer>
+
+<app-cms-media-picker-modal [isOpen]="isMediaPickerOpen()" defaultFolder="all"
+  [selectedUrl]="mediaPickerTarget() === 'cover' ? (editingProduct()?.showcase?.cmsDisplayImageUrl || '') : ''"
+  (picked)="onMediaPicked($event)" (closed)="isMediaPickerOpen.set(false)" />

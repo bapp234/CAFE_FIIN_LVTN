@@ -1,8 +1,12 @@
 using FiinCoffee.Core.Interfaces;
+using FiinCoffee.Core.Interfaces.CMS;
+using FiinCoffee.Core.Interfaces.Common;
 using FiinCoffee.Infrastructure.Data;
 using FiinCoffee.Infrastructure.Excel;
 using FiinCoffee.Infrastructure.Repositories;
+using FiinCoffee.Infrastructure.Repositories.CMS;
 using FiinCoffee.Infrastructure.Security;
+using FiinCoffee.Infrastructure.Storage;
 using FiinCoffee.Infrastructure.Word;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -25,8 +29,19 @@ public static class DependencyInjection
         services.AddScoped<ICustomerRepository, CustomerRepository>();
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<IEmployeeRepository, EmployeeRepository>();
+        services.AddScoped<IAttendanceRepository, AttendanceRepository>();
+        services.AddScoped<IShiftRepository, ShiftRepository>();
+        services.AddScoped<IPayrollRepository, PayrollRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
         services.AddScoped<IHrmRoleSettingsRepository, HrmRoleSettingsRepository>();
+        services.AddScoped<IMediaStorageService, LocalMediaStorageService>();
+        services.AddScoped<ICmsPublicRepository, CmsPublicRepository>();
+        services.AddScoped<ICmsAdminRepository, CmsAdminRepository>();
+        services.AddScoped<IErpProductsRepository, ErpProductsRepository>();
+        services.AddScoped<IErpOperationsRepository, ErpOperationsRepository>();
+        services.AddScoped<ICrmRepository, CrmRepository>();
+        services.AddScoped<ICustomerOrderRepository, CustomerOrderRepository>();
+        services.AddScoped<ILocationRepository, LocationRepository>();
 
         return services;
     }

@@ -1,0 +1,48 @@
+@let sec = section();
+@switch (sec.sectionType) {
+  @case ('MARQUEE') {
+    <section class="dyn-marquee-strip" aria-label="Dải thông điệp">
+      <div class="dyn-marquee-inner">
+        <span>★ {{ marqueeText() }} ★</span>
+      </div>
+    </section>
+  }
+  @case ('RICH_TEXT') {
+    <section class="dyn-richtext-wrap">
+      <div class="dyn-richtext-card">
+        <h2 class="dyn-title">{{ sec.title }}</h2>
+        @if (sec.subtitle) {
+          <p class="dyn-subtitle">{{ sec.subtitle }}</p>
+        }
+        @if (sec.contentHtml) {
+          <div class="dyn-html-body" [innerHTML]="sec.contentHtml"></div>
+        } @else if (sec.description) {
+          <p class="dyn-desc">{{ sec.description }}</p>
+        }
+      </div>
+    </section>
+  }
+  @default {
+    <section class="dyn-banner-wrap">
+      <div class="dyn-banner-card">
+        @if (resolvedImage()) {
+          <div class="dyn-banner-media">
+            <img [src]="resolvedImage()" [alt]="resolvedTitle()" loading="lazy" />
+          </div>
+        }
+        <div class="dyn-banner-body">
+          @if (resolvedSubtitle()) {
+            <span class="dyn-kicker">{{ resolvedSubtitle() }}</span>
+          }
+          <h2 class="dyn-title">{{ resolvedTitle() }}</h2>
+          @if (resolvedDescription()) {
+            <p class="dyn-desc">{{ resolvedDescription() }}</p>
+          }
+          @if (resolvedLink()) {
+            <a class="dyn-cta-btn" [routerLink]="resolvedLink()">{{ resolvedCtaLabel() }}</a>
+          }
+        </div>
+      </div>
+    </section>
+  }
+}

@@ -1,0 +1,85 @@
+@if (isOpen() && employee() && day()) {
+<div class="modal-overlay" (click)="closed.emit()" aria-hidden="true"></div>
+
+<div class="modal-wrapper">
+  <div class="shift-picker-card" role="dialog" aria-modal="true"
+    [attr.aria-label]="'Chọn ca làm việc cho ' + employee()?.fullName">
+    <header class="picker-header">
+      <div class="picker-header-title">
+        <div class="picker-icon-wrap">
+          <svg lucideClock class="picker-header-icon" aria-hidden="true"></svg>
+        </div>
+        <div>
+          <h3 class="picker-title">Chọn ca làm việc</h3>
+          <p class="picker-subtitle">
+            <b>{{ employee()?.fullName }}</b> ({{ employee()?.code }}) · {{ employee()?.position }}
+          </p>
+        </div>
+      </div>
+      <button type="button" class="picker-close-btn" (click)="closed.emit()" title="Đóng">
+        <svg lucideX class="picker-close-icon" aria-hidden="true"></svg>
+      </button>
+    </header>
+
+    <div class="picker-target-banner">
+      <svg lucideCalendar class="picker-banner-icon" aria-hidden="true"></svg>
+      <span>
+        Ngày làm việc: <b>{{ day()?.dayName }} ({{ day()?.displayDate }})</b> · Năm {{ year() }}
+      </span>
+    </div>
+
+    <div class="picker-options-list">
+      <div class="picker-section-label">Danh sách mẫu ca của chi nhánh:</div>
+
+      @for (tmpl of templates(); track tmpl.id) {
+      <button type="button" class="shift-option-card" [class.is-active]="currentShiftCode() === tmpl.code"
+        (click)="selectShift.emit(tmpl.code)">
+        <div class="option-color-bar" [class]="'bar-' + tmpl.color"></div>
+        <div class="option-info">
+          <div class="option-title-row">
+            <span class="option-code">{{ tmpl.code }}</span>
+            <span class="option-name">{{ tmpl.name }}</span>
+            @if (currentShiftCode() === tmpl.code) {
+            <span class="option-current-tag">Đang xếp</span>
+            }
+          </div>
+          <div class="option-time-row">
+            <span class="option-time">{{ tmpl.startTime }} – {{ tmpl.endTime }}</span>
+            <span class="option-hours">({{ tmpl.standardHours }}h tiêu chuẩn)</span>
+          </div>
+        </div>
+        @if (currentShiftCode() === tmpl.code) {
+        <svg lucideCheck class="picker-check-active" aria-hidden="true"></svg>
+        }
+      </button>
+      }
+
+      <button type="button" class="shift-option-card option-off"
+        [class.is-active]="!currentShiftCode() || currentShiftCode() === 'OFF'" (click)="selectShift.emit('OFF')">
+        <div class="option-color-bar bar-gray"></div>
+        <div class="option-info">
+          <div class="option-title-row">
+            <span class="option-code option-code-off">OFF</span>
+            <span class="option-name">Nghỉ / Không xếp ca</span>
+            @if (!currentShiftCode() || currentShiftCode() === 'OFF') {
+            <span class="option-current-tag option-off-tag">Đang nghỉ</span>
+            }
+          </div>
+          <div class="option-time-row">
+            <span class="option-time option-time-off">Hủy ca làm của nhân sự trong ngày này</span>
+          </div>
+        </div>
+        @if (!currentShiftCode() || currentShiftCode() === 'OFF') {
+        <svg lucideCheck class="picker-check-off" aria-hidden="true"></svg>
+        }
+      </button>
+    </div>
+
+    <footer class="picker-footer">
+      <button type="button" class="btn-cancel-picker" (click)="closed.emit()">
+        Đóng
+      </button>
+    </footer>
+  </div>
+</div>
+}

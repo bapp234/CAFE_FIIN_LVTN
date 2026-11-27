@@ -9,15 +9,17 @@ import {
   LucideTrendingUp,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../components/admin_combo_box/admin_combo_box';
-import { AdminStatCard } from '../../../shared/admin_stat_card/admin_stat_card';
+} from '../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminStatCard } from '../../../shared/components/admin_stat_card/admin_stat_card';
+import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
 import { ErpDashboardStats, InventoryItem, MonthlyRevenueReport } from '../models/erp_models';
+import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponseDto<T> {
   success: boolean;
@@ -62,6 +64,7 @@ export interface ErpDonutSegment {
     AdminButtonComponent,
     AdminComboBoxComponent,
     AdminStatCard,
+    AdminSubHeaderComponent,
   ],
   templateUrl: './erp_dashboard.html',
   styleUrl: './erp_dashboard.css',
@@ -71,7 +74,7 @@ export class ErpDashboard implements OnInit {
   readonly branchService = inject(AdminBranchService);
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/erp/dashboard/summary';
+  private readonly apiUrl = `${API_V1_URL}/erp/dashboard/summary`;
 
   private readonly now = new Date();
   readonly selectedMonth = signal(this.now.getMonth() + 1);

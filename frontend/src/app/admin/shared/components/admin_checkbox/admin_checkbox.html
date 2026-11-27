@@ -1,0 +1,24 @@
+<label
+  class="admin-checkbox"
+  [class.is-checked]="checked()"
+  [class.is-disabled]="disabled()"
+  (click)="!disabled() && $event.stopPropagation()"
+  (dblclick)="!disabled() && $event.stopPropagation()"
+>
+  <input
+    type="checkbox"
+    class="admin-checkbox-native"
+    [checked]="checked()"
+    [disabled]="disabled()"
+    [attr.aria-label]="ariaLabel() || label() || null"
+    (change)="onToggle($event)"
+  />
+  <span class="admin-checkbox-box" aria-hidden="true">
+    @if (checked()) {
+      <svg lucideCheck class="admin-checkbox-icon"></svg>
+    }
+  </span>
+  @if (label()) {
+    <span class="admin-checkbox-label">{{ label() }}</span>
+  }
+</label>

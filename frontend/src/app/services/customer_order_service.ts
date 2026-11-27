@@ -1,6 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { Injectable, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
+import { API_V1_URL, resolveBackendUrl } from '../core/api_config';
 
 export interface MenuCategoryDto {
   categoryId: number;
@@ -19,7 +20,11 @@ export interface MenuProductDto {
   productSlug: string;
   basePrice: number;
   imageUrl: string;
+  galleryImages?: string[];
   description: string;
+  marketingSubtitle?: string;
+  tastingNotes?: string;
+  badgeText?: string;
   isFeatured: boolean;
   isAvailable: boolean;
 }
@@ -113,7 +118,7 @@ export interface PlaceOrderResultDto {
   totalAmount: number;
 }
 
-const API_BASE = 'http://localhost:5107/api/v1';
+const API_BASE = `${API_V1_URL}`;
 
 function pick<T>(row: Record<string, unknown>, camel: string, pascal: string, fallback: T): T {
   const v = row[camel] ?? row[pascal];
@@ -156,11 +161,28 @@ export class CustomerOrderService {
     if (cached && !force) {
       return cached;
     }
-    const res = await firstValueFrom(
-      this.http.get<{ data: Record<string, Record<string, unknown>[]> }>(`${API_BASE}/menu`, {
-        withCredentials: true,
-      })
-    );
+    const [res, showcaseRes] = await Promise.all([
+      firstValueFrom(
+        this.http.get<{ data: Record<string, Record<string, unknown>[]> }>(`${API_BASE}/menu`, {
+          withCredentials: true,
+        }),
+      ),
+      firstValueFrom(
+        this.http.get<{ success: boolean; data?: { contentJson?: string } | null }>(
+          `${API_BASE}/cms/public/pages/CMS_PRODUCT_SHOWCASES`,
+        ),
+      ).catch(() => null),
+    ]);
+
+    let showcaseMap: Record<string, any> = {};
+    try {
+      if (showcaseRes?.success && showcaseRes.data?.contentJson) {
+        showcaseMap = JSON.parse(showcaseRes.data.contentJson) || {};
+      }
+    } catch {
+      showcaseMap = {};
+    }
+
     const raw = res.data || {};
     const cats = (raw['categories'] ?? raw['Categories'] ?? []).map((r) => ({
       categoryId: Number(pick(r, 'categoryId', 'CategoryId', 0)),
@@ -171,19 +193,39 @@ export class CustomerOrderService {
         pick(r, 'sortOrder', 'SortOrder', pick(r, 'displayOrder', 'DisplayOrder', 0))
       ),
     }));
-    const prods = (raw['products'] ?? raw['Products'] ?? []).map((r) => ({
-      productId: Number(pick(r, 'productId', 'ProductId', 0)),
-      categoryId: Number(pick(r, 'categoryId', 'CategoryId', 0)),
-      categoryName: String(pick(r, 'categoryName', 'CategoryName', '')),
-      categorySlug: String(pick(r, 'categorySlug', 'CategorySlug', '')),
-      productName: String(pick(r, 'productName', 'ProductName', '')),
-      productSlug: String(pick(r, 'productSlug', 'ProductSlug', '')),
-      basePrice: Number(pick(r, 'basePrice', 'BasePrice', 0)),
-      imageUrl: String(pick(r, 'imageUrl', 'ImageUrl', '/assets/images/hero/slide-01-desktop.webp')),
-      description: String(pick(r, 'description', 'Description', '')),
-      isFeatured: Boolean(pick(r, 'isFeatured', 'IsFeatured', false)),
-      isAvailable: Boolean(pick(r, 'isAvailable', 'IsAvailable', true)),
-    }));
+    const prods: MenuProductDto[] = [];
+    for (const r of raw['products'] ?? raw['Products'] ?? []) {
+      const productId = Number(pick(r, 'productId', 'ProductId', 0));
+      const sc = showcaseMap[String(productId)] ?? showcaseMap[productId];
+      // CMS quyết định sản phẩm ERP nào được bán trên Website
+      if (sc?.isHiddenOnWeb === true) {
+        continue;
+      }
+      const baseImg = String(pick(r, 'imageUrl', 'ImageUrl', '/assets/images/hero/slide-01-desktop.webp'));
+      const coverUrl = resolveBackendUrl((sc?.cmsDisplayImageUrl || baseImg || '').trim());
+      const extraGallery = Array.isArray(sc?.galleryImages)
+        ? (sc.galleryImages as string[]).map((u) => resolveBackendUrl(u)).filter(Boolean)
+        : [];
+      const galleryImages = Array.from(new Set([coverUrl, ...extraGallery].filter(Boolean)));
+
+      prods.push({
+        productId,
+        categoryId: Number(pick(r, 'categoryId', 'CategoryId', 0)),
+        categoryName: String(pick(r, 'categoryName', 'CategoryName', '')),
+        categorySlug: String(pick(r, 'categorySlug', 'CategorySlug', '')),
+        productName: (sc?.cmsDisplayTitle || '').trim() || String(pick(r, 'productName', 'ProductName', '')),
+        productSlug: String(pick(r, 'productSlug', 'ProductSlug', '')),
+        basePrice: Number(pick(r, 'basePrice', 'BasePrice', 0)),
+        imageUrl: coverUrl,
+        galleryImages,
+        description: (sc?.marketingStory || '').trim() || String(pick(r, 'description', 'Description', '')),
+        marketingSubtitle: (sc?.marketingSubtitle || '').trim() || undefined,
+        tastingNotes: (sc?.tastingNotes || '').trim() || undefined,
+        badgeText: (sc?.badgeText || '').trim() || undefined,
+        isFeatured: Boolean(sc?.isFeaturedOnWeb || pick(r, 'isFeatured', 'IsFeatured', false)),
+        isAvailable: Boolean(pick(r, 'isAvailable', 'IsAvailable', true)),
+      });
+    }
     const vars = (raw['variants'] ?? raw['Variants'] ?? []).map((r) => ({
       variantId: Number(pick(r, 'variantId', 'VariantId', 0)),
       productId: Number(pick(r, 'productId', 'ProductId', 0)),

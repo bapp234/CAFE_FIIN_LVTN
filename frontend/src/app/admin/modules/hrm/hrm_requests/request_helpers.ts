@@ -1,5 +1,5 @@
 import { AdminUser } from '../../../core/admin_session';
-import { ComboOption } from '../../../components/admin_combo_box/admin_combo_box';
+import { ComboOption } from '../../../shared/components/admin_combo_box/admin_combo_box';
 import { Employee } from '../models/employee';
 import {
   EmployeePermissionSettingItem,

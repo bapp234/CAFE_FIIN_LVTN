@@ -2,10 +2,11 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
-import { AdminComboBoxComponent, ComboOption } from '../../../../../components/admin_combo_box/admin_combo_box';
-import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../components/admin_grid_table/admin_grid_table';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { API_V1_URL } from '../../../../../../core/api_config';
 
 @Component({
   selector: 'app-live-orders',
@@ -18,7 +19,7 @@ import { AdminSearchBoxComponent } from '../../../../../components/admin_search_
 export class LiveOrdersTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/erp/live-orders';
+  private readonly apiUrl = `${API_V1_URL}/erp/live-orders`;
 
   readonly searchQuery = signal('');
   readonly statusFilter = signal('');

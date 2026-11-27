@@ -1,9 +1,6 @@
-using System.Data;
 using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
-using Dapper;
-using Microsoft.Data.SqlClient;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.Auth;
@@ -277,8 +274,7 @@ public class AuthController : ControllerBase
             return BadRequest(ApiResponse.Fail("Dữ liệu đổi mật khẩu không hợp lệ.", errors));
         }
 
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdClaim, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
         {
             return Unauthorized(ApiResponse.Fail("Phiên đăng nhập không hợp lệ."));
         }
@@ -583,15 +579,12 @@ public class AuthController : ControllerBase
 
     [HttpPost("change-password/request")]
     [Authorize]
-    public async Task<IActionResult> RequestPasswordChange(
-        [FromBody] FiinCoffee.Core.DTOs.Auth.ChangePasswordRequestDto request,
-        [FromServices] IConfiguration config)
+    public async Task<IActionResult> RequestPasswordChange([FromBody] ChangePasswordRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.CurrentPassword) || string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
             return BadRequest(ApiResponse.Fail("Mật khẩu mới phải có ít nhất 6 ký tự."));
 
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdClaim, out var userId))
+        if (!TryGetCurrentUserId(out var userId))
             return Unauthorized(ApiResponse.Fail("Phiên đăng nhập không hợp lệ."));
 
         var record = await _authRepository.GetUserByIdAsync(userId);
@@ -604,34 +597,26 @@ public class AuthController : ControllerBase
         var newHash = _passwordHasher.HashPassword(request.NewPassword);
         var token = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
 
-        await using var conn = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        await conn.ExecuteAsync(
-            "dbo.sp_AUTH_CreatePasswordChangeRequest",
-            new { UserId = userId, NewPasswordHash = newHash, Token = token },
-            commandType: CommandType.StoredProcedure);
+        await _authRepository.CreatePasswordChangeRequestAsync(userId, newHash, token);
 
-        var frontendUrl = config["EmailSettings:FrontendBaseUrl"] ?? "http://localhost:4200";
-        var confirmUrl = $"{frontendUrl.TrimEnd('/')}/profile?pwToken={Uri.EscapeDataString(token)}";
+        var confirmUrl = $"{_emailSender.FrontendBaseUrl.TrimEnd('/')}/profile?pwToken={Uri.EscapeDataString(token)}";
         var html = $"<p>Nhấn vào liên kết sau để xác nhận đổi mật khẩu:</p><p><a href=\"{confirmUrl}\">Xác nhận đổi mật khẩu</a></p>";
 
         await _emailSender.SendAsync(record.Email, "Xác nhận đổi mật khẩu - Cà Phê Fiin", html);
         return Ok(ApiResponse.Ok("Đã gửi email xác nhận đổi mật khẩu. Vui lòng kiểm tra hộp thư."));
     }
 
+    private bool TryGetCurrentUserId(out int userId)
+        => int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out userId);
+
     [HttpGet("change-password/confirm")]
     [AllowAnonymous]
-    public async Task<IActionResult> ConfirmPasswordChange(
-        [FromQuery] string token,
-        [FromServices] IConfiguration config)
+    public async Task<IActionResult> ConfirmPasswordChange([FromQuery] string token)
     {
         if (string.IsNullOrWhiteSpace(token))
             return BadRequest(ApiResponse.Fail("Thiếu mã xác nhận."));
 
-        await using var conn = new SqlConnection(config.GetConnectionString("DefaultConnection"));
-        var affected = await conn.QueryFirstOrDefaultAsync<int>(
-            "dbo.sp_AUTH_ConfirmPasswordChange",
-            new { Token = token },
-            commandType: CommandType.StoredProcedure);
+        var affected = await _authRepository.ConfirmPasswordChangeAsync(token);
 
         if (affected <= 0)
             return BadRequest(ApiResponse.Fail("Liên kết xác nhận không hợp lệ hoặc đã hết hạn."));

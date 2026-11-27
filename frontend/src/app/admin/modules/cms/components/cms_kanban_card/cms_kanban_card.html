@@ -1,0 +1,97 @@
+<article
+  class="editorial-card"
+  [class.is-dragging]="isDragging()"
+  [attr.data-status]="currentStatus()"
+  draggable="true"
+  (dragstart)="onDragStart($event)"
+  (dragend)="onDragEnd()"
+  (click)="onPreview($event)"
+>
+  <!-- DÒNG 1: TAG CHUYÊN MỤC + SAO NỔI BẬT + NÚT XEM/SỬA (HIỆN RÕ KHI HOVER) -->
+  <header class="ec-top">
+    <div class="ec-badges">
+      <span class="ec-cat-tag">{{ article().categoryName }}</span>
+      @if (article().isFeatured) {
+        <span class="ec-featured-star" title="Bài viết nổi bật trang chủ" aria-label="Nổi bật">★</span>
+      }
+    </div>
+
+    <div class="ec-top-actions">
+      @if (currentStatus() === 'Published') {
+        <button type="button" class="ec-icon-btn" title="Mở bài viết trên Web" (click)="onOpenPublic($event)">
+          <svg lucideExternalLink aria-hidden="true"></svg>
+        </button>
+      }
+      <button type="button" class="ec-icon-btn" title="Xem nhanh nội dung" (click)="onPreview($event)">
+        <svg lucideEye aria-hidden="true"></svg>
+      </button>
+      @if (article().canEdit !== false) {
+        <button type="button" class="ec-icon-btn" title="Chỉnh sửa bài viết" (click)="onEdit($event)">
+          <svg lucidePencil aria-hidden="true"></svg>
+        </button>
+      }
+    </div>
+  </header>
+
+  <!-- DÒNG 2: TIÊU ĐỀ BÀI VIẾT (ĐIỂM NHẤN CHÍNH, TỐI ĐA 2 DÒNG) -->
+  <h3 class="ec-title" [title]="article().title">{{ article().title }}</h3>
+
+  <!-- DÒNG 3: MỐC THÔNG TIN THEO NGỮ CẢNH CỘT -->
+  <footer class="ec-footer">
+    @switch (currentStatus()) {
+      @case ('PendingReview') {
+        <div class="ec-schedule-row">
+          <span class="ec-meta-item" [title]="article().authorName">
+            <svg lucideUser aria-hidden="true"></svg>
+            <span>{{ article().authorName || 'Ban biên tập Fiin' }}</span>
+          </span>
+          <button
+            type="button"
+            class="ec-reschedule-btn"
+            title="Rút bài khỏi Kanban trả về Kho bài viết"
+            (click)="onReturnToVault($event)"
+          >
+            Về Kho
+          </button>
+        </div>
+      }
+      @case ('Scheduled') {
+        <div class="ec-schedule-row" [class.is-overdue]="isOverdueSchedule()">
+          <span class="ec-schedule-time" [title]="scheduleRelativeHint()">
+            <svg lucideClock aria-hidden="true"></svg>
+            <span>
+              {{ article().publishedAt ? (article().publishedAt | date: 'dd/MM · HH:mm') : 'Chưa hẹn giờ' }}
+            </span>
+            @if (scheduleRelativeHint()) {
+              <em class="ec-schedule-hint">({{ scheduleRelativeHint() }})</em>
+            }
+          </span>
+          <button type="button" class="ec-reschedule-btn" (click)="onReschedule($event)">
+            Đổi giờ
+          </button>
+        </div>
+      }
+      @case ('Published') {
+        <div class="ec-metrics-row">
+          <span class="ec-meta-item">
+            <svg lucideCalendar aria-hidden="true"></svg>
+            <span>{{ article().publishedAt ? (article().publishedAt | date: 'dd/MM/yyyy') : 'Vừa đăng' }}</span>
+          </span>
+          <span class="ec-meta-views">
+            <svg lucideEye aria-hidden="true"></svg>
+            <span>{{ article().viewCount }}</span>
+          </span>
+        </div>
+      }
+      @case ('Archived') {
+        <span class="ec-meta-item">
+          <svg lucideCalendar aria-hidden="true"></svg>
+          <span>
+            Cập nhật:
+            {{ (article().updatedAt || article().publishedAt) | date: 'dd/MM/yyyy' }}
+          </span>
+        </span>
+      }
+    }
+  </footer>
+</article>

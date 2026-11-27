@@ -19,22 +19,23 @@ import {
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSession } from '../../../../../core/admin_session';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { PayrollPeriod, PayrollSlip } from '../../../models/payroll';
 import { AttendancePeriodStatus, HrmEmployeeApi } from '../../../services/hrm_employee_api';
+import { HrmAttendanceOpsApi } from '../../../services/hrm_attendance_ops_api';
 import { HrmPayrollApi } from '../../../services/hrm_payroll_api';
 import { getCurrentYearMonth } from '../../../utils/hrm_date_helpers';
 import { HrmPayrollSlipModal } from '../../../components/hrm_payroll_slip_modal/hrm_payroll_slip_modal';
@@ -69,6 +70,7 @@ import {
 export class PayrollPayoutList {
   readonly branchService = inject(AdminBranchService);
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly attendanceOpsApi = inject(HrmAttendanceOpsApi);
   private readonly payrollApi = inject(HrmPayrollApi);
   private readonly toastService = inject(AdminToastService);
   private readonly session = inject(AdminSession);
@@ -353,7 +355,7 @@ export class PayrollPayoutList {
 
   private loadAttendancePeriodStatus(branchId: string, period: string): void {
     const branchIdNum = branchId === 'all' ? null : this.employeeApi.normalizeBranchId(branchId);
-    this.employeeApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
+    this.attendanceOpsApi.getAttendancePeriodStatus(branchIdNum, period).subscribe({
       next: (status) => this.attendancePeriodStatus.set(status),
       error: () => this.attendancePeriodStatus.set(null),
     });

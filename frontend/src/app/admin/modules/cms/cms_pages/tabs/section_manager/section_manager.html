@@ -1,0 +1,92 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Chỉnh sửa trực tiếp giao diện trang web">
+  <div start class="stripe-left">
+    <app-admin-combo-box
+      [options]="pageOptions()"
+      [value]="pageFilter()"
+      width="14.5rem"
+      ariaLabel="Chọn trang"
+      (valueChange)="onPageChanged($event)"
+    />
+
+    <app-admin-button
+      [title]="isInspectMode() ? 'Đang bật cây bút: bấm chữ để viết lại, bấm ảnh để đổi ảnh (bấm để tắt)' : 'Bật cây bút sửa chữ và ảnh trực tiếp trên Web'"
+      [bgColor]="isInspectMode() ? 'var(--color-do)' : 'var(--color-trang)'"
+      [textColor]="isInspectMode() ? 'var(--color-trang)' : 'var(--color-nau-dam)'"
+      (clicked)="toggleInspectMode()"
+    >
+      <svg lucidePenTool aria-hidden="true"></svg>
+      <span>{{ isInspectMode() ? 'Đang sửa trên Web' : 'Cây bút sửa Web' }}</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    @if (hasUnsavedChanges()) {
+      <app-admin-button
+        title="Hủy thay đổi nháp, quay về bản đang chạy"
+        [disabled]="isSaving()"
+        (clicked)="discardDraftChanges()"
+      >
+        <svg lucideUndo2 aria-hidden="true"></svg>
+        <span>Hoàn tác</span>
+      </app-admin-button>
+
+      <app-admin-button
+        title="Lưu và cập nhật toàn bộ thay đổi ra Website thật"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        [disabled]="isSaving()"
+        (clicked)="saveAllDraftChanges()"
+      >
+        <svg lucideSave aria-hidden="true"></svg>
+        <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi (' + dirtyCount() + ')' }}</span>
+      </app-admin-button>
+    }
+
+    <div class="view-mode-switch">
+      <button
+        type="button"
+        class="vm-btn"
+        [class.is-active]="previewViewport() === 'desktop'"
+        title="Khung Desktop"
+        (click)="previewViewport.set('desktop')"
+      >
+        <svg lucideMonitor aria-hidden="true"></svg>
+      </button>
+      <button
+        type="button"
+        class="vm-btn"
+        [class.is-active]="previewViewport() === 'mobile'"
+        title="Khung Mobile"
+        (click)="previewViewport.set('mobile')"
+      >
+        <svg lucideSmartphone aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <app-admin-button title="Mở trang web ở tab mới" (clicked)="openPublicPage(livePreviewPath())">
+      <svg lucideExternalLink aria-hidden="true"></svg>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<section class="full-preview-workspace" aria-label="Khung xem trước toàn màn hình">
+  <div class="preview-stage is-live-mode">
+    <div class="live-frame-shell" [class.is-mobile]="previewViewport() === 'mobile'">
+      <iframe
+        #previewFrame
+        class="live-preview-iframe"
+        [src]="liveIframeUrl()"
+        title="Xem trước giao diện Website Fiin Coffee"
+        (load)="onLiveIframeLoad()"
+      ></iframe>
+    </div>
+  </div>
+</section>
+
+<app-cms-media-picker-modal
+  [isOpen]="isMediaPickerOpen()"
+  defaultFolder="all"
+  [selectedUrl]="pickingImageKey() ? (draftOverrides()[pickingImageKey()] || '') : ''"
+  (picked)="onMediaPicked($event)"
+  (closed)="isMediaPickerOpen.set(false); pickingImageKey.set('')"
+/>

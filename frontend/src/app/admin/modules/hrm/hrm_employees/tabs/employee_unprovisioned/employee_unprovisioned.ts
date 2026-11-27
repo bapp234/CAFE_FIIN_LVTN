@@ -1,6 +1,7 @@
 import {
   ChangeDetectionStrategy,
   Component,
+  WritableSignal,
   computed,
   effect,
   inject,
@@ -20,39 +21,33 @@ import {
 } from '@lucide/angular';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminButtonComponent } from '../../../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../../../components/admin_combo_box/admin_combo_box';
-import { AdminSearchBoxComponent } from '../../../../../components/admin_search_box/admin_search_box';
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
-} from '../../../../../components/admin_grid_table/admin_grid_table';
-import { AdminModal } from '../../../../../shared/admin_modal/admin_modal';
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import {
   HrmEmployeeApi,
   RoleSummary,
   UnprovisionedEmployee,
 } from '../../../services/hrm_employee_api';
+import { HrmRbacApi } from '../../../services/hrm_rbac_api';
+import {
+  DEFAULT_UNPROVISIONED_ROLES,
+  InlineAccountDraft,
+  buildUnprovisionedExportPayload,
+  createDefaultAccountDraft,
+  getSuggestedRole as resolveSuggestedRole,
+} from './employee_unprovisioned_helpers';
 
-export interface InlineAccountDraft {
-  username: string;
-  password: string;
-  roleId: number;
-  showPassword?: boolean;
-  isSubmitting?: boolean;
-}
-
-const DEFAULT_ROLES: RoleSummary[] = [
-  { roleId: 1, roleName: 'Admin', description: 'Quản trị viên toàn hệ thống', hierarchyLevel: 5, memberCount: 0, badgeColor: 'red' },
-  { roleId: 2, roleName: 'HRM', description: 'Quản trị nhân sự & Chấm công', hierarchyLevel: 4, memberCount: 0, badgeColor: 'blue' },
-  { roleId: 3, roleName: 'Manager', description: 'Cửa hàng trưởng & Quản lý ca', hierarchyLevel: 3, memberCount: 0, badgeColor: 'amber' },
-  { roleId: 4, roleName: 'Cashier', description: 'Nhân viên thu ngân & POS', hierarchyLevel: 2, memberCount: 0, badgeColor: 'emerald' },
-  { roleId: 5, roleName: 'Barista', description: 'Nhân viên pha chế & phục vụ', hierarchyLevel: 1, memberCount: 0, badgeColor: 'cyan' },
-];
+export type { InlineAccountDraft } from './employee_unprovisioned_helpers';
 
 @Component({
   selector: 'app-employee-unprovisioned',
@@ -79,6 +74,7 @@ export class EmployeeUnprovisioned {
   readonly branchService = inject(AdminBranchService);
   readonly toastService = inject(AdminToastService);
   readonly employeeApi = inject(HrmEmployeeApi);
+  readonly rbacApi = inject(HrmRbacApi);
   readonly router = inject(Router);
 
   // ---- Dữ liệu chính & Phân trang cuộn lười (Lazy Load 50 nhân sự) ----
@@ -93,7 +89,7 @@ export class EmployeeUnprovisioned {
   readonly roles = signal<RoleSummary[]>([]);
   readonly availableRoles = computed<RoleSummary[]>(() => {
     const r = this.roles();
-    return r && r.length > 0 ? r : DEFAULT_ROLES;
+    return r && r.length > 0 ? r : DEFAULT_UNPROVISIONED_ROLES;
   });
 
   // ---- Bộ lưu trữ trạng thái chỉnh sửa trực tiếp trên bảng (Editable Grid Drafts) ----
@@ -289,7 +285,7 @@ export class EmployeeUnprovisioned {
       this.isLoading.set(true);
     }
 
-    this.employeeApi.getRoleSummaries().subscribe({
+    this.rbacApi.getRoleSummaries().subscribe({
       next: (roleList) => {
         this.roles.set(roleList || []);
       },
@@ -299,7 +295,7 @@ export class EmployeeUnprovisioned {
     const bId = this.branchService.selectedBranchId();
     const branchIdNum = bId && bId !== 'all' ? Number(bId) : null;
 
-    this.employeeApi
+    this.rbacApi
       .getUnprovisionedEmployees({
         pageIndex: 1,
         pageSize: this.pageSize,
@@ -327,7 +323,7 @@ export class EmployeeUnprovisioned {
     const bId = this.branchService.selectedBranchId();
     const branchIdNum = bId && bId !== 'all' ? Number(bId) : null;
 
-    this.employeeApi
+    this.rbacApi
       .getUnprovisionedEmployees({
         pageIndex: nextPage,
         pageSize: this.pageSize,
@@ -393,20 +389,7 @@ export class EmployeeUnprovisioned {
   // GỢI Ý VAI TRÒ HỆ THỐNG DỰA TRÊN CHỨC VỤ (SMART ROLE MATCHING)
   // =========================================================================
   getSuggestedRole(position: string): { roleId: number; roleName: string; badgeColor: string } {
-    const p = (position || '').toLowerCase();
-    if (p.includes('quản trị') || p.includes('admin') || p.includes('giám đốc')) {
-      return { roleId: 1, roleName: 'Admin', badgeColor: 'red' };
-    }
-    if (p.includes('nhân sự') || p.includes('hrm')) {
-      return { roleId: 2, roleName: 'HRM', badgeColor: 'blue' };
-    }
-    if (p.includes('quản lý') || p.includes('cửa hàng trưởng') || p.includes('trưởng ca') || p.includes('giám sát')) {
-      return { roleId: 3, roleName: 'Manager', badgeColor: 'amber' };
-    }
-    if (p.includes('thu ngân') || p.includes('cashier')) {
-      return { roleId: 4, roleName: 'Cashier', badgeColor: 'emerald' };
-    }
-    return { roleId: 5, roleName: 'Barista', badgeColor: 'cyan' };
+    return resolveSuggestedRole(position);
   }
 
   getRoleNameById(roleId: number): string {
@@ -418,23 +401,13 @@ export class EmployeeUnprovisioned {
   // CHỈNH SỬA TRỰC TIẾP TRÊN BẢNG NHƯ EXCEL (INLINE EDITABLE GRID)
   // =========================================================================
   createDefaultDraft(emp: any): InlineAccountDraft {
-    const suggested = this.getSuggestedRole(emp?.position || '');
-    const cleanCode = (emp?.employeeCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-    return {
-      username: `nv_${cleanCode}`,
-      password: 'Fiin@2026',
-      roleId: suggested.roleId,
-      showPassword: false,
-      isSubmitting: false,
-    };
+    return createDefaultAccountDraft(emp);
   }
 
   getDraft(emp: any): InlineAccountDraft {
     if (!emp) return this.ensureDraftExists(0);
     const empId = Number(emp.employeeId || emp.id || 0);
-    const d = this.drafts()[empId];
-    if (d) return d;
-    return this.createDefaultDraft(emp);
+    return this.drafts()[empId] ?? this.createDefaultDraft(emp);
   }
 
   private ensureDraftExists(empId: number): InlineAccountDraft {
@@ -451,44 +424,27 @@ export class EmployeeUnprovisioned {
     };
   }
 
+  private patchDraft(empId: number, updater: (prev: InlineAccountDraft) => InlineAccountDraft): void {
+    this.drafts.update((curr) => ({
+      ...curr,
+      [empId]: updater(curr[empId] || this.ensureDraftExists(empId)),
+    }));
+  }
+
   updateUsername(empId: number, username: string): void {
-    this.drafts.update((curr) => {
-      const existing = curr[empId] || this.ensureDraftExists(empId);
-      return {
-        ...curr,
-        [empId]: { ...existing, username },
-      };
-    });
+    this.patchDraft(empId, (prev) => ({ ...prev, username }));
   }
 
   updatePassword(empId: number, password: string): void {
-    this.drafts.update((curr) => {
-      const existing = curr[empId] || this.ensureDraftExists(empId);
-      return {
-        ...curr,
-        [empId]: { ...existing, password },
-      };
-    });
+    this.patchDraft(empId, (prev) => ({ ...prev, password }));
   }
 
   updateRoleId(empId: number, roleId: number): void {
-    this.drafts.update((curr) => {
-      const existing = curr[empId] || this.ensureDraftExists(empId);
-      return {
-        ...curr,
-        [empId]: { ...existing, roleId },
-      };
-    });
+    this.patchDraft(empId, (prev) => ({ ...prev, roleId }));
   }
 
   toggleShowPassword(empId: number): void {
-    this.drafts.update((curr) => {
-      const existing = curr[empId] || this.ensureDraftExists(empId);
-      return {
-        ...curr,
-        [empId]: { ...existing, showPassword: !existing.showPassword },
-      };
-    });
+    this.patchDraft(empId, (prev) => ({ ...prev, showPassword: !prev.showPassword }));
   }
 
   submitInlineAccount(emp: UnprovisionedEmployee): void {
@@ -518,7 +474,7 @@ export class EmployeeUnprovisioned {
       mustChangePassword: true,
     };
 
-    this.employeeApi.createAccountForEmployee(req).subscribe({
+    this.rbacApi.createAccountForEmployee(req).subscribe({
       next: (res) => {
         this.toastService.success(
           res.message || `Đã cấp tài khoản [${u}] cho nhân sự ${emp.fullName} thành công!`
@@ -596,62 +552,15 @@ export class EmployeeUnprovisioned {
   }
 
   saveAllChanges(): void {
-    const ids = this.modifiedEmployeeIds();
-    if (ids.length === 0) return;
-
-    const list = this.unprovisionedList().filter((e) => ids.includes(e.employeeId));
-
-    // Validate dữ liệu trước khi gửi
-    for (const emp of list) {
-      const draft = this.getDraft(emp);
-      if (!draft.username.trim()) {
-        this.toastService.warning(`Vui lòng nhập tên tài khoản cho nhân sự ${emp.fullName}.`);
-        return;
-      }
-      if (!draft.password || draft.password.length < 6) {
-        this.toastService.warning(`Mật khẩu cho nhân sự ${emp.fullName} phải từ 6 ký tự trở lên.`);
-        return;
-      }
-    }
-
-    this.isSavingChanges.set(true);
-
-    const requests = list.map((emp) => {
-      const draft = this.getDraft(emp);
-      return this.employeeApi.createAccountForEmployee({
-        employeeId: emp.employeeId,
-        username: draft.username.trim(),
-        password: draft.password,
-        roleId: draft.roleId,
-        mustChangePassword: true,
-      });
-    });
-
-    forkJoin(requests).subscribe({
-      next: () => {
-        this.isSavingChanges.set(false);
-        this.toastService.success(`Đã lưu và cấp tài khoản thành công cho ${list.length} nhân sự!`);
-
-        const setIds = new Set(ids);
-        this.unprovisionedList.update((curr) => curr.filter((u) => !setIds.has(u.employeeId)));
-        this.selectedEmployeeIds.update((curr) => curr.filter((id) => !setIds.has(id)));
-        this.drafts.update((curr) => {
-          const copy = { ...curr };
-          ids.forEach((id) => delete copy[id]);
-          return copy;
-        });
-      },
-      error: (err: any) => {
-        this.isSavingChanges.set(false);
-        const msg = err?.error?.message || 'Có lỗi xảy ra khi lưu các thay đổi tài khoản.';
-        this.toastService.error(msg);
-      },
-    });
+    this.executeProvisionBatch(
+      this.modifiedEmployeeIds(),
+      this.isSavingChanges,
+      false,
+      (count) => `Đã lưu và cấp tài khoản thành công cho ${count} nhân sự!`,
+      'Có lỗi xảy ra khi lưu các thay đổi tài khoản.'
+    );
   }
 
-  // =========================================================================
-  // MODAL XÁC NHẬN CẤP TÀI KHOẢN DỰA TRÊN DỮ LIỆU ĐANG NHẬP TRÊN BẢNG
-  // =========================================================================
   openBulkCreateModal(): void {
     if (this.selectedEmployeeIds().length === 0) {
       this.toastService.warning('Vui lòng chọn ít nhất một nhân sự để cấp tài khoản.');
@@ -661,12 +570,25 @@ export class EmployeeUnprovisioned {
   }
 
   confirmBulkCreate(): void {
-    const ids = this.selectedEmployeeIds();
-    if (ids.length === 0) return;
+    this.executeProvisionBatch(
+      this.selectedEmployeeIds(),
+      this.isBulkProcessing,
+      true,
+      (count) => `Đã hoàn tất cấp tài khoản thành công cho ${count} nhân sự!`,
+      'Có lỗi xảy ra khi thực hiện cấp tài khoản.'
+    );
+  }
 
+  private executeProvisionBatch(
+    ids: number[],
+    loadingSignal: WritableSignal<boolean>,
+    closeBulkModal: boolean,
+    successMsg: (count: number) => string,
+    fallbackErr: string
+  ): void {
+    if (ids.length === 0) return;
     const list = this.unprovisionedList().filter((e) => ids.includes(e.employeeId));
 
-    // Kiểm tra dữ liệu hợp lệ của các nhân sự đã chọn
     for (const emp of list) {
       const draft = this.getDraft(emp);
       if (!draft.username.trim()) {
@@ -679,12 +601,10 @@ export class EmployeeUnprovisioned {
       }
     }
 
-    this.isBulkProcessing.set(true);
-
-    // Cấp tài khoản dựa trên đúng username, password, roleId đang nhập trên bảng
+    loadingSignal.set(true);
     const requests = list.map((emp) => {
       const draft = this.getDraft(emp);
-      return this.employeeApi.createAccountForEmployee({
+      return this.rbacApi.createAccountForEmployee({
         employeeId: emp.employeeId,
         username: draft.username.trim(),
         password: draft.password,
@@ -695,18 +615,13 @@ export class EmployeeUnprovisioned {
 
     forkJoin(requests).subscribe({
       next: () => {
-        this.isBulkProcessing.set(false);
-        this.isBulkModalOpen.set(false);
-        this.toastService.success(
-          `Đã hoàn tất cấp tài khoản thành công cho ${list.length} nhân sự!`
-        );
+        loadingSignal.set(false);
+        if (closeBulkModal) this.isBulkModalOpen.set(false);
+        this.toastService.success(successMsg(list.length));
 
-        // Loại bỏ các nhân sự đã cấp khỏi danh sách
         const setIds = new Set(ids);
-        this.unprovisionedList.update((curr) =>
-          curr.filter((u) => !setIds.has(u.employeeId))
-        );
-        this.selectedEmployeeIds.set([]);
+        this.unprovisionedList.update((curr) => curr.filter((u) => !setIds.has(u.employeeId)));
+        this.selectedEmployeeIds.update((curr) => (closeBulkModal ? [] : curr.filter((id) => !setIds.has(id))));
         this.drafts.update((curr) => {
           const copy = { ...curr };
           ids.forEach((id) => delete copy[id]);
@@ -714,9 +629,8 @@ export class EmployeeUnprovisioned {
         });
       },
       error: (err: any) => {
-        this.isBulkProcessing.set(false);
-        const msg = err?.error?.message || 'Có lỗi xảy ra khi thực hiện cấp tài khoản.';
-        this.toastService.error(msg);
+        loadingSignal.set(false);
+        this.toastService.error(err?.error?.message || fallbackErr);
       },
     });
   }
@@ -739,43 +653,15 @@ export class EmployeeUnprovisioned {
       return;
     }
 
-    const headers = [
-      'Mã nhân viên',
-      'Họ và tên',
-      'Vị trí chức danh',
-      'Chi nhánh',
-      'Trạng thái hồ sơ',
-      'Vai trò đề xuất',
-      'Trạng thái tài khoản',
-    ];
-
-    const payloadRows = list.map((e) => ({
-      'Mã nhân viên': e.employeeCode ?? '',
-      'Họ và tên': e.fullName ?? '',
-      'Vị trí chức danh': e.position ?? '',
-      'Chi nhánh': e.branchName ?? '',
-      'Trạng thái hồ sơ': e.status === 'active' ? 'Đang làm việc' : (e.status ?? ''),
-      'Vai trò đề xuất': this.getSuggestedRole(e.position).roleName,
-      'Trạng thái tài khoản': 'Chưa cấp tài khoản',
-    }));
-
-    const fileName = `Fiin_HRM_Nhan_Su_Chua_Cap_Tai_Khoan_${new Date().toISOString().slice(0, 10)}.xlsx`;
+    const payload = buildUnprovisionedExportPayload(list);
     this.isExporting.set(true);
     this.employeeApi
-      .exportStandardExcel({
-        templateKey: 'Fiin_HRM_Unprovisioned',
-        sheetName: 'Chưa thiết lập TK',
-        reportTitle: 'DANH SÁCH NHÂN SỰ CHƯA THIẾT LẬP TÀI KHOẢN',
-        summaryLabel: 'Tổng số nhân sự:',
-        fileName,
-        headers,
-        rows: payloadRows,
-      })
+      .exportStandardExcel(payload)
       .subscribe({
         next: (blob) => {
           this.isExporting.set(false);
           this.isExportConfirmOpen.set(false);
-          this.employeeApi.downloadExcelBlob(blob, fileName);
+          this.employeeApi.downloadExcelBlob(blob, payload.fileName);
           this.toastService.success(`Đã xuất ${list.length} nhân sự chưa có tài khoản ra tệp Excel!`);
         },
         error: () => {

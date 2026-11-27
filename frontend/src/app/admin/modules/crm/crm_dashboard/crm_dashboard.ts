@@ -3,13 +3,15 @@ import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideClock, LucidePieChart, LucideRotateCcw, LucideTrendingUp } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../components/admin_button/admin_button';
+import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
 import {
   AdminComboBoxComponent,
   ComboOption,
-} from '../../../components/admin_combo_box/admin_combo_box';
-import { AdminStatCard } from '../../../shared/admin_stat_card/admin_stat_card';
+} from '../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminStatCard } from '../../../shared/components/admin_stat_card/admin_stat_card';
+import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
+import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponseDto<T> {
   success: boolean;
@@ -95,12 +97,13 @@ const CHANNEL_LABELS: Record<string, string> = {
     AdminStatCard,
     AdminButtonComponent,
     AdminComboBoxComponent,
+    AdminSubHeaderComponent,
   ],
 })
 export class CrmDashboard implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
-  private readonly apiUrl = 'http://localhost:5107/api/v1/crm/dashboard/summary';
+  private readonly apiUrl = `${API_V1_URL}/crm/dashboard/summary`;
 
   private readonly now = new Date();
   readonly selectedMonth = signal(this.now.getMonth() + 1);

@@ -6,6 +6,7 @@ import { Page } from '../../../shared/models/page';
 import { PayrollFilterQuery, PayrollPeriod, PayrollSlip } from '../models/payroll';
 import { getCurrentYearMonth } from '../utils/hrm_date_helpers';
 import { HrmEmployeeApi } from './hrm_employee_api';
+import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponse<T> {
   success: boolean;
@@ -168,7 +169,7 @@ const STATUS_LABELS: Record<string, string> = {
 export class HrmPayrollApi {
   private readonly http = inject(HttpClient);
   private readonly employeeApi = inject(HrmEmployeeApi);
-  private readonly baseUrl = 'http://localhost:5107/api/v1/payroll';
+  private readonly baseUrl = `${API_V1_URL}/payroll`;
 
   private lastLoadedPeriod: PayrollPeriod | null = null;
   private lastLoadedPeriodMonth = getCurrentYearMonth();

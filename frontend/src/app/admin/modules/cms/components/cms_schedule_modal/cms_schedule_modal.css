@@ -1,0 +1,108 @@
+@reference "../../../../../../styles.css";
+
+.sched-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+  font-family: var(--font-ui);
+}
+
+.sched-article-box {
+  padding: 0.65rem 0.85rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.sched-caption {
+  font-size: 0.6875rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--color-nau-dat);
+}
+
+.sched-title {
+  font-size: 0.85rem;
+  color: var(--color-nau-dam);
+  line-height: 1.35;
+}
+
+.sched-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.sched-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.sched-ico {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--color-xanh-duong);
+}
+
+.sched-input {
+  height: 2.35rem;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.sched-input:focus {
+  border-color: var(--color-xanh-duong);
+  box-shadow: 0 0 0 2px rgba(46, 90, 136, 0.14);
+}
+
+.sched-presets {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.preset-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.72rem;
+  color: var(--color-nau-nhat);
+}
+
+.preset-chip {
+  padding: 0.22rem 0.55rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  border-radius: var(--radius-sm, 2px);
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+
+.preset-chip:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-dat);
+}
+
+.sched-error {
+  margin: 0;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-do);
+}

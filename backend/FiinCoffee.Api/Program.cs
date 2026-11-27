@@ -6,6 +6,7 @@ using FiinCoffee.Core.Interfaces;
 using FiinCoffee.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.OpenApi;
+using FiinCoffee.Api.Middleware;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -185,7 +186,8 @@ else
 {
     app.UseHttpsRedirection();
 }
-
+app.UseMiddleware<GlobalExceptionMiddleware>();
+app.UseStaticFiles();
 app.UseCors("AllowAngularClient");
 
 app.UseAuthentication();
