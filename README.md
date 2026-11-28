@@ -1,126 +1,107 @@
 <div align="center">
 
-# FIIN COFFEE — HỆ THỐNG QUẢN LÝ KINH DOANH QUÁN CÀ PHÊ
-### Đề Tài Luận Văn Tốt Nghiệp Đại Học | Niên Khóa 2026 – 2027
-**Chuyên ngành:** Công nghệ Thông tin &bull; **Sinh viên thực hiện:** Ngô Hoàng Sang
+# FIIN COFFEE — NỀN TẢNG QUẢN LÝ KINH DOANH & CHUỖI CÀ PHÊ (MODULAR MONOLITH)
+
+### Đề Tài Luận Văn Tốt Nghiệp Đại Học &bull; Niên Khóa 2026 – 2027
+**Trường Đại học Công nghệ Sài Gòn (STU — Mã trường: DSG)**<br/>
+**Giảng viên hướng dẫn:** ThS. Trần Ngọc Đăng Nguyên &bull; **Sinh viên thực hiện:** Ngô Hoàng Sang *(CNTT)*
 
 <br/>
 
 [![.NET 10](https://img.shields.io/badge/.NET%2010-LTS-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
 [![ASP.NET Core](https://img.shields.io/badge/ASP.NET%20Core-Web%20API-512BD4?style=for-the-badge&logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/apps/aspnet)
-[![C# 13](https://img.shields.io/badge/C%23-13.0-239120?style=for-the-badge&logo=csharp&logoColor=white)](https://learn.microsoft.com/dotnet/csharp/)
 [![Angular 21](https://img.shields.io/badge/Angular-21.2-DD0031?style=for-the-badge&logo=angular&logoColor=white)](https://angular.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.9-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
 [![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-v4.1-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![SQL Server](https://img.shields.io/badge/MS_SQL_Server-2025-CC292B?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
-[![Dapper](https://img.shields.io/badge/ORM-Dapper_2.1-0078D7?style=for-the-badge&logo=nuget&logoColor=white)](https://github.com/DapperLib/Dapper)
-[![Vitest](https://img.shields.io/badge/Unit_Tests-38%2F38_Passed-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
+[![SQL Server](https://img.shields.io/badge/SQL_Server-2025-CC292B?style=for-the-badge&logo=microsoftsqlserver&logoColor=white)](https://www.microsoft.com/sql-server)
+[![Dapper](https://img.shields.io/badge/Data_Access-Dapper-0078D7?style=for-the-badge&logo=nuget&logoColor=white)](https://github.com/DapperLib/Dapper)
+[![Architecture](https://img.shields.io/badge/Architecture-Modular_Monolith-2E7D32?style=for-the-badge)](#2-kiến-trúc-hệ-thống)
 
 <br/>
 
 [Tổng Quan](#1-tổng-quan-dự-án) &bull;
 [Kiến Trúc](#2-kiến-trúc-hệ-thống) &bull;
 [Công Nghệ](#3-ngăn-xếp-công-nghệ-tech-stack) &bull;
-[Phân Hệ Chức Năng](#4-các-phân-hệ-chức-năng-chính) &bull;
-[Lược Đồ Dữ Liệu](#5-lược-đồ-dữ-liệu--phân-quyền-thẩm-quyền) &bull;
-[Cài Đặt & Khởi Chạy](#7-hướng-dẫn-cài-đặt--khởi-chạy) &bull;
-[Tài Khoản Thử Nghiệm](#8-tài-khoản-thử-nghiệm-1-click-demo) &bull;
-[Tiến Độ Luận Văn](#10-tiến-độ-thực-hiện-luận-văn)
+[Phân Hệ](#4-các-phân-hệ-chức-năng-chính) &bull;
+[Phân Quyền](#5-bảo-mật--cây-phả-hệ-phân-quyền-5-cấp) &bull;
+[Showcase](#6-showcase-giao-diện) &bull;
+[Cài Đặt](#7-cấu-trúc-thư-mục--hướng-dẫn-cài-đặt) &bull;
+[Tiến Độ](#9-lộ-trình--tiến-độ-luận-văn)
 
 </div>
 
 ---
 
-## Mục lục
-
-- [1. Tổng Quan Dự Án](#1-tổng-quan-dự-án)
-- [2. Kiến Trúc Hệ Thống](#2-kiến-trúc-hệ-thống)
-- [3. Ngăn Xếp Công Nghệ (Tech Stack)](#3-ngăn-xếp-công-nghệ-tech-stack)
-- [4. Các Phân Hệ Chức Năng Chính](#4-các-phân-hệ-chức-năng-chính)
-  - [4.1 Phân hệ Website Khách hàng (Customer Web)](#41-phân-hệ-website-khách-hàng-customer-facing-website)
-  - [4.2 Cổng Quản trị Doanh nghiệp (Admin Portal)](#42-cổng-quản-trị-doanh-nghiệp-admin-portal)
-  - [4.3 Phân hệ Bán hàng tại quầy (Windows Desktop POS)](#43-phân-hệ-bán-hàng-tại-quầy-windows-desktop-pos)
-  - [4.4 Phân hệ Di động Khách hàng (Mobile App)](#44-phân-hệ-di-động-khách-hàng-mobile-application)
-- [5. Lược Đồ Dữ Liệu & Phân Quyền Thẩm Quyền](#5-lược-đồ-dữ-liệu--phân-quyền-thẩm-quyền)
-- [6. Cấu Trúc Thư Mục Dự Án](#6-cấu-trúc-thư-mục-dự-án)
-- [7. Hướng Dẫn Cài Đặt & Khởi Chạy](#7-hướng-dẫn-cài-đặt--khởi-chạy)
-- [8. Tài Khoản Thử Nghiệm (1-Click Demo)](#8-tài-khoản-thử-nghiệm-1-click-demo)
-- [9. Kiểm Thử & Tối Ưu Hiệu Năng](#9-kiểm-thử--tối-ưu-hiệu-năng)
-- [10. Tiến Độ Thực Hiện Luận Văn](#10-tiến-độ-thực-hiện-luận-văn)
-- [11. Thông Tin Tác Giả & Bản Quyền](#11-thông-tin-tác-giả--bản-quyền)
-
----
-
 ## 1. Tổng Quan Dự Án
 
-**Fiin Coffee** là đồ án luận văn tốt nghiệp ngành Công nghệ Thông tin, tập trung nghiên cứu và xây dựng giải pháp chuyển đổi số toàn diện cho mô hình kinh doanh quán cà phê kết hợp chuỗi chi nhánh theo định hướng **O2O (Online-to-Offline)**.
+**Fiin Coffee** là giải pháp chuyển đổi số toàn diện cho mô hình kinh doanh quán cà phê và chuỗi chi nhánh theo định hướng **O2O (Online-to-Offline)**, được xây dựng trên nền tảng **Kiến trúc Khối Mô-đun Tập Trung 3 Tầng (Lean Modular Monolith)** với **1 cơ sở dữ liệu duy nhất (`CoffeeShopDB`)**.
 
-### Bối cảnh & Giá trị cốt lõi
-- **Phong cách nhận diện:** Định hình theo bản sắc **Cà phê Sài Gòn Vintage** — kết hợp không gian truyền thống ấm cúng với trải nghiệm số hóa hiện đại.
-- **Hợp nhất đa kênh:** Đồng bộ hóa quy trình từ đặt hàng trực tuyến trên Website/Mobile, điều phối đơn hàng tại quầy thu ngân POS, đến hệ thống quản trị trung tâm của khối văn phòng.
-- **Chuẩn hóa nghiệp vụ điều hành:** Thiết kế cổng quản trị chuyên sâu đáp ứng chuẩn nghiệp vụ kế toán, quản trị kho vận (ERP), chăm sóc khách hàng hội viên (CRM), quản lý nội dung (CMS) và quản trị nguồn nhân lực (HRM).
-- **Phân cấp bảo mật đa tầng:** Mô hình cây phả hệ thẩm quyền 5 cấp từ Ban Giám đốc đến nhân viên cơ sở, kết hợp phân quyền dữ liệu cấp dòng (Row-Level Security).
+Thay vì xây dựng một ứng dụng đơn lẻ khó mở rộng, hệ thống được thiết kế thành một **nền tảng Back-Office mô-đun hóa** gồm hạt nhân `SystemCore`, 4 phân hệ nghiệp vụ độc lập (`CMS`, `CRM`, `HRM`, `ERP`) và gói mở rộng ngành F&B (`EXT_FNB`), lấy thương hiệu **Cà phê Fiin (phong cách Sài Gòn Vintage)** làm bản triển khai hoàn chỉnh (Reference Implementation).
+
+### Điểm nổi bật của hệ thống
+- **Mô-đun hóa linh hoạt (Runtime Module Toggle):** Từng phân hệ `CMS`, `CRM`, `HRM`, `ERP`, `EXT_FNB` có thể bật/tắt độc lập qua `SystemModules` và `[RequireModule]` mà không phát sinh lỗi khóa ngoại hay gián đoạn UI.
+- **Hợp nhất 3 kênh vận hành (Web-first + Desktop POS):**
+  - **Website Khách hàng (Responsive Web):** Tối ưu hiển thị cho cả máy tính và thiết bị di động, trải nghiệm đặt món O2O trực quan.
+  - **Cổng Quản trị Admin Portal:** Giao diện chuyên sâu chuẩn nghiệp vụ với 4 phân hệ `CMS · CRM · HRM · ERP` trên thanh điều hướng gọn sạch.
+  - **Desktop POS Thu ngân (WPF .NET 10 — Phase 3):** Ứng dụng bán hàng tại quầy, nhận đơn online qua HTTP Polling, in hóa đơn PDF và chấm công tại quầy.
+- **Đa chi nhánh & Kho tổng (`Multi-Branch + KHO-TONG`):** Hỗ trợ song song mô hình định mức công thức nguyên liệu (`RECIPE_BOM` cho F&B) và quản lý tồn kho trực tiếp theo mã SKU (`DIRECT_SKU`).
+- **Dual API Gateways & Swagger tách biệt:**
+  - `/swagger/admin` (`/api/v1/*`): Nội bộ Admin Portal & POS — bảo vệ bằng Cookie Authentication + RBAC + `[RequireModule]`.
+  - `/swagger/external` (`/api/v1/external/*`): Tích hợp bên ngoài cho Storefront UI (`pk_...`) hoặc Server-to-Server (`sk_...`) — bảo vệ bằng `X-Api-Key` + Dynamic CORS.
 
 > [!NOTE]
-> Hệ thống được thiết kế và tối ưu hóa chặt chẽ theo tiêu chuẩn kỹ thuật phần mềm, đảm bảo khởi chạy mượt mà trên môi trường máy trạm văn phòng tiêu chuẩn (RAM 8 GB, đồ họa tích hợp).
+> Toàn bộ mã nguồn được tối ưu để biên dịch và vận hành mượt mà trên máy trạm cấu hình phổ thông (**8 GB RAM, đồ họa tích hợp**), tuân thủ quy chuẩn mã sạch (**100% file mã nguồn không tính `.sql` đều `< 500 SLOC`**).
 
 ---
 
 ## 2. Kiến Trúc Hệ Thống
 
-Hệ thống được thiết kế theo mô hình **Kiến trúc Khối mô-đun tập trung (Modular Monolith)** với nguyên tắc phân tầng rõ ràng (Multi-tier Architecture). Toàn bộ giao tiếp giữa các ứng dụng khách (Client Applications) và dữ liệu đều được kiểm soát tập trung qua cổng Backend RESTful API.
+### 2.1 Kiến trúc Modular Monolith 3 tầng
 
 ```mermaid
 flowchart TD
-    subgraph Presentation_Layer ["Tầng Giao Diện Khách Hàng & Vận Hành (Client Applications)"]
-        WEB["Website Khách Hàng\n(Angular 21 + Tailwind 4)"]
-        ADMIN["Cổng Quản Trị Admin\n(CMS · CRM · ERP · HRM)"]
-        POS["Desktop POS Thu Ngân\n(WPF .NET 10 + C#)"]
-        MOBILE["Mobile App Khách Hàng\n(Ionic Angular + Capacitor)"]
+    subgraph Clients ["Tầng Ứng Dụng Khách (Client Channels)"]
+        WEB["Website Khách Hàng (Responsive Web)\nAngular 21 · Tailwind 4 · FSD"]
+        ADMIN["Cổng Quản Trị Admin Portal\nCMS · CRM · HRM · ERP"]
+        POS["Desktop POS Thu Ngân (Phase 3)\nWPF .NET 10 · HTTP Polling"]
     end
 
-    subgraph API_Gateway ["Tầng Cổng Dịch Vụ Tập Trung (ASP.NET Core Web API .NET 10)"]
-        AUTH["JWT Bearer Authentication\n& RBAC / Hierarchy Policy"]
-        CTRL["RESTful API Controllers\n(v1/employees, v1/orders, v1/auth)"]
-        DTO["Data Transfer Objects (DTOs)\n& Fluent Validation"]
+    subgraph Gateways ["Tầng Cổng API & Bảo Mật (ASP.NET Core .NET 10)"]
+        GW_ADMIN["Admin / POS Gateway (/api/v1/*)\nCookie Auth · RBAC · [RequireModule]\n/swagger/admin"]
+        GW_EXT["External Gateway (/api/v1/external/*)\nX-Api-Key (pk_/sk_) · Dynamic CORS\n/swagger/external"]
     end
 
-    subgraph Service_Domain ["Tầng Nghiệp Vụ & Dịch Vụ Ứng Dụng (Core & Domain Services)"]
-        SERVICES["Business Services\n(HRM, Order, Inventory, Payroll, Hierarchy Engine)"]
-        REPOS["Repository Contracts\n(IEmployeeRepository, IOrderRepository, ...)"]
+    subgraph Platform ["Tầng Nền Tảng Mô-đun (Modular Monolith Core)"]
+        CORE["SystemCore (Always ON)\nUsers · Roles · Branches · SystemModules · ApiClients"]
+        MODS["4 Core Modules + EXT_FNB\nCMS | CRM | HRM | ERP | EXT_FNB (BOM/Toppings)"]
+        DAL["Data Access Layer\nDapper + Microsoft.Data.SqlClient (No EF Core)"]
     end
 
-    subgraph Data_Access ["Tầng Truy Xuất Dữ Liệu Tối Ưu (Data Access Layer)"]
-        DAPPER["Dapper Micro-ORM\n(High-performance Object Mapping)"]
-        SQLCLIENT["Microsoft.Data.SqlClient\n(Connection Pooling & Transaction Scope)"]
+    subgraph DB ["Single Source of Truth — Microsoft SQL Server 2025"]
+        SQL["[CoffeeShopDB] (77 SQL Scripts)\nStored Procedures · Table-Valued Functions · Triggers · Multi-Branch & KHO-TONG"]
     end
 
-    subgraph Persistence_Layer ["Tầng Cơ Sở Dữ Liệu Quan Hệ (Microsoft SQL Server 2025)"]
-        ROUTINES["Stored Procedures & Table-Valued Functions\n(sp_HRM_GetEmployeesByHierarchy, fn_HRM_GetAccessibleEmployees)"]
-        TRIGGERS["Database Triggers & Audit Trails\n(trg_Employees_SyncUserRole, Attendance Audit)"]
-        TABLES["Relational Tables & Constraint Indexes\n(Users, Employees, Orders, Products, Payroll, Inventory)"]
-    end
+    ADMIN -->|"HTTP / JSON"| GW_ADMIN
+    POS -.->|"HTTP Polling / JSON"| GW_ADMIN
+    WEB -->|"HTTP / JSON + X-Api-Key"| GW_EXT
 
-    WEB -->|"HTTP / REST / JSON"| AUTH
-    ADMIN -->|"HTTP / REST / JSON"| AUTH
-    POS -->|"HTTP / REST / JSON"| AUTH
-    MOBILE -.->|"HTTP / REST / JSON"| AUTH
-
-    AUTH --> CTRL
-    CTRL --> DTO
-    DTO --> SERVICES
-    SERVICES --> REPOS
-    REPOS --> DAPPER
-    DAPPER --> SQLCLIENT
-    SQLCLIENT --> ROUTINES
-    ROUTINES --> TABLES
-    TRIGGERS --> TABLES
+    GW_ADMIN --> CORE
+    GW_EXT --> CORE
+    CORE --> MODS
+    MODS --> DAL
+    DAL -->|"CommandType.StoredProcedure"| SQL
 ```
 
-### Nguyên tắc kiến trúc then chốt
-1. **Giao tiếp dữ liệu một chiều độc quyền:** Không có bất kỳ ứng dụng frontend hoặc desktop client nào được phép mở kết nối trực tiếp đến SQL Server.
-2. **Chiến lược Stored Procedures & Functions:** Toàn bộ tác vụ đọc, ghi, truy vấn phân cấp và tính toán lương/doanh thu phức tạp được đóng gói tại Stored Procedures và Table-Valued Functions để tận dụng tối đa Execution Plan của Database Engine.
-3. **Tính toàn vẹn giao dịch (ACID):** Sử dụng SQL Transactions và .NET TransactionScope tại các quy trình quan trọng (thanh toán, xuất/nhập kho, chốt kỳ lương).
+### 2.2 Quy chuẩn luồng xử lý 4 bước tường minh
+
+Mọi nghiệp vụ trong hệ thống đều tuân thủ luồng thẳng 4 bước — **không dùng Entity Framework Core, không dùng `IMemoryCache` ẩn**, đảm bảo dữ liệu luôn nhất quán tức thời và dễ kiểm soát:
+
+```mermaid
+flowchart LR
+    A["SQL Server\nStored Procedure (sp_...)"] --> B["ASP.NET Core .NET 10\nController / Dapper Repo\nApiResponse<T>.Ok"]
+    B --> C["Angular API Service\nHttpClient (*_api.ts)"]
+    C --> D["Angular 21 UI\nSignals + @if / @for\nOnPush"]
+```
 
 ---
 
@@ -128,307 +109,210 @@ flowchart TD
 
 | Phân tầng | Công nghệ / Thư viện | Phiên bản | Vai trò & Đặc điểm kỹ thuật |
 |---|---|:---:|---|
-| **Frontend Framework** | Angular | `21.2.x` | Ứng dụng Single Page Application (SPA), Standalone Components, Signals, OnPush change detection |
-| **CSS & Styling** | Tailwind CSS & PostCSS | `v4.1.x` | Thiết kế giao diện phong cách Vintage Cà phê Sài Gòn, tối ưu hóa CSS bundle |
-| **Icons & Motion** | Lucide Angular & GSAP | `1.70` / `3.15` | Hệ thống biểu tượng giao diện chuẩn văn phòng và hoạt ảnh mượt mà |
-| **Frontend Testing** | Vitest & JSDOM | `4.0.x` | Khung kiểm thử tự động tốc độ cao cho tầng giao diện |
-| **Backend Runtime** | .NET (C# 13) | `10.0 LTS` | Nền tảng thực thi Web API hiện đại, hiệu năng cao, tiêu thụ ít tài nguyên |
-| **Web API Framework** | ASP.NET Core Web API | `10.0` | Cung cấp RESTful endpoints chuẩn hóa, xử lý Middleware, CORS, JWT |
-| **Data Access** | Dapper | `2.1.89` | Micro-ORM tối ưu tốc độ map dữ liệu từ Stored Procedures về C# DTOs |
-| **Database Driver** | Microsoft.Data.SqlClient | `7.1.2` | Bộ điều khiển kết nối chính thống tới SQL Server, hỗ trợ mã hóa bảo mật |
-| **Database Engine** | Microsoft SQL Server | `2025` | Hệ quản trị cơ sở dữ liệu quan hệ lưu trữ tập trung dữ liệu toàn hệ thống |
-| **Desktop POS** | WPF (C# / .NET 10) | `10.0` | Ứng dụng máy trạm quầy bán hàng, tích hợp mô phỏng chấm công sinh trắc học |
-| **Mobile Target** | Ionic Angular + Capacitor | `Provisional` | Ứng dụng di động thực khách cho hệ sinh thái Android |
+| **Frontend Framework** | Angular (Standalone + Signals) | `21.2.x` | SPA tốc độ cao, Lazy Loading theo phân hệ, `ChangeDetectionStrategy.OnPush` |
+| **Ngôn ngữ Frontend** | TypeScript | `5.9.x` | Strict typing, tách lớp helper/data rõ ràng theo chuẩn FSD |
+| **CSS & Styling** | Tailwind CSS + PostCSS | `4.1.x` | Hệ biến màu `--color-*` đồng bộ Admin Portal; Storefront chuẩn Sài Gòn Vintage |
+| **Icons & Animation** | Lucide Angular & GSAP | `1.70` / `3.15` | Bộ biểu tượng nhất quán và hoạt ảnh cuộn mượt mà cho Landing Page |
+| **Backend API** | ASP.NET Core Web API (.NET LTS) | `10.0` | Modular Monolith, Dual Swagger (`/swagger/admin` & `/swagger/external`), RBAC |
+| **Data Access** | Dapper + `Microsoft.Data.SqlClient` | `2.1` / `7.x` | Map trực tiếp từ Stored Procedures sang DTOs, tối ưu RAM và độ trễ |
+| **Cơ sở dữ liệu** | Microsoft SQL Server | `2025` | 1 CSDL tập trung `CoffeeShopDB`, 77 script SQL, Stored Procedures, TVFs, Triggers |
+| **Desktop POS** | WPF (C# / .NET 10) | `Phase 3` | Bán hàng tại quầy, nhận đơn online qua HTTP Polling, VietQR, in PDF, chấm công |
 
 ---
 
 ## 4. Các Phân Hệ Chức Năng Chính
 
-### 4.1 Phân hệ Website Khách hàng (Customer-Facing Website)
-Giao diện khách hàng được thiết kế theo nhận diện Cà phê Sài Gòn Vintage, mang đến cảm giác hoài niệm nhưng tốc độ phản hồi tức thời:
+### 4.1 Website Khách hàng — Fiin Coffee (Responsive Web)
+Thiết kế theo nhận diện **Cà phê Sài Gòn Vintage**, tương thích mượt mà cả màn hình máy tính lẫn điện thoại:
+- **Landing Page (`/`):** Hero banner nghệ thuật, ký sự thương hiệu dạng cuốn album 3D (`widget_landingAbout`), thực đơn Signature và tin tức ưu đãi.
+- **Thực đơn & Tìm kiếm (`/san-pham`, `/tim-kiem`):** Lọc đa tầng theo danh mục, từ khóa, mức giá, trạng thái bán chạy; sắp xếp tức thời.
+- **Tùy biến đồ uống (`/san-pham/:id`):** Chọn kích cỡ (Size M/L), mức đường, mức đá, Topping ăn kèm với đơn giá cập nhật thời gian thực.
+- **Hồ sơ Khách hàng & Thương mại (`/tai-khoan`):** Quản lý thông tin cá nhân, sổ địa chỉ (Tỉnh/Thành – Phường/Xã), Ví Voucher đổi từ điểm thưởng Fiin Points, Giỏ hàng và Theo dõi/Hủy/Trả đơn hàng trực tuyến (7 trạng thái).
+- **Hạng thành viên (`/uu-dai`) & Chính sách (`/chinh-sach`) & Tin tức (`/tin-tuc`):** Hiển thị bài viết giàu định dạng từ CMS, chính sách tích điểm 4 hạng thẻ (`Standard`, `Silver`, `Gold`, `VIP`).
 
-- **Landing Page (`/`):** Hero banner nghệ thuật, ký sự thương hiệu (`widget_landingAbout`), món đặc trưng Signature (`widget_landingSignature`), bản tin ưu đãi (`widget_landingNews`).
-- **Thực đơn số thông minh (`/san-pham`, `/menu`):** Phân loại món đa tầng (Cà phê pha máy, Cà phê phin truyền thống, Trà thảo mộc, Trà trái cây, Bánh ngọt), tìm kiếm tức thời theo từ khóa.
-- **Tùy biến khẩu vị theo sở thích (`/san-pham/:id`):** Cho phép thực khách chọn kích cỡ (Size M / L), điều chỉnh độ ngọt (100%, 70%, 50%, 30%), tỷ lệ đá và lựa chọn thêm danh mục Topping phong phú. Đơn giá tự động cập nhật thời gian thực.
-- **Giỏ hàng & Đặt hàng online:** Tích hợp giỏ hàng nổi, quản lý số lượng, ghi chú đơn hàng và chuẩn bị quy trình đặt món.
-- **Thẻ Thành viên Fiin Points (`/uu-dai`):** Giới thiệu chính sách tích lũy điểm thưởng với 4 hạng thẻ: *Thành viên Mới*, *Thẻ Đồng (Bronze)*, *Thẻ Bạc (Silver)*, và *Thẻ Vàng (Gold / VIP)*.
-- **Trung tâm Xác thực (`/auth`, `/login`, `/register`, `/forgot-password`):** Hỗ trợ đăng nhập linh hoạt qua Email/Số điện thoại, đăng ký thành viên mới và khôi phục mật khẩu.
+### 4.2 Cổng Quản trị Doanh nghiệp (Admin Portal — `/admin`)
 
----
+| Phân hệ | Route | Phạm vi nghiệp vụ cốt lõi |
+|:---:|---|---|
+| **CMS** | `/admin/cms` | Trình soạn thảo bài viết WYSIWYG kiểu Word (đếm từ, gợi ý SEO trực tiếp, chèn ảnh kho Media/co giãn ảnh), Kanban điều phối lịch xuất bản, quản trị Banner động theo `CmsPlacements` và trang tĩnh. |
+| **CRM** | `/admin/crm` | Quản lý hồ sơ khách hàng, hạng thẻ thành viên, tích/đổi điểm thưởng, chiến dịch Voucher và đánh giá khách hàng (tách rời được qua `ExternalOrderCode` khi tắt ERP). |
+| **ERP** | `/admin/erp` | Quản trị danh mục/sản phẩm/biến thể, tồn kho đa chi nhánh & Kho tổng (`KHO-TONG`), hỗ trợ cả `RECIPE_BOM` (trừ nguyên liệu theo công thức khi bật `EXT_FNB`) và `DIRECT_SKU`, quản lý đơn hàng 7 trạng thái, duyệt hủy đơn sau xuất kho và báo cáo doanh thu. |
+| **HRM** | `/admin/hrm` | Cây phả hệ 5 cấp, hồ sơ nhân viên (Lazy Combobox + 5 nhóm Accordion), danh sách nhân sự & cấp tài khoản hàng loạt, phân quyền & cấp duyệt, hợp đồng lao động (sửa inline, xuất Word/Excel, import Excel), lịch phân ca tuần (khóa ca cấp 1), chấm công tổng hợp tháng (khóa công cấp 2), đơn từ, ứng lương và bảng lương (khóa lương cấp 3). |
 
-### 4.2 Cổng Quản trị Doanh nghiệp (Admin Portal)
-Cổng điều hành trung tâm được phân quyền nghiêm ngặt với 4 khối quản trị chính:
-
-```
-Admin Portal (/admin)
- ├── CMS Module (/admin/cms)       ── Quản trị tin tức, banner trang chủ, danh mục & thực đơn
- ├── CRM Module (/admin/crm)       ── Quản trị khách hàng, điểm thưởng Fiin Points & khiếu nại
- ├── ERP Module (/admin/erp)       ── Quản trị định mức kho, xuất/nhập nguyên vật liệu & dòng tiền
- └── HRM Module (/admin/hrm)       ── Quản trị nhân sự chuyên sâu, chấm công, bảng lương & thẩm quyền
-```
-
-#### Trọng tâm Phân hệ HRM (Human Resource Management):
-1. **Hồ sơ nhân viên đa năng (`hrm_profile`):**
-   - Bộ chọn nhân viên thông minh (Lazy Combobox) tích hợp tìm kiếm tức thời và cuộn vô tận (Infinite Scrolling).
-   - Thẻ định danh tinh gọn: Avatar chuẩn, mã nhân viên, chi nhánh làm việc, huy hiệu trạng thái.
-   - 5 nhóm thông tin dạng Accordion đóng/mở linh hoạt:
-     - *Nhóm 1:* Thông tin lý lịch & Định danh công dân (Số CCCD, ngày sinh, giới tính, nơi cấp).
-     - *Nhóm 2:* Tài khoản Ngân hàng nhận lương (Tên ngân hàng, số tài khoản, tên chủ thẻ).
-     - *Nhóm 3:* Hợp đồng lao động & Chế độ đãi ngộ (Loại hợp đồng, mức lương theo giờ, phụ cấp ăn ca/trách nhiệm).
-     - *Nhóm 4:* Phân cấp thẩm quyền & Quy trình phê duyệt (Cấp bậc 1–5, workflow được duyệt).
-     - *Nhóm 5:* Lịch sử đánh giá & Nhận xét định kỳ.
-   - Thao tác văn phòng: Xuất hồ sơ ra file và nhập hồ sơ hàng loạt từ Excel.
-
-2. **Danh sách nhân sự dạng lưới (`hrm_employees`):**
-   - Thiết kế chuẩn **Bảng dữ liệu kế toán (Data Grid Table)**: Viền ô 4 phía sắc nét (`1px solid`), hàng tiêu đề cố định (`sticky header`).
-   - 13 cột nghiệp vụ rõ ràng: Số liệu tiền tệ định dạng monospace căn phải, mã nhân viên và CCCD căn giữa.
-   - Hàng chân bảng tổng hợp tự động ($\Sigma$): Tổng quân số, lương giờ trung bình và tổng quỹ phụ cấp chi nhánh.
-
-3. **Quản lý Chấm công & Kiểm toán (`hrm_attendance`):**
-   - Bảng lưới đối chiếu 11 cột giữa ca đăng ký và giờ quẹt vân tay thực tế.
-   - Cung cấp tính năng sửa giờ chấm công minh bạch có lưu vết kiểm toán (Audit Trail).
-   - Điều hướng ngày nhanh chóng (`<`, Chọn ngày, `>`, `Hôm nay`), nạp dữ liệu từ máy chấm công và xuất báo cáo.
-
-4. **Tính toán & Bảng Lương chi tiết (`hrm_payroll`):**
-   - Bảng tính lương 13 cột phản ánh: Đơn giá lương/h, giờ chuẩn, giờ tăng ca (OT), tiền OT, phụ cấp ăn trưa, trừ bảo hiểm và **Lương thực lĩnh (Net Pay)** nổi bật.
-   - Quy trình kiểm tra, phê duyệt và khóa kỳ lương tháng.
+### 4.3 Ứng dụng Bán hàng tại quầy (Windows Desktop POS — Phase 3)
+- Xây dựng bằng **WPF C# (.NET 10)**, tối ưu thao tác nhanh tại quầy thu ngân.
+- Tạo đơn tại quầy, áp dụng voucher, thanh toán Tiền mặt / VietQR, xuất/in hóa đơn PDF.
+- Đồng bộ đơn hàng đặt từ Website qua cơ chế **HTTP Polling** (nhẹ tài nguyên, ổn định trên máy 8 GB RAM) và hỗ trợ điểm danh ca làm việc tại quầy (`POS_TERMINAL`).
 
 ---
 
-### 4.3 Phân hệ Bán hàng tại quầy (Windows Desktop POS)
-- Xây dựng trên nền tảng WPF C# .NET 10, tối ưu cho màn hình cảm ứng tại quầy thu ngân.
-- Xử lý đơn hàng trực tiếp: Chọn món, thêm ghi chú, áp dụng voucher, tính tiền và in hóa đơn.
-- Tiếp nhận và xử lý đơn hàng trực tuyến đồng bộ từ Website và Mobile App qua SignalR/REST API.
-- **Mô phỏng điểm danh sinh trắc học:** Quy trình giả lập quẹt vân tay và nhận diện khuôn mặt nhân viên đầu/cuối ca làm việc.
-
----
-
-### 4.4 Phân hệ Di động Khách hàng (Mobile Application)
-- Định hướng công nghệ: **Ionic Angular + Capacitor** xuất bản bộ cài Android APK.
-- Chức năng: Đặt món mang về/giao tận nơi, theo dõi trạng thái đơn hàng thời gian thực, quản lý thẻ thành viên và quét mã QR tích điểm tại quầy.
-
----
-
-## 5. Lược Đồ Dữ Liệu & Phân Quyền Thẩm Quyền
-
-### 5.1 Các bảng dữ liệu chính trong SQL Server
-- **Hệ thống & Người dùng:** `Users`, `Roles`, `UserRoles`, `Permissions`.
-- **Nhân sự & Chấm công:** `Departments`, `Positions`, `Employees`, `EmployeeContracts`, `Attendances`, `Payrolls`, `ApprovalWorkflows`.
-- **Sản phẩm & Thực đơn:** `Categories`, `Products`, `ProductSizes`, `Toppings`, `Recipes`, `Ingredients`.
-- **Bán hàng & Kho vận:** `Orders`, `OrderDetails`, `Payments`, `InventoryStocks`, `StockTransactions`, `Suppliers`.
-- **Nội dung Website:** `Banners`, `Articles`, `Vouchers`, `CustomerMemberships`.
-
-### 5.2 Cây phả hệ phân quyền thẩm quyền (Hierarchy Level 1 &rarr; 5)
+## 5. Bảo Mật & Cây Phả Hệ Phân Quyền 5 Cấp
 
 ```mermaid
 graph TD
-    L5["Cấp 5: Ban Giám Đốc / Quản Trị Hệ Thống (Admin)\n• Quản trị toàn chuỗi chi nhánh\n• Toàn quyền xem, sửa, duyệt mọi dữ liệu"]
-    L4["Cấp 4: Trưởng Phòng Nghiệp Vụ (HR Manager / Store Director)\n• Quản lý chuyên môn cấp chuỗi\n• Duyệt bảng lương, duyệt hợp đồng"]
-    L3["Cấp 3: Cửa Hàng Trưởng (Store Manager)\n• Quản lý toàn diện nhân sự và vận hành tại 01 chi nhánh\n• Duyệt ca làm việc, duyệt đơn phép chi nhánh"]
-    L2["Cấp 2: Trưởng Ca / Giám Sát Quầy (Shift Leader)\n• Điều phối ca trực, đối soát chấm công nhân viên trong ca"]
-    L1["Cấp 1: Nhân Viên Cơ Sở (Barista, Thu Ngân, Phục Vụ)\n• Chỉ xem dữ liệu cá nhân, nộp đơn từ, xem ca làm việc"]
+    L5["Cấp 5 — Admin / Ban Giám Đốc\nToàn quyền toàn chuỗi chi nhánh, cấu hình SystemModules & ApiClients"]
+    L4["Cấp 4 — Trưởng Phòng Nhân Sự (HR Manager)\nQuản lý chuyên môn cấp chuỗi, duyệt hợp đồng & chốt bảng lương"]
+    L3["Cấp 3 — Cửa Hàng Trưởng (Store Manager)\nQuản lý vận hành 01 chi nhánh, khóa lịch ca tuần, duyệt đơn chi nhánh"]
+    L2["Cấp 2 — Trưởng Ca Vận Hành (Shift Leader)\nĐiều phối ca trực, đối soát chấm công trong ca"]
+    L1["Cấp 1 — Nhân Viên Cơ Sở (Barista / Thu Ngân / Phục Vụ)\nXem lịch ca cá nhân, chấm công, gửi đơn từ & xem phiếu lương"]
 
-    L5 --> L4
-    L4 --> L3
-    L3 --> L2
-    L2 --> L1
+    L5 --> L4 --> L3 --> L2 --> L1
 ```
 
-- **Hàm phân quyền dữ liệu:** `dbo.fn_HRM_GetAccessibleEmployees(@CurrentUserId)` tự động giới hạn phạm vi truy vấn dữ liệu theo chi nhánh và cấp bậc của người dùng đang đăng nhập.
-- **Thủ tục phân trang lười:** `dbo.sp_HRM_GetEmployeesByHierarchy` xử lý phân trang dữ liệu lớn ở tầng cơ sở dữ liệu (`OFFSET ... FETCH NEXT`), giảm tải triệt để lưu lượng mạng.
+- **Row-Level Security ở tầng SQL:** Hàm `dbo.fn_HRM_GetAccessibleEmployees` và thủ tục `dbo.sp_HRM_GetEmployeesByHierarchy` tự động giới hạn dữ liệu theo chi nhánh và cấp bậc ngay trong SQL Server.
+- **Bảo vệ API 2 lớp:** Admin/POS dùng Cookie Authentication + RBAC + `[RequireModule]`; External API dùng `X-Api-Key` (`pk_...` / `sk_...`) kết hợp Dynamic CORS kiểm tra theo `ApiClients`.
 
 ---
 
-## 6. Cấu Trúc Thư Mục Dự Án
+## 6. Showcase Giao Diện
 
-```
+> [!TIP]
+> Khu vực dưới đây đã chuẩn bị sẵn bố cục 2×2. Sau khi chụp ảnh màn hình thực tế lưu vào `docs/images/screenshots/`, chỉ cần thay đường dẫn ảnh tương ứng là hiển thị ngay trên GitHub.
+
+| Website Khách Hàng (Landing & Thực đơn) | Cổng Quản Trị — Trình Soạn Thảo CMS |
+|:---:|:---:|
+| *Đang cập nhật ảnh chụp thực tế (`storefront_home.png`)* | *Đang cập nhật ảnh chụp thực tế (`admin_cms_editor.png`)* |
+
+| Cổng Quản Trị — Lịch Phân Ca HRM | Cổng Quản Trị — Hợp Đồng & Chấm Công |
+|:---:|:---:|
+| *Đang cập nhật ảnh chụp thực tế (`admin_hrm_schedule.png`)* | *Đang cập nhật ảnh chụp thực tế (`admin_hrm_attendance.png`)* |
+
+---
+
+## 7. Cấu Trúc Thư Mục & Hướng Dẫn Cài Đặt
+
+<details>
+<summary><strong>Xem cấu trúc thư mục dự án (nhấn để mở rộng)</strong></summary>
+
+```text
 LUAN_VAN_TOT_NGHIEP_2026/
-├── .agents/                        # Cấu hình quy chuẩn và kỹ năng dành cho trợ lý phát triển
-├── docs/                           # Tài liệu kỹ thuật & báo cáo luận văn chính thức
-│   ├── image/                      # Sơ đồ kiến trúc, sơ đồ use-case, ERD ý niệm/vật lý
-│   ├── report/                     # Các chương báo cáo luận văn (Word/Docx)
-│   ├── technical/                  # Đặc tả kỹ thuật (Database, HRM, API, Accounts)
-│   └── template/                   # Biểu mẫu luận văn tốt nghiệp theo quy định trường
+├── .agents/                        # Quy chuẩn giao diện (adminUiRule, uiRule) & skills
+├── docs/
+│   ├── images/                     # Sơ đồ Use Case, Sequence, Activity, ERD
+│   ├── report/                     # Nội dung báo cáo luận văn tốt nghiệp
+│   ├── technical/                  # Đặc tả kỹ thuật (Database, HRM, Modular Refactor Plan)
+│   └── template/                   # Biểu mẫu luận văn theo quy định STU
 ├── src/
-│   ├── backend/                    # Mã nguồn giải pháp Backend .NET 10
-│   │   ├── FiinCoffee.slnx         # Tệp giải pháp .NET Solution
-│   │   ├── FiinCoffee.Api/         # Web API Host, Controllers, Program.cs, Middleware
-│   │   ├── FiinCoffee.Core/        # Domain Models, Interfaces, DTOs, Business Entities
-│   │   └── FiinCoffee.Infrastructure/ # Dapper Repositories, Database Context, Auth
-│   ├── database/                   # Kịch bản SQL Server triển khai CSDL
-│   │   ├── 01_init_schema.sql      # Khởi tạo bảng, khóa chính, khóa ngoại ban đầu
-│   │   ├── 02_inspect_schema.sql   # Kiểm tra và đối soát cấu trúc bảng
-│   │   ├── 03_hrm_schema_migration.sql # Bổ sung bảng nghiệp vụ nhân sự chuyên sâu
-│   │   ├── 04_seed_hrm.sql         # Dữ liệu hạt giống cho HRM và nhân viên mẫu
-│   │   ├── 05_update_employees_and_contract_types.sql
-│   │   ├── 06_hrm_migration_and_routines.sql
-│   │   ├── 07_hierarchical_roles_and_approval_engine.sql # Động cơ phân quyền phả hệ
-│   │   ├── 08_employee_contracts_and_temporal_queries.sql
-│   │   ├── 09_hierarchical_employee_queries_and_profile_engine.sql
-│   │   └── 10_hrm_attendance_payroll_and_approvals.sql   # Chấm công, bảng lương & SPs
-│   └── frontend/                   # Mã nguồn ứng dụng Web Khách hàng & Cổng Admin
-│       ├── src/
-│       │   ├── app/
-│       │   │   ├── admin/          # Module Quản trị (CMS, CRM, ERP, HRM, _demo)
-│       │   │   ├── components/     # Thành phần UI tái sử dụng (Button, Input, Modal, Table)
-│       │   │   ├── entities/       # Khai báo kiểu dữ liệu TypeScript (Models/Interfaces)
-│       │   │   ├── pages/          # Các trang độc lập (Landing, Home, Product, Auth, ...)
-│       │   │   └── widgets/        # Các khối giao diện kết hợp (Header, Footer, Navbar)
-│       │   └── index.html
-│       ├── angular.json
-│       ├── package.json
-│       └── tailwind.config.js
-├── tests/                          # Tầng kiểm thử tích hợp (Integration Tests)
-├── AGENTS.md                       # Quy chế phân vai và nguyên tắc làm việc dự án
-├── PROJECT_CONTEXT.md              # Bối cảnh, mục tiêu và quyết định kỹ thuật toàn diện
-└── README.md                       # Tài liệu tổng quan của repository
+│   ├── backend/
+│   │   ├── FiinCoffee.slnx         # Solution .NET 10
+│   │   ├── FiinCoffee.Api/         # Controllers, Middleware, Dual Swagger, Auth
+│   │   ├── FiinCoffee.Core/        # Entities, DTOs, Interfaces
+│   │   └── FiinCoffee.Infrastructure/ # Dapper Repositories & SQL Helpers
+│   ├── database/
+│   │   ├── 01..77_*.sql            # 77 kịch bản schema, seed, SPs, TVFs, triggers
+│   │   └── run_sql.ps1             # Script PowerShell ép UTF-8 (65001) cho sqlcmd
+│   └── frontend/
+│       └── src/app/
+│           ├── admin/              # Admin Portal (CMS, CRM, ERP, HRM, shared/)
+│           ├── components/         # Shared UI Storefront (FSD)
+│           ├── core/               # Cấu hình API, guards, interceptors
+│           ├── pages/              # Trang khách hàng (Home, Products, Profile, News...)
+│           ├── services/           # API services tầng Storefront
+│           └── widgets/            # Khối giao diện kết hợp (Header, Footer, LandingAbout...)
+├── tests/                          # Kiểm thử tích hợp
+├── AGENTS.md                       # Quy chế làm việc & chuẩn kiến trúc
+├── PROJECT_CONTEXT.md              # Bối cảnh dự án & lộ trình triển khai
+└── README.md                       # Tài liệu tổng quan repository
 ```
 
----
+</details>
 
-## 7. Hướng Dẫn Cài Đặt & Khởi Chạy
-
-### 7.1 Yêu cầu môi trường tiên quyết
+### 7.1 Yêu cầu môi trường
 - **Hệ điều hành:** Windows 10 / 11 (64-bit)
-- **.NET SDK:** Phiên bản `.NET 10.0 SDK` (hoặc tương thích)
-- **Node.js & npm:** Node.js `v20.x` hoặc `v22.x`, npm `v10+`
-- **Cơ sở dữ liệu:** Microsoft SQL Server 2022 hoặc 2025 (Local instance / SQL Express)
-- **Công cụ đề xuất:** Visual Studio Code hoặc Visual Studio 2026
+- **.NET SDK:** `.NET 10.0 SDK`
+- **Node.js & npm:** Node.js `v20+` / `v22+`, npm `v10+`
+- **CSDL:** Microsoft SQL Server 2022 hoặc 2025 (Local / Express) kèm `sqlcmd`
 
----
+### 7.2 Các bước khởi chạy cục bộ (Quick Start)
 
-### 7.2 Bước 1: Khởi tạo Cơ sở dữ liệu (SQL Server)
-1. Mở **SQL Server Management Studio (SSMS)** hoặc công cụ dòng lệnh `sqlcmd`.
-2. Tạo mới một cơ sở dữ liệu có tên `CoffeeShopDB`:
+<details open>
+<summary><strong>Bước 1 — Khởi tạo CSDL SQL Server (77 scripts với UTF-8)</strong></summary>
+
+1. Tạo cơ sở dữ liệu trống `CoffeeShopDB` trong SSMS hoặc `sqlcmd`:
    ```sql
    CREATE DATABASE CoffeeShopDB;
    GO
    ```
-3. Chạy tuần tự các tập tin mã nguồn SQL trong thư mục `src/database/`:
-   - `01_init_schema.sql`
-   - `03_hrm_schema_migration.sql`
-   - `04_seed_hrm.sql`
-   - `05_update_employees_and_contract_types.sql`
-   - `06_hrm_migration_and_routines.sql`
-   - `07_hierarchical_roles_and_approval_engine.sql`
-   - `08_employee_contracts_and_temporal_queries.sql`
-   - `09_hierarchical_employee_queries_and_profile_engine.sql`
-   - `10_hrm_attendance_payroll_and_approvals.sql`
-
----
-
-### 7.3 Bước 2: Cấu hình và Khởi chạy Backend Web API
-1. Điều hướng vào thư mục Backend:
-   ```bash
-   cd src/backend/FiinCoffee.Api
-   ```
-2. Mở tệp `appsettings.json` và kiểm tra chuỗi kết nối:
-   ```json
-   "ConnectionStrings": {
-     "DefaultConnection": "Server=localhost;Database=CoffeeShopDB;Trusted_Connection=True;TrustServerCertificate=True;MultipleActiveResultSets=true;"
+2. Chạy tuần tự toàn bộ script trong `src/database/` bằng `run_sql.ps1` (tự động ép codepage `65001` để không lỗi font tiếng Việt `NVARCHAR`):
+   ```powershell
+   Get-ChildItem .\src\database\*.sql | Sort-Object Name | ForEach-Object {
+     .\src\database\run_sql.ps1 -SqlFile $_.FullName
+     if ($LASTEXITCODE -ne 0) { throw "Lỗi tại $($_.Name)" }
    }
    ```
-3. Phục hồi dependencies và chạy ứng dụng:
-   ```bash
-   dotnet restore
-   dotnet run
+
+</details>
+
+<details open>
+<summary><strong>Bước 2 — Cấu hình & Chạy Backend Web API (.NET 10)</strong></summary>
+
+1. Kiểm tra chuỗi kết nối `ConnectionStrings:DefaultConnection` trong `src/backend/FiinCoffee.Api/appsettings.json`.
+2. Khởi chạy API:
+   ```powershell
+   dotnet restore src/backend/FiinCoffee.slnx
+   dotnet run --project src/backend/FiinCoffee.Api
    ```
-4. Dịch vụ Backend sẽ chạy và sẵn sàng nhận kết nối tại `https://localhost:5001` hoặc `http://localhost:5000`. Truy cập `/swagger` để kiểm tra tài liệu API tương tác.
+3. Mở tài liệu API tương tác:
+   - **Admin & POS Swagger:** `/swagger/admin`
+   - **External Integration Swagger:** `/swagger/external`
 
----
+</details>
 
-### 7.4 Bước 3: Cài đặt và Khởi chạy Frontend Web Application
-1. Mở một cửa sổ dòng lệnh mới và điều hướng vào thư mục Frontend:
-   ```bash
-   cd src/frontend
-   ```
-2. Cài đặt các gói phụ thuộc (Dependencies):
-   ```bash
-   npm install
-   ```
-3. Khởi chạy máy chủ phát triển cục bộ:
-   ```bash
-   npm start
-   ```
-4. Mở trình duyệt và truy cập:
-   - **Giao diện Khách hàng:** [http://localhost:4200](http://localhost:4200)
-   - **Cổng Quản trị Admin:** [http://localhost:4200/admin](http://localhost:4200/admin)
-   - **Trang Đăng nhập Quản trị:** [http://localhost:4200/admin/login](http://localhost:4200/admin/login)
-   - **Khu vực Demo Linh kiện Dùng chung:** [http://localhost:4200/admin/_demo](http://localhost:4200/admin/_demo)
+<details open>
+<summary><strong>Bước 3 — Cài đặt & Chạy Frontend (Angular 21)</strong></summary>
 
----
-
-## 8. Tài Khoản Thử Nghiệm (1-Click Demo)
-
-Tại giao diện đăng nhập quản trị `/admin/login`, hệ thống đã trang bị sẵn bảng **"Tài khoản kiểm thử nhanh"**. Người dùng có thể nhấn nút **"Vào ngay với vai trò này &rarr;"** để trải nghiệm phân quyền tức thời mà không cần nhập liệu thủ công:
-
-| STT | Tài khoản (Email) | Mật khẩu | Họ và Tên | Vai trò | Phân hệ được cấp quyền | Ghi chú kiểm thử phân quyền |
-|:---:|---|:---:|---|---|:---:|---|
-| **1** | `admin@fiin.vn` | `admin` | Nguyễn Văn An | **Quản trị viên toàn chuỗi** | **CMS · CRM · HRM · ERP** | Thấy toàn bộ 4 phân hệ trên thanh điều hướng; toàn quyền thao tác dữ liệu. |
-| **2** | `hr@fiin.vn` | `admin` | Trần Thị Mai | **Trưởng phòng Nhân sự** | **HRM** | Chỉ hiển thị tab HRM. Nếu cố tình vào CMS/ERP sẽ bị chặn chuyển hướng về màn hình cấm quyền. |
-| **3** | `kinhdoanh@fiin.vn` | `admin` | Lê Hoàng Nam | **Quản lý Kinh doanh & Marketing** | **CMS · CRM** | Quản lý nội dung bài viết, banner và hồ sơ khách hàng thành viên. |
-| **4** | `kho@fiin.vn` | `admin` | Võ Minh Quân | **Quản lý Chuỗi & Kho vận** | **ERP** | Chuyên trách định mức nguyên vật liệu, quản lý xuất nhập tồn kho. |
-| **5** | `guest@fiin.vn` | `admin` | Phạm Thu Hà | **Nhân viên tập sự** | *(Chưa cấp quyền)* | Bị chặn truy cập toàn bộ cổng quản trị, hiển thị thông báo yêu cầu cấp quyền. |
-
----
-
-## 9. Kiểm Thử & Tối Ưu Hiệu Năng
-
-### 9.1 Kết quả kiểm thử tự động (Automated Testing)
-Hệ thống sử dụng bộ công cụ kiểm thử **Vitest** để kiểm tra tính toàn vẹn của các dịch vụ, linh kiện và cơ chế xác thực:
-
-```
- RUN  v4.0.8 /src/frontend
-
- ✓ src/app/admin/services/auth.service.spec.ts (6 tests)
- ✓ src/app/admin/guards/role.guard.spec.ts (5 tests)
- ✓ src/app/admin/hrm/services/hrm.service.spec.ts (8 tests)
- ✓ src/app/components/ui/button.spec.ts (4 tests)
- ✓ src/app/components/ui/data-table.spec.ts (7 tests)
- ✓ src/app/pages/product-detail/product-detail.spec.ts (8 tests)
-
- Test Files  6 passed (6)
-      Tests  38 passed (38)
-   Start at  08:25:10
-   Duration  1.42s (transform 312ms, setup 180ms, collect 410ms, tests 460ms)
+```powershell
+npm --prefix src/frontend install
+npm --prefix src/frontend start
 ```
 
-- **Kết quả:** **38 / 38 Unit Tests Đạt (100% Pass Rate)**.
-- **Biên dịch:** Đạt chuẩn Production Build không có cảnh báo lỗi cú pháp.
+- **Website Khách hàng:** `http://localhost:4200`
+- **Cổng Quản trị Admin:** `http://localhost:4200/admin` *(môi trường phát triển cục bộ hỗ trợ chọn nhanh tài khoản kiểm thử theo vai trò ngay tại `/admin/login`)*
 
-### 9.2 Chiến lược tối ưu cho máy phát triển 8 GB RAM
-- **Lazy Loading Modules:** Phân tách toàn bộ các trang và 4 phân hệ quản trị thành các khối nạp theo yêu cầu (Lazy Loaded Routes), tiết kiệm bộ nhớ trình duyệt ban đầu.
-- **OnPush Change Detection:** Áp dụng cơ chế kiểm tra thay đổi theo luồng sự kiện của Angular, giảm tải chu kỳ quét vòng lặp CPU.
-- **Server-Side Pagination:** Phân trang trực tiếp từ SQL Server (`OFFSET - FETCH`), không truyền tải hàng loạt bản ghi lớn lên Client.
-- **Dapper Mapping:** Tiêu tốn cực kỳ ít bộ nhớ so với các ORM cồng kềnh, tối ưu hóa thời gian thực thi của Web API.
+</details>
 
 ---
 
-## 10. Tiến Độ Thực Hiện Luận Văn
+## 8. Kiểm Chứng Kỹ Thuật & Tối Ưu Hiệu Năng
 
-| Giai đoạn | Mốc thời gian | Hạng mục công việc chính | Trạng thái |
+- **Kiểm chứng biên dịch thực tế:**
+  - Backend: `dotnet build src/backend/FiinCoffee.slnx` biên dịch sạch, kiến trúc Modular Monolith kết nối SQL Server qua Dapper.
+  - Frontend: `npm --prefix src/frontend run build` biên dịch Production thành công (**0 lỗi**).
+- **Chuẩn mã nguồn dễ bảo trì (`< 500 SLOC/file`):** Đã hoàn tất tái cấu trúc **26/26 file** lớn (Backend `partial class`, Frontend Angular helpers/sub-components và CSS `styleUrls`), kiểm chứng quét toàn bộ `src/` (không tính `.sql`) còn **0 file `>= 500 SLOC`**.
+- **Tối ưu cho máy cấu hình 8 GB RAM:**
+  - **Lazy Loading Routes** cho toàn bộ trang Storefront và 4 phân hệ Admin.
+  - **OnPush Change Detection + Angular Signals** giảm thiểu chu kỳ render dư thừa.
+  - **Server-Side Pagination (`OFFSET ... FETCH NEXT`)** và **Dapper Micro-ORM** giảm tải bộ nhớ và băng thông mạng.
+
+---
+
+## 9. Lộ Trình & Tiến Độ Luận Văn
+
+| Giai đoạn | Mốc thời gian | Hạng mục trọng tâm | Trạng thái |
 |:---:|:---:|---|:---:|
-| **Khởi động** | 05/10/2026 – 22/10/2026 | Xác định đề tài, khảo sát nghiệp vụ thực tế, phê duyệt đề cương | Hoàn thành |
-| **Thiết kế** | 23/10/2026 – 10/11/2026 | Thiết kế sơ đồ Use Case, kiến trúc hệ thống, ERD ý niệm/vật lý | Hoàn thành |
-| **Phát triển đợt 1** | 11/11/2026 – 20/11/2026 | Hiện thực hóa CSDL SQL Server, REST API .NET 10, Customer Web, Phân hệ HRM chuyên sâu | Hoàn thành |
-| **Đánh giá giữa kỳ** | 21/11/2026 – 28/11/2026 | Báo cáo tiến độ hệ thống giữa kỳ, nghiệm thu các tính năng nền tảng | Đang tiến hành |
-| **Phát triển đợt 2** | 29/11/2026 – 20/12/2026 | Hoàn thiện Desktop POS, luồng phê duyệt Workflow trực tuyến, giỏ hàng & thanh toán | Theo kế hoạch |
-| **Nộp bài đợt 1** | 21/12/2026 – 31/12/2026 | Hoàn thiện toàn văn báo cáo luận văn, nộp bản sơ thảo để phản biện | Theo kế hoạch |
-| **Nộp bài đợt 2** | 08/01/2027 | Hiệu chỉnh báo cáo theo nhận xét của hội đồng phản biện | Theo kế hoạch |
-| **Bảo vệ luận văn** | 19/01/2027 – 23/01/2027 | Báo cáo và bảo vệ kết quả trước Hội đồng chấm Luận văn tốt nghiệp | Theo kế hoạch |
+| **Khởi động** | 05/10/2026 – 22/10/2026 | Xác định đề tài, khảo sát nghiệp vụ chuỗi cà phê, phê duyệt đề cương | Hoàn thành |
+| **Thiết kế** | 23/10/2026 – 10/11/2026 | Phân tích Use Case, kiến trúc hệ thống, mô hình dữ liệu ý niệm/luận lý/vật lý | Hoàn thành |
+| **Phát triển Đợt 1** | 11/11/2026 – 28/11/2026 | 77 SQL scripts, Backend .NET 10 + Dapper, Storefront Responsive, Admin Portal (CMS/CRM/HRM/ERP), tái cấu trúc mã nguồn `< 500 SLOC/file` | Hoàn thành |
+| **Phát triển Đợt 2** | 29/11/2026 – 20/12/2026 | Hoàn thiện Modular Platform (Phase 1–2) & ứng dụng Desktop POS WPF .NET 10 (Phase 3) | Đang triển khai |
+| **Nộp báo cáo đợt 1** | 21/12/2026 – 31/12/2026 | Hoàn thiện toàn văn báo cáo luận văn sơ thảo, vẽ lại ERD chương 3 | Theo kế hoạch |
+| **Nộp báo cáo đợt 2** | 08/01/2027 | Hiệu chỉnh báo cáo theo nhận xét của giảng viên hướng dẫn & phản biện | Theo kế hoạch |
+| **Bảo vệ luận văn** | 19/01/2027 – 23/01/2027 | Báo cáo và bảo vệ trực tiếp trước Hội đồng chấm Luận văn tốt nghiệp STU | Theo kế hoạch |
 
 ---
 
-## 11. Thông Tin Tác Giả & Bản Quyền
+## 10. Thông Tin Học Thuật & Tác Giả
 
-- **Học phần:** Luận văn tốt nghiệp Đại học (Graduation Thesis)
-- **Đề tài:** Xây dựng hệ thống quản lý kinh doanh quán cà phê (Fiin Coffee / Cà phê Sài Gòn Vintage)
-- **Sinh viên thực hiện:** Ngô Hoàng Sang
-- **Chuyên ngành:** Công nghệ Thông tin (Information Technology)
-- **Niên khóa:** 2026 – 2027
+| Thông tin | Chi tiết |
+|---|---|
+| **Trường** | Trường Đại học Công nghệ Sài Gòn — **STU** *(Mã trường: DSG)* |
+| **Học phần** | Luận văn Tốt nghiệp Đại học — Chuyên ngành Công nghệ Thông tin |
+| **Đề tài** | Xây dựng Hệ thống Quản lý Kinh doanh Quán Cà phê (*Fiin Coffee*) |
+| **Giảng viên hướng dẫn** | **ThS. Trần Ngọc Đăng Nguyên** |
+| **Sinh viên thực hiện** | **Ngô Hoàng Sang** |
+| **Niên khóa** | 2026 – 2027 |
 
 ---
 
 <div align="center">
-<sub>Tài liệu được biên soạn và cập nhật liên tục phục vụ nghiên cứu, phát triển và nghiệm thu đề tài Luận văn tốt nghiệp.</sub>
+<sub>Biên soạn phục vụ nghiên cứu, phát triển và bảo vệ Luận văn Tốt nghiệp tại Trường Đại học Công nghệ Sài Gòn (STU).</sub>
 </div>
