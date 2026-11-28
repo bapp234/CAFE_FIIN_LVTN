@@ -41,7 +41,7 @@ import {
 @Component({
   selector: 'app-employee-list',
   templateUrl: './employee_list.html',
-  styleUrl: './employee_list.css',
+  styleUrls: ['./employee_list.css', './employee_list_modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [

@@ -1,107 +1,30 @@
-<!-- THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR GỌN 1 HÀNG) -->
-<div class="sub-header-stripe">
-  <div class="stripe-left">
-    <div class="sub-search-wrap">
-      <app-admin-search-box
-        [placeholder]="'Tìm mã, tên NV...'"
-        [ariaLabel]="'Tìm kiếm nhân sự trong lịch phân ca'"
-        (searched)="onSearchChange($event)"
-      />
-    </div>
-
-    <app-admin-combo-box class="combo-branch" [options]="branchOptions()" [value]="branchService.selectedBranchId()"
-      (valueChange)="onBranchFilterChange($event)" ariaLabel="Chọn chi nhánh" />
-
-    <input
-      type="month"
-      class="month-picker-compact"
-      [value]="selectedMonthYear()"
-      (change)="onMonthYearInput($any($event.target).value)"
-      title="Chọn tháng / năm"
-      aria-label="Chọn tháng và năm"
-    />
-
-    <div class="week-stepper">
-      <button type="button" class="btn-week-nav" (click)="goToPreviousWeek()" title="Lùi về tuần trước"
-        aria-label="Tuần trước">
-        <svg lucideChevronLeft class="w-4 h-4" aria-hidden="true"></svg>
-      </button>
-
-      <app-admin-combo-box class="combo-week" [options]="weekOptions()" [value]="weekStart()"
-        (valueChange)="onWeekSelectChange($event)" ariaLabel="Chọn tuần làm việc" />
-
-      <button type="button" class="btn-week-nav" (click)="goToNextWeek()" title="Tiến sang tuần sau"
-        aria-label="Tuần sau">
-        <svg lucideChevronRight class="w-4 h-4" aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <button
-      type="button"
-      class="btn-icon-refresh"
-      title="Làm mới dữ liệu lịch tuần"
-      aria-label="Làm mới dữ liệu lịch tuần"
-      (click)="refreshTab()"
-    >
-      <svg lucideRotateCcw class="w-4 h-4" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
-    </button>
-
-    <button
-      type="button"
-      class="hrm-fab-btn"
-      [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
-      (click)="toggleSelectAll()"
-    >
-      {{ isAllSelected() ? 'Bỏ chọn hết' : 'Chọn tất cả' }}
-    </button>
-  </div>
-
-  <div class="stripe-right">
-    <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA CA TUẦN (CHỈ HIỆN VỚI CẤP QUẢN LÝ >= 3) -->
-    @if (canLockOrUnlockWeek()) {
-      @if (isWeekLocked()) {
-      <app-admin-button
-        [title]="'Lịch ca đã khóa bởi: ' + (weekStatus()?.lockedBy || 'Quản lý') + (weekStatus()?.lockedAt ? ' lúc ' + weekStatus()?.lockedAt : '') + '. Bấm để mở khóa ca.'"
-        [disabled]="isUnlockingWeek()"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        (clicked)="openUnlockWeekConfirm()"
-      >
-        <svg lucideUnlock aria-hidden="true"></svg>
-        <span>Mở khóa</span>
-      </app-admin-button>
-      } @else {
-      <app-admin-button
-        title="Chốt và khóa lịch phân ca tuần (ngăn chặn chỉnh sửa ca làm việc)"
-        [disabled]="isLockingWeek()"
-        bgColor="#8c6b38"
-        textColor="var(--color-trang)"
-        (clicked)="openLockWeekConfirm()"
-      >
-        <svg lucideLock aria-hidden="true"></svg>
-        <span>Khóa ca tuần</span>
-      </app-admin-button>
-      }
-    }
-
-    <!-- NÚT XUẤT DANH SÁCH CA LÀM CỦA TẤT CẢ NHÂN VIÊN -->
-    <app-admin-button title="Xuất bảng danh sách ca làm việc của tất cả nhân viên trong tuần ra tệp Excel (.xlsx)"
-      bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="openExportConfirm()">
-      <svg lucideDownload aria-hidden="true"></svg>
-      <span>Xuất Excel</span>
-    </app-admin-button>
-
-    <!-- NÚT NHẬP LỊCH PHÂN CA TUẦN TỪ EXCEL -->
-    <input #importFileInput type="file" accept=".xlsx, .xls" style="display: none"
-      (change)="onImportFileSelected($event)" />
-    <app-admin-button title="Nhập lịch phân ca tuần từ tệp Excel (.xlsx)"
-      bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
-      [disabled]="isWeekLocked() || isImporting()" (clicked)="importFileInput.click()">
-      <svg lucideUpload aria-hidden="true"></svg>
-      <span>{{ isImporting() ? 'Đang đọc...' : 'Nhập Excel' }}</span>
-    </app-admin-button>
-  </div>
-</div>
+<app-shift-schedule-toolbar
+  [branchOptions]="branchOptions()"
+  [selectedBranchId]="branchService.selectedBranchId()"
+  [selectedMonthYear]="selectedMonthYear()"
+  [weekOptions]="weekOptions()"
+  [weekStart]="weekStart()"
+  [isLoading]="isLoading()"
+  [isAllSelected]="isAllSelected()"
+  [canLockOrUnlockWeek]="lockState.canLockOrUnlockWeek()"
+  [isWeekLocked]="lockState.isWeekLocked()"
+  [weekStatus]="lockState.weekStatus()"
+  [isLockingWeek]="lockState.isLockingWeek()"
+  [isUnlockingWeek]="lockState.isUnlockingWeek()"
+  [isImporting]="isImporting()"
+  (searchChange)="onSearchChange($event)"
+  (branchFilterChange)="onBranchFilterChange($event)"
+  (monthYearInput)="onMonthYearInput($event)"
+  (previousWeek)="goToPreviousWeek()"
+  (weekSelectChange)="onWeekSelectChange($event)"
+  (nextWeek)="goToNextWeek()"
+  (refresh)="refreshTab()"
+  (toggleSelectAll)="toggleSelectAll()"
+  (lockWeekClick)="lockState.openLockConfirm()"
+  (unlockWeekClick)="lockState.openUnlockConfirm()"
+  (exportClick)="openExportConfirm()"
+  (importFileSelected)="onImportFileSelected($event)"
+/>
 
 <!-- BẢNG LƯỚI LỊCH PHÂN CA TUẦN DÙNG ADMIN-GRID-TABLE TRÀN VIỀN -->
 <div class="employee-grid-container">
@@ -115,10 +38,10 @@
     <!-- TEMPLATE CHỌN CA TRỰC TIẾP KHI BẤM VÀO Ô THỨ / NGÀY -->
     <ng-template #dayCellTemplate let-val let-row="row" let-col="col">
       <button type="button" class="shift-cell-badge-btn" [class]="'shift-btn-' + getShiftColorVariant(val)"
-        [class.is-locked]="isWeekLocked()" (click)="openShiftPicker(row, col, $event)"
-        [title]="isWeekLocked() ? 'Tuần ca đã bị khóa - không thể điều chỉnh' : 'Bấm để chọn ca làm việc ngày này cho nhân viên'">
+        [class.is-locked]="lockState.isWeekLocked()" (click)="openShiftPicker(row, col, $event)"
+        [title]="lockState.isWeekLocked() ? 'Tuần ca đã bị khóa - không thể điều chỉnh' : 'Bấm để chọn ca làm việc ngày này cho nhân viên'">
         <span class="shift-cell-text">{{ val === 'OFF' ? '— Nghỉ —' : val }}</span>
-        @if (!isWeekLocked()) {
+        @if (!lockState.isWeekLocked()) {
         <svg lucideClock class="shift-clock-hint" aria-hidden="true"></svg>
         } @else {
         <svg lucideLock class="shift-clock-hint shift-lock-icon" aria-hidden="true"></svg>
@@ -127,128 +50,55 @@
     </ng-template>
   </app-admin-grid-table>
 
-  @if (selectedEmployeeCodes().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác phân ca đã chọn">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedEmployeeCodes().length }}</b> nhân sự
-        </span>
-      </div>
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ scheduleRows().length }})
-          </button>
-        }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-
-        <app-admin-combo-box
-          class="combo-bulk-day"
-          placement="top"
-          [options]="bulkDayOptions()"
-          [value]="effectiveBulkDayIso()"
-          (valueChange)="bulkDayIso.set($event)"
-          ariaLabel="Chọn ngày xếp ca hàng loạt"
-        />
-
-        <app-admin-combo-box
-          class="combo-bulk-shift"
-          placement="top"
-          [options]="bulkShiftOptions()"
-          [value]="bulkShiftCode()"
-          (valueChange)="bulkShiftCode.set($event)"
-          ariaLabel="Chọn mẫu ca xếp hàng loạt"
-        />
-
-        <app-admin-button
-          [title]="isWeekLocked() ? 'Tuần ca đã khóa' : 'Xếp ca đã chọn cho toàn bộ nhân sự đang tích'"
-          bgColor="var(--color-xanh-dam)"
-          textColor="var(--color-trang)"
-          [disabled]="isWeekLocked() || isBulkAssigning()"
-          (clicked)="applyBulkShiftAssignment()"
-        >
-          <svg lucideCheck [class.animate-spin]="isBulkAssigning()" aria-hidden="true"></svg>
-          <span>{{ isBulkAssigning() ? 'Đang xếp...' : 'Áp dụng ca (' + selectedEmployeeCodes().length + ')' }}</span>
-        </app-admin-button>
-      </div>
-    </div>
-  }
+  <app-shift-schedule-bulk-bar
+    [selectedCount]="selectedEmployeeCodes().length"
+    [totalRows]="scheduleRows().length"
+    [isAllSelected]="isAllSelected()"
+    [isWeekLocked]="lockState.isWeekLocked()"
+    [isBulkAssigning]="isBulkAssigning()"
+    [weekDays]="weekDaysMeta()"
+    [templates]="templates()"
+    (toggleSelectAll)="toggleSelectAll()"
+    (clearSelection)="clearSelection()"
+    (applyBulk)="applyBulkShiftAssignment($event.dayIso, $event.shiftCode)"
+  />
 </div>
 
-<!-- MODAL KHÓA LỊCH CA TUẦN -->
-<app-hrm-lock-modal
-  [isOpen]="isLockWeekConfirmOpen()"
-  mode="lock"
-  title="Khóa lịch phân ca tuần"
-  description="Sau khi khóa, lịch phân ca tuần này sẽ chuyển sang chế độ chỉ đọc và không thể thay đổi cho đến khi được mở khóa."
-  [periodLabel]="'Tuần ' + weekRangeLabel()"
-  [isLoading]="isLockingWeek()"
-  [errorMessage]="lockWeekError()"
-  (confirmed)="executeLockWeek($event)"
-  (cancelled)="isLockWeekConfirmOpen.set(false)"
-/>
-
-<!-- MODAL MỞ KHÓA LỊCH CA TUẦN -->
-<app-hrm-lock-modal
-  [isOpen]="isUnlockWeekConfirmOpen()"
-  mode="unlock"
-  title="Mở khóa lịch phân ca tuần"
-  description="Mở khóa sẽ cho phép chỉnh sửa lại phân ca của tuần này. Lý do mở khóa sẽ được lưu vào nhật ký hệ thống."
-  [periodLabel]="'Tuần ' + weekRangeLabel()"
-  [isLoading]="isUnlockingWeek()"
-  [errorMessage]="unlockWeekError()"
-  (confirmed)="executeUnlockWeek($event)"
-  (cancelled)="isUnlockWeekConfirmOpen.set(false)"
-/>
-
-<!-- MODAL CHỌN CA LÀM VIỆC NHANH CHO Ô NGÀY -->
-<app-shift-picker-modal
-  [isOpen]="isShiftPickerOpen()"
-  [employee]="pickingEmployee()"
-  [day]="pickingDay()"
-  [year]="selectedYear()"
-  [templates]="templates()"
-  [currentShiftCode]="currentShiftCode()"
-  (selectShift)="selectShiftForPicking($event)"
-  (closed)="closeShiftPicker()"
-/>
-
-<!-- DRAWER ĐIỀU PHỐI CA TRONG TUẦN CHO 1 NHÂN SỰ -->
-<app-shift-assign-drawer
-  [isOpen]="isAssignDrawerOpen()"
-  [employee]="editingEmployee()"
+<app-shift-schedule-modals
   [weekRangeLabel]="weekRangeLabel()"
+  [selectedYear]="selectedYear()"
   [weekDays]="weekDaysMeta()"
   [templates]="templates()"
   [assignments]="assignments()"
-  (selectShift)="onSelectShiftForDay($event.employee, $event.isoDate, $event.shiftCode)"
-  (closed)="isAssignDrawerOpen.set(false)"
-/>
-
-<!-- MODAL XÁC NHẬN XUẤT EXCEL -->
-<app-admin-modal
-  [isOpen]="isExportConfirmOpen()"
-  title="Xuất lịch phân ca tuần"
-  [message]="'Hệ thống sẽ xuất lịch phân ca tuần (' + weekRangeLabel() + ') cho ' + scheduleRows().length + ' nhân sự ra tệp Excel (.xlsx) theo mẫu chuẩn Café Sài Gòn Vintage. Bạn có muốn tiếp tục?'"
-  confirmText="Xuất tệp Excel"
-  cancelText="Hủy bỏ"
-  variant="primary"
-  [isLoading]="isExporting()"
-  (confirm)="confirmExportWeeklyScheduleExcel()"
-  (cancel)="isExportConfirmOpen.set(false)"
-/>
-
-<!-- MODAL XÁC NHẬN NHẬP EXCEL LỊCH CA TUẦN -->
-<app-admin-modal
-  [isOpen]="isImportConfirmOpen()"
-  title="Xác nhận nhập lịch phân ca tuần"
-  [message]="'Tìm thấy ' + pendingImportItems().length + ' lượt thay đổi ca làm cho ' + pendingImportEmployeeCount() + ' nhân sự trong tuần (' + weekRangeLabel() + '). Bạn có chắc chắn muốn áp dụng vào lịch ca tuần không?'"
-  confirmText="Áp dụng lịch ca"
-  cancelText="Hủy bỏ"
-  variant="primary"
-  [isLoading]="isImporting()"
-  (confirm)="confirmImportScheduleExcel()"
-  (cancel)="isImportConfirmOpen.set(false)"
+  [scheduleRowCount]="scheduleRows().length"
+  [isLockWeekConfirmOpen]="lockState.isLockWeekConfirmOpen()"
+  [isLockingWeek]="lockState.isLockingWeek()"
+  [lockWeekError]="lockState.lockWeekError()"
+  [isUnlockWeekConfirmOpen]="lockState.isUnlockWeekConfirmOpen()"
+  [isUnlockingWeek]="lockState.isUnlockingWeek()"
+  [unlockWeekError]="lockState.unlockWeekError()"
+  [isShiftPickerOpen]="isShiftPickerOpen()"
+  [pickingEmployee]="pickingEmployee()"
+  [pickingDay]="pickingDay()"
+  [currentShiftCode]="currentShiftCode()"
+  [isAssignDrawerOpen]="isAssignDrawerOpen()"
+  [editingEmployee]="editingEmployee()"
+  [isExportConfirmOpen]="isExportConfirmOpen()"
+  [isExporting]="isExporting()"
+  [isImportConfirmOpen]="isImportConfirmOpen()"
+  [isImporting]="isImporting()"
+  [pendingImportCount]="pendingImportItems().length"
+  [pendingImportEmployeeCount]="pendingImportEmployeeCount()"
+  (confirmLockWeek)="lockState.executeLock($event)"
+  (cancelLockWeek)="lockState.isLockWeekConfirmOpen.set(false)"
+  (confirmUnlockWeek)="lockState.executeUnlock($event)"
+  (cancelUnlockWeek)="lockState.isUnlockWeekConfirmOpen.set(false)"
+  (selectShiftForPicking)="selectShiftForPicking($event)"
+  (closeShiftPicker)="closeShiftPicker()"
+  (selectShiftForDay)="onSelectShiftForDay($event.employee, $event.isoDate, $event.shiftCode)"
+  (closeAssignDrawer)="isAssignDrawerOpen.set(false)"
+  (confirmExportExcel)="confirmExportWeeklyScheduleExcel()"
+  (cancelExportExcel)="isExportConfirmOpen.set(false)"
+  (confirmImportExcel)="confirmImportScheduleExcel()"
+  (cancelImportExcel)="isImportConfirmOpen.set(false)"
 />

@@ -1,6 +1,160 @@
+import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { ContractType } from '../../../models/employee';
 import { ContractItem, ContractTabMode } from '../../../services/hrm_contract_api';
+
+export const CONTRACT_STATUS_OPTIONS: ComboOption[] = [
+  { value: 'all', label: 'Tất cả trạng thái' },
+  { value: 'pending', label: 'Chờ duyệt' },
+  { value: 'active', label: 'Đang hiệu lực' },
+  { value: 'expired', label: 'Hết hạn' },
+  { value: 'terminated', label: 'Đã thanh lý' },
+  { value: 'rejected', label: 'Từ chối' },
+];
+
+export const CONTRACT_EXPIRING_DAYS_OPTIONS: ComboOption[] = [
+  { value: '15', label: 'Trong 15 ngày' },
+  { value: '30', label: 'Trong 30 ngày' },
+  { value: '60', label: 'Trong 60 ngày' },
+  { value: '90', label: 'Trong 90 ngày' },
+];
+
+export function buildContractGridColumns(mode: ContractTabMode, inline: boolean): GridColumn[] {
+  const cols: GridColumn[] = [
+    { key: 'contractCode', label: 'Mã HĐ', type: 'code', width: '8.75rem', subKey: 'actionLabel' },
+    { key: 'employeeCode', label: 'Mã NV', type: 'code', width: '5.75rem' },
+    { key: 'fullName', label: 'Nhân sự', type: 'text', bold: true, minWidth: '11rem' },
+    { key: 'position', label: 'Chức vụ', type: 'text', minWidth: '11.5rem' },
+    { key: 'branchName', label: 'Chi nhánh', type: 'pill', width: '9.5rem' },
+    { key: 'contractName', label: 'Loại hợp đồng', type: 'text', minWidth: '13.5rem', editable: inline },
+    { key: 'hourlyRate', label: 'Lương/giờ (₫)', type: 'currency', align: 'right', width: '7.5rem', bold: true },
+    { key: 'allowance', label: 'Phụ cấp (₫)', type: 'currency', align: 'right', width: '7.5rem' },
+    { key: 'startDate', label: 'Hiệu lực từ', type: 'date', width: '8.5rem' },
+    { key: 'endDateText', label: 'Đến ngày', type: 'text', align: 'center', width: '8.5rem' },
+  ];
+
+  if (mode === 'expiring') {
+    cols.push({
+      key: 'daysLeftText',
+      label: 'Thời hạn còn',
+      type: 'text',
+      align: 'center',
+      width: '7.5rem',
+      bold: true,
+      tone: 'info',
+    });
+  }
+
+  cols.push({
+    key: 'status',
+    label: 'Trạng thái',
+    type: 'badge',
+    align: 'center',
+    width: '8rem',
+    badgeMap: {
+      pending: { label: 'Chờ duyệt', variant: 'warning' },
+      active: { label: 'Hiệu lực', variant: 'success' },
+      expired: { label: 'Hết hạn', variant: 'neutral' },
+      terminated: { label: 'Đã thanh lý', variant: 'danger' },
+      rejected: { label: 'Từ chối', variant: 'danger' },
+    },
+  });
+
+  if (mode === 'history') {
+    cols.push({
+      key: 'approvalTrace',
+      label: 'Người đề xuất / Duyệt',
+      type: 'text',
+      minWidth: '11.5rem',
+      subKey: 'note',
+    });
+  }
+
+  return cols;
+}
+
+export function patchContractDraftMap(
+  map: Record<number, EditableContractRow>,
+  raw: ContractItem,
+  field: keyof EditableContractRow,
+  value: unknown,
+  contractTypes: ContractType[]
+): Record<number, EditableContractRow> {
+  const current: EditableContractRow = map[raw.contractId] ?? {
+    contractId: raw.contractId,
+    contractTypeId: raw.contractTypeId,
+    position: raw.position,
+    hourlyRate: raw.hourlyRate,
+    allowance: raw.allowance,
+    startDate: toIsoDateStr(raw.startDate),
+    endDate: toIsoDateStr(raw.endDate),
+    note: `Điều chỉnh trực tiếp trên bảng từ HĐ ${raw.contractCode}`,
+  };
+
+  const next: EditableContractRow = { ...current, [field]: value };
+
+  if (field === 'contractTypeId') {
+    const typeId = Number(value);
+    const found = contractTypes.find((t) => t.contractTypeId === typeId);
+    if (found) {
+      if (found.standardHourlyRate > 0) next.hourlyRate = found.standardHourlyRate;
+      next.allowance = found.allowance || 0;
+      next.endDate = calcContractEndDate(contractTypes, typeId, next.startDate);
+    }
+  } else if (field === 'startDate') {
+    next.endDate = calcContractEndDate(contractTypes, next.contractTypeId, String(value));
+  }
+
+  return { ...map, [raw.contractId]: next };
+}
+
+export function calcRenewStartIso(endDate?: string | null): string {
+  const baseDate = endDate ? new Date(endDate) : new Date();
+  if (endDate && !isNaN(baseDate.getTime())) {
+    baseDate.setDate(baseDate.getDate() + 1);
+  }
+  return isNaN(baseDate.getTime())
+    ? new Date().toISOString().slice(0, 10)
+    : baseDate.toISOString().slice(0, 10);
+}
+
+export function buildInlineContractChangePayload(
+  raw: ContractItem,
+  draft: EditableContractRow,
+  tabMode: ContractTabMode,
+  autoApproveIfAllowed: boolean
+) {
+  return {
+    employeeId: raw.employeeId,
+    contractTypeId: Number(draft.contractTypeId),
+    position: draft.position.trim(),
+    hourlyRate: Number(draft.hourlyRate) || 0,
+    allowance: Number(draft.allowance) || 0,
+    startDate: draft.startDate,
+    endDate: draft.endDate || null,
+    actionType: (tabMode === 'expiring' ? 'renew' : 'adjust') as 'renew' | 'adjust',
+    targetContractId: raw.contractId,
+    note: draft.note,
+    autoApproveIfAllowed,
+  };
+}
+
+export function buildTerminateContractPayload(raw: ContractItem, autoApproveIfAllowed: boolean) {
+  const todayStr = new Date().toISOString().slice(0, 10);
+  return {
+    employeeId: raw.employeeId,
+    contractTypeId: raw.contractTypeId,
+    position: raw.position,
+    hourlyRate: raw.hourlyRate,
+    allowance: raw.allowance,
+    startDate: todayStr,
+    endDate: todayStr,
+    actionType: 'terminate' as const,
+    targetContractId: raw.contractId,
+    note: `Thanh lý hợp đồng ${raw.contractCode}`,
+    autoApproveIfAllowed,
+  };
+}
 
 export interface EditableContractRow {
   contractId: number;

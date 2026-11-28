@@ -32,35 +32,22 @@ import {
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
 import { API_ORIGIN, API_V1_URL } from '../../core/api_config';
-
-type ProfileTab = 'info' | 'password' | 'addresses' | 'vouchers' | 'cart' | 'orders';
-
-interface AddressDraft {
-  id: number;
-  label: string;
-  receiverName: string;
-  receiverPhone: string;
-  fullAddress: string;
-  isDefault: boolean;
-}
-
-interface ProvinceOption {
-  provinceId: string;
-  name: string;
-}
-
-interface WardOption {
-  wardId: string;
-  provinceId: string;
-  name: string;
-}
-
-const TIER_LABELS: Record<string, string> = {
-  Standard: 'Đồng Điệu (Standard)',
-  Silver: 'Hạng Bạc (Silver)',
-  Gold: 'Hạng Vàng (Gold)',
-  VIP: 'Thượng Khách (VIP)',
-};
+import {
+  AddressDraft,
+  PROFILE_GENDER_OPTIONS,
+  ProfileTab,
+  ProvinceOption,
+  TIER_LABELS,
+  VALID_PROFILE_TABS,
+  WardOption,
+  buildFallbackCustomerProfile,
+  canCancelOrderDirectly,
+  canRequestOrderReturn,
+  computeEstimatedDiscount,
+  extractHttpErrorMessage,
+  formatVnd,
+  getOrderStatusLabel,
+} from './profile.helpers';
 
 @Component({
   selector: 'app-page-profile',
@@ -87,7 +74,7 @@ const TIER_LABELS: Record<string, string> = {
     LucideTrash2,
   ],
   templateUrl: './profile.html',
-  styleUrl: './profile.css',
+  styleUrls: ['./profile.css', './profile.forms.css', './profile.commerce.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageProfile implements OnInit {
@@ -123,18 +110,13 @@ export class PageProfile implements OnInit {
     this.wallet().myVouchers.filter((v) => v.status === 'Available')
   );
 
-  readonly estimatedDiscount = computed(() => {
-    const cvId = this.selectedCustomerVoucherId();
-    const sub = this.cartSubtotal();
-    if (!cvId || sub <= 0) return 0;
-    const v = this.availableCustomerVouchers().find((item) => item.customerVoucherId === cvId);
-    if (!v || sub < v.minOrderAmount) return 0;
-    if (v.discountType === 'Percentage') {
-      const raw = Math.round((sub * v.discountValue) / 100);
-      return v.maxDiscountAmount ? Math.min(raw, v.maxDiscountAmount) : raw;
-    }
-    return Math.min(v.discountValue, sub);
-  });
+  readonly estimatedDiscount = computed(() =>
+    computeEstimatedDiscount(
+      this.selectedCustomerVoucherId(),
+      this.cartSubtotal(),
+      this.availableCustomerVouchers(),
+    )
+  );
 
   readonly estimatedShipping = computed(() =>
     this.selectedOrderType() === 'OnlineDelivery' && this.cartSubtotal() > 0 ? 15000 : 0
@@ -153,11 +135,7 @@ export class PageProfile implements OnInit {
   readonly selectedWardId = signal('');
   readonly openDropdown = signal<'province' | 'ward' | null>(null);
 
-  readonly genderOptions: ComboBoxOption[] = [
-    { value: 'Nam', label: 'Nam' },
-    { value: 'Nữ', label: 'Nữ' },
-    { value: 'Khác', label: 'Khác' },
-  ];
+  readonly genderOptions: ComboBoxOption[] = PROFILE_GENDER_OPTIONS;
 
   readonly provinceOptions = computed<ComboBoxOption[]>(() =>
     this.provinces().map((p) => ({ value: p.provinceId, label: p.name })),
@@ -205,7 +183,7 @@ export class PageProfile implements OnInit {
 
   ngOnInit(): void {
     const tabParam = this.route.snapshot.queryParamMap.get('tab') as ProfileTab | null;
-    if (tabParam && ['info', 'password', 'addresses', 'vouchers', 'cart', 'orders'].includes(tabParam)) {
+    if (tabParam && VALID_PROFILE_TABS.includes(tabParam)) {
       this.activeTab.set(tabParam);
     }
 
@@ -336,23 +314,7 @@ export class PageProfile implements OnInit {
       const sessionUser = this.authService.user();
       if (sessionUser) {
         this.isFallbackPreview.set(true);
-        this.applyProfile({
-          customerId: sessionUser.customerId ?? 0,
-          userId: sessionUser.userId,
-          username: sessionUser.username,
-          fullName: sessionUser.fullName,
-          phoneNumber: sessionUser.phoneNumber ?? '',
-          email: sessionUser.email,
-          defaultAddress: null,
-          membershipTier: 'Standard',
-          loyaltyPoints: 0,
-          totalOrders: 0,
-          totalSpent: 0,
-          dateOfBirth: null,
-          gender: '',
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
+        this.applyProfile(buildFallbackCustomerProfile(sessionUser));
         this.errorMsg.set('Không xác thực được hồ sơ máy chủ (401). Vui lòng đăng nhập lại tài khoản khách hàng để xem giỏ hàng và đơn hàng.');
       } else {
         this.errorMsg.set('Không thể tải thông tin hồ sơ khách hàng.');
@@ -522,10 +484,7 @@ export class PageProfile implements OnInit {
       }
       this.successMsg.set('Đổi voucher thành công! Mã đã được lưu vào Ví Voucher.');
     } catch (err: unknown) {
-      const msg =
-        (err as { error?: { message?: string } })?.error?.message ??
-        'Không đủ Điểm Fiin hoặc voucher đã hết lượt.';
-      this.errorMsg.set(msg);
+      this.errorMsg.set(extractHttpErrorMessage(err, 'Không đủ Điểm Fiin hoặc voucher đã hết lượt.'));
     } finally {
       this.redeemingVoucherId.set(null);
     }
@@ -558,10 +517,7 @@ export class PageProfile implements OnInit {
         `Đặt hàng thành công! Mã đơn ${result.orderCode} (${result.totalAmount.toLocaleString('vi-VN')}đ).`
       );
     } catch (err: unknown) {
-      const msg =
-        (err as { error?: { message?: string } })?.error?.message ??
-        'Đặt hàng thất bại. Vui lòng thử lại.';
-      this.errorMsg.set(msg);
+      this.errorMsg.set(extractHttpErrorMessage(err, 'Đặt hàng thất bại. Vui lòng thử lại.'));
     } finally {
       this.placingOrder.set(false);
     }
@@ -583,45 +539,14 @@ export class PageProfile implements OnInit {
       await this.orderService.loadVoucherWallet();
       this.successMsg.set(msg);
     } catch (err: unknown) {
-      const msg =
-        (err as { error?: { message?: string } })?.error?.message ??
-        'Không thể xử lý yêu cầu hủy/trả món.';
-      this.errorMsg.set(msg);
+      this.errorMsg.set(extractHttpErrorMessage(err, 'Không thể xử lý yêu cầu hủy/trả món.'));
     } finally {
       this.cancellingOrderId.set(null);
     }
   }
 
-  orderStatusLabel(status: string): string {
-    switch (status) {
-      case 'Pending':
-        return 'Lên món (Chờ pha chế)';
-      case 'Confirmed':
-        return 'Đã xác nhận';
-      case 'Processing':
-        return 'Đang làm món';
-      case 'Ready':
-        return 'Đã pha xong';
-      case 'Delivering':
-        return 'Đang giao món';
-      case 'Completed':
-        return 'Hoàn thành';
-      case 'Cancelled':
-        return 'Đã hủy';
-      default:
-        return status;
-    }
-  }
-
-  canCancelDirectly(status: string): boolean {
-    return status === 'Pending' || status === 'Confirmed';
-  }
-
-  canRequestReturn(status: string): boolean {
-    return status === 'Processing' || status === 'Ready' || status === 'Delivering';
-  }
-
-  formatCurrency(amount: number): string {
-    return amount.toLocaleString('vi-VN') + 'đ';
-  }
+  readonly orderStatusLabel = getOrderStatusLabel;
+  readonly canCancelDirectly = canCancelOrderDirectly;
+  readonly canRequestReturn = canRequestOrderReturn;
+  readonly formatCurrency = formatVnd;
 }

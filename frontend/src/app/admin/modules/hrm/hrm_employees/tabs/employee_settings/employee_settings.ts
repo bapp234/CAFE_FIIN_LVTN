@@ -37,26 +37,25 @@ import {
   RolePermissionMapping,
 } from '../../../services/hrm_api_models';
 import { HrmRbacApi } from '../../../services/hrm_rbac_api';
+import {
+  APPROVAL_LEVEL_OPTIONS,
+  EMPLOYEE_SETTINGS_COLUMNS,
+  ROW_APPROVAL_LEVEL_OPTIONS,
+  filterEmployeePermissionSettings,
+  getLevelBadgeClass,
+  getRoleBadgeClass,
+  getRoleDisplayLabel,
+  groupPermissionsByModule,
+  mapEmployeePermissionRows,
+  parseRoleList,
+} from './employee_settings_helpers';
 
-export const APPROVAL_LEVEL_OPTIONS: ComboOption[] = [
-  { value: 'all', label: 'Tất cả cấp duyệt' },
-  { value: '0', label: 'Không có quyền duyệt' },
-  { value: '1', label: 'Cấp 1' },
-  { value: '2', label: 'Cấp 2' },
-  { value: '3', label: 'Cấp 3' },
-];
-
-export const ROW_APPROVAL_LEVEL_OPTIONS = [
-  { value: 0, label: '0 - Không duyệt' },
-  { value: 1, label: 'Cấp 1' },
-  { value: 2, label: 'Cấp 2' },
-  { value: 3, label: 'Cấp 3' },
-];
+export { APPROVAL_LEVEL_OPTIONS, ROW_APPROVAL_LEVEL_OPTIONS } from './employee_settings_helpers';
 
 @Component({
   selector: 'app-employee-settings',
   templateUrl: './employee_settings.html',
-  styleUrl: './employee_settings.css',
+  styleUrls: ['./employee_settings.css', './employee_settings_modal.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
@@ -105,114 +104,22 @@ export class EmployeeSettings {
   readonly rowApprovalOptions = ROW_APPROVAL_LEVEL_OPTIONS;
 
   // ---- Cột hiển thị cho AdminGridTable ----
-  readonly columns = computed<GridColumn[]>(() => [
-    {
-      key: 'employeeCode',
-      label: 'MÃ NV',
-      type: 'code',
-      align: 'center',
-      width: '7.5rem',
-      sortable: true,
-      mono: true,
-    },
-    {
-      key: 'fullName',
-      label: 'HỌ VÀ TÊN',
-      type: 'text',
-      align: 'left',
-      width: '14rem',
-      sortable: true,
-      bold: true,
-    },
-    {
-      key: 'position',
-      label: 'CHỨC VỤ / VỊ TRÍ',
-      type: 'text',
-      align: 'left',
-      width: '12.5rem',
-      sortable: true,
-    },
-    {
-      key: 'branchName',
-      label: 'CHI NHÁNH',
-      type: 'pill',
-      align: 'left',
-      width: '11.5rem',
-      sortable: true,
-    },
-    {
-      key: 'roles',
-      label: 'QUYỀN HẠN (VAI TRÒ)',
-      align: 'left',
-      width: '18rem',
-      editable: true,
-    },
-    {
-      key: 'approvalLevel',
-      label: 'CẤP DUYỆT (APPROVAL LEVEL)',
-      align: 'center',
-      width: '15.5rem',
-      editable: true,
-    },
-  ]);
+  readonly columns = computed<GridColumn[]>(() => EMPLOYEE_SETTINGS_COLUMNS);
 
   // ---- Danh sách hiển thị sau khi lọc Client ----
-  readonly filteredEmployees = computed<EmployeePermissionSettingItem[]>(() => {
-    const list = this.employeeList();
-    const branchId = this.branchService.selectedBranchId();
-    const lvl = this.levelFilter();
-    const q = this.searchQuery().toLowerCase().trim();
-
-    return list.filter((emp) => {
-      // 1. Lọc theo chi nhánh
-      if (branchId && branchId !== 'all') {
-        const branchNum = Number(branchId);
-        if (emp.branchId !== branchNum) {
-          return false;
-        }
-      }
-
-      // 2. Lọc theo cấp duyệt
-      if (lvl !== 'all') {
-        const lvlNum = Number(lvl);
-        if (emp.approvalLevel !== lvlNum) {
-          return false;
-        }
-      }
-
-      // 3. Tìm kiếm theo mã, họ tên, chức vụ, username, vai trò
-      if (q) {
-        const matchCode = (emp.employeeCode || '').toLowerCase().includes(q);
-        const matchName = (emp.fullName || '').toLowerCase().includes(q);
-        const matchPos = (emp.position || '').toLowerCase().includes(q);
-        const matchUser = (emp.username || '').toLowerCase().includes(q);
-        const matchRoles = (emp.roleNames || '').toLowerCase().includes(q);
-        if (!matchCode && !matchName && !matchPos && !matchUser && !matchRoles) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  });
+  readonly filteredEmployees = computed<EmployeePermissionSettingItem[]>(() =>
+    filterEmployeePermissionSettings(
+      this.employeeList(),
+      this.branchService.selectedBranchId(),
+      this.levelFilter(),
+      this.searchQuery(),
+    )
+  );
 
   // ---- Chuyển đổi thành GridRow cho AdminGridTable ----
-  readonly tableRows = computed<GridRow[]>(() => {
-    return this.filteredEmployees().map((emp) => ({
-      id: emp.employeeId,
-      employeeId: emp.employeeId,
-      employeeCode: emp.employeeCode,
-      code: emp.employeeCode,
-      fullName: emp.fullName,
-      position: emp.position || '—',
-      branchName: emp.branchName || 'Toàn hệ thống',
-      roles: emp.roleNames || '',
-      roleNames: emp.roleNames || '',
-      approvalLevel: emp.approvalLevel,
-      approvalLevelName: emp.approvalLevelName,
-      _raw: emp,
-    }));
-  });
+  readonly tableRows = computed<GridRow[]>(() =>
+    mapEmployeePermissionRows(this.filteredEmployees())
+  );
 
   // ---- Quản lý Modal Phân Quyền (Dấu +) & Ma trận 15 Permissions ----
   readonly isRoleModalOpen = signal(false);
@@ -235,19 +142,9 @@ export class EmployeeSettings {
     return active;
   });
 
-  readonly permissionModuleGroups = computed<{ moduleName: string; items: PermissionItem[] }[]>(() => {
-    const perms = this.allPermissions();
-    const groups: { moduleName: string; items: PermissionItem[] }[] = [];
-    for (const p of perms) {
-      let g = groups.find((x) => x.moduleName === p.moduleName);
-      if (!g) {
-        g = { moduleName: p.moduleName, items: [] };
-        groups.push(g);
-      }
-      g.items.push(p);
-    }
-    return groups;
-  });
+  readonly permissionModuleGroups = computed<{ moduleName: string; items: PermissionItem[] }[]>(() =>
+    groupPermissionsByModule(this.allPermissions())
+  );
 
   // Trạng thái cập nhật nhanh cấp duyệt trên dòng
   readonly updatingEmployeeIds = signal<Record<number, boolean>>({});
@@ -517,65 +414,10 @@ export class EmployeeSettings {
   // =========================================================================
   // HELPER FORMAT & HIỂN THỊ
   // =========================================================================
-  getRoleList(roleNames: string | undefined): string[] {
-    if (!roleNames) return [];
-    return roleNames
-      .split(',')
-      .map((r) => r.trim())
-      .filter((r) => r.length > 0);
-  }
-
-  getRoleDisplayLabel(roleName: string): string {
-    switch ((roleName || '').trim()) {
-      case 'Admin':
-        return 'Quản trị hệ thống';
-      case 'HRManager':
-        return 'Nhân sự & Tiền lương';
-      case 'StoreManager':
-        return 'Quản lý chi nhánh';
-      case 'ShiftLeader':
-        return 'Trưởng ca vận hành';
-      case 'Accountant':
-        return 'Kế toán & Kho';
-      case 'Cashier':
-        return 'Thu ngân POS';
-      case 'ServiceStaff':
-        return 'Phục vụ (Order & Ca)';
-      case 'Barista':
-        return 'Pha chế (Quầy & Ca)';
-      default:
-        return roleName;
-    }
-  }
-
-  getRoleBadgeClass(roleName: string): string {
-    const r = roleName.toLowerCase();
-    if (r.includes('admin') || r.includes('giám đốc')) return 'role-pill-red';
-    if (r.includes('hrm') || r.includes('nhân sự')) return 'role-pill-blue';
-    if (r.includes('manager') || r.includes('quản lý') || r.includes('cửa hàng trưởng')) return 'role-pill-amber';
-    if (r.includes('cashier') || r.includes('thu ngân')) return 'role-pill-emerald';
-    if (r.includes('leader') || r.includes('trưởng ca')) return 'role-pill-cyan';
-    if (r.includes('accountant') || r.includes('kế toán')) return 'role-pill-indigo';
-    if (r.includes('service') || r.includes('phục vụ')) return 'role-pill-amber';
-    return 'role-pill-gray';
-  }
-
-  getLevelBadgeClass(level: number): string {
-    switch (level) {
-      case 5:
-        return 'level-badge-5';
-      case 4:
-        return 'level-badge-4';
-      case 3:
-        return 'level-badge-3';
-      case 2:
-        return 'level-badge-2';
-      case 1:
-        return 'level-badge-1';
-      default:
-        return 'level-badge-0';
-    }
-  }
+  readonly getRoleList = parseRoleList;
+  readonly getRoleDisplayLabel = getRoleDisplayLabel;
+  readonly getRoleBadgeClass = getRoleBadgeClass;
+  readonly getLevelBadgeClass = getLevelBadgeClass;
 
   onSearchChange(kw: string): void {
     this.searchQuery.set(kw);

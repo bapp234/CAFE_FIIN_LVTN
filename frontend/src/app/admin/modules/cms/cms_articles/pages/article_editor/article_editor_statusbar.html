@@ -1,0 +1,47 @@
+<footer class="word-status-bar" aria-label="Thanh trạng thái, đánh giá SEO trực tiếp và thu phóng">
+  <div class="wsb-left">
+    <span><b>{{ wordCount() }}</b> từ</span>
+    <span class="wsb-dot">·</span>
+    <span><b>{{ charCount() }}</b> ký tự</span>
+
+    <span class="ribbon-sep" aria-hidden="true"></span>
+
+    <!-- BÁO SEO TRỰC TIẾP NGAY KHI GÕ -->
+    <div class="wsb-seo-pill" [attr.data-level]="seoScoreLevel()" [title]="seoTooltip()">
+      <span class="wsb-seo-dot"></span>
+      <b>SEO {{ seoScorePercent() }}%</b>
+      <span class="wsb-seo-tip">{{ liveSeoNextTip() }}</span>
+    </div>
+  </div>
+
+  <div class="wsb-right">
+    <div class="wsb-layout-switch" role="group" aria-label="Chế độ khổ giấy">
+      <button type="button" class="wsb-btn" [class.is-active]="pageLayout() === 'page'"
+        title="Khổ giấy căn giữa kiểu Word" (click)="pageLayoutChange.emit('page')">
+        <svg lucideFileText aria-hidden="true"></svg>
+        <span>Khổ giấy</span>
+      </button>
+      <button type="button" class="wsb-btn" [class.is-active]="pageLayout() === 'full'" title="Tràn hết chiều ngang"
+        (click)="pageLayoutChange.emit('full')">
+        <svg lucideMaximize2 aria-hidden="true"></svg>
+        <span>Tràn lề</span>
+      </button>
+    </div>
+
+    <span class="ribbon-sep" aria-hidden="true"></span>
+
+    <div class="wsb-zoom" role="group" aria-label="Phóng to thu nhỏ trang viết">
+      <button type="button" class="wsb-zoom-btn" title="Thu nhỏ (-10%)" [disabled]="zoomPercent() <= 80"
+        (click)="zoomOut.emit()">
+        <svg lucideMinus aria-hidden="true"></svg>
+      </button>
+      <button type="button" class="wsb-zoom-val" title="Nhấn để đặt lại 100%" (click)="resetZoom.emit()">
+        {{ zoomPercent() }}%
+      </button>
+      <button type="button" class="wsb-zoom-btn" title="Phóng to (+10%)" [disabled]="zoomPercent() >= 140"
+        (click)="zoomIn.emit()">
+        <svg lucidePlus aria-hidden="true"></svg>
+      </button>
+    </div>
+  </div>
+</footer>

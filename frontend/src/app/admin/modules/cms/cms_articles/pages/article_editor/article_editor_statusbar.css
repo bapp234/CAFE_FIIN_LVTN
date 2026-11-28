@@ -1,0 +1,134 @@
+@reference "../../../../../../../styles.css";
+
+.ribbon-sep {
+  width: 1px;
+  height: 1.25rem;
+  background-color: var(--color-vien-co);
+  margin: 0 0.25rem;
+}
+
+.word-status-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 0.35rem 0.9rem;
+  background-color: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+}
+
+.wsb-left,
+.wsb-right {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.wsb-left b {
+  color: var(--color-nau-dam);
+}
+
+.wsb-dot {
+  opacity: 0.5;
+}
+
+.wsb-seo-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  height: 1.55rem;
+  padding: 0 0.55rem;
+  border-radius: 9999px;
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  font-size: 0.7rem;
+  max-width: 30rem;
+}
+
+.wsb-seo-dot {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  flex-shrink: 0;
+  background-color: var(--color-do);
+}
+
+.wsb-seo-pill[data-level='good'] .wsb-seo-dot {
+  background-color: var(--color-xanh-dam);
+}
+
+.wsb-seo-pill[data-level='medium'] .wsb-seo-dot {
+  background-color: #d4a017;
+}
+
+.wsb-seo-pill[data-level='low'] .wsb-seo-dot {
+  background-color: var(--color-do);
+}
+
+.wsb-seo-tip {
+  color: var(--color-nau-xam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wsb-layout-switch,
+.wsb-zoom {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+
+.wsb-btn,
+.wsb-zoom-btn,
+.wsb-zoom-val {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  height: 1.55rem;
+  padding: 0 0.45rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 2px);
+  background: transparent;
+  color: var(--color-nau-xam);
+  font-size: 0.7rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.wsb-btn svg,
+.wsb-zoom-btn svg {
+  width: 0.78rem;
+  height: 0.78rem;
+}
+
+.wsb-btn:hover,
+.wsb-zoom-btn:hover:not(:disabled),
+.wsb-zoom-val:hover {
+  background-color: var(--color-trang);
+  border-color: var(--color-vien-co);
+  color: var(--color-nau-dam);
+}
+
+.wsb-btn.is-active {
+  background-color: var(--color-trang);
+  border-color: var(--color-vien-co);
+  color: var(--color-nau-dam);
+}
+
+.wsb-zoom-val {
+  min-width: 2.8rem;
+  font-family: monospace;
+  color: var(--color-nau-dam);
+}
+
+.wsb-zoom-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}

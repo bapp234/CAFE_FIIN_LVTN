@@ -1,0 +1,48 @@
+@if (selectedCount() > 0) {
+  <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác phân ca đã chọn">
+    <div class="hrm-fab-left">
+      <span class="hrm-fab-count">
+        Đã chọn <b>{{ selectedCount() }}</b> nhân sự
+      </span>
+    </div>
+    <div class="hrm-fab-right">
+      @if (!isAllSelected()) {
+        <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll.emit()">
+          Chọn tất cả ({{ totalRows() }})
+        </button>
+      }
+      <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection.emit()">
+        Bỏ chọn
+      </button>
+
+      <app-admin-combo-box
+        class="combo-bulk-day"
+        placement="top"
+        [options]="bulkDayOptions()"
+        [value]="effectiveBulkDayIso()"
+        (valueChange)="bulkDayIso.set($event)"
+        ariaLabel="Chọn ngày xếp ca hàng loạt"
+      />
+
+      <app-admin-combo-box
+        class="combo-bulk-shift"
+        placement="top"
+        [options]="bulkShiftOptions()"
+        [value]="bulkShiftCode()"
+        (valueChange)="bulkShiftCode.set($event)"
+        ariaLabel="Chọn mẫu ca xếp hàng loạt"
+      />
+
+      <app-admin-button
+        [title]="isWeekLocked() ? 'Tuần ca đã khóa' : 'Xếp ca đã chọn cho toàn bộ nhân sự đang tích'"
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        [disabled]="isWeekLocked() || isBulkAssigning()"
+        (clicked)="onApplyClick()"
+      >
+        <svg lucideCheck [class.animate-spin]="isBulkAssigning()" aria-hidden="true"></svg>
+        <span>{{ isBulkAssigning() ? 'Đang xếp...' : 'Áp dụng ca (' + selectedCount() + ')' }}</span>
+      </app-admin-button>
+    </div>
+  </div>
+}

@@ -1,0 +1,305 @@
+@reference "../../../styles.css";
+
+/* LƯỚI TRƯỜNG HỢP HOÀN TRẢ */
+.cases-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.case-card {
+  display: flex;
+  gap: 0.85rem;
+  padding: 1.15rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.case-number {
+  font-family: var(--font-display);
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: var(--color-do);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.case-content {
+  flex: 1;
+}
+
+.case-title {
+  margin: 0 0 0.45rem;
+  font-family: var(--font-heading);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.case-desc {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.6;
+  color: var(--color-nau-xam);
+}
+
+/* HỘP CẢNH BÁO / LƯU Ý */
+.alert-box {
+  margin-top: 1.25rem;
+  padding: 1.25rem 1.4rem;
+  border-radius: var(--radius-sm);
+}
+
+.alert-warning {
+  background-color: #fef8ee;
+  border: 1px solid #e9c882;
+  border-left: 5px solid var(--color-do);
+}
+
+.alert-header {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.alert-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--color-do);
+  flex-shrink: 0;
+}
+
+.alert-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.styled-list {
+  margin: 0.5rem 0 0;
+  padding-left: 1.25rem;
+  font-size: 0.95rem;
+  line-height: 1.7;
+  color: var(--color-den);
+}
+
+.styled-list li {
+  margin-bottom: 0.5rem;
+}
+
+.sub-styled-list {
+  margin: 0.4rem 0;
+  padding-left: 1.25rem;
+  list-style-type: circle;
+  color: var(--color-nau-xam);
+}
+
+.sub-styled-list li {
+  margin-bottom: 0.35rem;
+}
+
+/* THẺ CON TRONG ĐIỀU 3 */
+.sub-policy-card {
+  margin-top: 1rem;
+  padding: 1.15rem 1.25rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.sub-policy-title {
+  margin: 0 0 0.65rem;
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+/* STEPPER 3 BƯỚC (ĐIỀU 4) */
+.stepper-timeline {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  margin-top: 1.25rem;
+}
+
+.step-card {
+  display: flex;
+  gap: 1.25rem;
+  padding: 1.25rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.step-indicator {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex-shrink: 0;
+}
+
+.step-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+}
+
+.step-line {
+  flex: 1;
+  width: 2px;
+  background-color: var(--color-vien-co);
+  margin-top: 0.5rem;
+}
+
+.step-info {
+  flex: 1;
+}
+
+.step-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.08rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.step-desc {
+  margin: 0 0 0.5rem;
+  font-size: 0.95rem;
+  line-height: 1.65;
+  color: var(--color-nau-xam);
+}
+
+/* PHƯƠNG THỨC THANH TOÁN (ĐIỀU 6) */
+.payment-method-box {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 1.15rem 1.35rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  margin-bottom: 1rem;
+}
+
+.payment-icon-wrap {
+  width: 2.75rem;
+  height: 2.75rem;
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+
+.payment-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.payment-info {
+  flex: 1;
+}
+
+.payment-name {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.payment-detail {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  color: var(--color-nau-xam);
+}
+
+/* BIỂU PHÍ VẬN CHUYỂN (ĐIỀU 7) */
+.fee-cards-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin: 1.25rem 0;
+}
+
+.fee-card {
+  position: relative;
+  padding: 1.5rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.fee-card--highlight {
+  border: 2px solid var(--color-do);
+  background-color: var(--color-trang);
+}
+
+.fee-tag {
+  display: inline-block;
+  padding: 0.2rem 0.55rem;
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  border-radius: var(--radius-sm);
+  margin-bottom: 0.75rem;
+}
+
+.fee-card--highlight .fee-tag {
+  background-color: var(--color-do);
+}
+
+.fee-price {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  font-weight: 700;
+  color: var(--color-do);
+  line-height: 1;
+  margin-bottom: 0.65rem;
+}
+
+.fee-condition {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.fee-scope {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  color: var(--color-nau-xam);
+}
+
+.text-footnote {
+  margin-top: 0.85rem;
+  font-style: italic;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--color-nau-xam);
+}
+

@@ -1,0 +1,271 @@
+@reference "../../../styles.css";
+
+/* =========================================
+   6. HỎI ĐÁP FAQ ACCORDION
+   ========================================= */
+.section-faq {
+  padding: 4rem 0 5rem;
+}
+
+.faq-container {
+  max-width: 860px;
+}
+
+.faq-accordion-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+}
+
+.faq-item {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  transition: border-color 180ms ease;
+}
+
+.faq-item.is-open {
+  border-color: var(--color-do);
+}
+
+.faq-question-btn {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 1.15rem 1.35rem;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+.faq-question-text {
+  font-family: var(--font-heading);
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--color-den);
+  line-height: 1.4;
+  padding-right: 1rem;
+}
+
+.faq-toggle-icon {
+  width: 1.2rem;
+  height: 1.2rem;
+  color: var(--color-do);
+  flex-shrink: 0;
+  transition: transform 200ms ease;
+}
+
+.faq-item.is-open .faq-toggle-icon {
+  transform: rotate(180deg);
+}
+
+.faq-answer-panel {
+  padding: 0 1.35rem 1.25rem;
+  border-top: 1px dashed var(--color-vien-co);
+}
+
+.faq-answer-text {
+  margin: 0.85rem 0 0;
+  font-size: 0.94rem;
+  line-height: 1.65;
+  color: var(--color-nau-xam);
+}
+
+.faq-support-box {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  padding: 1rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  color: var(--color-nau-xam);
+}
+
+.faq-hotline-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  color: var(--color-do);
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.faq-hotline-link:hover {
+  text-decoration: underline;
+}
+
+.hotline-icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =========================================
+   7. FLOATING ACTIONS (FAB) & TOAST
+   ========================================= */
+.floating-actions-group {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  z-index: 50;
+}
+
+.fab-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border-radius: var(--radius-sm);
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 2px 8px rgba(35, 31, 28, 0.2);
+  transition: transform 180ms ease;
+  text-decoration: none;
+}
+
+.fab-btn:hover {
+  transform: translateY(-2px);
+}
+
+.fab-top {
+  background-color: var(--color-xanh-duong);
+  color: var(--color-trang);
+}
+
+.fab-call {
+  background-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.fab-icon {
+  width: 1.25rem;
+  height: 1.25rem;
+}
+
+.toast-notification {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.25rem;
+  background-color: var(--color-den);
+  color: var(--color-trang);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.25);
+  z-index: 999;
+  animation: fadeInToast 200ms ease;
+}
+
+.toast-icon {
+  width: 1.1rem;
+  height: 1.1rem;
+  color: #86efac;
+}
+
+@keyframes fadeInToast {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 10px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* =========================================
+   RESPONSIVE DESIGN (360px, 768px, 1024px)
+   ========================================= */
+@media (max-width: 1024px) {
+  .hero-grid {
+    grid-template-columns: 1fr;
+    gap: 2.5rem;
+  }
+
+  .tiers-grid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .vouchers-cards-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .hero-heading {
+    font-size: 1.75rem;
+  }
+
+  .hero-desc {
+    font-size: 0.95rem;
+  }
+
+  .tiers-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .steps-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .ticket-card {
+    flex-direction: column;
+  }
+
+  .ticket-stub {
+    width: 100%;
+    padding: 1rem;
+    border-right: none;
+    border-bottom: 2px dashed rgba(255, 253, 247, 0.4);
+  }
+
+  .stub-punch-hole {
+    display: none;
+  }
+
+  .voucher-cta-bar {
+    flex-direction: column;
+    text-align: center;
+  }
+
+  .btn-go-menu {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .btn-primary-card,
+  .btn-secondary-card,
+  .tier-card,
+  .ticket-card,
+  .filter-pill,
+  .btn-copy-code,
+  .btn-go-menu,
+  .fab-btn {
+    transition: none;
+  }
+
+  .toast-notification {
+    animation: none;
+  }
+}
+

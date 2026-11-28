@@ -57,11 +57,17 @@ import {
 } from '../../../hrm_requests/request_helpers';
 import { ContractImportPreviewModalComponent } from '../../components/contract_import_preview_modal/contract_import_preview_modal';
 import {
+  CONTRACT_EXPIRING_DAYS_OPTIONS,
+  CONTRACT_STATUS_OPTIONS,
   EditableContractRow,
   buildContractExportPayload,
+  buildContractGridColumns,
   buildContractGridRows,
+  buildInlineContractChangePayload,
+  buildTerminateContractPayload,
   calcContractEndDate,
-  toIsoDateStr,
+  calcRenewStartIso,
+  patchContractDraftMap,
 } from './contract_grid_helpers';
 
 @Component({
@@ -116,12 +122,7 @@ export class ContractGridTab implements OnInit {
   readonly isSubmitting = signal(false);
 
   readonly items = signal<ContractItem[]>([]);
-  readonly summary = signal<ContractSummary>({
-    activeCount: 0,
-    expiringSoonCount: 0,
-    pendingApprovalCount: 0,
-    closedCount: 0,
-  });
+  readonly summary = signal<ContractSummary>({ activeCount: 0, expiringSoonCount: 0, pendingApprovalCount: 0, closedCount: 0 });
   readonly contractTypes = signal<ContractType[]>([]);
   readonly employees = signal<Employee[]>([]);
 
@@ -135,21 +136,14 @@ export class ContractGridTab implements OnInit {
   readonly isAccountantReadOnly = computed(() => {
     const u = this.session.user();
     if (!u) return true;
-    const isAcc = u.roles.some((r) => r.toLowerCase() === 'accountant');
-    return isAcc && u.hierarchyLevel < 5 && !u.roles.some((r) => r.toLowerCase() === 'hrmanager');
+    return u.roles.some((r) => r.toLowerCase() === 'accountant') && u.hierarchyLevel < 5 && !u.roles.some((r) => r.toLowerCase() === 'hrmanager');
   });
-  readonly canProposeChange = computed(
-    () => !this.isAccountantReadOnly() && this.session.hierarchyLevel() >= 3
-  );
-  readonly isInlineEditableTab = computed(
-    () => this.canProposeChange() && this.tabMode() === 'current'
-  );
+  readonly canProposeChange = computed(() => !this.isAccountantReadOnly() && this.session.hierarchyLevel() >= 3);
+  readonly isInlineEditableTab = computed(() => this.canProposeChange() && this.tabMode() === 'current');
 
   readonly cellTemplates = computed<Record<string, TemplateRef<unknown>>>(() => {
-    if (!this.isInlineEditableTab()) return {};
-    const map: Record<string, TemplateRef<unknown>> = {};
-    if (this.tplContractType()) map['contractName'] = this.tplContractType()!;
-    return map;
+    const tpl = this.tplContractType();
+    return this.isInlineEditableTab() && tpl ? { contractName: tpl } : ({} as Record<string, TemplateRef<unknown>>);
   });
 
   // ---- Drawer chỉ dùng cho "+ Ký hợp đồng mới" ----
@@ -189,77 +183,12 @@ export class ContractGridTab implements OnInit {
     })),
   ]);
 
-  readonly statusOptions: ComboOption[] = [
-    { value: 'all', label: 'Tất cả trạng thái' },
-    { value: 'pending', label: 'Chờ duyệt' },
-    { value: 'active', label: 'Đang hiệu lực' },
-    { value: 'expired', label: 'Hết hạn' },
-    { value: 'terminated', label: 'Đã thanh lý' },
-    { value: 'rejected', label: 'Từ chối' },
-  ];
+  readonly statusOptions: ComboOption[] = CONTRACT_STATUS_OPTIONS;
+  readonly expiringDaysOptions: ComboOption[] = CONTRACT_EXPIRING_DAYS_OPTIONS;
 
-  readonly expiringDaysOptions: ComboOption[] = [
-    { value: '15', label: 'Trong 15 ngày' },
-    { value: '30', label: 'Trong 30 ngày' },
-    { value: '60', label: 'Trong 60 ngày' },
-    { value: '90', label: 'Trong 90 ngày' },
-  ];
-
-  readonly columns = computed<GridColumn[]>(() => {
-    const mode = this.tabMode();
-    const inline = this.isInlineEditableTab();
-    const cols: GridColumn[] = [
-      { key: 'contractCode', label: 'Mã HĐ', type: 'code', width: '8.75rem', subKey: 'actionLabel' },
-      { key: 'employeeCode', label: 'Mã NV', type: 'code', width: '5.75rem' },
-      { key: 'fullName', label: 'Nhân sự', type: 'text', bold: true, minWidth: '11rem' },
-      { key: 'position', label: 'Chức vụ', type: 'text', minWidth: '11.5rem' },
-      { key: 'branchName', label: 'Chi nhánh', type: 'pill', width: '9.5rem' },
-      { key: 'contractName', label: 'Loại hợp đồng', type: 'text', minWidth: '13.5rem', editable: inline },
-      { key: 'hourlyRate', label: 'Lương/giờ (₫)', type: 'currency', align: 'right', width: '7.5rem', bold: true },
-      { key: 'allowance', label: 'Phụ cấp (₫)', type: 'currency', align: 'right', width: '7.5rem' },
-      { key: 'startDate', label: 'Hiệu lực từ', type: 'date', width: '8.5rem' },
-      { key: 'endDateText', label: 'Đến ngày', type: 'text', align: 'center', width: '8.5rem' },
-    ];
-
-    if (mode === 'expiring') {
-      cols.push({
-        key: 'daysLeftText',
-        label: 'Thời hạn còn',
-        type: 'text',
-        align: 'center',
-        width: '7.5rem',
-        bold: true,
-        tone: 'info',
-      });
-    }
-
-    cols.push({
-      key: 'status',
-      label: 'Trạng thái',
-      type: 'badge',
-      align: 'center',
-      width: '8rem',
-      badgeMap: {
-        pending: { label: 'Chờ duyệt', variant: 'warning' },
-        active: { label: 'Hiệu lực', variant: 'success' },
-        expired: { label: 'Hết hạn', variant: 'neutral' },
-        terminated: { label: 'Đã thanh lý', variant: 'danger' },
-        rejected: { label: 'Từ chối', variant: 'danger' },
-      },
-    });
-
-    if (mode === 'history') {
-      cols.push({
-        key: 'approvalTrace',
-        label: 'Người đề xuất / Duyệt',
-        type: 'text',
-        minWidth: '11.5rem',
-        subKey: 'note',
-      });
-    }
-
-    return cols;
-  });
+  readonly columns = computed<GridColumn[]>(() =>
+    buildContractGridColumns(this.tabMode(), this.isInlineEditableTab())
+  );
 
   readonly gridRows = computed<GridRow[]>(() =>
     buildContractGridRows(this.items(), this.draftEdits())
@@ -355,36 +284,7 @@ export class ContractGridTab implements OnInit {
   patchRowField(row: GridRow, field: keyof EditableContractRow, value: unknown): void {
     const raw = row['_raw'] as ContractItem;
     if (raw.status.toLowerCase() !== 'active') return;
-
-    this.draftEdits.update((map) => {
-      const current: EditableContractRow = map[raw.contractId] ?? {
-        contractId: raw.contractId,
-        contractTypeId: raw.contractTypeId,
-        position: raw.position,
-        hourlyRate: raw.hourlyRate,
-        allowance: raw.allowance,
-        startDate: toIsoDateStr(raw.startDate),
-        endDate: toIsoDateStr(raw.endDate),
-        note: `Điều chỉnh trực tiếp trên bảng từ HĐ ${raw.contractCode}`,
-      };
-
-      const next: EditableContractRow = { ...current, [field]: value };
-
-      // Khi đổi loại HĐ ngay trên bảng -> tự đổ lương chuẩn, phụ cấp chuẩn và tính lại ngày hết hạn
-      if (field === 'contractTypeId') {
-        const typeId = Number(value);
-        const found = this.contractTypes().find((t) => t.contractTypeId === typeId);
-        if (found) {
-          if (found.standardHourlyRate > 0) next.hourlyRate = found.standardHourlyRate;
-          next.allowance = found.allowance || 0;
-          next.endDate = calcContractEndDate(this.contractTypes(), typeId, next.startDate);
-        }
-      } else if (field === 'startDate') {
-        next.endDate = calcContractEndDate(this.contractTypes(), next.contractTypeId, String(value));
-      }
-
-      return { ...map, [raw.contractId]: next };
-    });
+    this.draftEdits.update((map) => patchContractDraftMap(map, raw, field, value, this.contractTypes()));
   }
 
   discardRowDraft(row: GridRow): void {
@@ -408,19 +308,9 @@ export class ContractGridTab implements OnInit {
 
     this.isSubmitting.set(true);
     this.contractApi
-      .submitContractChange({
-        employeeId: raw.employeeId,
-        contractTypeId: Number(draft.contractTypeId),
-        position: draft.position.trim(),
-        hourlyRate: Number(draft.hourlyRate) || 0,
-        allowance: Number(draft.allowance) || 0,
-        startDate: draft.startDate,
-        endDate: draft.endDate || null,
-        actionType: this.tabMode() === 'expiring' ? 'renew' : 'adjust',
-        targetContractId: raw.contractId,
-        note: draft.note,
-        autoApproveIfAllowed: this.isDirectApprover(),
-      })
+      .submitContractChange(
+        buildInlineContractChangePayload(raw, draft, this.tabMode(), this.isDirectApprover())
+      )
       .subscribe({
         next: (res) => {
           this.isSubmitting.set(false);
@@ -437,21 +327,8 @@ export class ContractGridTab implements OnInit {
 
   terminateRow(row: GridRow): void {
     const raw = row['_raw'] as ContractItem;
-    const todayStr = new Date().toISOString().slice(0, 10);
     this.contractApi
-      .submitContractChange({
-        employeeId: raw.employeeId,
-        contractTypeId: raw.contractTypeId,
-        position: raw.position,
-        hourlyRate: raw.hourlyRate,
-        allowance: raw.allowance,
-        startDate: todayStr,
-        endDate: todayStr,
-        actionType: 'terminate',
-        targetContractId: raw.contractId,
-        note: `Thanh lý hợp đồng ${raw.contractCode}`,
-        autoApproveIfAllowed: this.isDirectApprover(),
-      })
+      .submitContractChange(buildTerminateContractPayload(raw, this.isDirectApprover()))
       .subscribe({
         next: (res) => {
           this.toastService.success(res.message);
@@ -499,14 +376,7 @@ export class ContractGridTab implements OnInit {
     this.formHourlyRate.set(raw.hourlyRate);
     this.formAllowance.set(raw.allowance);
 
-    const baseDate = raw.endDate ? new Date(raw.endDate) : new Date();
-    if (raw.endDate && !isNaN(baseDate.getTime())) {
-      baseDate.setDate(baseDate.getDate() + 1);
-    }
-    const startIso = isNaN(baseDate.getTime())
-      ? new Date().toISOString().slice(0, 10)
-      : baseDate.toISOString().slice(0, 10);
-
+    const startIso = calcRenewStartIso(raw.endDate);
     this.formStartDate.set(startIso);
     this.formEndDate.set(calcContractEndDate(this.contractTypes(), raw.contractTypeId, startIso));
     this.formNote.set(`Gia hạn từ hợp đồng ${raw.contractCode}`);

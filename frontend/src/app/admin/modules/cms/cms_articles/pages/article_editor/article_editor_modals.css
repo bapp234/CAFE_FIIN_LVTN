@@ -1,0 +1,83 @@
+@reference "../../../../../../../styles.css";
+
+.form-group {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.label-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.form-label {
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.required {
+  color: var(--color-do);
+}
+
+.form-input {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  font-size: 0.8rem;
+  font-family: inherit;
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  outline: none;
+  box-sizing: border-box;
+}
+
+.form-input:focus {
+  border-color: var(--color-xanh-dam);
+}
+
+.modal-fields {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.modal-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.modal-row-2 app-admin-combo-box {
+  width: 100%;
+  --combo-width: 100%;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--color-den);
+  resize: vertical;
+  outline: none;
+}
+
+.form-textarea:focus {
+  border-color: var(--color-nau-dat);
+}
+
+.modal-featured-box {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+}

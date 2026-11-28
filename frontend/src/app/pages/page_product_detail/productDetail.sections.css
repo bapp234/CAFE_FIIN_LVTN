@@ -1,0 +1,484 @@
+@reference "../../../styles.css";
+
+/* =========================================
+   3. MIDDLE SECTION: MÔ TẢ & BÁNH NGON (2 CỘT)
+   ========================================= */
+.product-body-section {
+  display: grid;
+  grid-template-columns: 1fr 22rem;
+  gap: 2.5rem;
+  align-items: start;
+}
+
+/* Cột mô tả bên trái */
+.description-column {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  padding: 2rem;
+  box-shadow: 0 4px 16px rgba(35, 31, 28, 0.05);
+}
+
+.tab-header-strip {
+  border-bottom: 2px solid var(--color-den);
+  padding-bottom: 0.65rem;
+  margin-bottom: 1.5rem;
+}
+
+.tab-heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.description-body-content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.desc-main-text {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1.02rem;
+  line-height: 1.7;
+  color: #332d29;
+}
+
+.heritage-notes-card {
+  background-color: var(--color-be-card);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  padding: 1.25rem;
+}
+
+.notes-heading {
+  margin: 0 0 0.75rem 0;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.notes-list {
+  margin: 0;
+  padding-left: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--color-nau-xam);
+}
+
+.note-item strong {
+  color: var(--color-den);
+}
+
+/* Cột Sidebar Bánh Ngon bên phải */
+.pastry-sidebar-column {
+  position: sticky;
+  top: 5rem;
+}
+
+.pastry-widget-box {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  box-shadow: 0 4px 16px rgba(35, 31, 28, 0.05);
+}
+
+.pastry-banner-header {
+  background-color: var(--color-xanh-duong);
+  color: var(--color-trang);
+  padding: 0.85rem 1rem;
+  text-align: center;
+}
+
+.banner-title {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.pastry-items-stack {
+  display: flex;
+  flex-direction: column;
+}
+
+.pastry-row-card {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid rgba(107, 97, 87, 0.12);
+  cursor: pointer;
+  transition: background-color 160ms ease;
+}
+
+.pastry-row-card:last-child {
+  border-bottom: none;
+}
+
+.pastry-row-card:hover {
+  background-color: rgba(184, 107, 67, 0.06);
+}
+
+.pastry-thumb-wrap {
+  position: relative;
+  width: 4rem;
+  height: 4rem;
+  background-color: #ffcccc;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pastry-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pastry-mini-badge {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.6rem;
+  font-weight: 700;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0 2px 0 0;
+}
+
+.pastry-info-wrap {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.pastry-brand {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.pastry-name {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-den);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pastry-price {
+  font-family: var(--font-ui);
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.btn-pastry-quick-add {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: none;
+  background-color: #f87171;
+  color: var(--color-trang);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 180ms ease, background-color 180ms ease;
+  flex-shrink: 0;
+}
+
+.btn-pastry-quick-add:hover {
+  background-color: #ef4444;
+  transform: scale(1.12);
+}
+
+.add-plus-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* =========================================
+   4. BOTTOM SECTIONS: CÙNG LOẠI & ĐÃ XEM
+   ========================================= */
+.related-products-section,
+.recently-viewed-section {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.section-title-strip {
+  border-bottom: 2px solid rgba(107, 97, 87, 0.2);
+  padding-bottom: 0.5rem;
+}
+
+.section-heading-text {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.related-products-grid,
+.recently-viewed-grid {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 1.25rem;
+}
+
+.related-card-item {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  cursor: pointer;
+  transition: transform 200ms ease, box-shadow 200ms ease;
+  display: flex;
+  flex-direction: column;
+}
+
+.related-card-item:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 20px rgba(35, 31, 28, 0.08);
+}
+
+.related-thumb-box {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background-color: var(--color-be-card);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.related-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  padding: 0.75rem;
+  transition: transform 300ms ease;
+}
+
+.related-card-item:hover .related-photo {
+  transform: scale(1.08);
+}
+
+.related-badge-tag {
+  position: absolute;
+  top: 0.5rem;
+  left: 0.5rem;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-family: var(--font-heading);
+  font-size: 0.65rem;
+  font-weight: 700;
+  padding: 0.2rem 0.5rem;
+  border-radius: var(--radius-sm);
+  z-index: 2;
+}
+
+.related-badge-tag.is-discount {
+  background-color: #b91c1c;
+}
+
+.related-info-box {
+  padding: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  flex: 1;
+}
+
+.related-brand-name {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  text-transform: uppercase;
+}
+
+.related-item-title {
+  margin: 0;
+  font-family: var(--font-ui);
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--color-den);
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.4rem;
+}
+
+.related-bottom-line {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-top: 0.5rem;
+}
+
+.related-item-price {
+  font-family: var(--font-ui);
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.related-orig-price {
+  font-size: 0.78rem;
+  color: var(--color-nau-xam);
+  text-decoration: line-through;
+  margin-left: 0.35rem;
+}
+
+.btn-related-add {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  border: none;
+  background-color: #f87171;
+  color: var(--color-trang);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 180ms ease, background-color 180ms ease;
+}
+
+.btn-related-add:hover {
+  background-color: #ef4444;
+  transform: scale(1.12);
+}
+
+.card-add-svg {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+/* =========================================
+   5. TOAST NOTIFICATION
+   ========================================= */
+.product-toast-banner {
+  position: fixed;
+  bottom: 2rem;
+  left: 50%;
+  transform: translateX(-50%);
+  background-color: rgba(35, 31, 28, 0.94);
+  color: var(--color-trang);
+  padding: 0.75rem 1.5rem;
+  border-radius: 9999px;
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 600;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+  z-index: 120;
+  animation: toastPop 220ms ease-out;
+}
+
+@keyframes toastPop {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 12px);
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, 0);
+  }
+}
+
+/* =========================================
+   7. RESPONSIVE BREAKPOINTS
+   ========================================= */
+@media (max-width: 1024px) {
+  .product-hero-section {
+    grid-template-columns: 1fr;
+    gap: 2rem;
+    padding: 1.75rem;
+  }
+
+  .product-body-section {
+    grid-template-columns: 1fr;
+  }
+
+  .pastry-sidebar-column {
+    position: static;
+  }
+
+  .related-products-grid,
+  .recently-viewed-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+
+@media (max-width: 768px) {
+  .product-detail-container {
+    padding: 0 0.75rem;
+    gap: 2rem;
+  }
+
+  .product-hero-section {
+    padding: 1.25rem;
+  }
+
+  .product-title-heading {
+    font-size: 1.75rem;
+  }
+
+  .price-current {
+    font-size: 1.85rem;
+  }
+
+  .option-grid-row {
+    grid-template-columns: 1fr;
+  }
+
+  .cta-actions-row {
+    flex-direction: column;
+  }
+
+  .related-products-grid,
+  .recently-viewed-grid {
+    grid-template-columns: repeat(2, 1fr);
+    gap: 0.85rem;
+  }
+
+  .description-column {
+    padding: 1.25rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .related-products-grid,
+  .recently-viewed-grid {
+    grid-template-columns: 1fr;
+  }
+}

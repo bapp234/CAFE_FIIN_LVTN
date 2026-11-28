@@ -43,7 +43,7 @@ interface PolicyTocItem {
     LucideClock,
   ],
   templateUrl: './policy.html',
-  styleUrl: './policy.css',
+  styleUrls: ['./policy.css', './policy.clauses.css', './policy.commitments.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PagePolicy {

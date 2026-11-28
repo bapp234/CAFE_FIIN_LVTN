@@ -42,9 +42,14 @@ import { HrmRbacApi } from '../../../services/hrm_rbac_api';
 import {
   DEFAULT_UNPROVISIONED_ROLES,
   InlineAccountDraft,
+  UNPROVISIONED_GRID_COLUMNS,
   buildUnprovisionedExportPayload,
   createDefaultAccountDraft,
+  filterUnprovisionedEmployees,
+  findModifiedUnprovisionedIds,
   getSuggestedRole as resolveSuggestedRole,
+  isDraftFieldModified,
+  validateProvisionTargets,
 } from './employee_unprovisioned_helpers';
 
 export type { InlineAccountDraft } from './employee_unprovisioned_helpers';
@@ -52,7 +57,7 @@ export type { InlineAccountDraft } from './employee_unprovisioned_helpers';
 @Component({
   selector: 'app-employee-unprovisioned',
   templateUrl: './employee_unprovisioned.html',
-  styleUrl: './employee_unprovisioned.css',
+  styleUrls: ['./employee_unprovisioned.css', './employee_unprovisioned_modals.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
@@ -99,21 +104,9 @@ export class EmployeeUnprovisioned {
   readonly isSavingChanges = signal(false);
 
   // ---- Danh sách ID các nhân sự đã chỉnh sửa khác với mặc định ----
-  readonly modifiedEmployeeIds = computed<number[]>(() => {
-    const list = this.unprovisionedList();
-    const dMap = this.drafts();
-    const modified: number[] = [];
-
-    for (const emp of list) {
-      const d = dMap[emp.employeeId];
-      if (!d) continue;
-      const def = this.createDefaultDraft(emp);
-      if (d.username !== def.username || d.password !== def.password || d.roleId !== def.roleId) {
-        modified.push(emp.employeeId);
-      }
-    }
-    return modified;
-  });
+  readonly modifiedEmployeeIds = computed<number[]>(() =>
+    findModifiedUnprovisionedIds(this.unprovisionedList(), this.drafts())
+  );
 
   readonly hasUnsavedChanges = computed(() => this.modifiedEmployeeIds().length > 0);
 
@@ -146,40 +139,15 @@ export class EmployeeUnprovisioned {
   });
 
   // ---- Danh sách sau khi lọc ----
-  readonly filteredEmployees = computed<UnprovisionedEmployee[]>(() => {
-    const list = this.unprovisionedList();
-    const q = this.searchQuery().toLowerCase().trim();
-    const branchId = this.branchService.selectedBranchId();
-    const pos = this.positionFilter();
-
-    return list.filter((emp) => {
-      // 1. Lọc chi nhánh
-      if (branchId && branchId !== 'all') {
-        const b = this.branchService.branches().find((br) => String(br.id) === branchId);
-        if (b && emp.branchName && !emp.branchName.toLowerCase().includes(b.name.toLowerCase())) {
-          return false;
-        }
-      }
-
-      // 2. Lọc chức vụ
-      if (pos !== 'all' && emp.position !== pos) {
-        return false;
-      }
-
-      // 3. Tìm kiếm theo mã, họ tên, chức danh, chi nhánh
-      if (q) {
-        const matchCode = (emp.employeeCode || '').toLowerCase().includes(q);
-        const matchName = (emp.fullName || '').toLowerCase().includes(q);
-        const matchPos = (emp.position || '').toLowerCase().includes(q);
-        const matchBranch = (emp.branchName || '').toLowerCase().includes(q);
-        if (!matchCode && !matchName && !matchPos && !matchBranch) {
-          return false;
-        }
-      }
-
-      return true;
-    });
-  });
+  readonly filteredEmployees = computed<UnprovisionedEmployee[]>(() =>
+    filterUnprovisionedEmployees({
+      list: this.unprovisionedList(),
+      query: this.searchQuery(),
+      branchId: this.branchService.selectedBranchId(),
+      branches: this.branchService.branches(),
+      position: this.positionFilter(),
+    })
+  );
 
   readonly selectedEmployees = computed<UnprovisionedEmployee[]>(() => {
     const ids = new Set(this.selectedEmployeeIds());
@@ -194,56 +162,7 @@ export class EmployeeUnprovisioned {
   });
 
   // ---- Cấu hình cột hiển thị cho AdminGridTable ----
-  readonly columns = computed<GridColumn[]>(() => [
-    {
-      key: 'employeeCode',
-      label: 'Mã NV',
-      type: 'code',
-      width: '7.5rem',
-      align: 'center',
-      sortable: true,
-    },
-    {
-      key: 'fullName',
-      label: 'Họ và tên nhân sự',
-      width: '15rem',
-      bold: true,
-      sortable: true,
-    },
-    {
-      key: 'position',
-      label: 'Chức vụ / Vị trí',
-      type: 'pill',
-      width: '12rem',
-      sortable: true,
-    },
-    {
-      key: 'branchName',
-      label: 'Chi nhánh',
-      type: 'pill',
-      width: '13rem',
-      sortable: true,
-    },
-    {
-      key: 'username',
-      label: 'Tài khoản cấp',
-      width: '13.5rem',
-      editable: true,
-    },
-    {
-      key: 'password',
-      label: 'Mật khẩu cấp',
-      width: '12.5rem',
-      editable: true,
-    },
-    {
-      key: 'actions',
-      label: 'Thao tác',
-      width: '7.5rem',
-      align: 'center',
-      editable: true,
-    },
-  ]);
+  readonly columns = computed<GridColumn[]>(() => UNPROVISIONED_GRID_COLUMNS);
 
   readonly tableRows = computed<GridRow[]>(() => {
     return this.filteredEmployees().map((emp) => {
@@ -501,29 +420,9 @@ export class EmployeeUnprovisioned {
   // =========================================================================
   // THEO DÕI THAY ĐỔI & LƯU / LÀM LẠI HÀNG LOẠT
   // =========================================================================
-  isUsernameModified(emp: any): boolean {
-    const empId = Number(emp?.employeeId || emp?.id || 0);
-    const d = this.drafts()[empId];
-    if (!d) return false;
-    const def = this.createDefaultDraft(emp);
-    return d.username !== def.username;
-  }
-
-  isPasswordModified(emp: any): boolean {
-    const empId = Number(emp?.employeeId || emp?.id || 0);
-    const d = this.drafts()[empId];
-    if (!d) return false;
-    const def = this.createDefaultDraft(emp);
-    return d.password !== def.password;
-  }
-
-  isRoleModified(emp: any): boolean {
-    const empId = Number(emp?.employeeId || emp?.id || 0);
-    const d = this.drafts()[empId];
-    if (!d) return false;
-    const def = this.createDefaultDraft(emp);
-    return d.roleId !== def.roleId;
-  }
+  isUsernameModified(emp: any): boolean { return isDraftFieldModified(emp, this.drafts(), 'username'); }
+  isPasswordModified(emp: any): boolean { return isDraftFieldModified(emp, this.drafts(), 'password'); }
+  isRoleModified(emp: any): boolean { return isDraftFieldModified(emp, this.drafts(), 'roleId'); }
 
   isModified(empId: number): boolean {
     const emp = this.unprovisionedList().find((e) => e.employeeId === empId);
@@ -589,16 +488,10 @@ export class EmployeeUnprovisioned {
     if (ids.length === 0) return;
     const list = this.unprovisionedList().filter((e) => ids.includes(e.employeeId));
 
-    for (const emp of list) {
-      const draft = this.getDraft(emp);
-      if (!draft.username.trim()) {
-        this.toastService.warning(`Vui lòng nhập tên tài khoản cho nhân sự ${emp.fullName}.`);
-        return;
-      }
-      if (!draft.password || draft.password.length < 6) {
-        this.toastService.warning(`Mật khẩu cho nhân sự ${emp.fullName} phải từ 6 ký tự trở lên.`);
-        return;
-      }
+    const validationErr = validateProvisionTargets(list, (emp) => this.getDraft(emp));
+    if (validationErr) {
+      this.toastService.warning(validationErr);
+      return;
     }
 
     loadingSignal.set(true);

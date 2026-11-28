@@ -1,0 +1,266 @@
+@reference "../../../../../../../styles.css";
+
+/* PREVIEW DRAWER CONTENT */
+.pv-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-be);
+}
+
+.pv-viewport-switch {
+  display: inline-flex;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  overflow: hidden;
+}
+
+.pv-vp-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  background-color: var(--color-trang);
+  border: none;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  cursor: pointer;
+}
+
+.pv-vp-btn svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.pv-vp-btn.is-active {
+  background-color: var(--color-nau-dam);
+  color: var(--color-trang);
+}
+
+.pv-stage {
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 4px);
+  padding: 1.5rem;
+  margin: 0 auto;
+  width: 100%;
+  transition: max-width 0.2s ease;
+}
+
+.pv-stage.is-mobile {
+  max-width: 24rem;
+  padding: 1rem;
+}
+
+.pv-article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pv-cat {
+  align-self: flex-start;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--color-do);
+}
+
+.pv-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  line-height: 1.3;
+}
+
+.pv-byline {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.75rem;
+  color: var(--color-nau-nhat);
+}
+
+.pv-figure {
+  margin: 0;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  overflow: hidden;
+  background-color: var(--color-trang);
+}
+
+.pv-figure img {
+  width: 100%;
+  max-height: 16rem;
+  object-fit: cover;
+  display: block;
+}
+
+.pv-figure figcaption {
+  padding: 0.4rem 0.65rem;
+  font-size: 0.72rem;
+  font-style: italic;
+  color: var(--color-nau-xam);
+}
+
+.pv-img-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  padding: 1.5rem 1rem;
+  background-color: var(--color-be);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  color: var(--color-nau-xam);
+  font-size: 0.78rem;
+}
+
+.pv-img-fallback svg {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex-shrink: 0;
+}
+
+.pv-quote {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  border-left: 3px solid var(--color-do);
+  background-color: var(--color-trang);
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.9rem;
+  color: var(--color-nau-dam);
+}
+
+.pv-summary {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.92rem;
+  line-height: 1.65;
+  color: var(--color-den);
+}
+
+.pv-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+/* DRAWER CHỌN BÀI VIẾT TỪ KHO LÊN KANBAN */
+.vault-picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1rem 1.25rem;
+}
+
+.vault-picker-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.vault-picker-search {
+  flex: 1;
+  min-width: 0;
+}
+
+.vault-picker-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  padding: 2.25rem 1rem;
+  text-align: center;
+  background-color: var(--color-be);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  color: var(--color-nau-dam);
+  font-size: 0.82rem;
+}
+
+.vault-picker-empty p {
+  margin: 0;
+  font-weight: 600;
+}
+
+.vault-picker-empty span {
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}
+
+.vault-picker-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+
+.vault-picker-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  padding: 0.75rem 0.9rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.vp-card-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+
+.vp-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.7rem;
+  color: var(--color-nau-xam);
+}
+
+.vp-cat {
+  padding: 0.1rem 0.4rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+}
+
+.vp-title {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vp-summary {
+  margin: 0;
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.vp-card-action {
+  flex-shrink: 0;
+}

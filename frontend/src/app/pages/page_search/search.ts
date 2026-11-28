@@ -52,7 +52,7 @@ import { CustomerAuthService } from '../../services/customer_auth_service';
     LucideCheck,
   ],
   templateUrl: './search.html',
-  styleUrl: './search.css',
+  styleUrls: ['./search.css', './search.results.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageSearch implements OnInit {

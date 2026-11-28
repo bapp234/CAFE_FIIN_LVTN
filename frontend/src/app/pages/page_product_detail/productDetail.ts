@@ -44,7 +44,7 @@ const RECENTLY_VIEWED_STORAGE_KEY = 'fiin_recently_viewed_ids';
     LucidePlus,
   ],
   templateUrl: './productDetail.html',
-  styleUrl: './productDetail.css',
+  styleUrls: ['./productDetail.css', './productDetail.sections.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageProductDetail {

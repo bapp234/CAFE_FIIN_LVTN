@@ -12,154 +12,45 @@ import {
   signal,
 } from '@angular/core';
 import { LucideInbox } from '@lucide/angular';
+import {
+  GridActionsContext,
+  GridAlign,
+  GridBadge,
+  GridBadgeVariant,
+  GridCellType,
+  GridColumn,
+  GridDataset,
+  GridRow,
+  GridSort,
+  GridSortOrder,
+  GridSummaryKind,
+  GridTone,
+  ResolvedColumn,
+  SummaryModel,
+  ViewCell,
+  ViewRow,
+  aggregateGridColumn,
+  buildGridCell,
+  inferGridColumns,
+  isGridEmpty,
+  parseCssSizeToPx,
+  resolveGridColumn,
+} from './admin_grid_table.helpers';
 
-// ===========================================================================
-// KIỂU DỮ LIỆU DÙNG CHUNG (export để các page / API service dùng lại)
-// ===========================================================================
-
-/** Một dòng dữ liệu bất kỳ. Khóa bắt đầu bằng "_" (vd: _raw) bị ẩn khỏi bảng. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-export type GridRow = Record<string, any>;
-
-export type GridCellType =
-  | 'text'
-  | 'number'
-  | 'currency'
-  | 'percent'
-  | 'date'
-  | 'datetime'
-  | 'boolean'
-  | 'badge' // dùng badgeMap để đổi giá trị -> nhãn + màu
-  | 'code' // mã dạng huy hiệu (vd: mã nhân viên)
-  | 'pill'; // nhãn bo tròn (vd: chi nhánh)
-
-export type GridAlign = 'left' | 'center' | 'right';
-export type GridTone = 'muted' | 'success' | 'dark' | 'info';
-export type GridBadgeVariant = 'success' | 'warning' | 'danger' | 'info' | 'neutral';
-export type GridSortOrder = 'asc' | 'desc';
-export type GridSummaryKind = 'sum' | 'avg' | 'count';
-
-export interface GridBadge {
-  label: string;
-  variant: GridBadgeVariant;
-}
-
-/**
- * Mô tả một cột. Tất cả trường đều tùy chọn trừ `key`, nên proc / API chỉ cần
- * trả về mảng này (kèm dữ liệu) là bảng tự dựng đủ cột.
- */
-export interface GridColumn {
-  key: string;
-  /** Tiêu đề; mặc định tự suy ra từ key (fullName -> "Full Name"). */
-  label?: string;
-  type?: GridCellType;
-  align?: GridAlign;
-  width?: string;
-  minWidth?: string;
-  sortable?: boolean;
-  /** Khóa gửi đi khi sắp xếp, mặc định = key. */
-  sortKey?: string;
-  hidden?: boolean;
-  mono?: boolean;
-  bold?: boolean;
-  strike?: boolean;
-  tone?: GridTone;
-  /** Tên trường trong dòng dữ liệu quy định tone riêng cho từng dòng. */
-  toneKey?: string;
-  /** Hậu tố sau giá trị, vd: ' ₫/h'. Mặc định ' ₫' cho type 'currency'. */
-  suffix?: string;
-  /** Dòng phụ nhỏ bên dưới giá trị chính (vd: "Vào làm: ..."). */
-  subKey?: string;
-  subPrefix?: string;
-  subType?: GridCellType;
-  /** Hiện giá trị tổng hợp ở hàng tổng kết chân bảng. */
-  summary?: GridSummaryKind;
-  /** Với type 'badge': giá trị -> nhãn + màu. */
-  badgeMap?: Record<string, GridBadge>;
-  /** Cờ cho phép nhập / chỉnh sửa dữ liệu trên cột này (Editable Column). Mặc định false. */
-  editable?: boolean;
-}
-
-/** Gói trả về của proc / API: danh sách cột + dữ liệu. */
-export interface GridDataset {
-  columns: GridColumn[];
-  rows: GridRow[];
-}
-
-export interface GridSort {
-  key: string;
-  order: GridSortOrder;
-}
-
-export interface GridActionsContext {
-  $implicit: GridRow;
-  index: number;
-}
-
-// ===========================================================================
-// NỘI BỘ
-// ===========================================================================
-
-type ResolvedColumn = GridColumn & {
-  label: string;
-  type: GridCellType;
-  align: GridAlign;
-  mono: boolean;
+export type {
+  GridRow,
+  GridCellType,
+  GridAlign,
+  GridTone,
+  GridBadgeVariant,
+  GridSortOrder,
+  GridSummaryKind,
+  GridBadge,
+  GridColumn,
+  GridDataset,
+  GridSort,
+  GridActionsContext,
 };
-
-interface ViewCell {
-  col: ResolvedColumn;
-  type: GridCellType;
-  text: string;
-  textClass: string;
-  sub: string;
-  badge: GridBadge | null;
-}
-
-interface ViewRow {
-  row: GridRow;
-  key: string;
-  cells: ViewCell[];
-}
-
-interface SummaryModel {
-  labelSpan: number;
-  cells: { text: string; align: GridAlign }[];
-}
-
-const NUMERIC: GridCellType[] = ['number', 'currency', 'percent'];
-const MONO: GridCellType[] = ['number', 'currency', 'percent', 'date', 'datetime', 'code'];
-const CENTERED: GridCellType[] = ['date', 'datetime', 'boolean', 'badge', 'code'];
-
-const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
-const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}/;
-
-const pad = (n: number): string => String(n).padStart(2, '0');
-
-function humanize(key: string): string {
-  return key
-    .replace(/[_-]+/g, ' ')
-    .replace(/([a-z0-9])([A-Z])/g, '$1 $2')
-    .trim();
-}
-
-function isEmpty(v: unknown): boolean {
-  return v === null || v === undefined || v === '';
-}
-
-function parseCssSizeToPx(raw: string | undefined, fallbackPx: number): number {
-  if (!raw) return fallbackPx;
-  const trimmed = raw.trim().toLowerCase();
-  const num = parseFloat(trimmed);
-  if (Number.isNaN(num) || num <= 0) return fallbackPx;
-  if (trimmed.endsWith('rem') || trimmed.endsWith('em')) {
-    return Math.round(num * 16);
-  }
-  if (trimmed.endsWith('px')) {
-    return Math.round(num);
-  }
-  return fallbackPx;
-}
 
 /**
  * Bảng dữ liệu dùng chung cho toàn bộ trang admin.
@@ -271,8 +162,8 @@ export class AdminGridTableComponent {
   // =========================================================================
   readonly resolvedColumns = computed<ResolvedColumn[]>(() => {
     const given = this.columns();
-    const base = given.length ? given : this.inferColumns(this.rows(), this.hiddenKeys());
-    return base.filter((c) => !c.hidden).map((c) => this.resolve(c));
+    const base = given.length ? given : inferGridColumns(this.rows(), this.hiddenKeys());
+    return base.filter((c) => !c.hidden).map((c) => resolveGridColumn(c));
   });
 
   readonly colSpan = computed(
@@ -521,9 +412,9 @@ export class AdminGridTableComponent {
     return [...rows].sort((a, b) => {
       const va = a[sort.key];
       const vb = b[sort.key];
-      if (isEmpty(va) && isEmpty(vb)) return 0;
-      if (isEmpty(va)) return 1;
-      if (isEmpty(vb)) return -1;
+      if (isGridEmpty(va) && isGridEmpty(vb)) return 0;
+      if (isGridEmpty(va)) return 1;
+      if (isGridEmpty(vb)) return -1;
       if (typeof va === 'number' && typeof vb === 'number') return (va - vb) * dir;
       return String(va).localeCompare(String(vb), 'vi', { numeric: true }) * dir;
     });
@@ -534,7 +425,7 @@ export class AdminGridTableComponent {
     const keyField = this.rowKey();
     return this.sortedRows().map((row, i) => ({
       row,
-      key: isEmpty(row[keyField]) ? `__${i}` : String(row[keyField]),
+      key: isGridEmpty(row[keyField]) ? `__${i}` : String(row[keyField]),
       cells: cols.map((c) => this.buildCell(row, c)),
     }));
   });
@@ -611,7 +502,7 @@ export class AdminGridTableComponent {
 
     const rows = this.rows();
     const cells = cols.slice(first).map((c) => ({
-      text: c.summary ? this.aggregate(rows, c) : '',
+      text: c.summary ? aggregateGridColumn(rows, c) : '',
       align: c.align,
     }));
     if (this.actionsTpl()) cells.push({ text: '', align: 'center' });
@@ -643,130 +534,7 @@ export class AdminGridTableComponent {
     return s.order === 'asc' ? 'ascending' : 'descending';
   }
 
-  // =========================================================================
-  // XỬ LÝ NỘI BỘ
-  // =========================================================================
-  private inferColumns(rows: GridRow[], hidden: string[]): GridColumn[] {
-    if (!rows.length) return [];
-    const keys = Object.keys(rows[0]).filter((k) => !k.startsWith('_') && !hidden.includes(k));
-    return keys.map((key) => {
-      const sample = rows.find((r) => !isEmpty(r[key]))?.[key];
-      return { key, label: humanize(key), type: this.inferType(sample), sortable: true };
-    });
-  }
-
-  private inferType(v: unknown): GridCellType {
-    if (typeof v === 'boolean') return 'boolean';
-    if (typeof v === 'number') return 'number';
-    if (v instanceof Date) return 'datetime';
-    if (typeof v === 'string') {
-      if (ISO_DATETIME.test(v)) return 'datetime';
-      if (ISO_DATE.test(v)) return 'date';
-    }
-    return 'text';
-  }
-
-  private resolve(c: GridColumn): ResolvedColumn {
-    const type = c.type ?? 'text';
-    return {
-      ...c,
-      label: c.label ?? humanize(c.key),
-      type,
-      align: c.align ?? (NUMERIC.includes(type) ? 'right' : CENTERED.includes(type) ? 'center' : 'left'),
-      mono: c.mono ?? MONO.includes(type),
-    };
-  }
-
   private buildCell(row: GridRow, col: ResolvedColumn): ViewCell {
-    const raw = row[col.key];
-
-    if (isEmpty(raw)) {
-      return { col, type: 'text', text: '—', textClass: 'gt-text gt-tone-muted', sub: '', badge: null };
-    }
-
-    if (col.type === 'badge') {
-      const badge = col.badgeMap?.[String(raw)] ?? { label: String(raw), variant: 'neutral' as const };
-      return { col, type: 'badge', text: badge.label, textClass: '', sub: '', badge };
-    }
-
-    const tone = col.toneKey ? row[col.toneKey] : col.tone;
-    const textClass = [
-      'gt-text',
-      col.mono && col.type !== 'code' ? 'gt-mono' : '',
-      col.bold ? 'gt-bold' : '',
-      col.strike ? 'gt-strike' : '',
-      tone ? `gt-tone-${tone}` : '',
-    ]
-      .filter(Boolean)
-      .join(' ');
-
-    const subRaw = col.subKey ? row[col.subKey] : null;
-    const sub = isEmpty(subRaw)
-      ? ''
-      : (col.subPrefix ?? '') + this.format(subRaw, col.subType ?? 'text', undefined);
-
-    return {
-      col,
-      type: col.type,
-      text: this.format(raw, col.type, col.suffix),
-      textClass,
-      sub,
-      badge: null,
-    };
-  }
-
-  private format(value: unknown, type: GridCellType, suffix: string | undefined): string {
-    switch (type) {
-      case 'number':
-      case 'currency':
-      case 'percent': {
-        const n = Number(value);
-        if (Number.isNaN(n)) return String(value);
-        const unit = suffix ?? (type === 'currency' ? ' ₫' : type === 'percent' ? '%' : '');
-        return n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + unit;
-      }
-      case 'date':
-        return this.formatDate(value, false);
-      case 'datetime':
-        return this.formatDate(value, true);
-      case 'boolean':
-        return value ? 'Có' : 'Không';
-      default:
-        return String(value) + (suffix ?? '');
-    }
-  }
-
-  private formatDate(value: unknown, withTime: boolean): string {
-    let d: Date | null = null;
-    if (value instanceof Date) {
-      d = value;
-    } else if (typeof value === 'string') {
-      if (ISO_DATE.test(value)) {
-        const [y, m, day] = value.split('-').map(Number);
-        d = new Date(y, m - 1, day);
-      } else if (ISO_DATETIME.test(value)) {
-        d = new Date(value);
-      }
-    }
-    if (!d || Number.isNaN(d.getTime())) return String(value);
-    const date = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
-    return withTime ? `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}` : date;
-  }
-
-  private aggregate(rows: GridRow[], col: ResolvedColumn): string {
-    const nums = rows.map((r) => Number(r[col.key])).filter((n) => !Number.isNaN(n));
-    const unit = col.suffix ?? (col.type === 'currency' ? ' ₫' : col.type === 'percent' ? '%' : '');
-    const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + unit;
-
-    switch (col.summary) {
-      case 'sum':
-        return 'Σ ' + fmt(nums.reduce((a, b) => a + b, 0));
-      case 'avg':
-        return 'TB: ' + fmt(nums.length ? Math.round(nums.reduce((a, b) => a + b, 0) / nums.length) : 0);
-      case 'count':
-        return String(rows.filter((r) => !isEmpty(r[col.key])).length);
-      default:
-        return '';
-    }
+    return buildGridCell(row, col);
   }
 }

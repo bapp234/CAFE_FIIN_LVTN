@@ -86,7 +86,7 @@ function htmlToParagraphs(raw: string): string[] {
     LucideX,
   ],
   templateUrl: './news.html',
-  styleUrl: './news.css',
+  styleUrls: ['./news.css', './news.article.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageNews implements OnInit {

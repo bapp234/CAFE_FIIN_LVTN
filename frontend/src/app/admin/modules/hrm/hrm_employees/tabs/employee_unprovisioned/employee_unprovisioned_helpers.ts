@@ -1,4 +1,90 @@
+import { GridColumn } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { RoleSummary, UnprovisionedEmployee } from '../../../services/hrm_api_models';
+
+export const UNPROVISIONED_GRID_COLUMNS: GridColumn[] = [
+  { key: 'employeeCode', label: 'Mã NV', type: 'code', width: '7.5rem', align: 'center', sortable: true },
+  { key: 'fullName', label: 'Họ và tên nhân sự', width: '15rem', bold: true, sortable: true },
+  { key: 'position', label: 'Chức vụ / Vị trí', type: 'pill', width: '12rem', sortable: true },
+  { key: 'branchName', label: 'Chi nhánh', type: 'pill', width: '13rem', sortable: true },
+  { key: 'username', label: 'Tài khoản cấp', width: '13.5rem', editable: true },
+  { key: 'password', label: 'Mật khẩu cấp', width: '12.5rem', editable: true },
+  { key: 'actions', label: 'Thao tác', width: '7.5rem', align: 'center', editable: true },
+];
+
+export function filterUnprovisionedEmployees(opts: {
+  list: UnprovisionedEmployee[];
+  query: string;
+  branchId: string;
+  branches: readonly { id: string | number; name: string }[];
+  position: string;
+}): UnprovisionedEmployee[] {
+  const q = opts.query.toLowerCase().trim();
+  const branchObj =
+    opts.branchId && opts.branchId !== 'all'
+      ? opts.branches.find((br) => String(br.id) === opts.branchId)
+      : undefined;
+
+  return opts.list.filter((emp) => {
+    if (branchObj && emp.branchName && !emp.branchName.toLowerCase().includes(branchObj.name.toLowerCase())) {
+      return false;
+    }
+    if (opts.position !== 'all' && emp.position !== opts.position) {
+      return false;
+    }
+    if (q) {
+      const match =
+        (emp.employeeCode || '').toLowerCase().includes(q) ||
+        (emp.fullName || '').toLowerCase().includes(q) ||
+        (emp.position || '').toLowerCase().includes(q) ||
+        (emp.branchName || '').toLowerCase().includes(q);
+      if (!match) return false;
+    }
+    return true;
+  });
+}
+
+export function findModifiedUnprovisionedIds(
+  list: UnprovisionedEmployee[],
+  drafts: Record<number, InlineAccountDraft>
+): number[] {
+  const modified: number[] = [];
+  for (const emp of list) {
+    const d = drafts[emp.employeeId];
+    if (!d) continue;
+    const def = createDefaultAccountDraft(emp);
+    if (d.username !== def.username || d.password !== def.password || d.roleId !== def.roleId) {
+      modified.push(emp.employeeId);
+    }
+  }
+  return modified;
+}
+
+export function isDraftFieldModified(
+  emp: any,
+  drafts: Record<number, InlineAccountDraft>,
+  field: 'username' | 'password' | 'roleId'
+): boolean {
+  const empId = Number(emp?.employeeId || emp?.id || 0);
+  const d = drafts[empId];
+  if (!d) return false;
+  return d[field] !== createDefaultAccountDraft(emp)[field];
+}
+
+export function validateProvisionTargets(
+  list: UnprovisionedEmployee[],
+  getDraft: (emp: UnprovisionedEmployee) => InlineAccountDraft
+): string | null {
+  for (const emp of list) {
+    const draft = getDraft(emp);
+    if (!draft.username.trim()) {
+      return `Vui lòng nhập tên tài khoản cho nhân sự ${emp.fullName}.`;
+    }
+    if (!draft.password || draft.password.length < 6) {
+      return `Mật khẩu cho nhân sự ${emp.fullName} phải từ 6 ký tự trở lên.`;
+    }
+  }
+  return null;
+}
 
 export interface InlineAccountDraft {
   username: string;

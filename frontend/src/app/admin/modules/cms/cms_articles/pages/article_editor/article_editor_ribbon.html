@@ -1,0 +1,185 @@
+<!-- RIBBON ĐỊNH DẠNG KIỂU WORD -->
+<div class="word-ribbon" role="toolbar" aria-label="Thanh công cụ định dạng văn bản">
+  <div class="ribbon-group">
+    <button type="button" class="rb-btn" title="Hoàn tác (Ctrl+Z)" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault()" (click)="execCmd.emit('undo')">
+      <svg lucideUndo2 aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" title="Làm lại (Ctrl+Y)" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault()" (click)="execCmd.emit('redo')">
+      <svg lucideRedo2 aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <!-- CHỌN FONT CHỮ, CỠ CHỮ & MÀU CHỮ BẰNG ADMIN COMBO BOX -->
+  <div class="ribbon-group" (mousedown)="captureSelection.emit()">
+    <app-admin-combo-box class="ribbon-combo is-font" [options]="fontOptions" [value]="selectedFont()"
+      [searchable]="true" [allowCustom]="true" searchPlaceholder="Tìm hoặc nhập font..." ariaLabel="Chọn phông chữ"
+      [disabled]="isHtmlMode()" (valueChange)="fontFamilyChange.emit($event)" />
+
+    <app-admin-combo-box class="ribbon-combo is-size" [options]="fontSizeOptions" [value]="selectedFontSize()"
+      [searchable]="true" [allowCustom]="true" searchPlaceholder="Nhập cỡ (vd: 22)..."
+      ariaLabel="Chọn hoặc nhập cỡ chữ" [disabled]="isHtmlMode()" (valueChange)="fontSizeChange.emit($event)" />
+
+    <label class="rb-color-wrap" title="Màu chữ" [class.is-disabled]="isHtmlMode()"
+      (mousedown)="captureSelection.emit()">
+      <span class="rb-color-letter">A</span>
+      <span class="rb-color-bar" [style.background-color]="selectedTextColor()"></span>
+      <input type="color" class="rb-color-native" [disabled]="isHtmlMode()" [ngModel]="selectedTextColor()"
+        (ngModelChange)="textColorChange.emit($event)" />
+    </label>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="ribbon-group" (mousedown)="captureSelection.emit()">
+    <app-admin-combo-box class="ribbon-combo is-heading" [options]="headingOptions" [value]="selectedHeading()"
+      [searchable]="false" ariaLabel="Kiểu đoạn và tiêu đề H1 đến H6" [disabled]="isHtmlMode()"
+      (valueChange)="headingChange.emit($event)" />
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="ribbon-group">
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().bold" title="In đậm (Ctrl+B)"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('bold')">
+      <svg lucideBold aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().italic" title="In nghiêng (Ctrl+I)"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('italic')">
+      <svg lucideItalic aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().underline" title="Gạch chân (Ctrl+U)"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('underline')">
+      <svg lucideUnderline aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="ribbon-group">
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignLeft" title="Căn trái"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('justifyLeft')">
+      <svg lucideAlignLeft aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignCenter" title="Căn giữa"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('justifyCenter')">
+      <svg lucideAlignCenter aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignRight" title="Căn phải"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('justifyRight')">
+      <svg lucideAlignRight aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="ribbon-group">
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().ul" title="Danh sách chấm đầu dòng"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('insertUnorderedList')">
+      <svg lucideList aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().ol" title="Danh sách đánh số"
+      [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd.emit('insertOrderedList')">
+      <svg lucideListOrdered aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" [class.is-on]="activeFormats().blockquote"
+      title="Bật / Tắt khối trích dẫn (Enter 2 lần hoặc bấm lại để thoát)" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault()" (click)="toggleBlockquote.emit()">
+      <svg lucideQuote aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" title="Chia 2 khối cột dọc song song" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault(); captureSelection.emit()" (click)="insertTwoCols.emit()">
+      <svg lucideColumns2 aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" title="Đường kẻ phân cách" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault()" (click)="insertHr.emit()">
+      <svg lucideMinus aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="ribbon-group">
+    <input
+      #imageFileInput
+      type="file"
+      accept="image/*"
+      hidden
+      (change)="directImageFileSelected.emit($event)"
+    />
+    <div class="ribbon-combo-wrap" (mousedown)="captureSelection.emit()">
+      <app-admin-combo-box
+        [options]="imageSourceOptions"
+        [value]="selectedImageSource()"
+        [placeholder]="isUploadingImage() ? 'Đang tải...' : 'Chèn ảnh'"
+        [searchable]="false"
+        [disabled]="isUploadingImage()"
+        width="8.75rem"
+        ariaLabel="Chèn ảnh từ máy hoặc từ Kho"
+        (valueChange)="onImageSourcePicked($event)"
+      />
+    </div>
+    <button type="button" class="rb-btn" title="Chèn liên kết" (mousedown)="$event.preventDefault()"
+      (click)="openInsertLink.emit()">
+      <svg lucideLink aria-hidden="true"></svg>
+    </button>
+    <button type="button" class="rb-btn" title="Xóa định dạng vùng chọn" [disabled]="isHtmlMode()"
+      (mousedown)="$event.preventDefault()" (click)="execCmd.emit('removeFormat')">
+      <svg lucideRemoveFormatting aria-hidden="true"></svg>
+    </button>
+  </div>
+
+  <div class="ribbon-right">
+    <button type="button" class="rb-btn is-text" [class.is-active]="isHtmlMode()"
+      title="Chuyển sang xem / sửa mã HTML gốc" (click)="toggleHtmlMode.emit()">
+      <svg lucideCode aria-hidden="true"></svg>
+      <span>HTML</span>
+    </button>
+  </div>
+</div>
+
+<!-- THANH CHỈNH ẢNH & SEO NGAY KHI CLICK VÀO ẢNH -->
+@if (hasSelectedImage() && !isHtmlMode()) {
+<div class="img-tools-bar" role="toolbar" aria-label="Tùy chỉnh kích thước và SEO hình ảnh đang chọn">
+  <label class="img-t-field" title="Chiều rộng ảnh (px hoặc %, để trống = tự động)">
+    <span>Rộng</span>
+    <input type="text" class="img-t-input is-dim" placeholder="auto" [ngModel]="imgWidthInput()"
+      (ngModelChange)="imgWidthChange.emit($event)" />
+  </label>
+  <label class="img-t-field" title="Chiều cao ảnh (px, để trống = tự động)">
+    <span>Cao</span>
+    <input type="text" class="img-t-input is-dim" placeholder="auto" [ngModel]="imgHeightInput()"
+      (ngModelChange)="imgHeightChange.emit($event)" />
+  </label>
+  <button type="button" class="img-t-btn" title="Đặt lại kích thước gốc" (click)="resetImgSize.emit()">Tự động</button>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <div class="img-tools-group">
+    <button type="button" class="img-t-btn" title="Căn trái" (click)="alignImage.emit('left')">Trái</button>
+    <button type="button" class="img-t-btn" title="Căn giữa" (click)="alignImage.emit('center')">Giữa</button>
+    <button type="button" class="img-t-btn" title="Căn phải" (click)="alignImage.emit('right')">Phải</button>
+  </div>
+
+  <span class="ribbon-sep" aria-hidden="true"></span>
+
+  <label class="img-t-field" title="Thuộc tính Title của ảnh (SEO)">
+    <span>Title</span>
+    <input type="text" class="img-t-input is-seo" maxlength="255" placeholder="Tiêu đề ảnh..."
+      [ngModel]="imgTitleInput()" (ngModelChange)="imgTitleChange.emit($event)" />
+  </label>
+  <label class="img-t-field" title="Thuộc tính Alt / Description của ảnh (SEO)">
+    <span>Mô tả (Alt)</span>
+    <input type="text" class="img-t-input is-seo" maxlength="255" placeholder="Mô tả SEO cho ảnh..."
+      [ngModel]="imgDescInput()" (ngModelChange)="imgDescChange.emit($event)" />
+  </label>
+
+  <button type="button" class="img-t-btn is-danger" (click)="removeImage.emit()">
+    <svg lucideTrash2 aria-hidden="true"></svg>
+    <span>Xóa ảnh</span>
+  </button>
+</div>
+}

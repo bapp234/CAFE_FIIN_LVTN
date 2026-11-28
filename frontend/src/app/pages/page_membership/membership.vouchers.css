@@ -1,0 +1,329 @@
+@reference "../../../styles.css";
+
+/* =========================================
+   4. KHO TEM PHIẾU ƯU ĐÃI (VOUCHERS SECTION)
+   ========================================= */
+.section-vouchers {
+  padding: 4rem 0;
+  background-color: var(--color-be-card);
+  border-bottom: 1px dashed var(--color-vien-co);
+}
+
+.vouchers-filter-nav {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin-bottom: 2.5rem;
+}
+
+.filter-pill {
+  padding: 0.5rem 1.15rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  color: var(--color-nau-xam);
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.filter-pill:hover {
+  background-color: var(--color-be);
+  color: var(--color-den);
+}
+
+.filter-pill.is-active {
+  background-color: var(--color-do);
+  border-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.vouchers-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 1.5rem;
+  margin-bottom: 2.75rem;
+}
+
+/* THẺ TEM PHIẾU RĂNG CƯA */
+.ticket-card {
+  display: flex;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(35, 31, 28, 0.05);
+  transition: transform 180ms ease;
+}
+
+.ticket-card:hover {
+  transform: translateY(-2px);
+}
+
+.ticket-stub {
+  width: 140px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  padding: 1.25rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  position: relative;
+  border-right: 2px dashed rgba(255, 253, 247, 0.4);
+  flex-shrink: 0;
+}
+
+.stub-badge {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  opacity: 0.9;
+  margin-bottom: 0.35rem;
+}
+
+.stub-discount {
+  font-family: var(--font-display);
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.stub-punch-hole {
+  position: absolute;
+  right: -8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 16px;
+  height: 16px;
+  background-color: var(--color-be-card);
+  border-radius: 50%;
+}
+
+.ticket-body {
+  flex: 1;
+  padding: 1.25rem 1.35rem;
+  display: flex;
+  flex-direction: column;
+}
+
+.ticket-title {
+  margin: 0 0 0.35rem;
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.ticket-cond {
+  margin: 0 0 0.65rem;
+  font-size: 0.86rem;
+  line-height: 1.5;
+  color: var(--color-nau-xam);
+  flex: 1;
+}
+
+.ticket-expiry {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  color: var(--color-nau-xam);
+  margin-bottom: 1rem;
+}
+
+.ticket-clock-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+  color: var(--color-do);
+}
+
+.ticket-action-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--color-vien-co);
+}
+
+.ticket-code-wrap {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.code-lbl {
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+  font-weight: 600;
+}
+
+.code-val {
+  font-family: monospace;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-do);
+  background-color: var(--color-be);
+  padding: 0.15rem 0.45rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  letter-spacing: 0.05em;
+}
+
+.btn-copy-code {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.4rem 0.75rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-do);
+  border-radius: var(--radius-sm);
+  color: var(--color-do);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 180ms ease;
+}
+
+.btn-copy-code:hover {
+  background-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.btn-copy-code.is-copied {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.copy-icon {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.voucher-cta-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding: 1.25rem 1.75rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.cta-bar-text {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.btn-go-menu {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.65rem 1.25rem;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.88rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: background-color 180ms ease;
+}
+
+.btn-go-menu:hover {
+  background-color: var(--color-do-hover);
+}
+
+.btn-arrow {
+  width: 1rem;
+  height: 1rem;
+}
+
+/* =========================================
+   5. CƠ CHẾ 3 BƯỚC TÍCH ĐIỂM ĐA KÊNH
+   ========================================= */
+.section-how-it-works {
+  padding: 4rem 0;
+  border-bottom: 1px dashed var(--color-vien-co);
+}
+
+.steps-cards-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1.75rem;
+}
+
+.how-step-card {
+  position: relative;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  padding: 2rem 1.5rem;
+  text-align: center;
+}
+
+.step-badge-number {
+  position: absolute;
+  top: -16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 32px;
+  height: 32px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.step-icon-wrap {
+  width: 3rem;
+  height: 3rem;
+  margin: 0.5rem auto 1rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-do);
+}
+
+.how-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+}
+
+.step-card-title {
+  margin: 0 0 0.5rem;
+  font-family: var(--font-heading);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.step-card-desc {
+  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.6;
+  color: var(--color-nau-xam);
+}
+

@@ -1,0 +1,75 @@
+<!-- MODAL KHÓA LỊCH CA TUẦN -->
+<app-hrm-lock-modal
+  [isOpen]="isLockWeekConfirmOpen()"
+  mode="lock"
+  title="Khóa lịch phân ca tuần"
+  description="Sau khi khóa, lịch phân ca tuần này sẽ chuyển sang chế độ chỉ đọc và không thể thay đổi cho đến khi được mở khóa."
+  [periodLabel]="'Tuần ' + weekRangeLabel()"
+  [isLoading]="isLockingWeek()"
+  [errorMessage]="lockWeekError()"
+  (confirmed)="confirmLockWeek.emit($event)"
+  (cancelled)="cancelLockWeek.emit()"
+/>
+
+<!-- MODAL MỞ KHÓA LỊCH CA TUẦN -->
+<app-hrm-lock-modal
+  [isOpen]="isUnlockWeekConfirmOpen()"
+  mode="unlock"
+  title="Mở khóa lịch phân ca tuần"
+  description="Mở khóa sẽ cho phép chỉnh sửa lại phân ca của tuần này. Lý do mở khóa sẽ được lưu vào nhật ký hệ thống."
+  [periodLabel]="'Tuần ' + weekRangeLabel()"
+  [isLoading]="isUnlockingWeek()"
+  [errorMessage]="unlockWeekError()"
+  (confirmed)="confirmUnlockWeek.emit($event)"
+  (cancelled)="cancelUnlockWeek.emit()"
+/>
+
+<!-- MODAL CHỌN CA LÀM VIỆC NHANH CHO Ô NGÀY -->
+<app-shift-picker-modal
+  [isOpen]="isShiftPickerOpen()"
+  [employee]="pickingEmployee()"
+  [day]="pickingDay()"
+  [year]="selectedYear()"
+  [templates]="templates()"
+  [currentShiftCode]="currentShiftCode()"
+  (selectShift)="selectShiftForPicking.emit($event)"
+  (closed)="closeShiftPicker.emit()"
+/>
+
+<!-- DRAWER ĐIỀU PHỐI CA TRONG TUẦN CHO 1 NHÂN SỰ -->
+<app-shift-assign-drawer
+  [isOpen]="isAssignDrawerOpen()"
+  [employee]="editingEmployee()"
+  [weekRangeLabel]="weekRangeLabel()"
+  [weekDays]="weekDays()"
+  [templates]="templates()"
+  [assignments]="assignments()"
+  (selectShift)="selectShiftForDay.emit($event)"
+  (closed)="closeAssignDrawer.emit()"
+/>
+
+<!-- MODAL XÁC NHẬN XUẤT EXCEL -->
+<app-admin-modal
+  [isOpen]="isExportConfirmOpen()"
+  title="Xuất lịch phân ca tuần"
+  [message]="'Hệ thống sẽ xuất lịch phân ca tuần (' + weekRangeLabel() + ') cho ' + scheduleRowCount() + ' nhân sự ra tệp Excel (.xlsx) theo mẫu chuẩn Café Sài Gòn Vintage. Bạn có muốn tiếp tục?'"
+  confirmText="Xuất tệp Excel"
+  cancelText="Hủy bỏ"
+  variant="primary"
+  [isLoading]="isExporting()"
+  (confirm)="confirmExportExcel.emit()"
+  (cancel)="cancelExportExcel.emit()"
+/>
+
+<!-- MODAL XÁC NHẬN NHẬP EXCEL LỊCH CA TUẦN -->
+<app-admin-modal
+  [isOpen]="isImportConfirmOpen()"
+  title="Xác nhận nhập lịch phân ca tuần"
+  [message]="'Tìm thấy ' + pendingImportCount() + ' lượt thay đổi ca làm cho ' + pendingImportEmployeeCount() + ' nhân sự trong tuần (' + weekRangeLabel() + '). Bạn có chắc chắn muốn áp dụng vào lịch ca tuần không?'"
+  confirmText="Áp dụng lịch ca"
+  cancelText="Hủy bỏ"
+  variant="primary"
+  [isLoading]="isImporting()"
+  (confirm)="confirmImportExcel.emit()"
+  (cancel)="cancelImportExcel.emit()"
+/>

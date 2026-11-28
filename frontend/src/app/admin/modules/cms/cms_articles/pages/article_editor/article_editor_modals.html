@@ -1,0 +1,101 @@
+<!-- MODAL CHÈN LIÊN KẾT -->
+<app-admin-modal [isOpen]="isInsertLinkOpen()" title="Chèn liên kết vào bài viết" confirmText="Chèn liên kết"
+  cancelText="Hủy" variant="primary" (confirm)="onConfirmLinkClick()" (cancel)="closeLinkModal()">
+  <div class="modal-fields">
+    <div class="form-group">
+      <label class="form-label" for="insLinkUrl">Địa chỉ URL <span class="required">*</span></label>
+      <input id="insLinkUrl" type="url" class="form-input" placeholder="https://..." [ngModel]="insertLinkUrl()"
+        (ngModelChange)="insertLinkUrl.set($event)" />
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="insLinkText">Văn bản hiển thị</label>
+      <input id="insLinkText" type="text" class="form-input" placeholder="Ví dụ: Xem thực đơn cà phê phin"
+        [ngModel]="insertLinkText()" (ngModelChange)="insertLinkText.set($event)" />
+    </div>
+  </div>
+</app-admin-modal>
+
+<!-- MODAL NHẬP THÔNG TIN LƯU BÀI VIẾT (TIÊU ĐỀ, TÁC GIẢ, CHUYÊN MỤC) -->
+<app-admin-modal
+  mode="form"
+  size="md"
+  [isOpen]="isSaveModalOpen()"
+  [title]="saveModalTitle()"
+  subtitle="Kiểm tra tiêu đề, chuyên mục, đánh dấu nổi bật và chọn trạng thái xuất bản"
+  [confirmText]="saveModalConfirmText()"
+  cancelText="Hủy"
+  variant="primary"
+  [isLoading]="isSaving()"
+  (confirm)="onConfirmSaveClick()"
+  (cancel)="closeSaveModal()"
+>
+  <div class="modal-fields">
+    <div class="form-group">
+      <div class="label-row">
+        <label class="form-label" for="saveMetaTitle">Tiêu đề bài viết <span class="required">*</span></label>
+        @if (extractedTitle() && modalTitleInput().trim() !== extractedTitle()) {
+          <button type="button" class="link-mini-btn" (click)="modalTitleInput.set(extractedTitle())">
+            Lấy từ bài viết
+          </button>
+        }
+      </div>
+      <input
+        id="saveMetaTitle"
+        type="text"
+        class="form-input"
+        maxlength="255"
+        placeholder="Nhập tiêu đề hoặc tự động lấy từ dòng đầu/H1 bài viết..."
+        [ngModel]="modalTitleInput()"
+        (ngModelChange)="modalTitleInput.set($event)"
+      />
+    </div>
+
+    <div class="modal-row-2">
+      <div class="form-group">
+        <label class="form-label">Chuyên mục <span class="required">*</span></label>
+        <app-admin-combo-box
+          [options]="categoryOptions()"
+          [value]="modalCategoryId()"
+          placeholder="Chọn chuyên mục bài viết..."
+          ariaLabel="Chọn chuyên mục bài viết"
+          (valueChange)="modalCategoryId.set($event)"
+        />
+      </div>
+
+      <div class="form-group">
+        <label class="form-label" for="saveMetaAuthor">Tác giả <span class="required">*</span></label>
+        <input
+          id="saveMetaAuthor"
+          type="text"
+          class="form-input"
+          maxlength="100"
+          placeholder="Nhập tên tác giả..."
+          [ngModel]="modalAuthorInput()"
+          (ngModelChange)="modalAuthorInput.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" for="saveMetaSummary">Mô tả ngắn</label>
+      <textarea
+        id="saveMetaSummary"
+        rows="2"
+        class="form-textarea"
+        maxlength="500"
+        placeholder="Để trống để hệ thống tự trích từ đoạn mở đầu bài viết..."
+        [ngModel]="modalSummaryInput()"
+        (ngModelChange)="modalSummaryInput.set($event)"
+      ></textarea>
+    </div>
+
+    <div class="modal-featured-box">
+      <app-admin-toggle
+        size="sm"
+        [checked]="modalIsFeatured()"
+        label="Đánh dấu bài viết Nổi bật (Ưu tiên lên vị trí chính Landing & Tiêu điểm)"
+        (checkedChange)="modalIsFeatured.set($event)"
+      />
+    </div>
+  </div>
+</app-admin-modal>

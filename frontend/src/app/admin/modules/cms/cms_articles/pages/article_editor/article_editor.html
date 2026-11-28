@@ -56,191 +56,41 @@
 </div>
 } @else if (activeTab() === 'write') {
 <main class="studio-canvas-pane">
-  <!-- RIBBON ĐỊNH DẠNG KIỂU WORD -->
-  <div class="word-ribbon" role="toolbar" aria-label="Thanh công cụ định dạng văn bản">
-    <div class="ribbon-group">
-      <button type="button" class="rb-btn" title="Hoàn tác (Ctrl+Z)" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault()" (click)="execCmd('undo')">
-        <svg lucideUndo2 aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" title="Làm lại (Ctrl+Y)" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault()" (click)="execCmd('redo')">
-        <svg lucideRedo2 aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <!-- CHỌN FONT CHỮ, CỠ CHỮ & MÀU CHỮ BẰNG ADMIN COMBO BOX -->
-    <div class="ribbon-group" (mousedown)="captureCurrentSelection()">
-      <app-admin-combo-box class="ribbon-combo is-font" [options]="fontOptions" [value]="selectedFont()"
-        [searchable]="true" [allowCustom]="true" searchPlaceholder="Tìm hoặc nhập font..." ariaLabel="Chọn phông chữ"
-        [disabled]="isHtmlMode()" (valueChange)="onFontFamilyChange($event)" />
-
-      <app-admin-combo-box class="ribbon-combo is-size" [options]="fontSizeOptions" [value]="selectedFontSize()"
-        [searchable]="true" [allowCustom]="true" searchPlaceholder="Nhập cỡ (vd: 22)..."
-        ariaLabel="Chọn hoặc nhập cỡ chữ" [disabled]="isHtmlMode()" (valueChange)="onFontSizeChange($event)" />
-
-      <label class="rb-color-wrap" title="Màu chữ" [class.is-disabled]="isHtmlMode()"
-        (mousedown)="captureCurrentSelection()">
-        <span class="rb-color-letter">A</span>
-        <span class="rb-color-bar" [style.background-color]="selectedTextColor()"></span>
-        <input type="color" class="rb-color-native" [disabled]="isHtmlMode()" [ngModel]="selectedTextColor()"
-          (ngModelChange)="onTextColorChange($event)" />
-      </label>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="ribbon-group" (mousedown)="captureCurrentSelection()">
-      <app-admin-combo-box class="ribbon-combo is-heading" [options]="headingOptions" [value]="selectedHeading()"
-        [searchable]="false" ariaLabel="Kiểu đoạn và tiêu đề H1 đến H6" [disabled]="isHtmlMode()"
-        (valueChange)="onHeadingChange($event)" />
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="ribbon-group">
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().bold" title="In đậm (Ctrl+B)"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('bold')">
-        <svg lucideBold aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().italic" title="In nghiêng (Ctrl+I)"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('italic')">
-        <svg lucideItalic aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().underline" title="Gạch chân (Ctrl+U)"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('underline')">
-        <svg lucideUnderline aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="ribbon-group">
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignLeft" title="Căn trái"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('justifyLeft')">
-        <svg lucideAlignLeft aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignCenter" title="Căn giữa"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('justifyCenter')">
-        <svg lucideAlignCenter aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().alignRight" title="Căn phải"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('justifyRight')">
-        <svg lucideAlignRight aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="ribbon-group">
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().ul" title="Danh sách chấm đầu dòng"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('insertUnorderedList')">
-        <svg lucideList aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().ol" title="Danh sách đánh số"
-        [disabled]="isHtmlMode()" (mousedown)="$event.preventDefault()" (click)="execCmd('insertOrderedList')">
-        <svg lucideListOrdered aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" [class.is-on]="activeFormats().blockquote"
-        title="Bật / Tắt khối trích dẫn (Enter 2 lần hoặc bấm lại để thoát)" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault()" (click)="toggleBlockquote()">
-        <svg lucideQuote aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" title="Chia 2 khối cột dọc song song" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault(); captureCurrentSelection()" (click)="insertTwoColumnBlock()">
-        <svg lucideColumns2 aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" title="Đường kẻ phân cách" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault()" (click)="insertHorizontalRule()">
-        <svg lucideMinus aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="ribbon-group">
-      <input
-        #imageFileInput
-        type="file"
-        accept="image/*"
-        hidden
-        (change)="onDirectImageFileSelected($event)"
-      />
-      <div class="ribbon-combo-wrap" (mousedown)="captureSelection()">
-        <app-admin-combo-box
-          [options]="imageSourceOptions"
-          [value]="selectedImageSource()"
-          [placeholder]="isUploadingImage() ? 'Đang tải...' : 'Chèn ảnh'"
-          [searchable]="false"
-          [disabled]="isUploadingImage()"
-          width="8.75rem"
-          ariaLabel="Chèn ảnh từ máy hoặc từ Kho"
-          (valueChange)="onImageSourceSelected($event)"
-        />
-      </div>
-      <button type="button" class="rb-btn" title="Chèn liên kết" (mousedown)="$event.preventDefault()"
-        (click)="openInsertLinkModal()">
-        <svg lucideLink aria-hidden="true"></svg>
-      </button>
-      <button type="button" class="rb-btn" title="Xóa định dạng vùng chọn" [disabled]="isHtmlMode()"
-        (mousedown)="$event.preventDefault()" (click)="execCmd('removeFormat')">
-        <svg lucideRemoveFormatting aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <div class="ribbon-right">
-      <button type="button" class="rb-btn is-text" [class.is-active]="isHtmlMode()"
-        title="Chuyển sang xem / sửa mã HTML gốc" (click)="toggleHtmlMode()">
-        <svg lucideCode aria-hidden="true"></svg>
-        <span>HTML</span>
-      </button>
-    </div>
-  </div>
-
-  <!-- THANH CHỈNH ẢNH & SEO NGAY KHI CLICK VÀO ẢNH -->
-  @if (selectedImageEl() && !isHtmlMode()) {
-  <div class="img-tools-bar" role="toolbar" aria-label="Tùy chỉnh kích thước và SEO hình ảnh đang chọn">
-    <label class="img-t-field" title="Chiều rộng ảnh (px hoặc %, để trống = tự động)">
-      <span>Rộng</span>
-      <input type="text" class="img-t-input is-dim" placeholder="auto" [ngModel]="imgWidthInput()"
-        (ngModelChange)="onImgWidthChange($event)" />
-    </label>
-    <label class="img-t-field" title="Chiều cao ảnh (px, để trống = tự động)">
-      <span>Cao</span>
-      <input type="text" class="img-t-input is-dim" placeholder="auto" [ngModel]="imgHeightInput()"
-        (ngModelChange)="onImgHeightChange($event)" />
-    </label>
-    <button type="button" class="img-t-btn" title="Đặt lại kích thước gốc" (click)="resetImgSize()">Tự động</button>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <div class="img-tools-group">
-      <button type="button" class="img-t-btn" title="Căn trái" (click)="alignSelectedImage('left')">Trái</button>
-      <button type="button" class="img-t-btn" title="Căn giữa" (click)="alignSelectedImage('center')">Giữa</button>
-      <button type="button" class="img-t-btn" title="Căn phải" (click)="alignSelectedImage('right')">Phải</button>
-    </div>
-
-    <span class="ribbon-sep" aria-hidden="true"></span>
-
-    <label class="img-t-field" title="Thuộc tính Title của ảnh (SEO)">
-      <span>Title</span>
-      <input type="text" class="img-t-input is-seo" maxlength="255" placeholder="Tiêu đề ảnh..."
-        [ngModel]="imgTitleInput()" (ngModelChange)="onImgTitleChange($event)" />
-    </label>
-    <label class="img-t-field" title="Thuộc tính Alt / Description của ảnh (SEO)">
-      <span>Mô tả (Alt)</span>
-      <input type="text" class="img-t-input is-seo" maxlength="255" placeholder="Mô tả SEO cho ảnh..."
-        [ngModel]="imgDescInput()" (ngModelChange)="onImgDescChange($event)" />
-    </label>
-
-    <button type="button" class="img-t-btn is-danger" (click)="removeSelectedImage()">
-      <svg lucideTrash2 aria-hidden="true"></svg>
-      <span>Xóa ảnh</span>
-    </button>
-  </div>
-  }
+  <app-cms-article-editor-ribbon
+    [isHtmlMode]="isHtmlMode()"
+    [isUploadingImage]="imgState.isUploading()"
+    [selectedFont]="selectedFont()"
+    [selectedFontSize]="selectedFontSize()"
+    [selectedTextColor]="selectedTextColor()"
+    [selectedHeading]="selectedHeading()"
+    [selectedImageSource]="imgState.selectedSource()"
+    [activeFormats]="activeFormats()"
+    [hasSelectedImage]="!!imgState.selectedEl()"
+    [imgWidthInput]="imgState.widthInput()"
+    [imgHeightInput]="imgState.heightInput()"
+    [imgTitleInput]="imgState.titleInput()"
+    [imgDescInput]="imgState.descInput()"
+    (captureSelection)="captureSelection()"
+    (execCmd)="execCmd($event)"
+    (fontFamilyChange)="onFontFamilyChange($event)"
+    (fontSizeChange)="onFontSizeChange($event)"
+    (textColorChange)="onTextColorChange($event)"
+    (headingChange)="onHeadingChange($event)"
+    (toggleBlockquote)="toggleBlockquote()"
+    (insertTwoCols)="insertTwoColumnBlock()"
+    (insertHr)="insertHorizontalRule()"
+    (openVaultPicker)="imgState.openVaultPicker()"
+    (directImageFileSelected)="imgState.onDirectFileSelected($event)"
+    (openInsertLink)="openInsertLinkModal()"
+    (toggleHtmlMode)="toggleHtmlMode()"
+    (imgWidthChange)="imgState.onWidthChange($event)"
+    (imgHeightChange)="imgState.onHeightChange($event)"
+    (resetImgSize)="imgState.resetSize()"
+    (alignImage)="imgState.align($event)"
+    (imgTitleChange)="imgState.onTitleChange($event)"
+    (imgDescChange)="imgState.onDescChange($event)"
+    (removeImage)="imgState.remove()"
+  />
 
   <!-- BÀN LÀM VIỆC + TỜ GIẤY TRẮNG TỰ DO HOÀN TOÀN NHƯ WORD -->
   <div class="paper-desk" [class.is-page-layout]="pageLayout() === 'page'">
@@ -248,8 +98,8 @@
       @if (!isHtmlMode()) {
       <div #editorCanvas class="wysiwyg-canvas" contenteditable="true" role="textbox" aria-multiline="true"
         aria-label="Trang soạn thảo bài viết"
-        (input)="onCanvasInput()" (keydown)="onCanvasKeydown($event)" (mousedown)="onCanvasMousedown($event)"
-        (click)="onCanvasClick($event)" (keyup)="refreshActiveFormats()" (mouseup)="refreshActiveFormats()"></div>
+        (input)="onCanvasInput()" (keydown)="onCanvasKeydown($event)" (mousedown)="imgState.onCanvasMousedown($event)"
+        (click)="imgState.onCanvasClick($event)" (keyup)="refreshActiveFormats()" (mouseup)="refreshActiveFormats()"></div>
       } @else {
       <textarea rows="22" class="html-source-textarea" aria-label="Mã HTML bài viết" [ngModel]="formContent()"
         (ngModelChange)="formContent.set($event)"></textarea>
@@ -258,53 +108,20 @@
   </div>
 
   <!-- THANH TRẠNG THÁI ĐÁY KIỂU WORD (ĐẾM TỪ + BÁO SEO TRỰC TIẾP + KHỔ GIẤY + ZOOM) -->
-  <footer class="word-status-bar" aria-label="Thanh trạng thái, đánh giá SEO trực tiếp và thu phóng">
-    <div class="wsb-left">
-      <span><b>{{ wordCount() }}</b> từ</span>
-      <span class="wsb-dot">·</span>
-      <span><b>{{ charCount() }}</b> ký tự</span>
-
-      <span class="ribbon-sep" aria-hidden="true"></span>
-
-      <!-- BÁO SEO TRỰC TIẾP NGAY KHI GÕ -->
-      <div class="wsb-seo-pill" [attr.data-level]="seoScoreLevel()" [title]="seoTooltip()">
-        <span class="wsb-seo-dot"></span>
-        <b>SEO {{ seoScorePercent() }}%</b>
-        <span class="wsb-seo-tip">{{ liveSeoNextTip() }}</span>
-      </div>
-    </div>
-
-    <div class="wsb-right">
-      <div class="wsb-layout-switch" role="group" aria-label="Chế độ khổ giấy">
-        <button type="button" class="wsb-btn" [class.is-active]="pageLayout() === 'page'"
-          title="Khổ giấy căn giữa kiểu Word" (click)="pageLayout.set('page')">
-          <svg lucideFileText aria-hidden="true"></svg>
-          <span>Khổ giấy</span>
-        </button>
-        <button type="button" class="wsb-btn" [class.is-active]="pageLayout() === 'full'" title="Tràn hết chiều ngang"
-          (click)="pageLayout.set('full')">
-          <svg lucideMaximize2 aria-hidden="true"></svg>
-          <span>Tràn lề</span>
-        </button>
-      </div>
-
-      <span class="ribbon-sep" aria-hidden="true"></span>
-
-      <div class="wsb-zoom" role="group" aria-label="Phóng to thu nhỏ trang viết">
-        <button type="button" class="wsb-zoom-btn" title="Thu nhỏ (-10%)" [disabled]="zoomPercent() <= 80"
-          (click)="zoomOut()">
-          <svg lucideMinus aria-hidden="true"></svg>
-        </button>
-        <button type="button" class="wsb-zoom-val" title="Nhấn để đặt lại 100%" (click)="resetZoom()">
-          {{ zoomPercent() }}%
-        </button>
-        <button type="button" class="wsb-zoom-btn" title="Phóng to (+10%)" [disabled]="zoomPercent() >= 140"
-          (click)="zoomIn()">
-          <svg lucidePlus aria-hidden="true"></svg>
-        </button>
-      </div>
-    </div>
-  </footer>
+  <app-cms-article-editor-statusbar
+    [wordCount]="metrics().wordCount"
+    [charCount]="metrics().charCount"
+    [seoScoreLevel]="metrics().seoScoreLevel"
+    [seoTooltip]="metrics().seoTooltip"
+    [seoScorePercent]="metrics().seoScorePercent"
+    [liveSeoNextTip]="metrics().liveSeoNextTip"
+    [pageLayout]="pageLayout()"
+    [zoomPercent]="zoomPercent()"
+    (pageLayoutChange)="pageLayout.set($event)"
+    (zoomOut)="zoomOut()"
+    (zoomIn)="zoomIn()"
+    (resetZoom)="resetZoom()"
+  />
 </main>
 } @else {
 <!-- CHẾ ĐỘ XEM TRƯỚC BÀI VIẾT -->
@@ -328,130 +145,18 @@
 />
 }
 
-<!-- MODAL CHÈN LIÊN KẾT -->
-<app-admin-modal [isOpen]="isInsertLinkOpen()" title="Chèn liên kết vào bài viết" confirmText="Chèn liên kết"
-  cancelText="Hủy" variant="primary" (confirm)="confirmInsertLink()" (cancel)="closeInsertLinkModal()">
-  <div class="modal-fields">
-    <div class="form-group">
-      <label class="form-label" for="insLinkUrl">Địa chỉ URL <span class="required">*</span></label>
-      <input id="insLinkUrl" type="url" class="form-input" placeholder="https://..." [ngModel]="insertLinkUrl()"
-        (ngModelChange)="insertLinkUrl.set($event)" />
-    </div>
-    <div class="form-group">
-      <label class="form-label" for="insLinkText">Văn bản hiển thị</label>
-      <input id="insLinkText" type="text" class="form-input" placeholder="Ví dụ: Xem thực đơn cà phê phin"
-        [ngModel]="insertLinkText()" (ngModelChange)="insertLinkText.set($event)" />
-    </div>
-  </div>
-</app-admin-modal>
-
-<!-- MODAL NHẬP THÔNG TIN LƯU BÀI VIẾT (TIÊU ĐỀ, TÁC GIẢ, CHUYÊN MỤC) -->
-<app-admin-modal
-  mode="form"
-  size="md"
-  [isOpen]="isSaveModalOpen()"
-  [title]="
-    pendingSaveStatus() === 'Draft'
-      ? 'Lưu vào Kho lưu nháp'
-      : pendingSaveStatus() === 'Published'
-        ? 'Xuất bản bài viết lên Website'
-        : pendingSaveStatus() === 'InVault'
-          ? 'Lưu bài viết vào Kho'
-          : 'Cập nhật thông tin bài viết'
-  "
-  subtitle="Kiểm tra tiêu đề, chuyên mục, đánh dấu nổi bật và chọn trạng thái xuất bản"
-  [confirmText]="
-    pendingSaveStatus() === 'Draft'
-      ? 'Xác nhận lưu nháp'
-      : pendingSaveStatus() === 'Published'
-        ? 'Xuất bản ngay'
-        : pendingSaveStatus() === 'InVault'
-          ? 'Xác nhận lưu vào Kho'
-          : 'Cập nhật bài viết'
-  "
-  cancelText="Hủy"
-  variant="primary"
-  [isLoading]="isSaving()"
-  (confirm)="confirmSaveFromModal()"
-  (cancel)="closeSaveModal()"
->
-  <div class="modal-fields">
-    <div class="form-group">
-      <div class="label-row">
-        <label class="form-label" for="saveMetaTitle">Tiêu đề bài viết <span class="required">*</span></label>
-        @if (extractedTitle() && modalTitleInput().trim() !== extractedTitle()) {
-          <button type="button" class="link-mini-btn" (click)="modalTitleInput.set(extractedTitle())">
-            Lấy từ bài viết
-          </button>
-        }
-      </div>
-      <input
-        id="saveMetaTitle"
-        type="text"
-        class="form-input"
-        maxlength="255"
-        placeholder="Nhập tiêu đề hoặc tự động lấy từ dòng đầu/H1 bài viết..."
-        [ngModel]="modalTitleInput()"
-        (ngModelChange)="modalTitleInput.set($event)"
-      />
-    </div>
-
-    <div class="modal-row-2">
-      <div class="form-group">
-        <label class="form-label">Chuyên mục <span class="required">*</span></label>
-        <app-admin-combo-box
-          [options]="categoryOptions()"
-          [value]="modalCategoryId()"
-          placeholder="Chọn chuyên mục bài viết..."
-          ariaLabel="Chọn chuyên mục bài viết"
-          (valueChange)="modalCategoryId.set($event)"
-        />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label" for="saveMetaAuthor">Tác giả <span class="required">*</span></label>
-        <input
-          id="saveMetaAuthor"
-          type="text"
-          class="form-input"
-          maxlength="100"
-          placeholder="Nhập tên tác giả..."
-          [ngModel]="modalAuthorInput()"
-          (ngModelChange)="modalAuthorInput.set($event)"
-        />
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label" for="saveMetaSummary">Mô tả ngắn</label>
-      <textarea
-        id="saveMetaSummary"
-        rows="2"
-        class="form-textarea"
-        maxlength="500"
-        placeholder="Để trống để hệ thống tự trích từ đoạn mở đầu bài viết..."
-        [ngModel]="modalSummaryInput()"
-        (ngModelChange)="modalSummaryInput.set($event)"
-      ></textarea>
-    </div>
-
-    <div class="modal-featured-box">
-      <app-admin-toggle
-        size="sm"
-        [checked]="modalIsFeatured()"
-        label="Đánh dấu bài viết Nổi bật (Ưu tiên lên vị trí chính Landing & Tiêu điểm)"
-        (checkedChange)="modalIsFeatured.set($event)"
-      />
-    </div>
-
-    
-  </div>
-</app-admin-modal>
+<app-cms-article-editor-modals
+  [isSaving]="isSaving()"
+  [extractedTitle]="extractedTitle()"
+  [categoryOptions]="categoryOptions()"
+  (insertLinkConfirmed)="onInsertLinkConfirmed($event)"
+  (saveConfirmed)="onSaveConfirmed($event)"
+/>
 
 <!-- DRAWER CHỌN ẢNH TỪ KHO MEDIA -->
 <app-cms-media-picker-modal
-  [isOpen]="isMediaPickerOpen()"
+  [isOpen]="imgState.isMediaPickerOpen()"
   defaultFolder="articles"
-  (picked)="onMediaPicked($event)"
-  (closed)="closeMediaPicker()"
+  (picked)="imgState.onMediaPicked($event)"
+  (closed)="imgState.closeMediaPicker()"
 />

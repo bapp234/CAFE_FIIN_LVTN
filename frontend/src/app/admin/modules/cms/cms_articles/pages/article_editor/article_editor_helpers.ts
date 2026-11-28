@@ -1,3 +1,5 @@
+import { CmsArticleCategoryDto, CmsArticleStatus, SaveCmsArticleRequest } from '../../../models/cms_models';
+
 export interface SeoCheckItem {
   key: string;
   label: string;
@@ -261,4 +263,136 @@ export function insertTwoColumnsInCanvas(canvas: HTMLElement): void {
   range.selectNodeContents(leftP);
   sel?.removeAllRanges();
   sel?.addRange(range);
+}
+
+export interface ArticleEditorMetrics {
+  plainContent: string;
+  wordCount: number;
+  charCount: number;
+  estimatedReadMinutes: number;
+  effectiveSummary: string;
+  effectiveThumbnailUrl: string;
+  hasInlineH1: boolean;
+  extractedTitle: string;
+  seoChecklist: SeoCheckItem[];
+  seoScore: number;
+  seoScorePercent: number;
+  seoScoreLevel: 'good' | 'medium' | 'low';
+  liveSeoNextTip: string;
+  seoTooltip: string;
+}
+
+export function computeArticleMetrics(opts: {
+  content: string;
+  summary: string;
+  thumbnailUrl: string;
+}): ArticleEditorMetrics {
+  const plainContent = extractPlainText(opts.content);
+  const wordCount = plainContent ? plainContent.split(' ').length : 0;
+  const charCount = plainContent.length;
+  const estimatedReadMinutes = Math.max(1, Math.ceil(wordCount / 200));
+  const autoSummary = extractAutoSummary(plainContent);
+  const effectiveSummary = opts.summary.trim() || autoSummary;
+  const effectiveThumbnailUrl = opts.thumbnailUrl.trim() || extractFirstImageUrl(opts.content);
+  const hasInlineH1 = /<h1\b[^>]*>[\s\S]*?<\/h1>/i.test(opts.content);
+  const extractedTitle = extractTitleFromHtml(opts.content);
+
+  const seoChecklist = buildSeoChecklist({
+    titleLen: extractedTitle.length,
+    summaryLen: effectiveSummary.length,
+    hasCustomSummary: opts.summary.trim().length > 0,
+    html: opts.content,
+    hasThumb: effectiveThumbnailUrl.length > 0,
+    words: wordCount,
+  });
+  const seoScore = seoChecklist.filter((item) => item.passed).length;
+  const seoScorePercent = Math.round((seoScore / seoChecklist.length) * 100);
+  const seoScoreLevel: 'good' | 'medium' | 'low' =
+    seoScore >= 4 ? 'good' : seoScore >= 2 ? 'medium' : 'low';
+  const liveSeoNextTip = buildLiveSeoTip({
+    titleLen: extractedTitle.length,
+    words: wordCount,
+    html: opts.content,
+    hasThumb: effectiveThumbnailUrl.length > 0,
+    summaryLen: effectiveSummary.length,
+  });
+  const seoTooltip = seoChecklist
+    .map((item) => `${item.passed ? '✓' : '○'} ${item.label} (${item.detail})`)
+    .join('\n');
+
+  return {
+    plainContent,
+    wordCount,
+    charCount,
+    estimatedReadMinutes,
+    effectiveSummary,
+    effectiveThumbnailUrl,
+    hasInlineH1,
+    extractedTitle,
+    seoChecklist,
+    seoScore,
+    seoScorePercent,
+    seoScoreLevel,
+    liveSeoNextTip,
+    seoTooltip,
+  };
+}
+
+export function resolveSaveModalDefaults(opts: {
+  extractedTitle: string;
+  formTitle: string;
+  formCategoryId: string;
+  categories: CmsArticleCategoryDto[];
+  formAuthorName: string;
+  formSummary: string;
+  formPullQuote: string;
+  formIsFeatured: boolean;
+}) {
+  return {
+    title: opts.extractedTitle.trim() || opts.formTitle.trim(),
+    categoryId:
+      Number(opts.formCategoryId) > 0
+        ? opts.formCategoryId
+        : String(opts.categories.find((c) => c.isActive)?.categoryId ?? opts.categories[0]?.categoryId ?? 0),
+    author: opts.formAuthorName.trim() || 'Fiin Coffee Editorial',
+    summary: opts.formSummary.trim(),
+    pullQuote: opts.formPullQuote.trim(),
+    isFeatured: opts.formIsFeatured,
+  };
+}
+
+export function buildSaveArticlePayload(opts: {
+  articleId: number | null;
+  title: string;
+  slug: string;
+  categoryId: number;
+  summary: string;
+  pullQuote: string;
+  content: string;
+  thumbnailUrl: string;
+  caption: string;
+  authorName: string;
+  readTimeMinutes: number;
+  relatedProductIds: string;
+  isFeatured: boolean;
+  status: CmsArticleStatus;
+  publishedAt: string;
+}): SaveCmsArticleRequest {
+  return {
+    articleId: opts.articleId ?? undefined,
+    title: opts.title,
+    slug: opts.slug.trim() || slugifyTitle(opts.title) || undefined,
+    categoryId: opts.categoryId,
+    summary: opts.summary,
+    pullQuote: opts.pullQuote.trim() || undefined,
+    content: opts.content.trim() || '<p></p>',
+    thumbnailUrl: opts.thumbnailUrl || '',
+    caption: opts.caption.trim() || undefined,
+    authorName: opts.authorName.trim() || 'Fiin Coffee Editorial',
+    readTimeMinutes: opts.readTimeMinutes,
+    relatedProductIds: opts.relatedProductIds.trim() || undefined,
+    isFeatured: opts.isFeatured,
+    status: opts.status,
+    publishedAt: opts.publishedAt || undefined,
+  };
 }

@@ -71,7 +71,7 @@ export interface FaqItem {
     LucidePhone,
   ],
   templateUrl: './membership.html',
-  styleUrl: './membership.css',
+  styleUrls: ['./membership.css', './membership.vouchers.css', './membership.faq.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class PageMembership {

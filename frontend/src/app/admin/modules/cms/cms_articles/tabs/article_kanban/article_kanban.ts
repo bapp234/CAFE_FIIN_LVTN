@@ -57,7 +57,7 @@ const STATUS_LABELS: Record<KanbanStatus, string> = {
 @Component({
   selector: 'app-cms-article-kanban',
   templateUrl: './article_kanban.html',
-  styleUrl: './article_kanban.css',
+  styleUrls: ['./article_kanban.css', './article_kanban_drawer.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [

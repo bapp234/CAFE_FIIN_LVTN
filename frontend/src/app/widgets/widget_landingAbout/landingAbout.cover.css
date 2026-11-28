@@ -1,0 +1,435 @@
+@reference "../../../styles.css";
+
+/* =========================================================
+   BÌA SÁCH: nhật ký bọc vải xanh, góc da, gáy khâu chỉ, dấu in vàng
+   (dùng chung cho bìa trước .cover và bìa sau .back-cover)
+   ========================================================= */
+.cover,
+.back-cover {
+  --foil: #e8d98a;
+  aspect-ratio: 3 / 4;
+  color: var(--color-be);
+  background-color: #1d3a30;
+  background-image:
+    radial-gradient(90% 70% at 30% 16%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(160deg, #3a6654, var(--color-xanh-dam) 45%, #12261f);
+}
+
+.back-cover {
+  background-image:
+    radial-gradient(90% 70% at 70% 16%, rgba(255, 255, 255, 0.14), transparent 60%),
+    linear-gradient(200deg, #3a6654, var(--color-xanh-dam) 45%, #12261f);
+}
+
+.cover,
+.is-book .face-front .page.cover {
+  border-radius: 3px 16px 16px 3px;
+}
+
+.back-cover,
+.is-book .face-back .page.back-cover {
+  border-radius: 16px 3px 3px 16px;
+}
+
+/* Vân vải: sợi đan + hạt nhiễu */
+.cloth {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image:
+    var(--grain),
+    repeating-linear-gradient(0deg, rgba(0, 0, 0, 0.16) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.05) 0 1px, transparent 1px 3px);
+  mix-blend-mode: multiply;
+}
+
+/* Gáy sách: dải tối có đường khâu chỉ vàng */
+.spine {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 9cqw;
+  z-index: 2;
+  pointer-events: none;
+  background: linear-gradient(90deg, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.18) 65%, rgba(255, 255, 255, 0.07));
+  border-right: 1px solid rgba(0, 0, 0, 0.5);
+  box-shadow: 1px 0 0 rgba(255, 255, 255, 0.1);
+}
+
+.spine::after {
+  content: '';
+  position: absolute;
+  top: 4cqw;
+  bottom: 4cqw;
+  right: 2.2cqw;
+  border-left: 1.2px dashed rgba(232, 217, 138, 0.6);
+}
+
+.back-cover .spine {
+  left: auto;
+  right: 0;
+  transform: scaleX(-1);
+}
+
+/* Khung dấu in vàng (viền kép) */
+.frame {
+  position: absolute;
+  inset: 4.5cqw 5.5cqw 4.5cqw 13.5cqw;
+  z-index: 3;
+  pointer-events: none;
+  border: 1px solid rgba(232, 217, 138, 0.65);
+  outline: 1px solid rgba(232, 217, 138, 0.25);
+  outline-offset: 1.2cqw;
+  border-radius: 2px;
+}
+
+.back-cover .frame {
+  inset: 4.5cqw 13.5cqw 4.5cqw 5.5cqw;
+}
+
+/* Góc bọc da hai mép ngoài */
+.corner {
+  position: absolute;
+  width: 14cqw;
+  height: 14cqw;
+  z-index: 4;
+  pointer-events: none;
+  background-image: var(--grain), linear-gradient(135deg, #a05a35, #5a2c19);
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.5));
+}
+
+.cover .c1 {
+  top: 0;
+  right: 0;
+  clip-path: polygon(0 0, 100% 0, 100% 100%);
+}
+
+.cover .c2 {
+  bottom: 0;
+  right: 0;
+  clip-path: polygon(100% 0, 100% 100%, 0 100%);
+}
+
+.back-cover .c1 {
+  top: 0;
+  left: 0;
+  clip-path: polygon(0 0, 100% 0, 0 100%);
+}
+
+.back-cover .c2 {
+  bottom: 0;
+  left: 0;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+}
+
+.cover-inner,
+.bc-inner {
+  min-height: 0;
+  height: 100%;
+  padding: 9cqw 12cqw 9cqw 17cqw;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  z-index: 5;
+}
+
+.bc-inner {
+  padding: 9cqw 17cqw 9cqw 12cqw;
+}
+
+.phin-ritual-section:not(.is-book) .bc-inner {
+  min-height: 133.34cqw;
+  height: auto;
+}
+
+/* Biểu tượng phin cà phê dập vàng */
+.emblem {
+  width: 21cqw;
+  aspect-ratio: 1;
+  color: var(--foil);
+  margin-bottom: 3cqw;
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.55));
+}
+
+.emblem svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.emblem .ring {
+  opacity: 0.7;
+  stroke-width: 1.2;
+}
+
+.emblem .ring.dots {
+  stroke-dasharray: 0.5 4.2;
+  stroke-width: 2;
+  opacity: 0.55;
+}
+
+.emblem .drop {
+  fill: currentColor;
+  stroke: none;
+  animation: drip 2.4s ease-in infinite;
+}
+
+.emblem .liquid {
+  opacity: 0.7;
+}
+
+.emblem .steam path {
+  opacity: 0.8;
+  animation: steam 3.4s ease-in-out infinite;
+}
+
+.emblem .steam path:nth-child(2) {
+  animation-delay: 0.7s;
+}
+
+.emblem .steam path:nth-child(3) {
+  animation-delay: 1.4s;
+}
+
+@keyframes steam {
+
+  0%,
+  100% {
+    opacity: 0.25;
+    transform: translateY(2px);
+  }
+
+  50% {
+    opacity: 0.95;
+    transform: translateY(-2px);
+  }
+}
+
+@keyframes drip {
+  0% {
+    transform: translateY(-3px);
+    opacity: 0;
+  }
+
+  25% {
+    opacity: 1;
+  }
+
+  100% {
+    transform: translateY(8px);
+    opacity: 0;
+  }
+}
+
+.kicker {
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.3em;
+  color: var(--foil, var(--color-vang-chanh));
+  font-weight: 600;
+  margin: 0;
+  padding-left: 0.3em;
+}
+
+.kicker.sub {
+  max-width: 90%;
+  line-height: 1.7;
+  letter-spacing: 0.2em;
+  color: rgba(242, 232, 208, 0.7);
+  font-weight: 500;
+  margin-top: 1.5cqw;
+}
+
+/* Nhãn giấy dán giữa bìa: chứa tiêu đề + con dấu đỏ */
+.label {
+  position: relative;
+  width: 100%;
+  margin: 4cqw 0 4.5cqw;
+  padding: 5cqw 4cqw 4.5cqw;
+  rotate: -1deg;
+  color: var(--color-den);
+  background-color: var(--color-be-card);
+  background-image: var(--grain), radial-gradient(120% 90% at 25% 10%, rgba(255, 255, 255, 0.7), transparent 60%);
+  border-radius: 2px;
+  box-shadow:
+    0 0 0 1px rgba(0, 0, 0, 0.3),
+    0 0 0 0.9cqw var(--color-be-card),
+    0 0 0 1cqw rgba(0, 0, 0, 0.35),
+    0 2cqw 3cqw rgba(0, 0, 0, 0.45);
+}
+
+.label::before {
+  content: '';
+  position: absolute;
+  inset: 1.6cqw;
+  border: 1px solid rgba(155, 45, 32, 0.45);
+  pointer-events: none;
+}
+
+.cover-title {
+  font-family: var(--font-heading);
+  font-size: var(--fs-title);
+  line-height: 1.2;
+  color: var(--color-den);
+  margin: 0;
+  font-weight: 700;
+}
+
+.cover-title .line {
+  display: block;
+  white-space: nowrap;
+}
+
+.cover-title .line .w:last-child {
+  margin-right: 0;
+}
+
+.cover-title .em {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-weight: 400;
+  color: var(--color-do);
+}
+
+/* Con dấu đỏ đóng lên góc nhãn */
+.seal {
+  position: absolute;
+  right: -6cqw;
+  top: -7cqw;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  width: 14cqw;
+  height: 14cqw;
+  border: 2px solid var(--color-do);
+  color: var(--color-do);
+  background-color: var(--color-be-card);
+  font-family: var(--font-display);
+  font-size: clamp(7.5px, calc(1.9cqw * var(--k)), 11px);
+  font-weight: 800;
+  line-height: 1.15;
+  border-radius: var(--radius-sm);
+  box-shadow: 2px 2px 0 var(--color-do);
+  rotate: 8deg;
+}
+
+.years {
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(13px, calc(3.4cqw * var(--k)), 20px);
+  letter-spacing: 0.45em;
+  color: var(--color-be);
+  margin: 0 0 2.5cqw;
+  padding-left: 0.45em;
+}
+
+.hint {
+  position: absolute;
+  bottom: 9cqw;
+  left: 0;
+  right: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.2cqw;
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  letter-spacing: 0.3em;
+  color: rgba(242, 232, 208, 0.7);
+}
+
+.hint-arrow {
+  display: block;
+  width: 1px;
+  height: 5cqw;
+  background: linear-gradient(to bottom, rgba(242, 232, 208, 0.8), transparent);
+  animation: nudge 2.2s ease-in-out infinite;
+}
+
+@keyframes nudge {
+
+  0%,
+  100% {
+    transform: translateY(0);
+    opacity: 0.55;
+  }
+
+  50% {
+    transform: translateY(6px);
+    opacity: 1;
+  }
+}
+
+/* Vết cà phê loang trên bìa */
+.stain {
+  position: absolute;
+  right: 15cqw;
+  bottom: 24cqw;
+  width: 15cqw;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.8cqw solid rgba(214, 160, 108, 0.26);
+  box-shadow: inset 0 0 1.4cqw rgba(24, 10, 3, 0.3), 0 0 0 0.4cqw rgba(24, 10, 3, 0.14);
+  rotate: -12deg;
+  pointer-events: none;
+}
+
+/* ---------- Bìa sau ---------- */
+.bc-quote {
+  margin: 3.5cqw 0 5cqw;
+  max-width: 92%;
+  text-wrap: balance;
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: var(--fs-body);
+  line-height: 1.65;
+  color: rgba(242, 232, 208, 0.88);
+}
+
+.cta-end {
+  display: inline-block;
+  padding: 2.6cqw 6cqw;
+  border-radius: var(--radius-sm);
+  background: var(--color-vang-chanh);
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: var(--fs-ui);
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.4);
+  transition: transform 0.25s ease, background 0.25s ease;
+}
+
+.cta-end:hover,
+.cta-end:focus-visible {
+  background: var(--color-trang);
+  transform: translateY(-2px);
+  outline: none;
+}
+
+.bc-foot {
+  margin: 6cqw 0 0;
+  font-family: var(--font-ui);
+  font-size: calc(var(--fs-ui) * 0.9);
+  letter-spacing: 0.25em;
+  color: rgba(242, 232, 208, 0.5);
+}
+
+/* Bìa sau to hơn ruột sách một chút (trừ phía gáy), giống bìa trước */
+.is-book .leaf-end .face-back {
+  inset: -10px 0 -10px -12px;
+}
+

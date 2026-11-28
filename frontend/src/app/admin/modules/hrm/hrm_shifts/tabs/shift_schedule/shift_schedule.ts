@@ -10,58 +10,52 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { forkJoin } from 'rxjs';
 import {
-  LucideCheck,
-  LucideChevronLeft,
-  LucideChevronRight,
   LucideClock,
-  LucideDownload,
   LucideLock,
-  LucideRotateCcw,
-  LucideUnlock,
-  LucideUpload,
 } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
-import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
-import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridBadge,
-  GridBadgeVariant,
   GridColumn,
   GridRow,
   GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
 import { ShiftAssignment, ShiftTemplate } from '../../../models/shift';
-import { HrmEmployeeApi, getPositionLevel } from '../../../services/hrm_employee_api';
-import { HrmShiftApi, ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
-import {
-  HrmLockConfirmPayload,
-  HrmLockModalComponent,
-} from '../../../components/hrm_lock_modal/hrm_lock_modal';
-import { ShiftPickerModalComponent } from '../../components/shift_picker_modal/shift_picker_modal';
-import { ShiftAssignDrawerComponent } from '../../components/shift_assign_drawer/shift_assign_drawer';
+import { HrmEmployeeApi } from '../../../services/hrm_employee_api';
+import { HrmShiftApi } from '../../../services/hrm_shift_api';
 import { getCurrentWeekMondayIso, getCurrentYearMonth } from '../../../utils/hrm_date_helpers';
 import {
   PendingScheduleImportItem,
   WeekDayMeta,
-  buildScheduleExportPayload,
-  buildShiftAssignmentPayload,
   buildWeeksOfMonth,
-  formatShortDate,
-  parseScheduleImportItems,
-  toIsoDate,
 } from './shift_schedule_helpers';
+import {
+  buildScheduleColumns,
+  buildScheduleRows,
+  buildShiftBadgeMap,
+  buildWeekDaysMeta,
+} from './shift_schedule_grid';
+import { shiftIsoDateByDays } from './shift_schedule_actions';
+import {
+  performBulkShiftUpdate,
+  performExportWeeklyExcel,
+  performImportConfirm,
+  performLoadEmployeesPage,
+  performLoadScheduleBundle,
+  performParseImportExcel,
+  performSingleShiftUpdate,
+} from './shift_schedule_io';
+import { ShiftScheduleBulkBarComponent } from './shift_schedule_bulk_bar';
+import { ShiftScheduleLockState } from './shift_schedule_lock';
+import { ShiftScheduleModalsComponent } from './shift_schedule_modals';
+import { ShiftScheduleToolbarComponent } from './shift_schedule_toolbar';
 
 @Component({
   selector: 'app-shift-schedule',
@@ -71,23 +65,12 @@ import {
   standalone: true,
   imports: [
     CommonModule,
-    LucideCheck,
-    LucideChevronLeft,
-    LucideChevronRight,
     LucideClock,
-    LucideDownload,
     LucideLock,
-    LucideRotateCcw,
-    LucideUnlock,
-    LucideUpload,
-    AdminModal,
-    AdminButtonComponent,
-    AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminGridTableComponent,
-    HrmLockModalComponent,
-    ShiftPickerModalComponent,
-    ShiftAssignDrawerComponent,
+    ShiftScheduleBulkBarComponent,
+    ShiftScheduleModalsComponent,
+    ShiftScheduleToolbarComponent,
   ],
 })
 export class ShiftSchedule {
@@ -128,31 +111,7 @@ export class ShiftSchedule {
 
   // ---- Chọn dòng trên GridTable & Xếp ca hàng loạt ----
   readonly selectedEmployeeCodes = signal<string[]>([]);
-  readonly bulkDayIso = signal<string>('');
-  readonly bulkShiftCode = signal<string>('OFF');
   readonly isBulkAssigning = signal(false);
-
-  readonly bulkDayOptions = computed<ComboOption[]>(() =>
-    this.weekDaysMeta().map((d) => ({
-      value: d.iso,
-      label: d.columnLabel,
-    }))
-  );
-
-  readonly bulkShiftOptions = computed<ComboOption[]>(() => [
-    { value: 'OFF', label: 'OFF · Nghỉ / Hủy ca' },
-    ...this.templates().map((t) => ({
-      value: t.code,
-      label: `${t.code} · ${t.name} (${t.startTime}–${t.endTime})`,
-    })),
-  ]);
-
-  readonly effectiveBulkDayIso = computed<string>(() => {
-    const cur = this.bulkDayIso();
-    const days = this.weekDaysMeta();
-    if (cur && days.some((d) => d.iso === cur)) return cur;
-    return days[0]?.iso || '';
-  });
 
   // ---- Modal Chọn Ca Nhanh Cho Ô Ngày ----
   readonly isShiftPickerOpen = signal(false);
@@ -165,22 +124,6 @@ export class ShiftSchedule {
     return this.getEmployeeShiftCodeOnDate(emp.id, day.iso);
   });
 
-  // ---- Trạng thái Khóa ca tuần (Cấp 1 trong 3 Cấp Khóa) ----
-  readonly weekStatus = signal<ShiftScheduleWeekStatus | null>(null);
-  readonly isWeekLocked = computed(() => this.weekStatus()?.isLocked ?? false);
-  readonly isCheckingWeekStatus = signal(false);
-  readonly isLockingWeek = signal(false);
-  readonly isUnlockingWeek = signal(false);
-  readonly isLockWeekConfirmOpen = signal(false);
-  readonly isUnlockWeekConfirmOpen = signal(false);
-
-  // Chỉ Quản lý chi nhánh, Nhân sự hoặc Admin (Cấp >= 3) mới được Khóa / Mở khóa tuần
-  readonly canLockOrUnlockWeek = computed(() => {
-    const user = this.adminSession.user();
-    if (!user) return false;
-    return getPositionLevel(user.role || '') >= 3;
-  });
-
   // ---- Drawer phân ca cho nhân viên (dự phòng) ----
   readonly isAssignDrawerOpen = signal(false);
   readonly editingEmployee = signal<Employee | null>(null);
@@ -191,34 +134,6 @@ export class ShiftSchedule {
     ...this.branchService.branches().map((b) => ({ value: String(b.id), label: b.name })),
   ]);
 
-  // ---- Danh sách Tháng (Tháng 01 - 12) ----
-  readonly monthOptions: ComboOption[] = [
-    { value: '01', label: 'Tháng 01' },
-    { value: '02', label: 'Tháng 02' },
-    { value: '03', label: 'Tháng 03' },
-    { value: '04', label: 'Tháng 04' },
-    { value: '05', label: 'Tháng 05' },
-    { value: '06', label: 'Tháng 06' },
-    { value: '07', label: 'Tháng 07' },
-    { value: '08', label: 'Tháng 08' },
-    { value: '09', label: 'Tháng 09' },
-    { value: '10', label: 'Tháng 10' },
-    { value: '11', label: 'Tháng 11' },
-    { value: '12', label: 'Tháng 12' },
-  ];
-
-  // ---- Danh sách Năm (Cho phép chọn các năm cũ từ 2020 - 2030) ----
-  readonly yearOptions: ComboOption[] = (() => {
-    const list: ComboOption[] = [];
-    for (let y = 2030; y >= 2020; y--) {
-      list.push({
-        value: String(y),
-        label: `Năm ${y}`,
-      });
-    }
-    return list;
-  })();
-
   // ---- Ô 2: Danh sách các Tuần trong Tháng/Năm đang chọn ----
   readonly weekOptions = computed<ComboOption[]>(() =>
     buildWeeksOfMonth(this.selectedMonthYear())
@@ -227,24 +142,7 @@ export class ShiftSchedule {
   // =========================================================================
   // METADATA 7 NGÀY TRONG TUẦN & ĐỊNH NGHĨA CỘT CHO ADMIN-GRID-TABLE
   // =========================================================================
-  readonly weekDaysMeta = computed<WeekDayMeta[]>(() => {
-    const [y, m, day] = this.weekStart().split('-').map(Number);
-    const start = new Date(y, m - 1, day);
-    const names = ['Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7', 'Chủ Nhật'];
-    return Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(start);
-      d.setDate(start.getDate() + i);
-      const iso = toIsoDate(d);
-      const displayDate = formatShortDate(d);
-      return {
-        key: `day_${i}`,
-        iso,
-        dayName: names[i],
-        displayDate,
-        columnLabel: `${names[i]} (${displayDate})`,
-      };
-    });
-  });
+  readonly weekDaysMeta = computed<WeekDayMeta[]>(() => buildWeekDaysMeta(this.weekStart()));
 
   readonly weekRangeLabel = computed(() => {
     const days = this.weekDaysMeta();
@@ -252,25 +150,9 @@ export class ShiftSchedule {
     return `${days[0].displayDate} – ${days[6].displayDate}`;
   });
 
-  private readonly shiftBadgeMap = computed<Record<string, GridBadge>>(() => {
-    const map: Record<string, GridBadge> = {
-      OFF: { label: 'Nghỉ', variant: 'neutral' },
-    };
-    const colorToVariant: Record<string, GridBadgeVariant> = {
-      emerald: 'success',
-      amber: 'warning',
-      indigo: 'info',
-      rose: 'danger',
-      sky: 'info',
-    };
-    for (const t of this.templates()) {
-      map[t.code] = {
-        label: `${t.code} (${t.startTime}–${t.endTime})`,
-        variant: colorToVariant[t.color || 'emerald'] ?? 'success',
-      };
-    }
-    return map;
-  });
+  private readonly shiftBadgeMap = computed<Record<string, GridBadge>>(() =>
+    buildShiftBadgeMap(this.templates())
+  );
 
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   readonly scheduleCellTemplates = computed<Record<string, TemplateRef<any>>>(() => {
@@ -284,100 +166,28 @@ export class ShiftSchedule {
     return map;
   });
 
-  readonly scheduleColumns = computed<GridColumn[]>(() => {
-    const badgeMap = this.shiftBadgeMap();
-    const dayCols: GridColumn[] = this.weekDaysMeta().map((d) => ({
-      key: d.key,
-      label: d.columnLabel,
-      type: 'badge',
-      align: 'center',
-      minWidth: '8.5rem',
-      badgeMap,
-      editable: true, // Kích hoạt custom cell template để bấm chọn ca trực tiếp
-    }));
+  readonly scheduleColumns = computed<GridColumn[]>(() =>
+    buildScheduleColumns(this.weekDaysMeta(), this.shiftBadgeMap())
+  );
 
-    return [
-      { key: 'code', label: 'Mã NV', type: 'code', width: '6.5rem', align: 'center', sortable: true, mono: true },
-      {
-        key: 'fullName',
-        label: 'Họ và tên',
-        type: 'text',
-        bold: true,
-        minWidth: '12rem',
-        sortable: true,
-        subKey: 'position',
-      },
-      { key: 'branchName', label: 'Chi nhánh', type: 'pill', minWidth: '8.5rem', sortable: true },
-      { key: 'weekSummary', label: 'Tổng tuần', type: 'pill', width: '7.5rem', align: 'center', sortable: true },
-      ...dayCols,
-    ];
-  });
+  readonly scheduleRows = computed<GridRow[]>(() =>
+    buildScheduleRows({
+      employees: this.employees(),
+      templates: this.templates(),
+      assignments: this.assignments(),
+      days: this.weekDaysMeta(),
+      searchQuery: this.searchQuery(),
+    })
+  );
 
-  readonly scheduleRows = computed<GridRow[]>(() => {
-    const days = this.weekDaysMeta();
-    const tmpls = this.templates();
-    const q = this.searchQuery().trim().toLowerCase();
-
-    // Tối ưu tra cứu O(1) theo khóa employeeId_date
-    const asgMap = new Map<string, ShiftAssignment>();
-    for (const a of this.assignments()) {
-      if (a.status !== 'cancelled') {
-        asgMap.set(`${a.employeeId}_${a.date}`, a);
-      }
-    }
-
-    const tmplHoursMap = new Map<string, number>();
-    for (const t of tmpls) {
-      tmplHoursMap.set(t.id, t.standardHours);
-      tmplHoursMap.set(t.code, t.standardHours);
-    }
-
-    const sortedEmployees = [...this.employees()]
-      .filter((emp) => {
-        if (!q) return true;
-        return (
-          (emp.code || '').toLowerCase().includes(q) ||
-          (emp.fullName || '').toLowerCase().includes(q) ||
-          (emp.position || '').toLowerCase().includes(q)
-        );
-      })
-      .sort((a, b) => (a.code || '').localeCompare(b.code || '', 'vi'));
-
-    const rows: GridRow[] = [];
-
-    for (const emp of sortedEmployees) {
-      let totalShifts = 0;
-      let totalHours = 0;
-
-      const row: GridRow = {
-        _raw: emp,
-        id: emp.id,
-        code: emp.code,
-        fullName: emp.fullName,
-        position: emp.position || 'Nhân viên',
-        branchName: emp.branchName || 'Mặc định',
-      };
-
-      for (const d of days) {
-        const found = asgMap.get(`${emp.id}_${d.iso}`);
-        if (found) {
-          row[d.key] = found.shiftCode;
-          totalShifts++;
-          const stdHours = tmplHoursMap.get(found.shiftId) ?? tmplHoursMap.get(found.shiftCode) ?? 5.5;
-          totalHours += stdHours;
-        } else {
-          row[d.key] = 'OFF';
-        }
-      }
-
-      const roundedHours = Math.round(totalHours * 100) / 100;
-      row['totalShifts'] = totalShifts;
-      row['totalHours'] = roundedHours;
-      row['weekSummary'] = `${totalShifts} ca · ${roundedHours}h`;
-      rows.push(row);
-    }
-
-    return rows;
+  readonly lockState = new ShiftScheduleLockState({
+    adminSession: this.adminSession,
+    branchService: this.branchService,
+    shiftApi: this.shiftApi,
+    employeeApi: this.employeeApi,
+    toastService: this.toastService,
+    weekStart: () => this.weekStart(),
+    weekRangeLabel: () => this.weekRangeLabel(),
   });
 
   constructor() {
@@ -385,198 +195,47 @@ export class ShiftSchedule {
       this.branchService.selectedBranchId();
       untracked(() => {
         this.loadScheduleData();
-        this.loadWeekStatus();
       });
     });
   }
 
   loadScheduleData(): void {
     this.isLoading.set(true);
+    this.lockState.isCheckingWeekStatus.set(true);
     this.empPage.set(1);
     this.hasMoreEmployees.set(true);
-    const branchId = this.branchService.selectedBranchId();
 
-    this.employeeApi
-      .getEmployees({ page: 1, size: this.empPageSize, branchId, status: 'working', q: this.searchQuery() })
-      .subscribe((res) => {
-        this.employees.set(res.items);
-        this.hasMoreEmployees.set(res.items.length >= this.empPageSize && res.items.length < res.total);
-      });
-
-    this.shiftApi
-      .getShiftTemplates(branchId)
-      .subscribe((res) => this.templates.set(res));
-
-    const [y, m, day] = this.weekStart().split('-').map(Number);
-    const endD = new Date(y, m - 1, day);
-    endD.setDate(endD.getDate() + 6);
-    const end = toIsoDate(endD);
-
-    this.shiftApi
-      .getWeekSchedule({ branchId, startDate: this.weekStart(), endDate: end })
-      .subscribe({
-        next: (res) => {
-          this.assignments.set(res);
-          this.isLoading.set(false);
-        },
-        error: () => this.isLoading.set(false),
-      });
-
-    this.loadWeekStatus();
-  }
-
-  loadWeekStatus(): void {
-    const rawBranch = this.branchService.selectedBranchId();
-    const branchId = rawBranch === 'all' ? 1 : (this.employeeApi.normalizeBranchId(rawBranch) || 1);
-    const startDate = this.weekStart();
-
-    this.isCheckingWeekStatus.set(true);
-    this.shiftApi.getShiftScheduleWeekStatus(branchId, startDate).subscribe({
-      next: (status) => {
-        this.weekStatus.set(status);
-        this.isCheckingWeekStatus.set(false);
+    performLoadScheduleBundle({
+      employeeApi: this.employeeApi,
+      shiftApi: this.shiftApi,
+      branchId: this.branchService.selectedBranchId(),
+      weekStart: this.weekStart(),
+      pageSize: this.empPageSize,
+      searchQuery: this.searchQuery(),
+      onEmployees: (items, hasMore) => {
+        this.employees.set(items);
+        this.hasMoreEmployees.set(hasMore);
       },
-      error: () => {
-        this.isCheckingWeekStatus.set(false);
-      },
+      onTemplates: (res) => this.templates.set(res),
+      onAssignments: (res) => this.assignments.set(res),
+      onAssignmentsDone: () => this.isLoading.set(false),
+      onWeekStatus: (status) => this.lockState.weekStatus.set(status),
+      onWeekStatusDone: () => this.lockState.isCheckingWeekStatus.set(false),
     });
-  }
-
-  readonly lockWeekError = signal('');
-  readonly unlockWeekError = signal('');
-
-  openLockWeekConfirm(): void {
-    if (!this.canLockOrUnlockWeek()) {
-      this.toastService.warning('Bạn không có quyền khóa lịch ca tuần.');
-      return;
-    }
-    if (this.isWeekLocked() || this.isLockingWeek()) return;
-    this.lockWeekError.set('');
-    this.isLockWeekConfirmOpen.set(true);
-  }
-
-  openUnlockWeekConfirm(): void {
-    if (!this.canLockOrUnlockWeek()) {
-      this.toastService.warning('Chỉ Quản lý cửa hàng, Nhân sự hoặc Quản trị viên mới có quyền mở khóa ca tuần.');
-      return;
-    }
-    if (!this.isWeekLocked() || this.isUnlockingWeek()) return;
-    this.unlockWeekError.set('');
-    this.isUnlockWeekConfirmOpen.set(true);
-  }
-
-  executeLockWeek(payload: HrmLockConfirmPayload): void {
-    const rawBranch = this.branchService.selectedBranchId();
-    const branchId = rawBranch === 'all' ? 0 : (this.employeeApi.normalizeBranchId(rawBranch) ?? 0);
-    const startDate = this.weekStart();
-    const lockedBy = this.adminSession.user()?.name || 'manager';
-
-    this.isLockingWeek.set(true);
-    this.lockWeekError.set('');
-    this.shiftApi
-      .lockShiftSchedule({
-        branchId,
-        startDate,
-        lockedBy,
-        password: payload.password,
-      })
-      .subscribe({
-        next: () => {
-          this.isLockingWeek.set(false);
-          this.isLockWeekConfirmOpen.set(false);
-          this.toastService.success(`Đã khóa lịch ca tuần ${this.weekRangeLabel()}!`);
-          this.loadWeekStatus();
-        },
-        error: (err: Error) => {
-          this.isLockingWeek.set(false);
-          this.lockWeekError.set(err.message || 'Không thể khóa lịch ca tuần.');
-        },
-      });
-  }
-
-  executeUnlockWeek(payload: HrmLockConfirmPayload): void {
-    const rawBranch = this.branchService.selectedBranchId();
-    const branchId = rawBranch === 'all' ? 0 : (this.employeeApi.normalizeBranchId(rawBranch) ?? 0);
-    const startDate = this.weekStart();
-    const unlockedBy = this.adminSession.user()?.name || 'manager';
-
-    this.isUnlockingWeek.set(true);
-    this.unlockWeekError.set('');
-    this.shiftApi
-      .unlockShiftSchedule({
-        branchId,
-        startDate,
-        password: payload.password,
-        unlockReason: payload.reason,
-        unlockedBy,
-      })
-      .subscribe({
-        next: () => {
-          this.isUnlockingWeek.set(false);
-          this.isUnlockWeekConfirmOpen.set(false);
-          this.toastService.success(`Đã mở khóa lịch ca tuần ${this.weekRangeLabel()}!`);
-          this.loadWeekStatus();
-        },
-        error: (err: Error) => {
-          this.isUnlockingWeek.set(false);
-          this.unlockWeekError.set(err.message || 'Không thể mở khóa lịch ca tuần.');
-        },
-      });
   }
 
   // =========================================================================
   // ĐIỀU KHIỂN CHUYỂN TUẦN TỚI / LÙI (WEEK NAVIGATION STEPPER)
   // =========================================================================
-  goToPreviousWeek(): void {
-    const [y, m, d] = this.weekStart().split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    date.setDate(date.getDate() - 7);
-    this.applyNewWeek(date);
-  }
-
-  goToNextWeek(): void {
-    const [y, m, d] = this.weekStart().split('-').map(Number);
-    const date = new Date(y, m - 1, d);
-    date.setDate(date.getDate() + 7);
-    this.applyNewWeek(date);
-  }
+  goToPreviousWeek(): void { this.applyNewWeek(shiftIsoDateByDays(this.weekStart(), -7)); }
+  goToNextWeek(): void { this.applyNewWeek(shiftIsoDateByDays(this.weekStart(), 7)); }
 
   private applyNewWeek(mondayDate: Date): void {
-    const newWeekIso = toIsoDate(mondayDate);
     const newMonth = String(mondayDate.getMonth() + 1).padStart(2, '0');
     const newYear = String(mondayDate.getFullYear());
-
-    this.weekStart.set(newWeekIso);
-    if (this.selectedMonth() !== newMonth) {
-      this.selectedMonth.set(newMonth);
-    }
-    if (this.selectedYear() !== newYear) {
-      this.selectedYear.set(newYear);
-    }
-
-    this.loadScheduleData();
-  }
-
-  // =========================================================================
-  // SỰ KIỆN CHỌN THÁNG/NĂM & CHỌN TUẦN TỰ DO
-  // =========================================================================
-  onMonthChange(month: string): void {
-    this.selectedMonth.set(month);
-    this.updateWeekSelection();
-  }
-
-  onYearChange(year: string): void {
-    this.selectedYear.set(year);
-    this.updateWeekSelection();
-  }
-
-  private updateWeekSelection(): void {
-    const ym = this.selectedMonthYear();
-    const weeks = buildWeeksOfMonth(ym);
-    if (weeks.length > 0) {
-      const firstInMonth = weeks.find((w) => w.value.startsWith(ym)) ?? weeks[0];
-      this.weekStart.set(firstInMonth.value);
-    }
+    this.weekStart.set(`${newYear}-${newMonth}-${String(mondayDate.getDate()).padStart(2, '0')}`);
+    if (this.selectedMonth() !== newMonth) this.selectedMonth.set(newMonth);
+    if (this.selectedYear() !== newYear) this.selectedYear.set(newYear);
     this.loadScheduleData();
   }
 
@@ -585,25 +244,15 @@ export class ShiftSchedule {
     this.loadScheduleData();
   }
 
-  // =========================================================================
-  // CHỌN CA NHANH TRỰC TIẾP KHI BẤM VÀO Ô THỨ / NGÀY TRÊN BẢNG
-  // =========================================================================
   openShiftPicker(row: GridRow, col: GridColumn, event?: MouseEvent): void {
-    if (event) {
-      event.stopPropagation();
-    }
-
-    if (this.isWeekLocked()) {
+    event?.stopPropagation();
+    if (this.lockState.isWeekLocked()) {
       this.toastService.warning('Lịch ca tuần này đã bị khóa. Vui lòng mở khóa trước khi điều chỉnh ca làm.');
       return;
     }
-
     const emp = row['_raw'] as Employee | undefined;
-    if (!emp) return;
-
-    const dayMeta = this.weekDaysMeta().find((d) => d.key === col.key);
-    if (!dayMeta) return;
-
+    const dayMeta = emp ? this.weekDaysMeta().find((d) => d.key === col.key) : undefined;
+    if (!emp || !dayMeta) return;
     this.pickingEmployee.set(emp);
     this.pickingDay.set(dayMeta);
     this.isShiftPickerOpen.set(true);
@@ -652,81 +301,51 @@ export class ShiftSchedule {
       return;
     }
 
-    const { headers, rows: payloadRows, fileName } = buildScheduleExportPayload(
-      rows,
-      this.weekDaysMeta(),
-      this.weekStart()
-    );
     this.isExporting.set(true);
-    this.employeeApi
-      .exportStandardExcel({
-        templateKey: 'Fiin_HRM_Shift_Schedule',
-        sheetName: 'Lịch ca tuần',
-        reportTitle: `LỊCH PHÂN CA TUẦN (${this.weekRangeLabel()})`,
-        summaryLabel: 'Tổng số nhân sự:',
-        fileName,
-        headers,
-        rows: payloadRows,
-      })
-      .subscribe({
-        next: (blob) => {
-          this.isExporting.set(false);
-          this.isExportConfirmOpen.set(false);
-          this.employeeApi.downloadExcelBlob(blob, fileName);
-          this.toastService.success('Đã xuất bảng lịch ca làm việc tuần ra tệp Excel!');
-        },
-        error: () => {
-          this.isExporting.set(false);
-          this.toastService.error('Không thể xuất tệp Excel lịch ca tuần. Vui lòng thử lại.');
-        },
-      });
+    performExportWeeklyExcel({
+      employeeApi: this.employeeApi,
+      toast: this.toastService,
+      rows,
+      days: this.weekDaysMeta(),
+      weekStart: this.weekStart(),
+      weekRangeLabel: this.weekRangeLabel(),
+      onDone: () => {
+        this.isExporting.set(false);
+        this.isExportConfirmOpen.set(false);
+      },
+    });
   }
 
-  // =========================================================================
-  // NHẬP LỊCH CA TUẦN TỪ FILE EXCEL (.XLSX)
-  // =========================================================================
   onImportFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
     input.value = '';
 
-    if (this.isWeekLocked()) {
+    if (this.lockState.isWeekLocked()) {
       this.toastService.warning('Tuần này đã khóa ca, không thể nhập lịch từ Excel.');
       return;
     }
-
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
       this.toastService.warning('Vui lòng chọn tệp Excel (.xlsx).');
       return;
     }
 
-    this.isImporting.set(true);
-    this.employeeApi.parseExcelRows(file).subscribe({
-      next: ({ headers, rows }) => {
-        this.isImporting.set(false);
-        const { items, employeeCount } = parseScheduleImportItems({
-          headers,
-          rows,
-          days: this.weekDaysMeta(),
-          employees: this.employees(),
-          templates: this.templates(),
-          assignments: this.assignments(),
-        });
-
-        if (items.length === 0) {
-          this.toastService.info('Không có thay đổi phân ca hợp lệ nào cần cập nhật từ tệp Excel.');
-          return;
-        }
-
+    performParseImportExcel({
+      file,
+      employeeApi: this.employeeApi,
+      toast: this.toastService,
+      days: this.weekDaysMeta(),
+      employees: this.employees(),
+      templates: this.templates(),
+      assignments: this.assignments(),
+      onStart: () => this.isImporting.set(true),
+      onParsed: (items, employeeCount) => {
         this.pendingImportItems.set(items);
         this.pendingImportEmployeeCount.set(employeeCount);
         this.isImportConfirmOpen.set(true);
       },
-      error: () => {
-        this.isImporting.set(false);
-        this.toastService.error('Không thể đọc dữ liệu từ tệp Excel. Vui lòng kiểm tra lại định dạng.');
-      },
+      onDone: () => this.isImporting.set(false),
     });
   }
 
@@ -736,37 +355,22 @@ export class ShiftSchedule {
       this.isImportConfirmOpen.set(false);
       return;
     }
-
-    this.isImporting.set(true);
-    const ops = items
-      .map(({ emp, day, shiftCode }) => {
-        const existing = this.findActiveAssignment(emp.id, day.iso);
-        if (shiftCode === 'OFF') {
-          return existing ? this.shiftApi.removeShiftAssignment(existing.id) : null;
-        }
-        const tmpl = this.templates().find((t) => t.code.toUpperCase() === shiftCode);
-        if (!tmpl) return null;
-        return this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, day.iso, tmpl, existing));
-      })
-      .filter((op): op is NonNullable<typeof op> => op !== null);
-
-    if (ops.length === 0) {
-      this.isImporting.set(false);
-      this.isImportConfirmOpen.set(false);
-      return;
-    }
-
-    forkJoin(ops).subscribe({
-      next: () => {
+    performImportConfirm({
+      items,
+      templates: this.templates(),
+      assignments: this.assignments(),
+      shiftApi: this.shiftApi,
+      toast: this.toastService,
+      onStart: () => this.isImporting.set(true),
+      onSuccess: () => {
         this.isImporting.set(false);
         this.isImportConfirmOpen.set(false);
         this.pendingImportItems.set([]);
-        this.toastService.success(`Đã nhập thành công ${ops.length} lượt phân ca từ tệp Excel!`);
         this.loadScheduleData();
       },
-      error: () => {
+      onDone: () => {
         this.isImporting.set(false);
-        this.toastService.error('Có lỗi xảy ra khi lưu lịch phân ca từ Excel.');
+        this.isImportConfirmOpen.set(false);
       },
     });
   }
@@ -806,13 +410,6 @@ export class ShiftSchedule {
     this.sortOrder.set(sort.order);
   }
 
-  openAssignDrawer(row: GridRow): void {
-    const emp = row['_raw'] as Employee | undefined;
-    if (!emp) return;
-    this.editingEmployee.set(emp);
-    this.isAssignDrawerOpen.set(true);
-  }
-
   getEmployeeShiftCodeOnDate(employeeId: string, isoDate: string): string {
     return this.findActiveAssignment(employeeId, isoDate)?.shiftCode ?? '';
   }
@@ -840,37 +437,23 @@ export class ShiftSchedule {
       onDone?: () => void;
     }
   ): void {
-    const existing = this.findActiveAssignment(emp.id, isoDate);
-
-    if (!shiftCode || shiftCode === 'OFF') {
-      if (!existing) {
-        opts.onDone?.();
-        return;
-      }
-      this.shiftApi.removeShiftAssignment(existing.id).subscribe({
-        next: () => {
-          this.assignments.update((list) => list.filter((a) => a.id !== existing.id));
-          this.toastService.info(opts.removeMsg);
-          opts.onDone?.();
-        },
-        error: (err) => this.toastService.error(err.message),
-      });
-      return;
-    }
-
-    const tmpl = this.templates().find((t) => t.code === shiftCode);
-    if (!tmpl) return;
-
-    this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, isoDate, tmpl, existing)).subscribe({
-      next: (saved) => {
+    performSingleShiftUpdate({
+      shiftApi: this.shiftApi,
+      toast: this.toastService,
+      emp,
+      isoDate,
+      shiftCode,
+      templates: this.templates(),
+      existing: this.findActiveAssignment(emp.id, isoDate),
+      removeMsg: opts.removeMsg,
+      saveMsg: opts.saveMsg,
+      onRemoved: (removedId) => this.assignments.update((list) => list.filter((a) => a.id !== removedId)),
+      onSaved: (saved) =>
         this.assignments.update((list) => [
           ...list.filter((a) => !(a.employeeId === emp.id && a.date === isoDate)),
           saved,
-        ]);
-        this.toastService.success(opts.saveMsg(saved));
-        opts.onDone?.();
-      },
-      error: (err) => this.toastService.error(err.message),
+        ]),
+      onDone: opts.onDone,
     });
   }
 
@@ -878,107 +461,74 @@ export class ShiftSchedule {
     this.searchQuery.set(kw);
     this.empPage.set(1);
     this.hasMoreEmployees.set(true);
-    const branchId = this.branchService.selectedBranchId();
-    this.employeeApi
-      .getEmployees({ page: 1, size: this.empPageSize, branchId, status: 'working', q: kw })
-      .subscribe((res) => {
-        this.employees.set(res.items);
-        this.hasMoreEmployees.set(res.items.length >= this.empPageSize && res.items.length < res.total);
-      });
+    performLoadEmployeesPage({
+      employeeApi: this.employeeApi,
+      branchId: this.branchService.selectedBranchId(),
+      page: 1,
+      pageSize: this.empPageSize,
+      searchQuery: kw,
+      onSuccess: (items, total) => {
+        this.employees.set(items);
+        this.hasMoreEmployees.set(items.length >= this.empPageSize && items.length < total);
+      },
+      onError: () => {},
+    });
   }
 
   onScrollToBottom(): void {
     if (this.isLoading() || this.isLoadingMore() || !this.hasMoreEmployees()) return;
     this.isLoadingMore.set(true);
     const nextPage = this.empPage() + 1;
-    const branchId = this.branchService.selectedBranchId();
-
-    this.employeeApi
-      .getEmployees({ page: nextPage, size: this.empPageSize, branchId, status: 'working', q: this.searchQuery() })
-      .subscribe({
-        next: (res) => {
-          this.empPage.set(nextPage);
-          const combined = [...this.employees(), ...(res.items || [])];
-          this.employees.set(combined);
-          this.hasMoreEmployees.set(res.items.length >= this.empPageSize && combined.length < res.total);
-          this.isLoadingMore.set(false);
-        },
-        error: () => this.isLoadingMore.set(false),
-      });
+    performLoadEmployeesPage({
+      employeeApi: this.employeeApi,
+      branchId: this.branchService.selectedBranchId(),
+      page: nextPage,
+      pageSize: this.empPageSize,
+      searchQuery: this.searchQuery(),
+      onSuccess: (items, total) => {
+        this.empPage.set(nextPage);
+        const combined = [...this.employees(), ...items];
+        this.employees.set(combined);
+        this.hasMoreEmployees.set(items.length >= this.empPageSize && combined.length < total);
+        this.isLoadingMore.set(false);
+      },
+      onError: () => this.isLoadingMore.set(false),
+    });
   }
 
-  applyBulkShiftAssignment(): void {
-    if (this.isWeekLocked()) {
+  applyBulkShiftAssignment(dayIso: string, shiftCode: string): void {
+    if (this.lockState.isWeekLocked()) {
       this.toastService.warning('Lịch ca tuần này đã bị khóa, không thể xếp ca.');
       return;
     }
 
     const codes = new Set(this.selectedEmployeeCodes());
     const targets = this.employees().filter((e) => codes.has(e.code));
-    const dayIso = this.effectiveBulkDayIso();
-    const shiftCode = this.bulkShiftCode();
     if (targets.length === 0 || !dayIso) return;
 
-    this.isBulkAssigning.set(true);
-
-    if (!shiftCode || shiftCode === 'OFF') {
-      const removals = targets
-        .map((emp) =>
-          this.assignments().find((a) => a.employeeId === emp.id && a.date === dayIso && a.status !== 'cancelled')
-        )
-        .filter((a): a is ShiftAssignment => !!a)
-        .map((a) => this.shiftApi.removeShiftAssignment(a.id));
-
-      if (removals.length === 0) {
-        this.isBulkAssigning.set(false);
-        this.toastService.info('Các nhân sự đã chọn đều đang nghỉ ngày này.');
-        return;
-      }
-
-      forkJoin(removals).subscribe({
-        next: () => {
-          const targetEmpIds = new Set(targets.map((t) => t.id));
-          this.assignments.update((list) =>
-            list.filter((a) => !(targetEmpIds.has(a.employeeId) && a.date === dayIso))
-          );
-          this.isBulkAssigning.set(false);
-          this.toastService.success(`Đã chuyển sang Nghỉ ngày ${dayIso} cho ${targets.length} nhân sự!`);
-          this.clearSelection();
-        },
-        error: (err: Error) => {
-          this.isBulkAssigning.set(false);
-          this.toastService.error(err.message || 'Không thể hủy ca hàng loạt.');
-        },
-      });
-      return;
-    }
-
-    const tmpl = this.templates().find((t) => t.code === shiftCode);
-    if (!tmpl) {
-      this.isBulkAssigning.set(false);
-      return;
-    }
-
-    const calls = targets.map((emp) => {
-      const existing = this.findActiveAssignment(emp.id, dayIso);
-      return this.shiftApi.saveShiftAssignment(buildShiftAssignmentPayload(emp, dayIso, tmpl, existing));
-    });
-
-    forkJoin(calls).subscribe({
-      next: (savedList) => {
-        const targetEmpIds = new Set(targets.map((t) => t.id));
+    performBulkShiftUpdate({
+      shiftApi: this.shiftApi,
+      toast: this.toastService,
+      targets,
+      dayIso,
+      shiftCode,
+      templates: this.templates(),
+      assignments: this.assignments(),
+      onStart: () => this.isBulkAssigning.set(true),
+      onRemovedAll: (targetEmpIds) => {
+        this.assignments.update((list) =>
+          list.filter((a) => !(targetEmpIds.has(a.employeeId) && a.date === dayIso))
+        );
+        this.clearSelection();
+      },
+      onSavedAll: (targetEmpIds, savedList) => {
         this.assignments.update((list) => [
           ...list.filter((a) => !(targetEmpIds.has(a.employeeId) && a.date === dayIso)),
           ...savedList,
         ]);
-        this.isBulkAssigning.set(false);
-        this.toastService.success(`Đã xếp ca ${tmpl.code} ngày ${dayIso} cho ${targets.length} nhân sự!`);
         this.clearSelection();
       },
-      error: (err: Error) => {
-        this.isBulkAssigning.set(false);
-        this.toastService.error(err.message || 'Có lỗi xảy ra khi xếp ca hàng loạt.');
-      },
+      onDone: () => this.isBulkAssigning.set(false),
     });
   }
 

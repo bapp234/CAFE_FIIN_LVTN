@@ -1,0 +1,136 @@
+@reference "../../../../../../../styles.css";
+
+/* MODAL CHĂˆN áº¢NH / LINK */
+.modal-fields {
+  margin-top: 0.75rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.input-with-btn {
+  display: flex;
+  gap: 0.45rem;
+}
+
+.btn-pick-media {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0 0.65rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.btn-pick-media svg {
+  width: 0.85rem;
+  height: 0.85rem;
+}
+
+.btn-pick-media:hover {
+  background-color: var(--color-be-card);
+  border-color: var(--color-xanh-dam);
+}
+
+
+.modal-row-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+
+.modal-row-2 app-admin-combo-box {
+  width: 100%;
+  --combo-width: 100%;
+}
+
+.form-textarea {
+  width: 100%;
+  padding: 0.45rem 0.65rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  color: var(--color-den);
+  resize: vertical;
+  outline: none;
+}
+
+.form-textarea:focus {
+  border-color: var(--color-nau-dat);
+}
+
+.modal-featured-box {
+  padding: 0.6rem 0.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+}
+
+.modal-status-pills {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.45rem;
+}
+
+.ms-pill {
+  height: 2.1rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  color: var(--color-nau-xam);
+  font-size: 0.76rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.ms-pill:hover:not(.is-active) {
+  background-color: var(--color-be);
+  color: var(--color-nau-dam);
+}
+
+.ms-pill.is-active {
+  background-color: var(--color-nau-dam);
+  border-color: var(--color-nau-dam);
+  color: var(--color-trang);
+}
+
+.ms-pill.is-publish.is-active {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+}
+
+/* Khá»‘i chia 2 cá»™t dá»c trong trĂ¬nh soáº¡n tháº£o & xem trÆ°á»›c */
+:host ::ng-deep .cms-cols-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.25rem;
+  margin: 1rem 0;
+}
+
+:host ::ng-deep .editor-canvas .cms-col {
+  min-height: 4rem;
+  padding: 0.75rem;
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-be-card);
+}
+
+:host ::ng-deep .pv-content .cms-col {
+  padding: 0.25rem 0;
+}
+
+@media (max-width: 640px) {
+  :host ::ng-deep .cms-cols-2 {
+    grid-template-columns: 1fr;
+  }
+}

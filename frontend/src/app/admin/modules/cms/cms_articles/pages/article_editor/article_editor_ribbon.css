@@ -1,0 +1,234 @@
+@reference "../../../../../../../styles.css";
+
+.word-ribbon {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.45rem 0.9rem;
+  background-color: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.ribbon-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+}
+
+.ribbon-sep {
+  width: 1px;
+  height: 1.25rem;
+  background-color: var(--color-vien-co);
+  margin: 0 0.25rem;
+}
+
+.ribbon-right {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+}
+
+.rb-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-width: 1.85rem;
+  height: 1.85rem;
+  padding: 0 0.35rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 2px);
+  background: transparent;
+  color: var(--color-nau-dam);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.rb-btn svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.rb-btn.is-text {
+  padding: 0 0.5rem;
+}
+
+.rb-btn.is-accent {
+  padding: 0 0.55rem;
+  background-color: var(--color-trang);
+  border-color: var(--color-vien-co);
+  color: var(--color-xanh-dam);
+}
+
+.rb-btn:hover:not(:disabled) {
+  background-color: var(--color-trang);
+  border-color: var(--color-vien-co);
+}
+
+.rb-btn.is-on {
+  background-color: rgba(47, 93, 88, 0.14);
+  border-color: rgba(47, 93, 88, 0.4);
+  color: var(--color-xanh-dam);
+}
+
+.rb-btn.is-active {
+  background-color: var(--color-nau-dam);
+  color: var(--color-trang);
+}
+
+.rb-btn:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.ribbon-combo.is-font {
+  --combo-width: 9.25rem;
+  width: 9.25rem;
+}
+
+.ribbon-combo.is-size {
+  --combo-width: 5.25rem;
+  width: 5.25rem;
+}
+
+.ribbon-combo.is-heading {
+  --combo-width: 8.5rem;
+  width: 8.5rem;
+}
+
+.rb-color-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 2px);
+  cursor: pointer;
+}
+
+.rb-color-wrap:hover:not(.is-disabled) {
+  background-color: var(--color-trang);
+  border-color: var(--color-vien-co);
+}
+
+.rb-color-wrap.is-disabled {
+  opacity: 0.38;
+  pointer-events: none;
+}
+
+.rb-color-letter {
+  font-size: 0.78rem;
+  font-weight: 800;
+  line-height: 1;
+  color: var(--color-nau-dam);
+}
+
+.rb-color-bar {
+  width: 0.95rem;
+  height: 3px;
+  border-radius: 1px;
+  margin-top: 2px;
+}
+
+.rb-color-native {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  width: 100%;
+  height: 100%;
+  cursor: pointer;
+}
+
+.img-tools-bar {
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  background-color: var(--color-be);
+  border-bottom: 1px solid var(--color-vien-co);
+  font-size: 0.72rem;
+}
+
+.img-tools-group {
+  display: inline-flex;
+  gap: 0.25rem;
+}
+
+.img-t-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.6rem;
+  padding: 0 0.5rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  cursor: pointer;
+}
+
+.img-t-btn svg {
+  width: 0.75rem;
+  height: 0.75rem;
+}
+
+.img-t-btn:hover {
+  border-color: var(--color-xanh-dam);
+  color: var(--color-xanh-dam);
+}
+
+.img-t-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+}
+
+.img-t-input {
+  height: 1.6rem;
+  padding: 0 0.45rem;
+  font-size: 0.72rem;
+  font-family: var(--font-ui);
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 2px);
+  outline: none;
+}
+
+.img-t-input:focus {
+  border-color: var(--color-xanh-dam);
+}
+
+.img-t-input.is-dim {
+  width: 3.75rem;
+  font-family: monospace;
+  text-align: center;
+}
+
+.img-t-input.is-seo {
+  width: 10.5rem;
+}
+
+.img-t-btn.is-danger {
+  margin-left: auto;
+  color: var(--color-do);
+}
+
+.img-t-btn.is-danger:hover {
+  border-color: var(--color-do);
+  background-color: rgba(155, 45, 32, 0.08);
+}

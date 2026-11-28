@@ -1,0 +1,104 @@
+<!-- THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR GỌN 1 HÀNG) -->
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        [placeholder]="'Tìm mã, tên NV...'"
+        [ariaLabel]="'Tìm kiếm nhân sự trong lịch phân ca'"
+        (searched)="searchChange.emit($event)"
+      />
+    </div>
+
+    <app-admin-combo-box class="combo-branch" [options]="branchOptions()" [value]="selectedBranchId()"
+      (valueChange)="branchFilterChange.emit($event)" ariaLabel="Chọn chi nhánh" />
+
+    <input
+      type="month"
+      class="month-picker-compact"
+      [value]="selectedMonthYear()"
+      (change)="monthYearInput.emit($any($event.target).value)"
+      title="Chọn tháng / năm"
+      aria-label="Chọn tháng và năm"
+    />
+
+    <div class="week-stepper">
+      <button type="button" class="btn-week-nav" (click)="previousWeek.emit()" title="Lùi về tuần trước"
+        aria-label="Tuần trước">
+        <svg lucideChevronLeft class="w-4 h-4" aria-hidden="true"></svg>
+      </button>
+
+      <app-admin-combo-box class="combo-week" [options]="weekOptions()" [value]="weekStart()"
+        (valueChange)="weekSelectChange.emit($event)" ariaLabel="Chọn tuần làm việc" />
+
+      <button type="button" class="btn-week-nav" (click)="nextWeek.emit()" title="Tiến sang tuần sau"
+        aria-label="Tuần sau">
+        <svg lucideChevronRight class="w-4 h-4" aria-hidden="true"></svg>
+      </button>
+    </div>
+
+    <button
+      type="button"
+      class="btn-icon-refresh"
+      title="Làm mới dữ liệu lịch tuần"
+      aria-label="Làm mới dữ liệu lịch tuần"
+      (click)="refresh.emit()"
+    >
+      <svg lucideRotateCcw class="w-4 h-4" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+    </button>
+
+    <button
+      type="button"
+      class="hrm-fab-btn"
+      [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
+      (click)="toggleSelectAll.emit()"
+    >
+      {{ isAllSelected() ? 'Bỏ chọn hết' : 'Chọn tất cả' }}
+    </button>
+  </div>
+
+  <div class="stripe-right">
+    <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA CA TUẦN (CHỈ HIỆN VỚI CẤP QUẢN LÝ >= 3) -->
+    @if (canLockOrUnlockWeek()) {
+      @if (isWeekLocked()) {
+      <app-admin-button
+        [title]="'Lịch ca đã khóa bởi: ' + (weekStatus()?.lockedBy || 'Quản lý') + (weekStatus()?.lockedAt ? ' lúc ' + weekStatus()?.lockedAt : '') + '. Bấm để mở khóa ca.'"
+        [disabled]="isUnlockingWeek()"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        (clicked)="unlockWeekClick.emit()"
+      >
+        <svg lucideUnlock aria-hidden="true"></svg>
+        <span>Mở khóa</span>
+      </app-admin-button>
+      } @else {
+      <app-admin-button
+        title="Chốt và khóa lịch phân ca tuần (ngăn chặn chỉnh sửa ca làm việc)"
+        [disabled]="isLockingWeek()"
+        bgColor="#8c6b38"
+        textColor="var(--color-trang)"
+        (clicked)="lockWeekClick.emit()"
+      >
+        <svg lucideLock aria-hidden="true"></svg>
+        <span>Khóa ca tuần</span>
+      </app-admin-button>
+      }
+    }
+
+    <!-- NÚT XUẤT DANH SÁCH CA LÀM CỦA TẤT CẢ NHÂN VIÊN -->
+    <app-admin-button title="Xuất bảng danh sách ca làm việc của tất cả nhân viên trong tuần ra tệp Excel (.xlsx)"
+      bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportClick.emit()">
+      <svg lucideDownload aria-hidden="true"></svg>
+      <span>Xuất Excel</span>
+    </app-admin-button>
+
+    <!-- NÚT NHẬP LỊCH PHÂN CA TUẦN TỪ EXCEL -->
+    <input #importFileInput type="file" accept=".xlsx, .xls" style="display: none"
+      (change)="importFileSelected.emit($event)" />
+    <app-admin-button title="Nhập lịch phân ca tuần từ tệp Excel (.xlsx)"
+      bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
+      [disabled]="isWeekLocked() || isImporting()" (clicked)="importFileInput.click()">
+      <svg lucideUpload aria-hidden="true"></svg>
+      <span>{{ isImporting() ? 'Đang đọc...' : 'Nhập Excel' }}</span>
+    </app-admin-button>
+  </div>
+</div>
