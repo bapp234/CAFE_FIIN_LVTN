@@ -3,9 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { Router } from '@angular/router';
 import {
   LucideEye,
-  LucideLock,
   LucidePencil,
-  LucidePlus,
   LucideRotateCcw,
   LucideTrash2,
   LucideUndo2,
@@ -43,12 +41,10 @@ import { CmsAdminService } from '../../../services/cms_admin_service';
   imports: [
     CommonModule,
     LucideRotateCcw,
-    LucidePlus,
     LucideEye,
     LucidePencil,
     LucideUndo2,
     LucideTrash2,
-    LucideLock,
     AdminSubHeaderComponent,
     AdminSearchBoxComponent,
     AdminComboBoxComponent,

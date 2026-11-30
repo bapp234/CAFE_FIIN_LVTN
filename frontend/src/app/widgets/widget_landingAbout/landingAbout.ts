@@ -28,7 +28,7 @@ gsap.registerPlugin(ScrollTrigger);
 
 const FLIP = 1.2;
 const STEP = 2;
-const SCROLL_VH = 6.8;
+const SCROLL_VH_PER_CHAPTER = 2.2;
 const CLOSE_GAP = 0.6;
 const END_HOLD = 1.0;
 const SCRUB = 1.6;
@@ -192,7 +192,7 @@ export class WidgetLandingAbout {
       scrollTrigger: {
         trigger: section,
         start: () => 'top top+=' + headerOffset(),
-        end: () => '+=' + Math.round(window.innerHeight * SCROLL_VH),
+        end: () => '+=' + Math.round(window.innerHeight * (flips * SCROLL_VH_PER_CHAPTER + 0.2)),
         pin: true,
         onRefreshInit: () => section.style.setProperty('--hdr', headerOffset() + 'px'),
         scrub: SCRUB,

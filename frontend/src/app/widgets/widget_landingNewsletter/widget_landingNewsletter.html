@@ -1,31 +1,64 @@
-<section id="newsletter-title" class="newsletter-strip" aria-labelledby="newsletter-heading">
-  <div class="newsletter-shell">
-    <div class="newsletter-text">
-      <h2 id="newsletter-heading" class="newsletter-title">Nhận ưu đãi và tin mới qua email</h2>
-      <p class="newsletter-desc">Mỗi tháng một lá thư, không gửi rác đâu.</p>
-    </div>
+<section
+  id="newsletter-title"
+  #newsletterSection
+  class="newsletter-section"
+  [class.is-revealed]="isRevealed()"
+  aria-labelledby="newsletter-heading"
+>
+  <div class="postcard-frame">
+    <div class="postcard-inner">
+      <div class="postcard-visual">
 
-    <div class="newsletter-form-wrap">
-      <form class="newsletter-form" (submit)="onSubmit($event)" novalidate>
-        <input
-          type="email"
-          class="newsletter-input"
-          placeholder="Email của bạn"
-          aria-label="Nhập địa chỉ email của bạn"
-          [value]="emailValue()"
-          (input)="onInputChange($event)"
-        />
-        <button type="submit" class="newsletter-btn">
-          <span>ĐĂNG KÝ</span>
-          <span aria-hidden="true">&rarr;</span>
-        </button>
-      </form>
+        <figure class="postcard-photo-wrap">
+          <img
+            src="/assets/images/newsletter/fiin-newsletter.png"
+            alt="Tách cà phê phin truyền thống Cà Phê Fiin"
+            class="postcard-photo"
+            width="480"
+            height="360"
+            loading="lazy"
+            decoding="async"
+          />
+        </figure>
+      </div>
 
-      @if (statusMessage(); as msg) {
-        <p class="newsletter-status" [class.is-error]="isError()" role="status">
-          {{ msg }}
-        </p>
-      }
+      <div class="postcard-divider" aria-hidden="true"></div>
+
+      <div class="postcard-content">
+        <p class="postcard-kicker">NHẬN NGAY TIN TỨC VÀ ƯU ĐÃI MỚI</p>
+        <h2 id="newsletter-heading" class="postcard-title">Đăng ký ngay để nhận những tin tức và ưu đãi mới nhất từ chúng tôi</h2>
+
+        <form class="postcard-form" [class.is-shaking]="isShaking()" (submit)="onSubmit($event)" novalidate>
+          <label class="sr-only" for="landing-newsletter-email">Địa chỉ email của bạn</label>
+          <input
+            id="landing-newsletter-email"
+            type="email"
+            autocomplete="email"
+            class="postcard-input"
+            placeholder="Nhập email của bạn"
+            [value]="emailValue()"
+            [disabled]="isSubmitting()"
+            (input)="onInputChange($event)"
+          />
+          <button type="submit" class="postcard-btn" [disabled]="isSubmitting()">
+            @if (isSubmitting()) {
+              <span>ĐANG GỬI...</span>
+            } @else {
+              <span>ĐĂNG KÝ</span>
+            }
+          </button>
+        </form>
+
+        @if (statusMessage(); as msg) {
+          <p
+            class="postcard-status"
+            [class.is-error]="isError()"
+            [attr.role]="isError() ? 'alert' : 'status'"
+          >
+            {{ msg }}
+          </p>
+        }
+      </div>
     </div>
   </div>
 </section>

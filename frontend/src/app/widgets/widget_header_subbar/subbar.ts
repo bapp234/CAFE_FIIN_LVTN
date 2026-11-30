@@ -30,7 +30,6 @@ export const DEFAULT_SUBBAR_LINKS: SubbarLink[] = [
   { label: 'Chuyện phiếm & Tin tức', path: '/tin-tuc' },
   { label: 'Ưu đãi thành viên', path: '/uu-dai' },
   { label: 'Chính sách đổi trả', path: '/chinh-sach-doi-tra' },
-  { label: 'Liên hệ', path: '/lien-he' },
 ];
 
 @Component({

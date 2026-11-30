@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import {
   LucideCheck,
-  LucidePlus,
+
   LucideRotateCcw,
   LucideTrash2,
 } from '@lucide/angular';
@@ -37,7 +37,7 @@ const NEW_ROW_ID = '__new__';
   imports: [
     CommonModule,
     FormsModule,
-    LucidePlus,
+  
     LucideRotateCcw,
     LucideTrash2,
     LucideCheck,

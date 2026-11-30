@@ -58,7 +58,7 @@
     (rowDblClick)="onRowDblClick($event)"
   />
 
-  <app-admin-selection-bar
+    <app-admin-selection-bar
     [visible]="selectedArticleIds().length > 0"
     [selectedCount]="selectedArticleIds().length"
     [totalCount]="articles().length"
@@ -68,57 +68,57 @@
     (clear)="clearSelection()"
   >
     @if (singleSelectedArticle(); as single) {
-      <app-admin-button
-        actions
-        title="Xem nội dung bài viết"
-        bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)"
-        (clicked)="openPreview(single)"
-      >
-        <svg lucideEye aria-hidden="true"></svg>
-        <span>Xem</span>
-      </app-admin-button>
-
-      @if (single.canEdit) {
+      <ng-container actions>
         <app-admin-button
-          actions
-          title="Chỉnh sửa bài viết của bạn"
+          title="Xem nội dung bài viết"
           bgColor="var(--color-trang)"
           textColor="var(--color-nau-dam)"
-          (clicked)="navigateToEdit(single)"
+          (clicked)="openPreview(single)"
         >
-          <svg lucidePencil aria-hidden="true"></svg>
-          <span>Sửa</span>
+          <svg lucideEye aria-hidden="true"></svg>
+          <span>Xem</span>
         </app-admin-button>
-      }
+
+        @if (single.canEdit) {
+          <app-admin-button
+            title="Chỉnh sửa bài viết của bạn"
+            bgColor="var(--color-trang)"
+            textColor="var(--color-nau-dam)"
+            (clicked)="navigateToEdit(single)"
+          >
+            <svg lucidePencil aria-hidden="true"></svg>
+            <span>Sửa</span>
+          </app-admin-button>
+        }
+      </ng-container>
     }
 
     @if (selectedEditableArticles().length > 0) {
-      <app-admin-button
-        actions
-        title="Chuyển bài viết của bạn về Kho lưu nháp cá nhân"
-        bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)"
-        (clicked)="moveSelectedToDraft()"
-      >
-        <svg lucideUndo2 aria-hidden="true"></svg>
-        <span>
-          {{ selectedEditableArticles().length === 1 ? 'Về nháp' : 'Về nháp (' + selectedEditableArticles().length + ')' }}
-        </span>
-      </app-admin-button>
+      <ng-container actions>
+        <app-admin-button
+          title="Chuyển bài viết của bạn về Kho lưu nháp cá nhân"
+          bgColor="var(--color-trang)"
+          textColor="var(--color-nau-dam)"
+          (clicked)="moveSelectedToDraft()"
+        >
+          <svg lucideUndo2 aria-hidden="true"></svg>
+          <span>
+            {{ selectedEditableArticles().length === 1 ? 'Về nháp' : 'Về nháp (' + selectedEditableArticles().length + ')' }}
+          </span>
+        </app-admin-button>
 
-      <app-admin-button
-        actions
-        title="Xóa bài viết khỏi Kho"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        (clicked)="openDeleteConfirm()"
-      >
-        <svg lucideTrash2 aria-hidden="true"></svg>
-        <span>
-          {{ selectedEditableArticles().length === 1 ? 'Xóa' : 'Xóa (' + selectedEditableArticles().length + ')' }}
-        </span>
-      </app-admin-button>
+        <app-admin-button
+          title="Xóa bài viết khỏi Kho"
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          (clicked)="openDeleteConfirm()"
+        >
+          <svg lucideTrash2 aria-hidden="true"></svg>
+          <span>
+            {{ selectedEditableArticles().length === 1 ? 'Xóa' : 'Xóa (' + selectedEditableArticles().length + ')' }}
+          </span>
+        </app-admin-button>
+      </ng-container>
     }
   </app-admin-selection-bar>
 </div>

@@ -1,11 +1,8 @@
 <app-admin-sub-header variant="stripe" ariaLabel="Thanh công cụ Kho lưu nháp cá nhân">
   <div start class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box
-        placeholder="Tìm trong bản nháp của bạn..."
-        ariaLabel="Tìm kiếm bản nháp cá nhân"
-        (searched)="searchQuery.set($event); loadMyDrafts(1)"
-      />
+      <app-admin-search-box placeholder="Tìm trong bản nháp của bạn..." ariaLabel="Tìm kiếm bản nháp cá nhân"
+        (searched)="searchQuery.set($event); loadMyDrafts(1)" />
     </div>
     <app-admin-button title="Làm mới danh sách nháp" [disabled]="isLoading()" (clicked)="loadMyDrafts(1)">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
@@ -15,144 +12,110 @@
 
   <div end class="stripe-right">
     @if (singleSelectedDraft(); as single) {
-      <app-admin-button
-        title="Chuyển đến trang soạn thảo để sửa bản nháp"
-        (clicked)="navigateToEdit(single)"
-      >
-        <svg lucidePencil aria-hidden="true"></svg>
-        <span>Sửa</span>
-      </app-admin-button>
+    <app-admin-button title="Chuyển đến trang soạn thảo để sửa bản nháp" (clicked)="navigateToEdit(single)">
+      <svg lucidePencil aria-hidden="true"></svg>
+      <span>Sửa</span>
+    </app-admin-button>
 
-      @if (single.canGrantAccess) {
-        <app-admin-button
-          title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác"
-          (clicked)="openCollaboratorsModal(single)"
-        >
-          <svg lucideUserPlus aria-hidden="true"></svg>
-          <span>Cấp quyền</span>
-        </app-admin-button>
-      }
+    @if (single.canGrantAccess) {
+    <app-admin-button title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác"
+      (clicked)="openCollaboratorsModal(single)">
+      <svg lucideUserPlus aria-hidden="true"></svg>
+      <span>Cấp quyền</span>
+    </app-admin-button>
+    }
     }
 
-    @if (selectedOwnedDrafts().length > 0) {
-      <app-admin-button
-        title="Hoàn tất bản nháp và đẩy sang Kho bài viết"
-        (clicked)="pushSelectedToVault()"
-      >
+
+    <ng-container ngProjectAs="[actions]">
+      <app-admin-button actions title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
+        textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
         <svg lucideSend aria-hidden="true"></svg>
         <span>
-          {{ selectedOwnedDrafts().length === 1 ? 'Chuyển vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')' }}
+          {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
+          }}
         </span>
       </app-admin-button>
-
-      <app-admin-button
-        title="Xóa bản nháp đã chọn"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        (clicked)="openDeleteConfirm()"
-      >
+    </ng-container>
+    <ng-container ngProjectAs="[actions]">
+      <app-admin-button actions title="Xóa vĩnh viễn bản nháp đã chọn" bgColor="var(--color-do)"
+        textColor="var(--color-trang)" (clicked)="openDeleteConfirm()">
         <svg lucideTrash2 aria-hidden="true"></svg>
         <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
       </app-admin-button>
-    }
+    </ng-container>
 
-    <app-admin-button
-      title="Soạn bài viết mới"
-      bgColor="var(--color-do)"
-      textColor="var(--color-trang)"
-      (clicked)="navigateToCreate()"
-    >
+    <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" (clicked)="pushSelectedToVault()">
+      <svg lucideSend aria-hidden="true"></svg>
+      <span>
+        {{ selectedOwnedDrafts().length === 1 ? 'Chuyển vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
+        }}
+      </span>
+    </app-admin-button>
+
+    <app-admin-button title="Xóa bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
+      (clicked)="openDeleteConfirm()">
+      <svg lucideTrash2 aria-hidden="true"></svg>
+      <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
+    </app-admin-button>
+
+
+    <app-admin-button title="Soạn bài viết mới" bgColor="var(--color-do)" textColor="var(--color-trang)"
+      (clicked)="navigateToCreate()">
       <span>Thêm bài mới</span>
     </app-admin-button>
   </div>
 </app-admin-sub-header>
 
 <div class="article-grid-container">
-  <app-admin-grid-table
-    ariaLabel="Bảng Kho lưu nháp cá nhân"
-    [columns]="columns"
-    [rows]="gridRows()"
-    rowKey="_id"
-    [loading]="isLoading()"
-    [selectedKeys]="selectedDraftIds()"
-    [allowEditableRowClick]="true"
-    [showIndex]="true"
-    indexLabel="STT"
-    [frozenCount]="1"
-    loadingText="Đang tải bản nháp cá nhân..."
-    emptyTitle="Bạn không có bản nháp nào"
-    emptyDescription="Khi lưu nháp bài viết, bài nháp sẽ xuất hiện riêng tư tại đây."
-    [cellTemplates]="{
+  <app-admin-grid-table ariaLabel="Bảng Kho lưu nháp cá nhân" [columns]="columns" [rows]="gridRows()" rowKey="_id"
+    [loading]="isLoading()" [selectedKeys]="selectedDraftIds()" [allowEditableRowClick]="true" [showIndex]="true"
+    indexLabel="STT" [frozenCount]="1" loadingText="Đang tải bản nháp cá nhân..." emptyTitle="Bạn không có bản nháp nào"
+    emptyDescription="Khi lưu nháp bài viết, bài nháp sẽ xuất hiện riêng tư tại đây." [cellTemplates]="{
       title: titleTpl,
       categoryName: categoryTpl,
       ownership: ownershipTpl,
       collaborators: collaboratorsTpl,
       updatedAt: updatedAtTpl
-    }"
-    (rowClick)="onRowClick($event)"
-    (rowDblClick)="onRowDblClick($event)"
-  />
+    }" (rowClick)="onRowClick($event)" (rowDblClick)="onRowDblClick($event)" />
 
-  <app-admin-selection-bar
-    [visible]="selectedDraftIds().length > 0"
-    [selectedCount]="selectedDraftIds().length"
-    [totalCount]="drafts().length"
-    itemLabel="bản nháp"
-    ariaLabel="Thanh thao tác bản nháp đã chọn"
-    (selectAll)="toggleSelectAll()"
-    (clear)="clearSelection()"
-  >
+  <app-admin-selection-bar [visible]="selectedDraftIds().length > 0" [selectedCount]="selectedDraftIds().length"
+    [totalCount]="drafts().length" itemLabel="bản nháp" ariaLabel="Thanh thao tác bản nháp đã chọn"
+    (selectAll)="toggleSelectAll()" (clear)="clearSelection()">
     @if (singleSelectedDraft(); as single) {
-      <app-admin-button
-        actions
-        title="Mở trình soạn thảo viết tiếp"
-        bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)"
-        (clicked)="navigateToEdit(single)"
-      >
+    <ng-container actions>
+      <app-admin-button title="Mở trình soạn thảo viết tiếp" bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)" (clicked)="navigateToEdit(single)">
         <svg lucidePencil aria-hidden="true"></svg>
         <span>Viết tiếp</span>
       </app-admin-button>
 
       @if (single.canGrantAccess) {
-        <app-admin-button
-          actions
-          title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác"
-          bgColor="var(--color-trang)"
-          textColor="var(--color-nau-dam)"
-          (clicked)="openCollaboratorsModal(single)"
-        >
-          <svg lucideUserPlus aria-hidden="true"></svg>
-          <span>Cấp quyền</span>
-        </app-admin-button>
+      <app-admin-button title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác" bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)" (clicked)="openCollaboratorsModal(single)">
+        <svg lucideUserPlus aria-hidden="true"></svg>
+        <span>Cấp quyền</span>
+      </app-admin-button>
       }
+    </ng-container>
     }
 
-    @if (selectedOwnedDrafts().length > 0) {
-      <app-admin-button
-        actions
-        title="Hoàn tất bản nháp và đẩy sang Kho bài viết"
-        bgColor="var(--color-trang)"
-        textColor="var(--color-xanh-dam)"
-        (clicked)="pushSelectedToVault()"
-      >
+    <ng-container actions>
+      <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
+        textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
         <svg lucideSend aria-hidden="true"></svg>
         <span>
-          {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')' }}
+          {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
+          }}
         </span>
       </app-admin-button>
 
-      <app-admin-button
-        actions
-        title="Xóa vĩnh viễn bản nháp đã chọn"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        (clicked)="openDeleteConfirm()"
-      >
+      <app-admin-button title="Xóa vĩnh viễn bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
+        (clicked)="openDeleteConfirm()">
         <svg lucideTrash2 aria-hidden="true"></svg>
         <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
       </app-admin-button>
-    }
+    </ng-container>
   </app-admin-selection-bar>
 </div>
 
@@ -161,7 +124,7 @@
   <div class="article-title-wrap">
     <span class="article-title-text" [title]="item.title">{{ item.title }}</span>
     @if (item.summary) {
-      <span class="article-summary-sub" [title]="item.summary">{{ item.summary }}</span>
+    <span class="article-summary-sub" [title]="item.summary">{{ item.summary }}</span>
     }
   </div>
 </ng-template>
@@ -173,11 +136,11 @@
 <ng-template #ownershipTpl let-row="row">
   @let item = getRaw(row);
   @if (item.isOwner) {
-    <span class="role-pill is-owner">Chủ bài nháp</span>
+  <span class="role-pill is-owner">Chủ bài nháp</span>
   } @else {
-    <span class="role-pill is-collab" [title]="'Tác giả gốc: ' + (item.creatorFullName || item.authorName)">
-      Được cấp quyền sửa ({{ item.creatorFullName || item.creatorUsername || item.authorName }})
-    </span>
+  <span class="role-pill is-collab" [title]="'Tác giả gốc: ' + (item.creatorFullName || item.authorName)">
+    Được cấp quyền sửa ({{ item.creatorFullName || item.creatorUsername || item.authorName }})
+  </span>
   }
 </ng-template>
 
@@ -195,15 +158,9 @@
 </ng-template>
 
 <!-- MODAL CẤP QUYỀN CHỈNH SỬA BẢN NHÁP (CHỈ DÀNH CHO TÁC GIẢ TRONG GIAI ĐOẠN DRAFT) -->
-<app-admin-modal
-  [isOpen]="sharingArticle() !== null"
-  [title]="'Cấp quyền sửa nháp: ' + (sharingArticle()?.title || '')"
-  message=""
-  confirmText="Đóng"
-  cancelText=""
-  (confirm)="closeCollaboratorsModal()"
-  (cancel)="closeCollaboratorsModal()"
->
+<app-admin-modal [isOpen]="sharingArticle() !== null" [title]="'Cấp quyền sửa nháp: ' + (sharingArticle()?.title || '')"
+  message="" confirmText="Đóng" cancelText="" (confirm)="closeCollaboratorsModal()"
+  (cancel)="closeCollaboratorsModal()">
   <div class="collab-modal-body">
     <div class="collab-note">
       Quyền chỉnh sửa phụ chỉ áp dụng trong giai đoạn <b>Bản nháp</b>. Khi bạn bấm
@@ -212,22 +169,12 @@
 
     <div class="collab-grant-row">
       <div class="collab-grant-select">
-        <app-admin-combo-box
-          [options]="eligibleUserOptions()"
-          [value]="selectedTargetUserId()"
-          [searchable]="true"
-          placeholder="Chọn nhân sự nhận quyền sửa..."
-          width="100%"
-          ariaLabel="Chọn nhân sự cấp quyền đồng chỉnh sửa"
-          (valueChange)="selectedTargetUserId.set($event)"
-        />
+        <app-admin-combo-box [options]="eligibleUserOptions()" [value]="selectedTargetUserId()" [searchable]="true"
+          placeholder="Chọn nhân sự nhận quyền sửa..." width="100%" ariaLabel="Chọn nhân sự cấp quyền đồng chỉnh sửa"
+          (valueChange)="selectedTargetUserId.set($event)" />
       </div>
-      <app-admin-button
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        [disabled]="!selectedTargetUserId() || isSavingCollab()"
-        (clicked)="grantAccess()"
-      >
+      <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)"
+        [disabled]="!selectedTargetUserId() || isSavingCollab()" (clicked)="grantAccess()">
         <svg lucideUserPlus aria-hidden="true"></svg>
         <span>Cấp quyền</span>
       </app-admin-button>
@@ -235,51 +182,38 @@
 
     <div class="collab-list">
       @if (isLoadingCollab()) {
-        <div class="collab-empty">Đang tải danh sách phân quyền...</div>
+      <div class="collab-empty">Đang tải danh sách phân quyền...</div>
       } @else if (collaborators().length === 0) {
-        <div class="collab-empty">Chưa cấp quyền chỉnh sửa cho nhân sự nào.</div>
+      <div class="collab-empty">Chưa cấp quyền chỉnh sửa cho nhân sự nào.</div>
       } @else {
-        @for (col of collaborators(); track col.userId) {
-          <div class="collab-item">
-            <div class="collab-user-info">
-              <span class="collab-user-name">{{ col.fullName }} (@{{ col.username }})</span>
-              <span class="collab-user-sub">
-                Cấp lúc {{ col.grantedAt | date: 'dd/MM/yyyy HH:mm' }}
-              </span>
-            </div>
-            <button
-              type="button"
-              class="act-btn is-danger"
-              [disabled]="isSavingCollab()"
-              (click)="revokeAccess(col.userId)"
-            >
-              <svg lucideTrash2 aria-hidden="true"></svg>
-              <span>Thu hồi</span>
-            </button>
-          </div>
-        }
+      @for (col of collaborators(); track col.userId) {
+      <div class="collab-item">
+        <div class="collab-user-info">
+          <span class="collab-user-name">{{ col.fullName }} (@{{ col.username }})</span>
+          <span class="collab-user-sub">
+            Cấp lúc {{ col.grantedAt | date: 'dd/MM/yyyy HH:mm' }}
+          </span>
+        </div>
+        <button type="button" class="act-btn is-danger" [disabled]="isSavingCollab()"
+          (click)="revokeAccess(col.userId)">
+          <svg lucideTrash2 aria-hidden="true"></svg>
+          <span>Thu hồi</span>
+        </button>
+      </div>
+      }
       }
     </div>
   </div>
 </app-admin-modal>
 
 <!-- MODAL XÁC NHẬN XÓA BẢN NHÁP -->
-<app-admin-modal
-  [isOpen]="isDeleteModalOpen()"
-  [title]="
+<app-admin-modal [isOpen]="isDeleteModalOpen()" [title]="
     selectedOwnedDrafts().length === 1
       ? 'Xác nhận xóa bản nháp'
       : 'Xác nhận xóa ' + selectedOwnedDrafts().length + ' bản nháp'
-  "
-  message="Hành động này sẽ xóa vĩnh viễn các bản nháp đã chọn và không thể hoàn tác."
-  [confirmText]="
+  " message="Hành động này sẽ xóa vĩnh viễn các bản nháp đã chọn và không thể hoàn tác." [confirmText]="
     selectedOwnedDrafts().length === 1
       ? 'Xóa bản nháp'
       : 'Xóa (' + selectedOwnedDrafts().length + ') bản nháp'
-  "
-  cancelText="Hủy"
-  variant="danger"
-  [isLoading]="isDeleting()"
-  (confirm)="executeDelete()"
-  (cancel)="closeDeleteModal()"
-/>
+  " cancelText="Hủy" variant="danger" [isLoading]="isDeleting()" (confirm)="executeDelete()"
+  (cancel)="closeDeleteModal()" />
