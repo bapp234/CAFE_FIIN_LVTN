@@ -14,15 +14,10 @@ export class HrmContracts {
 
   readonly canManageSettings = computed(() => this.session.hierarchyLevel() >= 4);
 
-  readonly tabs = computed<readonly AdminFolderTab[]>(() => {
-    const base: AdminFolderTab[] = [
-      { label: 'Hợp đồng hiện tại', route: 'hien-tai' },
-      { label: 'Danh sách đến hạn ký hợp đồng', route: 'den-han-ky' },
-      { label: 'Lịch sử ký hợp đồng', route: 'lich-su' },
-    ];
-    if (this.canManageSettings()) {
-      base.push({ label: 'Thiết lập hợp đồng', route: 'thiet-lap' });
-    }
-    return base;
-  });
+  readonly tabs = computed<readonly AdminFolderTab[]>(() => [
+    { label: 'Hợp đồng hiện tại', route: 'hien-tai', permission: 'HRM_CONTRACT_CURRENT' },
+    { label: 'Danh sách đến hạn ký hợp đồng', route: 'den-han-ky', permission: 'HRM_CONTRACT_EXPIRING' },
+    { label: 'Lịch sử ký hợp đồng', route: 'lich-su', permission: 'HRM_CONTRACT_HISTORY' },
+    { label: 'Thiết lập hợp đồng', route: 'thiet-lap', permission: 'HRM_CONTRACT_SETTINGS' },
+  ]);
 }

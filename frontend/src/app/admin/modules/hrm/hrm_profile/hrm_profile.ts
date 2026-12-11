@@ -19,7 +19,6 @@ import {
   LucideMail,
   LucidePencil,
   LucidePhone,
-  LucidePlus,
   LucideSave,
   LucideSearch,
   LucideUser,
@@ -55,7 +54,6 @@ import { HrmProfileCreateComponent } from './components/hrm_profile_create/hrm_p
     LucideBuilding,
     LucideCreditCard,
     LucideFileText,
-    LucidePlus,
     LucideSave,
     LucideX,
     LucidePencil,
@@ -113,6 +111,22 @@ export class HrmProfile {
 
   // Quyền tạo nhân viên mới: Phải từ cấp 3 trở lên và có quyền HRM_EMPLOYEE
   readonly canCreateEmployee = computed(() => this.canViewOthers());
+
+  // Có đang xem hồ sơ của chính tài khoản đăng nhập hiện tại hay không
+  readonly isViewingOwnProfile = computed(() => {
+    const user = this.adminSession.user();
+    const emp = this.employee();
+    if (!user || !emp) return false;
+    if (user.employeeId && emp.employeeId && Number(user.employeeId) === Number(emp.employeeId)) return true;
+    if (user.username && emp.username && user.username.toLowerCase() === emp.username.toLowerCase()) return true;
+    return false;
+  });
+
+  // Nhân viên đang đăng nhập được tự sửa thông tin cá nhân/ngân hàng của chính mình, hoặc quản lý có quyền HRM_EMPLOYEE
+  readonly canEditPersonal = computed(() => this.isViewingOwnProfile() || this.canViewOthers());
+
+  // Chỉ tài khoản có quyền quản lý HRM_EMPLOYEE (cấp >= 3) mới được sửa thông tin chức danh/chi nhánh/hợp đồng/lương/ghi chú
+  readonly canEditManagement = computed(() => this.canViewOthers());
 
   // Cấp bậc phân quyền của nhân viên đang xem (1 -> 5)
   readonly employeeLevel = computed(() => {
@@ -300,58 +314,42 @@ export class HrmProfile {
     } else if (myEmpId) {
       resolveProfile(myEmpId);
     } else {
-      this.employeeApi.getProfileForUser(currentUser).subscribe({
-        next: (emp) => {
-          const id = emp.employeeId || emp.code || 1;
-          resolveProfile(id);
-        },
-        error: () => resolveProfile(1),
-      });
+      this.fullProfile.set(null);
+      this.employee.set(null);
+      this.isLoading.set(false);
+      this.toastService.warning('Tài khoản hiện tại chưa gắn hồ sơ nhân sự trong hệ thống.');
     }
   }
 
   loadDefaultProfile(): void {
     const currentUser = this.adminSession.user();
-    if (currentUser?.employeeId) {
-      this.employeeApi.getFullProfile(currentUser.employeeId).subscribe({
-        next: (profile) => {
-          if (profile) {
-            this.fullProfile.set(profile);
-            this.employee.set(this.profileToEmployee(profile));
-          }
-          this.accessDenied.set(false);
-          this.isLoading.set(false);
-        },
-        error: () => {
-          this.accessDenied.set(false);
-          this.isLoading.set(false);
-        },
-      });
+    if (!currentUser?.employeeId) {
+      this.fullProfile.set(null);
+      this.employee.set(null);
+      this.accessDenied.set(false);
+      this.isLoading.set(false);
       return;
     }
 
-    this.employeeApi.getProfileForUser(currentUser).subscribe({
-      next: (emp) => {
-        const id = emp.employeeId || emp.code || 1;
-        this.employeeApi.getFullProfile(id).subscribe({
-          next: (profile) => {
-            if (profile) {
-              this.fullProfile.set(profile);
-              this.employee.set(this.profileToEmployee(profile));
-            } else {
-              this.employee.set(emp);
-            }
-            this.accessDenied.set(false);
-            this.isLoading.set(false);
-          },
-          error: () => {
-            this.employee.set(emp);
-            this.accessDenied.set(false);
-            this.isLoading.set(false);
-          },
-        });
+    this.employeeApi.getFullProfile(currentUser.employeeId).subscribe({
+      next: (profile) => {
+        if (profile) {
+          this.fullProfile.set(profile);
+          this.employee.set(this.profileToEmployee(profile));
+        } else {
+          this.fullProfile.set(null);
+          this.employee.set(null);
+        }
+        this.accessDenied.set(false);
+        this.isLoading.set(false);
       },
-      error: () => this.isLoading.set(false),
+      error: () => {
+        this.fullProfile.set(null);
+        this.employee.set(null);
+        this.accessDenied.set(false);
+        this.isLoading.set(false);
+        this.toastService.error('Không thể tải hồ sơ nhân sự cá nhân từ máy chủ.');
+      },
     });
   }
 
@@ -495,7 +493,11 @@ export class HrmProfile {
     const emp = this.employee();
     if (!emp) return;
 
-    const empId = emp.employeeId || parseInt(String(emp.code).replace(/\D/g, ''), 10) || 1;
+    const empId = emp.employeeId || parseInt(String(emp.code).replace(/\D/g, ''), 10);
+    if (!empId || isNaN(empId) || empId <= 0) {
+      this.toastService.error('Không xác định được mã nhân viên để cập nhật.');
+      return;
+    }
     const raw = this.editForm.getRawValue();
 
     this.isSubmitting.set(true);
@@ -530,14 +532,12 @@ export class HrmProfile {
 
   cancelCreate(): void {
     this.isCreateMode.set(false);
-    void this.router.navigate([], {
-      queryParams: { id: this.employee()?.employeeId || this.employee()?.code || null },
-    });
+    void this.router.navigate(['/admin/hrm/nhan-vien']);
   }
 
   saveEmployee(payload: CreateEmployeeDto | null): void {
     if (!payload) {
-      this.toastService.error('Vui lòng kiểm tra lại thông tin: Họ tên và SĐT là bắt buộc, các trường còn lại phải đúng định dạng nếu có nhập.');
+      this.toastService.error('Vui lòng nhập đầy đủ: Họ tên, Ngày sinh, Giới tính và Số CCCD (12 chữ số).');
       return;
     }
 

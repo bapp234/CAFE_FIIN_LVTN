@@ -10,7 +10,7 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class CmsArticles {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Quy trình & Lên lịch', route: 'quy-trinh-xuat-ban' },
-    { label: 'Chuyên mục bài viết', route: 'chuyen-muc-bai-viet' },
+    { label: 'Quy trình & Lên lịch', route: 'quy-trinh-xuat-ban', permission: 'CMS_ARTICLES_KANBAN' },
+    { label: 'Chuyên mục bài viết', route: 'chuyen-muc-bai-viet', permission: 'CMS_ARTICLES_CATEGORY' },
   ];
 }

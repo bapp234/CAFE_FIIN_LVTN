@@ -10,11 +10,12 @@
     </div>
 
     <!-- Khung tương tác Ghép Đôi (Interactive Pairing Studio) -->
+    @if (foodItems().length > 0 && drinkOptions().length > 0) {
     <div class="pairing-studio-card gsap-pairing-reveal">
         
         <!-- Cột 1: Hình ảnh minh họa & Thẻ ưu đãi -->
         <div class="studio-visual-col">
-            <img [src]="heroImage()" [alt]="title()" class="studio-cover-img" loading="lazy" />
+            <app-media-frame [src]="heroImage()" [alt]="title()" class="studio-cover-img" />
             <div class="studio-visual-overlay"></div>
 
             <div class="discount-stamp">
@@ -43,7 +44,7 @@
                         <button type="button" class="mini-choice-card"
                             [class.is-selected]="selectedFoodIndex() === idx"
                             (click)="chooseFood(idx)">
-                            <img [src]="food.image" [alt]="food.name" class="mini-thumb" />
+                            <app-media-frame [src]="food.image" [alt]="food.name" class="mini-thumb" />
                             <div class="mini-info">
                                 <span class="mini-name">{{ food.name }}</span>
                                 <span class="mini-price">{{ formatPrice(food.price) }}</span>
@@ -108,4 +109,7 @@
         </div>
 
     </div>
+    } @else {
+    <p class="pairing-empty-msg">Chưa có dữ liệu</p>
+    }
 </section>

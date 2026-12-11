@@ -1,18 +1,14 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
-import {
-  LucideAlertCircle,
-  LucideArrowRight,
-  LucideEye,
-  LucideEyeOff,
-  LucideLock,
-  LucideMail,
-  LucideShieldCheck,
-} from '@lucide/angular';
+import { ActivatedRoute, RouterLink } from '@angular/router';
+import { LucideAlertCircle, LucideCheckCircle } from '@lucide/angular';
 import { BrandLogoComponent } from '../../../components/brand_logo/brand_logo';
-import { AuthLoginError } from '../../core/admin_auth_service';
-import { AdminPortal, AdminSession } from '../../core/admin_session';
+import { InputFloatingComponent } from '../../../components/input_floating/input_floating';
+import { AdminButtonComponent } from '../../shared/components/admin_button/admin_button';
+import { AdminAuthService, AuthLoginError } from '../../core/admin_auth_service';
+import { AdminSession } from '../../core/admin_session';
+
+type LoginViewMode = 'login' | 'forgot' | 'reset';
 
 @Component({
   selector: 'app-admin-login',
@@ -24,44 +20,55 @@ import { AdminPortal, AdminSession } from '../../core/admin_session';
     FormsModule,
     RouterLink,
     BrandLogoComponent,
-    LucideMail,
-    LucideLock,
-    LucideEye,
-    LucideEyeOff,
-    LucideArrowRight,
-    LucideShieldCheck,
+    InputFloatingComponent,
+    AdminButtonComponent,
     LucideAlertCircle,
+    LucideCheckCircle,
   ],
 })
 export class AdminLogin {
   private readonly session = inject(AdminSession);
+  private readonly authService = inject(AdminAuthService);
   private readonly route = inject(ActivatedRoute);
-  private readonly router = inject(Router);
 
-  readonly portal = signal<AdminPortal>(
-    this.route.snapshot.data?.['portal'] === 'staff' ? 'staff' : 'admin'
-  );
-
-  readonly isStaffPortal = computed(() => this.portal() === 'staff');
+  readonly viewMode = signal<LoginViewMode>('login');
 
   readonly identifier = signal('');
   readonly password = signal('');
-  readonly showPassword = signal(false);
   readonly isLoading = signal(false);
-  readonly errorMessage = signal<string | null>(
-    this.route.snapshot.queryParamMap.get('reason') === 'replaced'
-      ? 'Tài khoản vừa được đăng nhập tại một cửa sổ khác. Phiên hiện tại đã tự động đăng xuất.'
-      : null
-  );
-  readonly wrongPortalRedirect = signal<string | null>(null);
+  readonly errorMessage = signal<string | null>(null);
+  readonly successMessage = signal<string | null>(null);
 
-  toggleShowPassword(): void {
-    this.showPassword.update((val) => !val);
+  // Quên mật khẩu: 1 form duy nhất gửi Admin duyệt & gửi email
+  readonly forgotIdentifier = signal('');
+  readonly forgotCitizenLast6 = signal('');
+  readonly forgotReason = signal('');
+
+  // Đặt lại mật khẩu khi bấm link từ Email do Admin duyệt gửi
+  readonly resetToken = signal('');
+  readonly newPassword = signal('');
+  readonly confirmPassword = signal('');
+
+  constructor() {
+    const q = this.route.snapshot.queryParamMap;
+    if (q.get('reason') === 'replaced') {
+      this.errorMessage.set('Phiên đăng nhập đã chuyển sang cửa sổ khác.');
+    }
+
+    const recoveryToken = q.get('recoveryToken');
+    if (recoveryToken) {
+      this.resetToken.set(recoveryToken);
+      this.viewMode.set('reset');
+    }
   }
 
-  goToSuggestedPortal(): void {
-    const target = this.wrongPortalRedirect() || (this.isStaffPortal() ? '/admin/login' : '/staff/login');
-    void this.router.navigateByUrl(target);
+  switchMode(mode: LoginViewMode): void {
+    this.viewMode.set(mode);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+    if (mode === 'forgot' && !this.forgotIdentifier() && this.identifier()) {
+      this.forgotIdentifier.set(this.identifier());
+    }
   }
 
   onSubmit(): void {
@@ -69,24 +76,91 @@ export class AdminLogin {
     const pass = this.password();
 
     if (!id || !pass) {
-      this.errorMessage.set('Vui lòng nhập đầy đủ tên đăng nhập / email và mật khẩu.');
+      this.errorMessage.set('Vui lòng nhập tài khoản và mật khẩu.');
       return;
     }
 
     this.isLoading.set(true);
     this.errorMessage.set(null);
-    this.wrongPortalRedirect.set(null);
+    this.successMessage.set(null);
 
-    this.session.login(id, pass, this.portal()).subscribe({
+    this.session.login(id, pass, 'admin').subscribe({
       next: () => {
         this.isLoading.set(false);
       },
       error: (err: AuthLoginError | Error) => {
         this.isLoading.set(false);
-        this.errorMessage.set(err.message || 'Đăng nhập không thành công. Vui lòng thử lại.');
-        if ('code' in err && err.code === 'WRONG_PORTAL' && err.redirectUrl) {
-          this.wrongPortalRedirect.set(err.redirectUrl);
-        }
+        this.errorMessage.set(err.message || 'Đăng nhập không thành công.');
+      },
+    });
+  }
+
+  onSubmitForgot(): void {
+    const id = this.forgotIdentifier().trim();
+    if (!id) {
+      this.errorMessage.set('Vui lòng nhập Email hoặc mã nhân viên.');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    this.authService
+      .requestInternalRecovery({
+        identifier: id,
+        citizenIdLast6: this.forgotCitizenLast6().trim() || undefined,
+        reason: this.forgotReason().trim() || undefined,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isLoading.set(false);
+          this.forgotCitizenLast6.set('');
+          this.forgotReason.set('');
+          this.successMessage.set(res.message);
+        },
+        error: (err) => {
+          this.isLoading.set(false);
+          this.errorMessage.set(err?.error?.message || 'Không thể gửi yêu cầu.');
+        },
+      });
+  }
+
+  onSubmitReset(): void {
+    const token = this.resetToken().trim();
+    const pwd = this.newPassword();
+    const confirm = this.confirmPassword();
+
+    if (!token) {
+      this.errorMessage.set('Liên kết đặt lại mật khẩu không hợp lệ.');
+      return;
+    }
+    if (pwd.length < 6) {
+      this.errorMessage.set('Mật khẩu mới tối thiểu 6 ký tự.');
+      return;
+    }
+    if (pwd !== confirm) {
+      this.errorMessage.set('Mật khẩu nhập lại không khớp.');
+      return;
+    }
+
+    this.isLoading.set(true);
+    this.errorMessage.set(null);
+    this.successMessage.set(null);
+
+    this.authService.completeInternalRecovery(token, pwd).subscribe({
+      next: (res) => {
+        this.isLoading.set(false);
+        this.resetToken.set('');
+        this.newPassword.set('');
+        this.confirmPassword.set('');
+        this.password.set('');
+        this.viewMode.set('login');
+        this.successMessage.set(res.message || 'Đặt lại mật khẩu thành công.');
+      },
+      error: (err) => {
+        this.isLoading.set(false);
+        this.errorMessage.set(err?.error?.message || 'Liên kết không hợp lệ hoặc đã hết hạn.');
       },
     });
   }

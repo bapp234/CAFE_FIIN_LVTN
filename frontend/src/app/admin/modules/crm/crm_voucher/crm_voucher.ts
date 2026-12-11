@@ -10,7 +10,7 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class CrmVoucher {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Quy tắc Điểm Fiin', route: 'quy-tac-diem-fiin' },
-    { label: 'Danh sách Voucher', route: 'danh-sach-voucher' },
+    { label: 'Quy tắc Điểm Fiin', route: 'quy-tac-diem-fiin', permission: 'CRM_VOUCHER_LOYALTY' },
+    { label: 'Danh sách Voucher', route: 'danh-sach-voucher', permission: 'CRM_VOUCHER_LIST' },
   ];
 }

@@ -245,3 +245,15 @@
   text-transform: uppercase;
   letter-spacing: 0.05em;
 }
+
+.landing-empty-section {
+  padding: 5rem 1.25rem;
+  text-align: center;
+}
+
+.landing-empty-msg {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 1rem;
+  color: var(--color-nau-xam);
+}

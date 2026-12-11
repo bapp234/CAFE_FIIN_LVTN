@@ -42,6 +42,7 @@ public static class DependencyInjection
         services.AddScoped<ICrmRepository, CrmRepository>();
         services.AddScoped<ICustomerOrderRepository, CustomerOrderRepository>();
         services.AddScoped<ILocationRepository, LocationRepository>();
+        services.AddScoped<IPosRepository, PosRepository>();
 
         return services;
     }

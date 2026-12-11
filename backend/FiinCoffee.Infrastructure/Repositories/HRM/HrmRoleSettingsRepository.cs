@@ -183,21 +183,7 @@ public class HrmRoleSettingsRepository : IHrmRoleSettingsRepository
             ORDER BY e.EmployeeId ASC;";
 
         var list = (await connection.QueryAsync<UnprovisionedEmployeeDto>(sql)).ToList();
-        if (list.Count > 0)
-        {
-            return list;
-        }
-
-        // Dữ liệu mẫu giả lập nếu database đã cấp hết tài khoản
-        return new List<UnprovisionedEmployeeDto>
-        {
-            new() { EmployeeId = 15, EmployeeCode = "NV015", FullName = "Trần Thị Mai", Position = "Nhân viên Pha chế", BranchName = "Fiin Đinh Tiên Hoàng", Status = "active" },
-            new() { EmployeeId = 16, EmployeeCode = "NV016", FullName = "Lý Tuấn Kiệt", Position = "Nhân viên Thu ngân", BranchName = "Fiin Hồ Con Rùa", Status = "active" },
-            new() { EmployeeId = 17, EmployeeCode = "NV017", FullName = "Phạm Minh Thư", Position = "Barista Chuyên nghiệp", BranchName = "Fiin Ba Tháng Hai", Status = "active" },
-            new() { EmployeeId = 18, EmployeeCode = "NV018", FullName = "Võ Hoàng Nam", Position = "Nhân viên Phục vụ", BranchName = "Fiin Đinh Tiên Hoàng", Status = "active" },
-            new() { EmployeeId = 19, EmployeeCode = "NV019", FullName = "Đỗ Bảo Trâm", Position = "Nhân viên Thu ngân", BranchName = "Fiin Hồ Con Rùa", Status = "active" },
-            new() { EmployeeId = 20, EmployeeCode = "NV020", FullName = "Hà Quang Huy", Position = "Nhân viên Pha chế", BranchName = "Fiin Ba Tháng Hai", Status = "active" }
-        };
+        return list;
     }
 
     public async Task<bool> CreateAccountForEmployeeAsync(CreateAccountForEmployeeRequest request, string? createdBy)
@@ -416,5 +402,94 @@ public class HrmRoleSettingsRepository : IHrmRoleSettingsRepository
             Permissions = (await multi.ReadAsync<PermissionItemDto>()).ToList(),
             Mappings = (await multi.ReadAsync<RolePermissionMappingDto>()).ToList()
         };
+    }
+
+    public async Task<IEnumerable<PermissionGroupDto>> GetPermissionGroupsAsync()
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        return await connection.QueryAsync<PermissionGroupDto>(
+            "dbo.sp_HRM_GetPermissionGroups",
+            commandType: CommandType.StoredProcedure
+        );
+    }
+
+    public async Task<int> SavePermissionGroupAsync(SavePermissionGroupRequest request)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var permIds = request.PermissionIds != null && request.PermissionIds.Count > 0
+            ? string.Join(",", request.PermissionIds.Distinct())
+            : null;
+
+        var p = new DynamicParameters();
+        p.Add("@RoleId", request.RoleId);
+        p.Add("@DisplayName", request.DisplayName?.Trim());
+        p.Add("@Description", request.Description?.Trim());
+        p.Add("@DefaultHierarchyLevel", request.DefaultHierarchyLevel);
+        p.Add("@PermissionIds", permIds);
+
+        return await connection.QuerySingleAsync<int>(
+            "dbo.sp_HRM_SavePermissionGroup",
+            p,
+            commandType: CommandType.StoredProcedure
+        );
+    }
+
+    public async Task<bool> DeletePermissionGroupAsync(int roleId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var deletedId = await connection.QueryFirstOrDefaultAsync<int?>(
+            "dbo.sp_HRM_DeletePermissionGroup",
+            new { RoleId = roleId },
+            commandType: CommandType.StoredProcedure
+        );
+        return deletedId.HasValue;
+    }
+
+    public async Task<EmployeeAccessDetailDto?> GetEmployeeAccessDetailAsync(int employeeId)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        using var multi = await connection.QueryMultipleAsync(
+            "dbo.sp_HRM_GetEmployeeAccessDetail",
+            new { EmployeeId = employeeId },
+            commandType: CommandType.StoredProcedure
+        );
+
+        var header = await multi.ReadFirstOrDefaultAsync<EmployeeAccessHeaderDto>();
+        if (header == null) return null;
+
+        var groups = (await multi.ReadAsync<PermissionGroupDto>()).ToList();
+        var overrides = (await multi.ReadAsync<EmployeeOverrideItemDto>()).ToList();
+
+        return new EmployeeAccessDetailDto
+        {
+            Employee = header,
+            Groups = groups,
+            Overrides = overrides
+        };
+    }
+
+    public async Task<bool> SaveEmployeeAccessAsync(int employeeId, SaveEmployeeAccessRequest request, string? updatedBy)
+    {
+        using var connection = _connectionFactory.CreateConnection();
+        var grants = request.GrantPermissionIds != null && request.GrantPermissionIds.Count > 0
+            ? string.Join(",", request.GrantPermissionIds.Distinct())
+            : null;
+        var revokes = request.RevokePermissionIds != null && request.RevokePermissionIds.Count > 0
+            ? string.Join(",", request.RevokePermissionIds.Distinct())
+            : null;
+
+        var p = new DynamicParameters();
+        p.Add("@EmployeeId", employeeId);
+        p.Add("@PrimaryRoleId", request.PrimaryRoleId);
+        p.Add("@GrantPermissionIds", grants);
+        p.Add("@RevokePermissionIds", revokes);
+        p.Add("@UpdatedBy", updatedBy);
+
+        var row = await connection.QueryFirstOrDefaultAsync<dynamic>(
+            "dbo.sp_HRM_SaveEmployeeAccess",
+            p,
+            commandType: CommandType.StoredProcedure
+        );
+        return row != null;
     }
 }

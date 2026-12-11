@@ -15,6 +15,7 @@ import { RouterLink } from '@angular/router';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { CustomerOrderService } from '../../services/customer_order_service';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -34,7 +35,7 @@ export interface SignatureDrink {
 @Component({
   selector: 'app-widget-landing-signature',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MediaFrameComponent],
   templateUrl: './widget_landingSignature.html',
   styleUrl: './widget_landingSignature.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -102,7 +103,7 @@ export class WidgetLandingSignature implements OnInit {
           name: p.productName,
           price: `${priceVal.toLocaleString('vi-VN')}đ`,
           description: p.description || '',
-          imageUrl: resolveBackendUrl(p.imageUrl || '/assets/images/hero/slide-01-desktop.webp'),
+          imageUrl: p.imageUrl ? resolveBackendUrl(p.imageUrl) : '',
           badge: p.isFeatured ? 'ĐƯỢC YÊU THÍCH' : undefined,
           isHot: lower.includes('nóng') || lower.includes('trứng'),
         };

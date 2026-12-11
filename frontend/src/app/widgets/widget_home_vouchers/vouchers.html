@@ -1,4 +1,5 @@
 <section class="vouchers-section" aria-label="Mã giảm giá và ưu đãi">
+  @if (vouchers().length > 0) {
   <div class="vouchers-grid">
     @for (voucher of vouchers(); track voucher.code) {
       <app-card-frame
@@ -67,4 +68,7 @@
       </app-card-frame>
     }
   </div>
+  } @else {
+    <p class="vouchers-empty-msg">Chưa có dữ liệu</p>
+  }
 </section>

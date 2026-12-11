@@ -9,7 +9,7 @@
       <!-- Hàng trên: Sidebar danh mục + Hero Slider -->
       <div class="home-top-row">
         <!-- Widget Sidebar -->
-        <app-widget-home-sidebar [categories]="categories" [isOpen]="isSidebarOpen()"
+        <app-widget-home-sidebar [categories]="categories()" [isOpen]="isSidebarOpen()"
           (closed)="isSidebarOpen.set(false)" />
 
         <!-- Widget Hero Banner -->
@@ -28,15 +28,15 @@
         <app-widget-home-vouchers [vouchers]="vouchers()" (copyVoucher)="copyVoucher($event)" />
 
         <!-- Widget Kệ 1: Một Chất Phin Từ 1999 -->
-        <app-widget-home-shelf [sectionId]="'ca-phe'" [title]="'MỘT CHẤT PHIN TỪ 1999'" [products]="phinProducts"
+        <app-widget-home-shelf [sectionId]="'ca-phe'" [title]="'MỘT CHẤT PHIN TỪ 1999'" [products]="phinProducts()"
           (selectProduct)="openProductModal($event)" />
 
         <!-- Widget Kệ 2: Vị Ký Ức (Kèm Banner Điểm Tâm) -->
         @if (showPairingBanner()) {
           <app-widget-home-pairing [sectionId]="'banh-mi-que'"
             data-section-key="HOME_PAIRING_BANNER"
-            [heroImage]="pairingHeroImage()" [foodItems]="pastryProducts"
-            [drinkOptions]="phinProducts.slice(0, 3)" (selectSingleProduct)="openProductModal($event)"
+            [heroImage]="pairingHeroImage()" [foodItems]="pastryProducts()"
+            [drinkOptions]="phinProducts().slice(0, 3)" (selectSingleProduct)="openProductModal($event)"
             (addComboToCart)="onPairingComboAdded($event)" />
         }
 

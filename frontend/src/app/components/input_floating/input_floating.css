@@ -14,13 +14,13 @@
 .form-control input {
   background-color: transparent;
   border: 0;
-  border-bottom: 2px solid rgba(242, 232, 208, 0.25);
+  border-bottom: 2px solid var(--if-border, rgba(242, 232, 208, 0.25));
   display: block;
   width: 100%;
   padding: 12px 0 10px;
   font-size: 1rem;
   font-family: var(--font-ui, sans-serif);
-  color: var(--color-trang, #fffdf7);
+  color: var(--if-text, var(--color-trang, #fffdf7));
   box-sizing: border-box;
   border-radius: 0;
   outline: 0;
@@ -33,15 +33,15 @@
 }
 
 .form-control input:focus {
-  border-bottom-color: var(--color-vang-chanh, #e3d45a);
+  border-bottom-color: var(--if-border-focus, var(--color-vang-chanh, #e3d45a));
 }
 
 .form-control.is-floating input {
-  border-bottom-color: rgba(242, 232, 208, 0.45);
+  border-bottom-color: var(--if-border-float, rgba(242, 232, 208, 0.45));
 }
 
 .form-control.is-floating input:focus {
-  border-bottom-color: var(--color-vang-chanh, #e3d45a);
+  border-bottom-color: var(--if-border-focus, var(--color-vang-chanh, #e3d45a));
 }
 
 .form-control label {
@@ -58,14 +58,14 @@
   font-size: 0.95rem;
   font-family: var(--font-ui, sans-serif);
   min-width: 5px;
-  color: color-mix(in srgb, var(--color-be, #f2e8d0) 70%, transparent);
+  color: var(--if-label, color-mix(in srgb, var(--color-be, #f2e8d0) 70%, transparent));
   transition: 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
   user-select: none;
 }
 
 .form-control input:focus + label span,
 .form-control.is-floating label span {
-  color: var(--color-vang-chanh, #e3d45a);
+  color: var(--if-label-focus, var(--color-vang-chanh, #e3d45a));
   transform: translateY(-26px);
   font-size: 0.8rem;
   font-weight: 600;
@@ -78,7 +78,7 @@
   top: 10px;
   background: transparent;
   border: 0;
-  color: var(--color-be, #f2e8d0);
+  color: var(--if-toggle, var(--color-be, #f2e8d0));
   opacity: 0.75;
   font-size: 0.82rem;
   font-family: var(--font-ui, sans-serif);
@@ -87,9 +87,11 @@
   transition: opacity 0.2s, color 0.2s;
 }
 
-.toggle-pass-btn:hover {
+.toggle-pass-btn:hover,
+.toggle-pass-btn:active,
+.toggle-pass-btn:focus-visible {
   opacity: 1;
-  color: var(--color-vang-chanh, #e3d45a);
+  color: var(--if-toggle-hover, var(--color-vang-chanh, #e3d45a));
 }
 
 /* Trạng thái lỗi */

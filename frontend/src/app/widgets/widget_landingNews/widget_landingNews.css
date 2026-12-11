@@ -15,6 +15,20 @@
   margin: 0 auto;
 }
 
+.news-empty-box {
+  text-align: center;
+  padding: 2.5rem 1rem;
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.news-empty-msg {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--color-nau-xam);
+}
+
 /* Masthead */
 .newspaper-masthead {
   display: grid;

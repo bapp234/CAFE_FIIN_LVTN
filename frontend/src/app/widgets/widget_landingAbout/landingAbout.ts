@@ -14,10 +14,10 @@ import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { API_V1_URL, resolveBackendUrl } from '../../core/api_config';
 import { PhinEmblemComponent } from '../../components/phin_emblem/phin_emblem';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import {
   BEANS,
   Chapter,
-  DEFAULT_ALBUM_CHAPTERS,
   Leaf,
   buildAlbumLeaves,
 } from './landingAbout.data';
@@ -46,7 +46,7 @@ const headerOffset = (): number => {
 
 @Component({
   selector: 'app-widget-landing-about',
-  imports: [PhinEmblemComponent],
+  imports: [PhinEmblemComponent, MediaFrameComponent],
   templateUrl: './landingAbout.html',
   styleUrls: ['./landingAbout.css', './landingAbout.cover.css', './landingAbout.spreads.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -56,8 +56,9 @@ export class WidgetLandingAbout {
   private readonly destroyRef = inject(DestroyRef);
   readonly ritualSection = viewChild.required<ElementRef<HTMLElement>>('ritualSection');
 
-  readonly chapters = signal<Chapter[]>(DEFAULT_ALBUM_CHAPTERS);
-  readonly leaves = signal<Leaf[]>(buildAlbumLeaves(DEFAULT_ALBUM_CHAPTERS));
+  readonly chapters = signal<Chapter[]>([]);
+  readonly leaves = signal<Leaf[]>([]);
+  readonly isLoaded = signal<boolean>(false);
   readonly beans = BEANS;
   readonly coverLine1 = ['Mười', 'năm', 'cho', 'một'];
   readonly coverLine2 = ['mẻ', 'phin', 'tròn', 'vị'];
@@ -69,7 +70,6 @@ export class WidgetLandingAbout {
 
   constructor() {
     afterNextRender(() => {
-      this.init();
       void this.loadChaptersFromCms();
     });
     this.destroyRef.onDestroy(() => this.mm?.revert());
@@ -87,21 +87,26 @@ export class WidgetLandingAbout {
         if (Array.isArray(parsed) && parsed.length > 0) {
           const normalized = parsed.map((ch) => ({
             ...ch,
-            photos: (ch.photos || []).map((p) => ({ ...p, src: resolveBackendUrl(p.src) })),
+            photos: (ch.photos || []).map((p) => ({
+              ...p,
+              src: p.src ? resolveBackendUrl(p.src) : '',
+            })),
           }));
           this.chapters.set(normalized);
           this.leaves.set(buildAlbumLeaves(normalized));
           this.mm?.revert();
           requestAnimationFrame(() => this.init());
+          return;
         }
       }
+      this.chapters.set([]);
+      this.leaves.set([]);
     } catch {
-      // Giữ bộ chương mặc định nếu chưa cấu hình CMS_ALBUM_CHAPTERS
+      this.chapters.set([]);
+      this.leaves.set([]);
+    } finally {
+      this.isLoaded.set(true);
     }
-  }
-
-  hideImg(e: Event): void {
-    (e.target as HTMLElement).style.visibility = 'hidden';
   }
 
   goTo(i: number): void {

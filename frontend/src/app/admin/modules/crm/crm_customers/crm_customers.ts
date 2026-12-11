@@ -10,9 +10,9 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class CrmCustomers {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách khách hàng', route: 'danh-sach-khach-hang' },
-    { label: 'Lịch sử Điểm Fiin', route: 'lich-su-diem-fiin' },
-    { label: 'Lịch sử Voucher', route: 'lich-su-voucher' },
-    { label: 'Lịch sử chỉnh sửa', route: 'lich-su-chinh-sua' },
+    { label: 'Danh sách khách hàng', route: 'danh-sach-khach-hang', permission: 'CRM_CUSTOMERS_LIST' },
+    { label: 'Lịch sử Điểm Fiin', route: 'lich-su-diem-fiin', permission: 'CRM_CUSTOMERS_POINTS' },
+    { label: 'Lịch sử Voucher', route: 'lich-su-voucher', permission: 'CRM_CUSTOMERS_VOUCHERS' },
+    { label: 'Lịch sử chỉnh sửa', route: 'lich-su-chinh-sua', permission: 'CRM_CUSTOMERS_AUDIT' },
   ];
 }

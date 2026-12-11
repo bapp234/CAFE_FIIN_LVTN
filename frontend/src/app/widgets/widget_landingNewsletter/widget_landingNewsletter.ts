@@ -3,14 +3,17 @@ import {
   afterNextRender,
   ChangeDetectionStrategy,
   Component,
+  computed,
   DestroyRef,
   ElementRef,
   inject,
+  input,
   signal,
   viewChild,
 } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
-import { API_V1_URL } from '../../core/api_config';
+import { API_V1_URL, resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 interface NewsletterResponse {
   success: boolean;
@@ -22,7 +25,7 @@ const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 @Component({
   selector: 'app-widget-landing-newsletter',
   standalone: true,
-  imports: [],
+  imports: [MediaFrameComponent],
   templateUrl: './widget_landingNewsletter.html',
   styleUrl: './widget_landingNewsletter.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -31,6 +34,12 @@ export class WidgetLandingNewsletter {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly sectionRef = viewChild.required<ElementRef<HTMLElement>>('newsletterSection');
+
+  readonly imageUrl = input<string | null | undefined>('');
+  readonly resolvedPhoto = computed(() => {
+    const raw = (this.imageUrl() ?? '').trim();
+    return raw ? resolveBackendUrl(raw) : '';
+  });
 
   readonly emailValue = signal('');
   readonly isSubmitting = signal(false);

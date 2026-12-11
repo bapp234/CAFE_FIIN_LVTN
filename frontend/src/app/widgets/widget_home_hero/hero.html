@@ -1,3 +1,4 @@
+@if (slides().length > 0) {
 <section class="bento" [class.has-side]="others().length > 0" aria-roledescription="carousel"
     aria-label="Banner quảng bá món nổi bật">
 
@@ -6,7 +7,7 @@
         @for (slide of active(); track currentSlide()) {
         @if (slide.link) {
         <a class="main-slide" [routerLink]="slide.link" [attr.aria-label]="'Xem ' + slide.subtitle">
-            <img [src]="slide.image" [alt]="slide.subtitle" class="main-bg" />
+            <app-media-frame [src]="slide.image" [alt]="slide.subtitle" loading="eager" class="main-bg" />
             <span class="main-hover-cta">
                 <span>Xem ngay</span>
                 <svg lucideArrowRight class="cta-arrow"></svg>
@@ -15,7 +16,7 @@
         } @else {
         <button type="button" class="main-slide" [attr.aria-label]="'Xem ' + slide.subtitle"
             (click)="slideClick.emit(currentSlide())">
-            <img [src]="slide.image" [alt]="slide.subtitle" class="main-bg" />
+            <app-media-frame [src]="slide.image" [alt]="slide.subtitle" loading="eager" class="main-bg" />
             <span class="main-hover-cta">
                 <span>Xem ngay</span>
             </span>
@@ -37,7 +38,7 @@
         @for (o of others(); track o.index) {
         <button type="button" class="tile tile-side" (click)="selectSlide.emit(o.index)"
             [attr.aria-label]="'Xem ' + o.slide.subtitle">
-            <img [src]="o.slide.image" alt="" class="side-img" />
+            <app-media-frame [src]="o.slide.image" alt="" class="side-img" />
             <span class="side-hover-cta">
                 <span>Xem ngay</span>
             </span>
@@ -46,3 +47,8 @@
     </div>
     }
 </section>
+} @else {
+<section class="bento-empty" aria-label="Banner quảng bá">
+    <p class="bento-empty-msg">Chưa có dữ liệu</p>
+</section>
+}

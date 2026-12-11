@@ -44,6 +44,12 @@ export interface GridColumn {
   sortable?: boolean;
   /** Khóa gửi đi khi sắp xếp, mặc định = key. */
   sortKey?: string;
+  /** Cho phép bật lọc nhanh trực tiếp trên tiêu đề cột (tương tự `sortable`). */
+  filterable?: boolean;
+  /** Khóa gửi đi khi lọc, mặc định = key. */
+  filterKey?: string;
+  /** Danh sách tùy chọn lọc cố định; nếu bỏ trống bảng tự trích giá trị duy nhất từ dữ liệu cột. */
+  filterOptions?: string[];
   hidden?: boolean;
   mono?: boolean;
   bold?: boolean;
@@ -75,6 +81,8 @@ export interface GridSort {
   key: string;
   order: GridSortOrder;
 }
+
+export type GridColumnFilters = Record<string, string[]>;
 
 export interface GridActionsContext {
   $implicit: GridRow;
@@ -247,6 +255,18 @@ function formatGridDate(value: unknown, withTime: boolean): string {
   if (!d || Number.isNaN(d.getTime())) return String(value);
   const date = `${pad(d.getDate())}/${pad(d.getMonth() + 1)}/${d.getFullYear()}`;
   return withTime ? `${date} ${pad(d.getHours())}:${pad(d.getMinutes())}` : date;
+}
+
+export function getGridFilterValue(row: GridRow, col: ResolvedColumn): string {
+  const raw = col.filterKey ? row[col.filterKey] : row[col.key];
+  if (isGridEmpty(raw)) return '(Trống)';
+  if (!col.filterKey && col.type === 'badge') {
+    return col.badgeMap?.[String(raw)]?.label ?? String(raw);
+  }
+  if (col.filterKey) {
+    return String(raw).trim() || '(Trống)';
+  }
+  return formatGridValue(raw, col.type, col.suffix).trim() || '(Trống)';
 }
 
 export function aggregateGridColumn(rows: GridRow[], col: ResolvedColumn): string {

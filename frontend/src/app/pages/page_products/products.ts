@@ -1,69 +1,61 @@
 import {
-  AfterViewInit,
   ChangeDetectionStrategy,
   Component,
+  DestroyRef,
   ElementRef,
-  OnDestroy,
   OnInit,
   computed,
-  effect,
   inject,
   signal,
   viewChild,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
-  LucideCakeSlice,
   LucideCheck,
   LucideChevronDown,
   LucideChevronLeft,
   LucideChevronRight,
   LucideChevronUp,
-  LucideCoffee,
-  LucideCroissant,
-  LucideCupSoda,
-  LucideFlame,
-  LucideLayoutGrid,
-  LucideLeaf,
   LucidePhone,
   LucidePlus,
   LucideRotateCcw,
-  LucideSlidersHorizontal,
-  LucideSnowflake,
-  LucideSparkles,
+  LucideSearch,
+  LucideX,
 } from '@lucide/angular';
-import gsap from 'gsap';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import {
   WidgetProductModal,
   CustomizedItem,
-  ToppingOption,
 } from '../../widgets/widget_product_modal/modal';
 import { CustomerAuthService } from '../../services/customer_auth_service';
 import { CustomerOrderService, MenuVariantDto } from '../../services/customer_order_service';
-import {
-  CartItem,
-  CategoryIconKey,
-  CategoryItem,
-  PRICE_OPTIONS,
-  ProductItem,
-  SERVING_OPTIONS,
-  STATIC_FALLBACK_PRODUCTS,
-} from './products.data';
+import { CategoryItem, ProductItem, SortOption } from './products.data';
 
-export type { ProductItem, CategoryIconKey, CategoryItem, CartItem };
+export type { ProductItem, CategoryItem, SortOption };
+
+function normalizeText(value: string): string {
+  return value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim();
+}
+
+function isVariantSoldOut(v: MenuVariantDto): boolean {
+  return v.maxSellableQty != null && v.maxSellableQty <= 0;
+}
 
 @Component({
   selector: 'app-page-products',
   imports: [
-    CommonModule,
     RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
     WidgetProductModal,
-    LucideSlidersHorizontal,
+    MediaFrameComponent,
     LucidePlus,
     LucideChevronDown,
     LucideChevronUp,
@@ -72,53 +64,42 @@ export type { ProductItem, CategoryIconKey, CategoryItem, CartItem };
     LucidePhone,
     LucideCheck,
     LucideRotateCcw,
-    LucideFlame,
-    LucideSparkles,
-    LucideCoffee,
-    LucideLeaf,
-    LucideSnowflake,
-    LucideCroissant,
-    LucideCakeSlice,
-    LucideCupSoda,
-    LucideLayoutGrid,
+    LucideSearch,
+    LucideX,
   ],
   templateUrl: './products.html',
   styleUrls: ['./products.css', './products.grid.css'],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class PageProducts implements OnInit, AfterViewInit, OnDestroy {
+export class PageProducts implements OnInit {
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(CustomerAuthService);
   private readonly orderService = inject(CustomerOrderService);
 
-  readonly pageWrapperRef = viewChild.required<ElementRef<HTMLElement>>('pageWrapper');
-  readonly gridContainerRef = viewChild<ElementRef<HTMLElement>>('productsGrid');
-  readonly categoryTrackRef = viewChild.required<ElementRef<HTMLElement>>('categoryTrack');
+  readonly categoryTrackRef = viewChild<ElementRef<HTMLElement>>('categoryTrack');
 
-  // Filter Signals
+  // Filter & Sort Signals (100% chạy từ dữ liệu DB thật)
   readonly selectedCategory = signal<string>('all');
-  readonly selectedPriceRange = signal<'all' | 'under30' | 'from30to45' | 'over45'>('all');
-  readonly selectedServing = signal<'all' | 'ice' | 'hot' | 'banchay' | 'moi'>('all');
-  readonly selectedSort = signal<'featured' | 'price-asc' | 'price-desc' | 'name-asc'>('featured');
+  readonly searchQuery = signal<string>('');
+  readonly selectedSort = signal<SortOption>('newest');
+
+  // TODO [Middle Drill]: Thêm bộ lọc nhanh "Chỉ hiện sản phẩm còn hàng" (onlyInStock = signal<boolean>(false))
+  // - Bước 1: Tạo signal `onlyInStock = signal<boolean>(false)` và hàm `toggleOnlyInStock()`.
+  // - Bước 2: Trong `filteredProducts()`, nếu `this.onlyInStock()` là true thì lọc `!p.isSoldOut`.
+  // - Bước 3: Cập nhật `hasActiveFilters()` và `resetAllFilters()`, sau đó gắn 1 nút toggle nhỏ trong `products.html`.
+  // - Edge case: Khi mọi sản phẩm đều hết hàng hoặc đang tìm kiếm, đảm bảo Empty State hiện nút "Đặt lại bộ lọc".
 
   // UI Signals
+  readonly isLoading = signal<boolean>(true);
   readonly selectedProductForModal = signal<ProductItem | null>(null);
   readonly toastMessage = signal<string | null>(null);
 
-  readonly categories = signal<CategoryItem[]>([
-    { id: 'all', name: 'Tất Cả Thực Đơn', iconKey: 'all' },
-  ]);
-
+  readonly categories = signal<CategoryItem[]>([{ id: 'all', name: 'Tất cả' }]);
   readonly allProducts = signal<ProductItem[]>([]);
-  private variantsByProduct = new Map<number, MenuVariantDto[]>();
 
-  readonly priceOptions = PRICE_OPTIONS;
-
-  readonly servingOptions = SERVING_OPTIONS;
-
-  private readonly staticFallbackProducts = STATIC_FALLBACK_PRODUCTS;
-
-  readonly categoryCounts = computed(() => {
+  readonly categoryCounts = computed<Record<string, number>>(() => {
     const list = this.allProducts();
     const map: Record<string, number> = { all: list.length };
     for (const p of list) {
@@ -127,36 +108,27 @@ export class PageProducts implements OnInit, AfterViewInit, OnDestroy {
     return map;
   });
 
-  readonly filteredProducts = computed(() => {
+  getCategoryCount(catId: string): number {
+    return this.categoryCounts()[catId] ?? 0;
+  }
+
+  readonly filteredProducts = computed<ProductItem[]>(() => {
     let list = [...this.allProducts()];
     const cat = this.selectedCategory();
-    const price = this.selectedPriceRange();
-    const serving = this.selectedServing();
+    const query = normalizeText(this.searchQuery());
     const sort = this.selectedSort();
 
     if (cat !== 'all') {
       list = list.filter((p) => p.category === cat);
     }
 
-    if (price === 'under30') {
-      list = list.filter((p) => p.price < 30000);
-    } else if (price === 'from30to45') {
-      list = list.filter((p) => p.price >= 30000 && p.price <= 45000);
-    } else if (price === 'over45') {
-      list = list.filter((p) => p.price > 45000);
+    if (query) {
+      list = list.filter((p) => normalizeText(p.name).includes(query));
     }
 
-    if (serving === 'ice') {
-      list = list.filter((p) => p.servingType === 'ice' || p.servingType === 'both');
-    } else if (serving === 'hot') {
-      list = list.filter((p) => p.servingType === 'hot' || p.servingType === 'both');
-    } else if (serving === 'banchay') {
-      list = list.filter((p) => p.badge === 'BÁN CHẠY!');
-    } else if (serving === 'moi') {
-      list = list.filter((p) => p.badge === 'MỚI' || p.badge === 'THỬ NGAY!');
-    }
-
-    if (sort === 'price-asc') {
+    if (sort === 'newest') {
+      list.sort((a, b) => b.productId - a.productId);
+    } else if (sort === 'price-asc') {
       list.sort((a, b) => a.price - b.price);
     } else if (sort === 'price-desc') {
       list.sort((a, b) => b.price - a.price);
@@ -167,197 +139,115 @@ export class PageProducts implements OnInit, AfterViewInit, OnDestroy {
     return list;
   });
 
-  readonly hasActiveFilters = computed(() => {
+  readonly hasActiveFilters = computed<boolean>(() => {
     return (
       this.selectedCategory() !== 'all' ||
-      this.selectedPriceRange() !== 'all' ||
-      this.selectedServing() !== 'all'
+      this.searchQuery().trim().length > 0 ||
+      this.selectedSort() !== 'newest'
     );
   });
 
-  private gsapCtx?: gsap.Context;
-  private isFirstRender = true;
-
-  constructor(private readonly router: Router) {
-    effect(() => {
-      const items = this.filteredProducts();
-      if (this.isFirstRender) {
-        this.isFirstRender = false;
-        return;
-      }
-      if (items.length > 0) {
-        requestAnimationFrame(() => {
-          const grid = this.gridContainerRef()?.nativeElement;
-          if (!grid) return;
-          gsap.fromTo(
-            grid.querySelectorAll('.catalog-product-card'),
-            { y: 16, opacity: 0 },
-            {
-              y: 0,
-              opacity: 1,
-              duration: 0.36,
-              stagger: 0.03,
-              ease: 'power2.out',
-              clearProps: 'transform',
-            }
-          );
-        });
-      }
-    });
-  }
-
-  ngAfterViewInit(): void {
-    this.gsapCtx = gsap.context(() => {
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
-
-      tl.from('.gsap-top-reveal', {
-        y: 14,
-        opacity: 0,
-        duration: 0.42,
-        stagger: 0.06,
-      }).from(
-        '.catalog-product-card',
-        {
-          y: 20,
-          opacity: 0,
-          duration: 0.45,
-          stagger: 0.035,
-          clearProps: 'transform',
-        },
-        '-=0.22'
-      );
-    }, this.pageWrapperRef().nativeElement);
-  }
-
-  ngOnDestroy(): void {
-    this.gsapCtx?.revert();
-  }
-
-  // Điều khiển cuộn ngang dải danh mục
-  scrollCategories(direction: 'left' | 'right'): void {
-    const track = this.categoryTrackRef().nativeElement;
-    const distance = direction === 'left' ? -280 : 280;
-    track.scrollBy({ left: distance, behavior: 'smooth' });
-  }
-
   async ngOnInit(): Promise<void> {
+    this.isLoading.set(true);
     try {
       const menu = await this.orderService.getMenu();
-      const mapIcon = (slug: string): CategoryIconKey => {
-        if (slug.includes('đá xay') || slug.includes('freeze')) return 'snowflake';
-        if (slug.includes('phindi') || slug.includes('sáng tạo') || slug.includes('đặc sản')) return 'sparkles';
-        if (slug.includes('ca-phe') || slug.includes('cà phê') || slug.includes('phin')) return 'coffee';
-        if (slug.includes('trà sữa')) return 'cup';
-        if (slug.includes('tra') || slug.includes('trà')) return 'leaf';
-        if (slug.includes('banh-mi') || slug.includes('bánh mì')) return 'croissant';
-        if (slug.includes('banh') || slug.includes('bánh')) return 'cake';
-        if (slug.includes('luu-niem') || slug.includes('combo')) return 'cup';
-        return 'coffee';
-      };
 
       const cats: CategoryItem[] = [
-        { id: 'all', name: 'Tất Cả Thực Đơn', iconKey: 'all' },
+        { id: 'all', name: 'Tất cả' },
         ...menu.categories.map((c) => ({
           id: c.slug || String(c.categoryId),
           name: c.categoryName,
-          iconKey: mapIcon(`${c.categoryName} ${c.slug || ''}`.toLowerCase()),
         })),
       ];
       this.categories.set(cats);
 
-      this.route.queryParamMap.subscribe((params) => {
-        const qCat = params.get('category');
-        if (qCat && this.categories().some((c) => c.id === qCat)) {
-          this.selectedCategory.set(qCat);
-        }
-      });
-
-      this.variantsByProduct.clear();
+      const variantsByProduct = new Map<number, MenuVariantDto[]>();
       for (const v of menu.variants) {
-        const list = this.variantsByProduct.get(v.productId) ?? [];
+        const list = variantsByProduct.get(v.productId) ?? [];
         list.push(v);
-        this.variantsByProduct.set(v.productId, list);
+        variantsByProduct.set(v.productId, list);
       }
 
       const prods: ProductItem[] = menu.products.map((p) => {
-        const vars = this.variantsByProduct.get(p.productId) ?? [];
-        const defVar = vars.find((v) => v.isDefault) ?? vars[0];
-        const lowerName = p.productName.toLowerCase();
-        const servingType: 'ice' | 'hot' | 'both' = lowerName.includes('nóng')
-          ? 'hot'
-          : lowerName.includes('đá') || lowerName.includes('freeze') || lowerName.includes('trà')
-            ? 'ice'
-            : 'both';
+        const vars = variantsByProduct.get(p.productId) ?? [];
+        const isSoldOut =
+          vars.length > 0 ? vars.every(isVariantSoldOut) : !p.isAvailable;
+        const defaultVar =
+          vars.find((v) => v.isDefault && !isVariantSoldOut(v)) ??
+          vars.find((v) => !isVariantSoldOut(v)) ??
+          vars.find((v) => v.isDefault) ??
+          vars[0];
+
         return {
           id: String(p.productId),
           productId: p.productId,
-          defaultVariantId: defVar?.variantId,
+          defaultVariantId: defaultVar?.variantId,
           name: p.productName,
-          brand: 'CÀ PHÊ FIIN',
-          price: defVar ? defVar.price : p.basePrice,
-          image: p.imageUrl || '/assets/images/hero/slide-01-desktop.webp',
-          badge: p.isFeatured ? 'BÁN CHẠY!' : undefined,
+          price: defaultVar ? defaultVar.price : p.basePrice,
+          image: p.imageUrl || '',
+          badge: p.badgeText || (p.isFeatured ? 'Nổi bật' : undefined),
           category: p.categorySlug || String(p.categoryId),
-          servingType,
-          description: p.description || 'Hương vị cà phê Sài Gòn truyền thống.',
+          description: p.description || '',
+          isSoldOut,
+          variants: vars,
         };
       });
       this.allProducts.set(prods);
+
+      this.route.queryParamMap
+        .pipe(takeUntilDestroyed(this.destroyRef))
+        .subscribe((params) => {
+          const qCat = params.get('category');
+          if (qCat && this.categories().some((c) => c.id === qCat)) {
+            this.selectedCategory.set(qCat);
+          }
+          const qSearch = params.get('q');
+          if (qSearch !== null) {
+            this.searchQuery.set(qSearch);
+          }
+        });
 
       const user = await this.authService.ensureLoaded();
       if (user) {
         await this.orderService.loadCart();
       }
     } catch {
-      this.allProducts.set(this.staticFallbackProducts);
+      this.categories.set([{ id: 'all', name: 'Tất cả' }]);
+      this.allProducts.set([]);
+    } finally {
+      this.isLoading.set(false);
     }
+  }
+
+  scrollCategories(direction: 'left' | 'right'): void {
+    const track = this.categoryTrackRef()?.nativeElement;
+    if (!track) return;
+    track.scrollBy({ left: direction === 'left' ? -240 : 240, behavior: 'smooth' });
   }
 
   onCategorySelect(catId: string): void {
     this.selectedCategory.set(catId);
   }
 
-  onPriceSelect(range: 'all' | 'under30' | 'from30to45' | 'over45'): void {
-    this.selectedPriceRange.set(range);
+  onSearchInput(event: Event): void {
+    this.searchQuery.set((event.target as HTMLInputElement).value);
   }
 
-  onServingSelect(serving: 'all' | 'ice' | 'hot' | 'banchay' | 'moi'): void {
-    this.selectedServing.set(serving);
+  clearSearch(): void {
+    this.searchQuery.set('');
   }
 
-  onSortSelect(e: Event): void {
-    const val = (e.target as HTMLSelectElement).value as
-      | 'featured'
-      | 'price-asc'
-      | 'price-desc'
-      | 'name-asc';
-    this.selectedSort.set(val);
+  onSortSelect(event: Event): void {
+    this.selectedSort.set((event.target as HTMLSelectElement).value as SortOption);
   }
 
   resetAllFilters(): void {
     this.selectedCategory.set('all');
-    this.selectedPriceRange.set('all');
-    this.selectedServing.set('all');
-    this.selectedSort.set('featured');
+    this.searchQuery.set('');
+    this.selectedSort.set('newest');
   }
 
-  openProductModal(product: ProductItem, event?: MouseEvent): void {
-    if (event) {
-      const card = (event.currentTarget as HTMLElement).closest('.catalog-product-card') as HTMLElement;
-      if (card) {
-        gsap.fromTo(
-          card,
-          { scale: 0.98 },
-          {
-            scale: 1,
-            duration: 0.18,
-            ease: 'back.out(2)',
-            onComplete: () => this.router.navigate(['/san-pham', product.id]),
-          }
-        );
-        return;
-      }
-    }
+  goToDetail(product: ProductItem): void {
     this.router.navigate(['/san-pham', product.id]);
   }
 
@@ -365,24 +255,34 @@ export class PageProducts implements OnInit, AfterViewInit, OnDestroy {
     this.selectedProductForModal.set(null);
   }
 
-  async quickAddToCart(product: ProductItem, event: MouseEvent): Promise<void> {
+  async onQuickAdd(product: ProductItem, event: MouseEvent): Promise<void> {
     event.stopPropagation();
+    if (product.isSoldOut) return;
+
+    // Nếu sản phẩm có từ 2 biến thể trở lên -> mở popup chọn nhanh biến thể thật từ DB
+    if (product.variants.length > 1) {
+      this.selectedProductForModal.set(product);
+      return;
+    }
+
     const user = await this.authService.ensureLoaded();
     if (!user) {
-      this.triggerToast('Vui lòng đăng nhập để thêm món vào giỏ hàng!');
+      this.triggerToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!');
       this.router.navigate(['/auth'], { queryParams: { returnUrl: '/san-pham' } });
       return;
     }
+
     if (!product.defaultVariantId) {
       this.router.navigate(['/san-pham', product.id]);
       return;
     }
+
     try {
       await this.orderService.addToCart(product.defaultVariantId, 1);
       this.triggerToast(`Đã thêm "${product.name}" vào giỏ hàng!`);
       this.orderService.openCart();
     } catch {
-      this.triggerToast('Không thể thêm món. Vui lòng thử lại.');
+      this.triggerToast('Không thể thêm sản phẩm. Vui lòng thử lại.');
     }
   }
 
@@ -390,25 +290,31 @@ export class PageProducts implements OnInit, AfterViewInit, OnDestroy {
     const user = await this.authService.ensureLoaded();
     if (!user) {
       this.closeProductModal();
+      this.triggerToast('Vui lòng đăng nhập để thêm sản phẩm vào giỏ hàng!');
       this.router.navigate(['/auth'], { queryParams: { returnUrl: '/san-pham' } });
       return;
     }
-    const prod = item.product as ProductItem;
-    const pid = prod.productId ?? Number(prod.id);
-    const vars = this.variantsByProduct.get(pid) ?? [];
-    const matchedVar =
-      vars.find((v) => v.sizeName.toUpperCase() === item.size.toUpperCase()) ?? vars[0];
-    if (matchedVar) {
-      await this.orderService.addToCart(matchedVar.variantId, item.quantity, item.note);
-    }
-    this.closeProductModal();
-    this.triggerToast(`Đã thêm "${item.product.name}" vào giỏ hàng!`);
-    this.orderService.openCart();
-  }
 
-  getToppingsText(toppings?: ToppingOption[]): string {
-    if (!toppings || toppings.length === 0) return '';
-    return toppings.map((t) => t.name).join(', ');
+    const prod = item.product as ProductItem;
+    const variantId =
+      item.variantId ??
+      prod.variants?.find((v) => v.sizeName.toUpperCase() === item.size.toUpperCase())?.variantId ??
+      prod.defaultVariantId;
+
+    if (!variantId) {
+      this.closeProductModal();
+      this.router.navigate(['/san-pham', prod.id]);
+      return;
+    }
+
+    try {
+      await this.orderService.addToCart(variantId, item.quantity, item.note);
+      this.closeProductModal();
+      this.triggerToast(`Đã thêm "${item.product.name}" (${item.size}) vào giỏ hàng!`);
+      this.orderService.openCart();
+    } catch {
+      this.triggerToast('Không thể thêm sản phẩm. Vui lòng thử lại.');
+    }
   }
 
   scrollToTop(): void {

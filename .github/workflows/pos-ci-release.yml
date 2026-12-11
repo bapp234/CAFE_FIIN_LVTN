@@ -1,0 +1,233 @@
+name: FiinCoffee POS Desktop CI/CD & Release
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/src/app/pos/**'
+      - 'frontend/src/main.pos.ts'
+      - 'frontend/src/app/core/api_config.ts'
+      - 'frontend/angular.json'
+      - 'frontend/package.json'
+      - 'frontend/tsconfig.pos.spec.json'
+      - 'pos-desktop/**'
+      - '.github/workflows/pos-ci-release.yml'
+    tags:
+      - 'pos-v*'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'frontend/src/app/pos/**'
+      - 'frontend/src/main.pos.ts'
+      - 'frontend/src/app/core/api_config.ts'
+      - 'frontend/angular.json'
+      - 'frontend/package.json'
+      - 'frontend/tsconfig.pos.spec.json'
+      - 'pos-desktop/**'
+      - '.github/workflows/pos-ci-release.yml'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Phiên bản mới (VD: 1.0.1). Để trống sẽ tự tăng bản patch từ release pos-v* gần nhất.'
+        required: false
+        default: ''
+        type: string
+      release_notes:
+        description: 'Ghi chú thay đổi (hiển thị ngay trong hộp thoại Cập nhật của app POS)'
+        required: false
+        default: 'Cập nhật phiên bản mới FiinCoffee POS Desktop.'
+        type: string
+      publish_release:
+        description: 'Tự động phát hành lên GitHub Releases để máy POS bấm Cập nhật'
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: pos-ci-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/pos-v') && github.event_name != 'workflow_dispatch' }}
+
+jobs:
+  build-test-release-pos:
+    name: Build, Test & Package POS Desktop (win-x64)
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve POS version & release mode
+        id: meta
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
+          INPUT_NOTES: ${{ inputs.release_notes }}
+          INPUT_PUBLISH: ${{ inputs.publish_release }}
+        run: |
+          $shouldRelease = $false
+          $version = "1.0.0"
+
+          if ($env:GITHUB_REF -like "refs/tags/pos-v*") {
+            $tag = $env:GITHUB_REF -replace '^refs/tags/', ''
+            $version = $tag -replace '^pos-v', ''
+            $shouldRelease = $true
+          } elseif ($env:GITHUB_EVENT_NAME -eq "workflow_dispatch") {
+            $shouldRelease = ($env:INPUT_PUBLISH -eq "true")
+            if (-not [string]::IsNullOrWhiteSpace($env:INPUT_VERSION)) {
+              $version = ($env:INPUT_VERSION.Trim() -replace '^(pos-)?v', '')
+            } else {
+              $latestTag = git tag -l "pos-v*" --sort=-v:refname | Select-Object -First 1
+              if (-not [string]::IsNullOrWhiteSpace($latestTag)) {
+                $clean = $latestTag -replace '^pos-v', ''
+                $parts = $clean.Split('.')
+                if ($parts.Length -ge 3) {
+                  $patch = [int]$parts[2] + 1
+                  $version = "$($parts[0]).$($parts[1]).$patch"
+                } else {
+                  $version = "1.0.1"
+                }
+              } else {
+                $version = "1.0.0"
+              }
+            }
+          } else {
+            $version = "1.0.$env:GITHUB_RUN_NUMBER"
+            $shouldRelease = $false
+          }
+
+          $releaseTag = "pos-v$version"
+          $notes = if ([string]::IsNullOrWhiteSpace($env:INPUT_NOTES)) {
+            "Phát hành tự động FiinCoffee POS Desktop $releaseTag (commit $($env:GITHUB_SHA.Substring(0, 7)))."
+          } else {
+            $env:INPUT_NOTES
+          }
+
+          "POS_VERSION=$version" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "POS_TAG=$releaseTag" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+          "SHOULD_RELEASE=$($shouldRelease.ToString().ToLowerInvariant())" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
+
+          # Ghi release notes ra file UTF-8 an toàn cho tiếng Việt có dấu
+          New-Item -ItemType Directory -Force -Path "artifacts/release" | Out-Null
+          $notes | Out-File -FilePath "artifacts/release/release-notes.txt" -Encoding utf8
+
+          Write-Host "Resolved Version: $version | Tag: $releaseTag | Publish Release: $shouldRelease"
+
+      - name: Install Frontend dependencies
+        working-directory: frontend
+        run: npm ci
+
+      - name: Run Angular POS unit tests (Vitest)
+        working-directory: frontend
+        run: npm run test:pos
+
+      - name: Build standalone Angular POS bundle
+        working-directory: frontend
+        run: npm run build:pos
+
+      - name: Embed Angular POS bundle into WPF wwwroot
+        run: |
+          $target = "pos-desktop/FiinCoffee.Pos/wwwroot"
+          if (Test-Path $target) { Remove-Item -Path $target -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $target | Out-Null
+          Copy-Item -Path "frontend/dist/pos-desktop/browser/*" -Destination $target -Recurse -Force
+          if (-not (Test-Path "$target/index.html")) {
+            throw "Missing index.html in $target after copying Angular POS build!"
+          }
+
+      - name: Restore & Test POS Desktop (.NET 10 xUnit)
+        run: |
+          dotnet restore pos-desktop/FiinCoffee.Pos.slnx
+          dotnet test pos-desktop/FiinCoffee.Pos.slnx -c Release --no-restore --verbosity normal
+
+      - name: Publish Self-Contained FiinCoffee POS (win-x64)
+        run: |
+          dotnet publish pos-desktop/FiinCoffee.Pos/FiinCoffee.Pos.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:Version=$env:POS_VERSION `
+            -p:InformationalVersion=$env:POS_VERSION `
+            -p:PublishReadyToRun=true `
+            -o artifacts/publish
+
+      - name: Package ZIP & generate SHA-256 pos-manifest.json
+        run: |
+          $zipPath = "artifacts/release/FiinCoffee-POS-win-x64.zip"
+          if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
+          Compress-Archive -Path "artifacts/publish/*" -DestinationPath $zipPath -CompressionLevel Optimal
+
+          $hash = (Get-FileHash -Path $zipPath -Algorithm SHA256).Hash.ToLowerInvariant()
+          $notes = (Get-Content -Path "artifacts/release/release-notes.txt" -Raw -Encoding utf8).Trim()
+          $publishedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ")
+
+          $manifest = [ordered]@{
+            version      = $env:POS_VERSION
+            tag          = $env:POS_TAG
+            assetName    = "FiinCoffee-POS-win-x64.zip"
+            sha256       = $hash
+            releaseNotes = $notes
+            publishedAt  = $publishedAt
+          }
+
+          $manifest | ConvertTo-Json -Depth 4 | Out-File -FilePath "artifacts/release/pos-manifest.json" -Encoding utf8
+          Write-Host "Packaged $zipPath | SHA-256: $hash"
+
+      - name: Upload POS build artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: FiinCoffee-POS-${{ env.POS_TAG }}-win-x64
+          path: |
+            artifacts/release/FiinCoffee-POS-win-x64.zip
+            artifacts/release/pos-manifest.json
+          retention-days: 30
+
+      - name: Create or update GitHub Release
+        if: env.SHOULD_RELEASE == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $tag = $env:POS_TAG
+          $exists = $false
+          try {
+            gh release view $tag *> $null
+            if ($LASTEXITCODE -eq 0) { $exists = $true }
+          } catch {
+            $exists = $false
+          }
+
+          if ($exists) {
+            gh release upload $tag `
+              artifacts/release/FiinCoffee-POS-win-x64.zip `
+              artifacts/release/pos-manifest.json `
+              --clobber
+            gh release edit $tag `
+              --title "FiinCoffee POS $tag" `
+              --notes-file artifacts/release/release-notes.txt
+          } else {
+            gh release create $tag `
+              artifacts/release/FiinCoffee-POS-win-x64.zip `
+              artifacts/release/pos-manifest.json `
+              --title "FiinCoffee POS $tag" `
+              --notes-file artifacts/release/release-notes.txt
+          }

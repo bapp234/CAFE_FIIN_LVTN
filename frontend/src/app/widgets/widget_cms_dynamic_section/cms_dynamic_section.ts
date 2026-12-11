@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, Component, computed, input } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { PublicCmsSectionDto } from '../../services/cms_public_service';
 
 @Component({
   selector: 'app-widget-cms-dynamic-section',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MediaFrameComponent],
   templateUrl: './cms_dynamic_section.html',
   styleUrl: './cms_dynamic_section.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -19,7 +20,8 @@ export class WidgetCmsDynamicSection {
   readonly resolvedImage = computed(() => {
     const bannerImg = this.primaryBanner()?.imageUrl;
     const secImg = this.section().imageUrl;
-    return resolveBackendUrl(bannerImg || secImg || '');
+    const raw = (bannerImg || secImg || '').trim();
+    return raw ? resolveBackendUrl(raw) : '';
   });
 
   readonly resolvedTitle = computed(

@@ -10,9 +10,9 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class HrmPayroll {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách trả lương', route: 'danh-sach-tra-luong' },
-    { label: 'Danh sách lương nhân viên', route: 'luong-nhan-vien' },
-    { label: 'Danh sách tạm ứng lương', route: 'tam-ung-luong' },
-    { label: 'Thiết lập lương', route: 'thiet-lap-luong' },
+    { label: 'Danh sách trả lương', route: 'danh-sach-tra-luong', permission: 'HRM_PAYROLL_PAYOUT' },
+    { label: 'Danh sách lương nhân viên', route: 'luong-nhan-vien', permission: 'HRM_PAYROLL_SALARY' },
+    { label: 'Danh sách tạm ứng lương', route: 'tam-ung-luong', permission: 'HRM_PAYROLL_ADVANCE' },
+    { label: 'Thiết lập lương', route: 'thiet-lap-luong', permission: 'HRM_PAYROLL_SETTINGS' },
   ];
 }

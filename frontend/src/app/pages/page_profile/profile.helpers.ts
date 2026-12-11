@@ -1,5 +1,4 @@
 import { ComboBoxOption } from '../../components/combo_box_multi/combo_box_multi';
-import { CustomerProfile } from '../../services/customer_auth_service';
 
 export type ProfileTab = 'info' | 'password' | 'addresses' | 'vouchers' | 'cart' | 'orders';
 
@@ -57,34 +56,6 @@ export function computeEstimatedDiscount(
     return v.maxDiscountAmount ? Math.min(raw, v.maxDiscountAmount) : raw;
   }
   return Math.min(v.discountValue, subtotal);
-}
-
-export function buildFallbackCustomerProfile(sessionUser: {
-  customerId?: number | null;
-  userId: number;
-  username: string;
-  fullName: string;
-  phoneNumber?: string | null;
-  email: string;
-}): CustomerProfile {
-  const now = new Date().toISOString();
-  return {
-    customerId: sessionUser.customerId ?? 0,
-    userId: sessionUser.userId,
-    username: sessionUser.username,
-    fullName: sessionUser.fullName,
-    phoneNumber: sessionUser.phoneNumber ?? '',
-    email: sessionUser.email,
-    defaultAddress: null,
-    membershipTier: 'Standard',
-    loyaltyPoints: 0,
-    totalOrders: 0,
-    totalSpent: 0,
-    dateOfBirth: null,
-    gender: '',
-    createdAt: now,
-    updatedAt: now,
-  };
 }
 
 export function getOrderStatusLabel(status: string): string {

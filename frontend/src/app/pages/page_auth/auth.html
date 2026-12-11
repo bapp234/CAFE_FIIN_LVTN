@@ -1,7 +1,7 @@
 <main class="auth-page">
   <!-- Cột hình ảnh (ẩn trên mobile) -->
   <aside class="auth-visual" aria-hidden="true">
-    <img [src]="bgImage" alt="" class="auth-visual-img" decoding="async" draggable="false" />
+    <app-media-frame [src]="bgImage()" alt="" loading="eager" class="auth-visual-img" />
     <div class="auth-visual-scrim"></div>
   </aside>
 

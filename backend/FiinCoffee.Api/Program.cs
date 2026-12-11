@@ -92,6 +92,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             },
             OnRedirectToLogin = async ctx =>
             {
+                if (ctx.Response.HasStarted) return;
                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 if (ctx.HttpContext.Items.ContainsKey("SessionReplaced"))
@@ -108,6 +109,7 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             },
             OnRedirectToAccessDenied = async ctx =>
             {
+                if (ctx.Response.HasStarted) return;
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Bạn không có quyền thực hiện thao tác này."));
@@ -143,12 +145,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
             },
             OnRedirectToLogin = async ctx =>
             {
+                if (ctx.Response.HasStarted) return;
                 ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Phiên đăng nhập khách hàng chưa được xác thực hoặc đã hết hạn."));
             },
             OnRedirectToAccessDenied = async ctx =>
             {
+                if (ctx.Response.HasStarted) return;
                 ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
                 ctx.Response.ContentType = "application/json; charset=utf-8";
                 await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Bạn không có quyền thực hiện thao tác này."));

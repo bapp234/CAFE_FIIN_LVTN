@@ -11,6 +11,18 @@
     gap: 1.5rem;
 }
 
+.shelf-empty-msg {
+    margin: 0;
+    padding: 2rem 1rem;
+    background-color: var(--color-be-card);
+    border: 1px dashed var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-nau-xam);
+    text-align: center;
+}
+
 /* Header tự nhiên, không đóng khung cứng */
 .shelf-header {
     display: flex;

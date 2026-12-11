@@ -188,11 +188,10 @@
             <article class="search-product-card">
               <!-- Thumbnail -->
               <div class="card-thumb-wrap">
-                <img
+                <app-media-frame
                   [src]="product.image"
                   [alt]="product.name"
                   class="card-thumb-img"
-                  loading="lazy"
                 />
                 @if (product.badge) {
                   <span
@@ -233,23 +232,19 @@
       } @else {
         <!-- TRẠNG THÁI KHÔNG TÌM THẤY KẾT QUẢ -->
         <section class="search-empty-state-card">
-          <span class="empty-icon-glyph">☕</span>
-          <h2 class="empty-heading">Không tìm thấy món nào với từ khóa "{{ searchQuery() }}"</h2>
-          <p class="empty-guide-text">
-            Có thể từ khóa của bạn viết chưa đúng chính tả hoặc món chưa có trên thực đơn online. Hãy thử tìm với từ ngắn gọn hơn (như "phin", "sữa", "trà", "bánh") hoặc xem các món bán chạy dưới đây nhé!
-          </p>
+          <p class="empty-guide-text">Chưa có dữ liệu</p>
 
+          @if (searchQuery() || selectedCategory() !== 'all' || selectedServing() !== 'all') {
           <div class="empty-action-buttons">
             <button type="button" class="btn-reset-search" (click)="resetFilters()">
               <svg lucideRotateCcw class="btn-icon"></svg>
-              <span>Xem Toàn Bộ Thực Đơn</span>
+              <span>Đặt lại tìm kiếm</span>
             </button>
-            <a routerLink="/san-pham" class="btn-browse-all">
-              <span>Đến Trang Thực Đơn &gt;</span>
-            </a>
           </div>
+          }
 
-          <!-- GỢI Ý MÓN BÁN CHẠY -->
+          <!-- GỢI Ý MÓN BÁN CHẠY (CHỈ HIỆN KHI CÓ DỮ LIỆU TỪ DATABASE) -->
+          @if (popularRecommendations().length > 0) {
           <div class="empty-popular-section">
             <div class="popular-header">
               <span class="popular-badge">GỢI Ý TÂM GIAO</span>
@@ -259,7 +254,7 @@
             <div class="popular-cards-grid">
               @for (pop of popularRecommendations(); track pop.id) {
                 <div class="mini-product-card">
-                  <img [src]="pop.image" [alt]="pop.name" class="mini-thumb" loading="lazy" />
+                  <app-media-frame [src]="pop.image" [alt]="pop.name" class="mini-thumb" />
                   <div class="mini-info">
                     <h4 class="mini-name">{{ pop.name }}</h4>
                     <span class="mini-price">{{ formatPrice(pop.price) }}</span>
@@ -276,6 +271,7 @@
               }
             </div>
           </div>
+          }
         </section>
       }
 

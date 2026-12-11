@@ -10,7 +10,7 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class HrmShifts {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Lưới xếp lịch tuần', route: 'lich-tuan' },
-    { label: 'Danh mục mẫu ca', route: 'mau-ca' },
+    { label: 'Lưới xếp lịch tuần', route: 'lich-tuan', permission: 'HRM_SHIFT_SCHEDULE' },
+    { label: 'Danh mục mẫu ca', route: 'mau-ca', permission: 'HRM_SHIFT_TEMPLATES' },
   ];
 }

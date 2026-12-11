@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using FiinCoffee.Core.DTOs.ERP;
 using FiinCoffee.Core.Interfaces;
@@ -9,6 +10,10 @@ namespace FiinCoffee.Infrastructure.Repositories;
 public sealed class ErpProductsRepository(IDbConnectionFactory connectionFactory)
     : BaseRepository(connectionFactory), IErpProductsRepository
 {
+    private static readonly JsonSerializerOptions CamelJson = new()
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase
+    };
     public async Task<object> GetDashboardSummaryAsync(int? branchId, int year, int month)
     {
         using var conn = CreateConnection();
@@ -42,9 +47,37 @@ public sealed class ErpProductsRepository(IDbConnectionFactory connectionFactory
         return rows.AsList();
     }
 
+    public async Task<object?> GetProductDetailAsync(int productId)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_ERP_GetProductDetail",
+            new { ProductId = productId },
+            commandType: CommandType.StoredProcedure);
+
+        var product = await multi.ReadFirstOrDefaultAsync();
+        if (product == null) return null;
+
+        var variants = (await multi.ReadAsync()).ToList();
+        var recipes = (await multi.ReadAsync()).ToList();
+        return new { product, variants, recipes };
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetComboCandidateVariantsAsync()
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetComboCandidateVariants",
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
     public async Task<int> SaveProductAsync(SaveProductRequest request)
     {
         using var conn = CreateConnection();
+        var variantsJson = request.Variants is { Count: > 0 }
+            ? JsonSerializer.Serialize(request.Variants, CamelJson)
+            : null;
+
         return await conn.QueryFirstOrDefaultAsync<int>(
             "dbo.sp_ERP_SaveProduct",
             new
@@ -53,9 +86,20 @@ public sealed class ErpProductsRepository(IDbConnectionFactory connectionFactory
                 request.ProductCode,
                 request.ProductName,
                 request.CategoryId,
+                Unit = string.IsNullOrWhiteSpace(request.Unit) ? "Cái" : request.Unit.Trim(),
+                request.InventoryGroup,
+                request.CanBeSold,
+                request.CanBePurchased,
+                request.TrackInventory,
+                request.RequiresRecipe,
+                ProductType = string.IsNullOrWhiteSpace(request.ProductType) ? null : request.ProductType.Trim().ToUpperInvariant(),
+                request.Description,
                 request.BasePrice,
                 request.ImageUrl,
-                request.IsActive
+                request.ShowOnWeb,
+                request.ShowOnPos,
+                request.IsActive,
+                VariantsJson = variantsJson
             },
             commandType: CommandType.StoredProcedure);
     }

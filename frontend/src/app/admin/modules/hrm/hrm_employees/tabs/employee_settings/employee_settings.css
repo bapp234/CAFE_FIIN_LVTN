@@ -9,75 +9,15 @@
   font-family: var(--font-ui, "Be Vietnam Pro", sans-serif);
 }
 
-/* ==========================================================================
-   1. THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR - ĐỒNG BỘ 3 TAB)
-   ========================================================================== */
-.sub-header-stripe {
-  background-color: var(--color-be-card);
-  border-bottom: 1px solid var(--color-vien-co);
-  padding: 0.5rem 1rem;
+.stripe-left {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 0.625rem;
-}
-
-@media (max-width: 1099px) {
-  .sub-header-stripe {
-    flex-wrap: wrap;
-  }
-}
-
-@media (min-width: 1024px) {
-  .sub-header-stripe {
-    padding-left: 2rem;
-    padding-right: 2rem;
-  }
-}
-
-.stripe-left,
-.stripe-right {
-  display: flex;
-  align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.stripe-left {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.stripe-right {
-  flex: 0 0 auto;
-}
-
-.stripe-left > * {
-  flex-shrink: 0;
-}
-
-.stripe-left > .sub-search-wrap {
-  flex: 1 1 14rem;
-  min-width: 10rem;
-  max-width: 20rem;
-}
-
-.combo-branch {
-  --combo-width: 11rem;
-}
-
-.combo-level {
-  --combo-width: 12.5rem;
-}
-
-.count-badge {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-nau-dam);
-  background-color: var(--color-be);
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.25rem;
-  border: 1px solid var(--color-vien-co);
+.sub-search-wrap {
+  width: 16.5rem;
 }
 
 .spin-icon {
@@ -90,7 +30,7 @@
 }
 
 /* ==========================================================================
-   2. KHUNG DỮ LIỆU BẢNG LƯỚI TRÀN VIỀN (ĐỒNG BỘ 100% VỚI EMPLOYEE LIST)
+   KHUNG DỮ LIỆU BẢNG LƯỚI TRÀN VIỀN
    ========================================================================== */
 .employee-grid-container {
   flex: 1;
@@ -126,7 +66,7 @@
 }
 
 /* ==========================================================================
-   3. CỘT QUYỀN HẠN (VAI TRÒ & NÚT DẤU +)
+   CỘT QUYỀN HẠN (VAI TRÒ & NÚT DẤU +)
    ========================================================================== */
 .roles-cell-content {
   display: flex;
@@ -185,14 +125,48 @@
 }
 
 .btn-add-role:hover {
-  background-color: var(--color-xanh-dam, #2f5d58);
-  border-color: var(--color-xanh-dam, #2f5d58);
-  color: var(--color-trang, #ffffff);
-  transform: scale(1.05);
+  background-color: var(--color-do);
+  border-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.override-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.ov-default {
+  font-size: 0.74rem;
+  color: var(--color-nau-xam);
+}
+
+.ov-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.1rem 0.42rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.ov-grant {
+  background: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang));
+  color: var(--color-xanh-dam);
+  border: 1px solid color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+}
+
+.ov-revoke {
+  background: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+  color: var(--color-do);
+  border: 1px solid color-mix(in srgb, var(--color-do) 35%, transparent);
 }
 
 /* ==========================================================================
-   4. CỘT CẤP DUYỆT (COMBOBOX TRỰC TIẾP TRÊN DÒNG)
+   CỘT CẤP DUYỆT & CHỌN CẤP DUYỆT HÀNG LOẠT
    ========================================================================== */
 .level-select-wrapper {
   position: relative;
@@ -220,10 +194,6 @@
   border-color: var(--color-vien-co, #d8ceba);
 }
 
-.combo-bulk-level {
-  --combo-width: 14rem;
-}
-
 .approval-level-select:focus {
   border-color: var(--color-xanh-dam, #2f5d58);
   box-shadow: 0 0 0 2px rgba(47, 93, 88, 0.15);
@@ -234,7 +204,6 @@
   cursor: not-allowed;
 }
 
-/* Màu viền & nền nhẹ theo cấp duyệt */
 .level-badge-5 { background-color: #fff1f2; border-color: #fecdd3; color: #9f1239; }
 .level-badge-4 { background-color: #f5f3ff; border-color: #ddd6fe; color: #5b21b6; }
 .level-badge-3 { background-color: #fffbeb; border-color: #fde68a; color: #92400e; }
@@ -253,4 +222,3 @@
   animation: spin 0.8s linear infinite;
   pointer-events: none;
 }
-

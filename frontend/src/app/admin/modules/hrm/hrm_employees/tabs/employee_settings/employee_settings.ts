@@ -6,25 +6,24 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { forkJoin } from 'rxjs';
 import {
   LucideCheck,
-  LucidePlus,
   LucideRotateCcw,
   LucideShieldCheck,
+  LucideSlidersHorizontal,
   LucideX,
 } from '@lucide/angular';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
+import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -32,25 +31,26 @@ import {
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import {
   EmployeePermissionSettingItem,
+  PermissionGroupItem,
   PermissionItem,
-  RoleModalItem,
   RolePermissionMapping,
 } from '../../../services/hrm_api_models';
 import { HrmRbacApi } from '../../../services/hrm_rbac_api';
 import {
-  APPROVAL_LEVEL_OPTIONS,
+  PermissionModuleBucket,
+  buildPermissionModuleTree,
+  computePermissionOverrides,
+} from '../../../hrm_permissions/permission_tree.helpers';
+import {
   EMPLOYEE_SETTINGS_COLUMNS,
   ROW_APPROVAL_LEVEL_OPTIONS,
   filterEmployeePermissionSettings,
   getLevelBadgeClass,
   getRoleBadgeClass,
-  getRoleDisplayLabel,
-  groupPermissionsByModule,
   mapEmployeePermissionRows,
-  parseRoleList,
 } from './employee_settings_helpers';
 
-export { APPROVAL_LEVEL_OPTIONS, ROW_APPROVAL_LEVEL_OPTIONS } from './employee_settings_helpers';
+export { ROW_APPROVAL_LEVEL_OPTIONS } from './employee_settings_helpers';
 
 @Component({
   selector: 'app-employee-settings',
@@ -62,13 +62,15 @@ export { APPROVAL_LEVEL_OPTIONS, ROW_APPROVAL_LEVEL_OPTIONS } from './employee_s
     CommonModule,
     FormsModule,
     LucideCheck,
-    LucidePlus,
     LucideRotateCcw,
     LucideShieldCheck,
+    LucideSlidersHorizontal,
     LucideX,
+    AdminSubHeaderComponent,
     AdminButtonComponent,
-    AdminComboBoxComponent,
+    AdminCheckboxComponent,
     AdminSearchBoxComponent,
+    AdminSelectionBarComponent,
     AdminGridTableComponent,
   ],
 })
@@ -77,116 +79,119 @@ export class EmployeeSettings {
   readonly toastService = inject(AdminToastService);
   readonly rbacApi = inject(HrmRbacApi);
 
-  // ---- Dữ liệu chính ----
+  readonly gridTable = viewChild(AdminGridTableComponent);
+  readonly selectionBar = viewChild(AdminSelectionBarComponent);
+
+  // ---- Dữ liệu bảng ----
   readonly isLoading = signal(false);
   readonly employeeList = signal<EmployeePermissionSettingItem[]>([]);
-
-  // ---- Bộ lọc & Tìm kiếm ----
   readonly searchQuery = signal('');
-  readonly levelFilter = signal('all');
-
-  // ---- Chọn nhân sự trên lưới & Gán cấp duyệt hàng loạt ----
   readonly selectedEmployeeIds = signal<number[]>([]);
-  readonly bulkApprovalLevel = signal<string>('1');
-  readonly isBulkUpdatingLevel = signal(false);
-  readonly bulkLevelOptions: ComboOption[] = ROW_APPROVAL_LEVEL_OPTIONS.map((o) => ({
-    value: String(o.value),
-    label: o.label,
-  }));
-
-  // ---- Tùy chọn Bộ lọc Combobox ----
-  readonly branchOptions = computed<ComboOption[]>(() => [
-    { value: 'all', label: 'Tất cả chi nhánh' },
-    ...this.branchService.branches().map((b) => ({ value: String(b.id), label: b.name })),
-  ]);
-
-  readonly approvalLevelFilterOptions = APPROVAL_LEVEL_OPTIONS;
   readonly rowApprovalOptions = ROW_APPROVAL_LEVEL_OPTIONS;
+  readonly columns: GridColumn[] = EMPLOYEE_SETTINGS_COLUMNS;
+  readonly updatingEmployeeIds = signal<Record<number, boolean>>({});
 
-  // ---- Cột hiển thị cho AdminGridTable ----
-  readonly columns = computed<GridColumn[]>(() => EMPLOYEE_SETTINGS_COLUMNS);
-
-  // ---- Danh sách hiển thị sau khi lọc Client ----
   readonly filteredEmployees = computed<EmployeePermissionSettingItem[]>(() =>
     filterEmployeePermissionSettings(
       this.employeeList(),
       this.branchService.selectedBranchId(),
-      this.levelFilter(),
       this.searchQuery(),
-    )
+    ),
   );
 
-  // ---- Chuyển đổi thành GridRow cho AdminGridTable ----
   readonly tableRows = computed<GridRow[]>(() =>
-    mapEmployeePermissionRows(this.filteredEmployees())
+    mapEmployeePermissionRows(this.filteredEmployees()),
   );
 
-  // ---- Quản lý Modal Phân Quyền (Dấu +) & Ma trận 15 Permissions ----
+  // ---- Ma trận quyền dùng chung ----
+  readonly allPermissions = signal<PermissionItem[]>([]);
+  readonly rolePermMappings = signal<RolePermissionMapping[]>([]);
+
+  readonly moduleTree = computed<PermissionModuleBucket[]>(() =>
+    buildPermissionModuleTree(this.allPermissions()),
+  );
+
+  // ---- Modal Phân quyền nhân sự (1 Nhóm chính + Quyền riêng Override) ----
   readonly isRoleModalOpen = signal(false);
   readonly isModalLoading = signal(false);
   readonly isSavingRoles = signal(false);
   readonly targetEmployee = signal<EmployeePermissionSettingItem | null>(null);
-  readonly modalRoles = signal<RoleModalItem[]>([]);
-  readonly selectedRoleIds = signal<number[]>([]);
-  readonly allPermissions = signal<PermissionItem[]>([]);
-  readonly rolePermMappings = signal<RolePermissionMapping[]>([]);
+  readonly availableGroups = signal<PermissionGroupItem[]>([]);
+  readonly selectedPrimaryRoleId = signal<number | null>(null);
+  readonly effectivePermissionIds = signal<Set<number>>(new Set());
+  readonly activeModuleTab = signal('CMS');
 
-  readonly effectivePermissionCodes = computed<Set<string>>(() => {
-    const selected = new Set(this.selectedRoleIds());
-    const active = new Set<string>();
-    for (const m of this.rolePermMappings()) {
-      if (selected.has(m.roleId)) {
-        active.add(m.permissionCode);
-      }
-    }
-    return active;
+  readonly activeModuleBucket = computed<PermissionModuleBucket | null>(() => {
+    const tree = this.moduleTree();
+    return tree.find((m) => m.moduleCode === this.activeModuleTab()) ?? tree[0] ?? null;
   });
 
-  readonly permissionModuleGroups = computed<{ moduleName: string; items: PermissionItem[] }[]>(() =>
-    groupPermissionsByModule(this.allPermissions())
+  readonly selectedGroupObj = computed<PermissionGroupItem | null>(() => {
+    const id = this.selectedPrimaryRoleId();
+    return this.availableGroups().find((g) => g.roleId === id) ?? null;
+  });
+
+  readonly isCustomGroupSelected = computed<boolean>(() => this.selectedGroupObj()?.roleName === 'Custom');
+
+  readonly baseGroupPermissionIds = computed<Set<number>>(() => {
+    const roleId = this.selectedPrimaryRoleId();
+    const set = new Set<number>();
+    if (!roleId) return set;
+    for (const m of this.rolePermMappings()) {
+      if (m.roleId === roleId) set.add(m.permissionId);
+    }
+    return set;
+  });
+
+  readonly currentOverrides = computed(() =>
+    computePermissionOverrides(this.effectivePermissionIds(), this.baseGroupPermissionIds()),
   );
 
-  // Trạng thái cập nhật nhanh cấp duyệt trên dòng
-  readonly updatingEmployeeIds = signal<Record<number, boolean>>({});
+  readonly getRoleBadgeClass = getRoleBadgeClass;
+  readonly getLevelBadgeClass = getLevelBadgeClass;
 
   constructor() {
-    this.loadData();
-    this.rbacApi.getRolePermissionMatrix().subscribe((matrix) => {
-      this.allPermissions.set(matrix.permissions || []);
-      this.rolePermMappings.set(matrix.mappings || []);
-    });
+    this.loadMatrix();
 
-    // Tự động tải lại khi đổi chi nhánh từ Topbar
     effect(() => {
       this.branchService.selectedBranchId();
       untracked(() => {
+        this.clearSelection();
         this.loadData();
       });
     });
   }
 
+  private loadMatrix(): void {
+    this.rbacApi.getRolePermissionMatrix().subscribe({
+      next: (matrix) => {
+        this.allPermissions.set(matrix.permissions || []);
+        this.rolePermMappings.set(matrix.mappings || []);
+      },
+      error: () => {
+        this.allPermissions.set([]);
+        this.rolePermMappings.set([]);
+      },
+    });
+  }
+
   loadData(): void {
     this.isLoading.set(true);
-
     const bId = this.branchService.selectedBranchId();
     const branchIdParam = bId && bId !== 'all' ? Number(bId) : undefined;
-    const lvl = this.levelFilter();
-    const lvlParam = lvl !== 'all' ? Number(lvl) : undefined;
 
     this.rbacApi
       .getPermissionMatrix({
         branchId: branchIdParam,
         search: this.searchQuery(),
-        approvalLevel: lvlParam,
       })
       .subscribe({
         next: (items) => {
           this.employeeList.set(items);
           this.isLoading.set(false);
         },
-        error: (err) => {
-          console.error('Lỗi khi tải bảng phân quyền & cấp duyệt:', err);
-          this.toastService.error('Không thể nạp dữ liệu phân quyền từ hệ thống.');
+        error: () => {
+          this.toastService.error('Không thể tải danh sách phân quyền nhân sự.');
           this.isLoading.set(false);
         },
       });
@@ -197,134 +202,58 @@ export class EmployeeSettings {
     const empId = raw?.employeeId || Number(row['employeeId'] || row['id']);
     if (!empId) return;
 
-    const current = this.selectedEmployeeIds();
-    if (current.includes(empId)) {
-      this.selectedEmployeeIds.set(current.filter((id) => id !== empId));
-    } else {
-      this.selectedEmployeeIds.set([...current, empId]);
-    }
+    this.selectedEmployeeIds.update((current) =>
+      current.includes(empId) ? current.filter((id) => id !== empId) : [...current, empId],
+    );
+  }
+
+  selectAll(): void {
+    this.selectedEmployeeIds.set(this.filteredEmployees().map((r) => r.employeeId));
   }
 
   clearSelection(): void {
     this.selectedEmployeeIds.set([]);
   }
 
-  isAllSelected(): boolean {
-    const rows = this.filteredEmployees();
-    if (rows.length === 0) return false;
-    const selected = new Set(this.selectedEmployeeIds());
-    return rows.every((r) => selected.has(r.employeeId));
-  }
-
-  toggleSelectAll(): void {
-    if (this.isAllSelected()) {
-      this.clearSelection();
-    } else {
-      this.selectedEmployeeIds.set(this.filteredEmployees().map((r) => r.employeeId));
-    }
-  }
-
-  onBulkApprovalLevelChange(val: string): void {
-    this.bulkApprovalLevel.set(val);
-  }
-
-  applyBulkApprovalLevel(): void {
+  openSelectedEmployeeRoles(): void {
     const ids = this.selectedEmployeeIds();
-    if (ids.length === 0 || this.isBulkUpdatingLevel()) return;
-
-    const newLevel = Number(this.bulkApprovalLevel());
-    const targets = this.employeeList().filter((e) => ids.includes(e.employeeId));
-    if (targets.length === 0) return;
-
-    this.isBulkUpdatingLevel.set(true);
-
-    const requests = targets.map((emp) =>
-      this.rbacApi.updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId)
-    );
-
-    forkJoin(requests).subscribe({
-      next: () => {
-        this.isBulkUpdatingLevel.set(false);
-        const levelName = newLevel === 0 ? 'Không có quyền duyệt' : `Cấp duyệt ${newLevel}`;
-        const idSet = new Set(ids);
-
-        this.employeeList.update((list) =>
-          list.map((item) =>
-            idSet.has(item.employeeId)
-              ? { ...item, approvalLevel: newLevel, approvalLevelName: levelName }
-              : item
-          )
-        );
-
-        this.toastService.success(
-          `Đã cập nhật cấp duyệt (${levelName}) cho ${targets.length} nhân sự!`
-        );
-        this.clearSelection();
-      },
-      error: () => {
-        this.isBulkUpdatingLevel.set(false);
-        this.toastService.error('Có lỗi xảy ra khi cập nhật cấp duyệt hàng loạt.');
-      },
-    });
+    if (ids.length !== 1) return;
+    const emp = this.employeeList().find((e) => e.employeeId === ids[0]);
+    if (emp) this.openRoleModal(emp);
   }
 
-  // =========================================================================
-  // XỬ LÝ THAY ĐỔI CẤP DUYỆT TRỰC TIẾP TỪ COMBOBOX TRÊN DÒNG
-  // =========================================================================
   onApprovalLevelChange(rowOrEmp: any, event: Event): void {
     const emp: EmployeePermissionSettingItem = rowOrEmp?._raw || rowOrEmp;
-    if (!emp || !emp.employeeId) return;
+    if (!emp?.employeeId) return;
 
     const selectEl = event.target as HTMLSelectElement;
     const newLevel = Number(selectEl.value);
-
     if (newLevel === emp.approvalLevel) return;
 
     this.updatingEmployeeIds.update((curr) => ({ ...curr, [emp.employeeId]: true }));
 
-    this.rbacApi
-      .updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId)
-      .subscribe({
-        next: () => {
-          this.updatingEmployeeIds.update((curr) => {
-            const copy = { ...curr };
-            delete copy[emp.employeeId];
-            return copy;
-          });
-
-          const levelName =
-            newLevel === 0
-              ? 'Không có quyền duyệt'
-              : `Cấp ${newLevel}`;
-
-          this.employeeList.update((list) =>
-            list.map((item) =>
-              item.employeeId === emp.employeeId
-                ? { ...item, approvalLevel: newLevel, approvalLevelName: levelName }
-                : item
-            )
-          );
-
-          this.toastService.success(
-            `Đã cập nhật [${emp.fullName}] thành: ${levelName} thành công!`
-          );
-          this.loadData();
-        },
-        error: (err) => {
-          this.updatingEmployeeIds.update((curr) => {
-            const copy = { ...curr };
-            delete copy[emp.employeeId];
-            return copy;
-          });
-          selectEl.value = String(emp.approvalLevel);
-          this.toastService.error(err?.error?.message || 'Có lỗi xảy ra khi cập nhật cấp duyệt.');
-        },
-      });
+    this.rbacApi.updateEmployeeApprovalLevel(emp.employeeId, newLevel, emp.branchId).subscribe({
+      next: () => {
+        this.updatingEmployeeIds.update((curr) => {
+          const copy = { ...curr };
+          delete copy[emp.employeeId];
+          return copy;
+        });
+        this.toastService.success(`Đã cập nhật cấp duyệt cho [${emp.fullName}].`);
+        this.loadData();
+      },
+      error: (err) => {
+        this.updatingEmployeeIds.update((curr) => {
+          const copy = { ...curr };
+          delete copy[emp.employeeId];
+          return copy;
+        });
+        selectEl.value = String(emp.approvalLevel);
+        this.toastService.error(err?.error?.message || 'Không thể cập nhật cấp duyệt.');
+      },
+    });
   }
 
-  // =========================================================================
-  // XỬ LÝ MODAL CHỌN QUYỀN (DẤU +)
-  // =========================================================================
   openRoleModal(rowOrEmp: any, event?: Event): void {
     event?.stopPropagation();
     const emp: EmployeePermissionSettingItem = rowOrEmp?._raw || rowOrEmp;
@@ -333,16 +262,30 @@ export class EmployeeSettings {
     this.targetEmployee.set(emp);
     this.isRoleModalOpen.set(true);
     this.isModalLoading.set(true);
+    this.activeModuleTab.set(this.moduleTree()[0]?.moduleCode || 'CMS');
 
-    this.rbacApi.getEmployeeRolesForModal(emp.employeeId).subscribe({
-      next: (roles) => {
-        this.modalRoles.set(roles);
-        const assignedIds = roles.filter((r) => r.isAssigned).map((r) => r.roleId);
-        this.selectedRoleIds.set(assignedIds);
+    this.loadMatrix();
+    this.rbacApi.getEmployeeAccessDetail(emp.employeeId).subscribe({
+      next: (detail) => {
+        this.availableGroups.set(detail.groups || []);
+        const primaryId = detail.employee.primaryRoleId ?? detail.groups[0]?.roleId ?? null;
+        this.selectedPrimaryRoleId.set(primaryId);
+
+        const effective = new Set<number>();
+        if (primaryId) {
+          for (const m of this.rolePermMappings()) {
+            if (m.roleId === primaryId) effective.add(m.permissionId);
+          }
+        }
+        for (const ov of detail.overrides || []) {
+          if (ov.isGranted) effective.add(ov.permissionId);
+          else effective.delete(ov.permissionId);
+        }
+        this.effectivePermissionIds.set(effective);
         this.isModalLoading.set(false);
       },
       error: () => {
-        this.toastService.error('Không thể nạp danh sách vai trò hệ thống.');
+        this.toastService.error('Không thể tải chi tiết phân quyền nhân sự.');
         this.isModalLoading.set(false);
       },
     });
@@ -352,90 +295,121 @@ export class EmployeeSettings {
     if (this.isSavingRoles()) return;
     this.isRoleModalOpen.set(false);
     this.targetEmployee.set(null);
-    this.modalRoles.set([]);
-    this.selectedRoleIds.set([]);
   }
 
-  toggleRoleSelection(roleId: number): void {
-    const current = this.selectedRoleIds();
-    if (current.includes(roleId)) {
-      this.selectedRoleIds.set(current.filter((id) => id !== roleId));
-    } else {
-      this.selectedRoleIds.set([...current, roleId]);
+  selectPrimaryGroup(roleId: number): void {
+    if (this.selectedPrimaryRoleId() === roleId) return;
+    this.selectedPrimaryRoleId.set(roleId);
+    const chosen = this.availableGroups().find((g) => g.roleId === roleId);
+    if (chosen?.roleName === 'Custom') {
+      // Nhóm "Tự thiết lập": giữ trống để người quản trị tự chọn chính xác từng quyền cho tài khoản này
+      this.effectivePermissionIds.set(new Set());
+      return;
     }
+    // Đổi nhóm chính -> nạp bộ quyền chuẩn của nhóm mới
+    const next = new Set<number>();
+    for (const m of this.rolePermMappings()) {
+      if (m.roleId === roleId) next.add(m.permissionId);
+    }
+    this.effectivePermissionIds.set(next);
   }
 
-  isRoleSelected(roleId: number): boolean {
-    return this.selectedRoleIds().includes(roleId);
+  resetOverridesToGroup(): void {
+    this.effectivePermissionIds.set(new Set(this.baseGroupPermissionIds()));
   }
 
-  saveRoles(): void {
-    const emp = this.targetEmployee();
-    if (!emp) return;
+  isPermChecked(permissionId: number): boolean {
+    return this.effectivePermissionIds().has(permissionId);
+  }
 
-    this.isSavingRoles.set(true);
-    const roleIdsStr = this.selectedRoleIds().join(',');
+  getPermOverrideState(permissionId: number): 'grant' | 'revoke' | 'inherited' {
+    const inBase = this.baseGroupPermissionIds().has(permissionId);
+    const inEff = this.effectivePermissionIds().has(permissionId);
+    if (!inBase && inEff) return 'grant';
+    if (inBase && !inEff) return 'revoke';
+    return 'inherited';
+  }
 
-    this.rbacApi.assignRolesToEmployee(emp.employeeId, roleIdsStr).subscribe({
-      next: (res) => {
-        this.isSavingRoles.set(false);
-        this.toastService.success(
-          res.message || `Đã cập nhật phân quyền cho nhân sự [${emp.fullName}] thành công!`
-        );
-
-        const selectedIdsSet = new Set(this.selectedRoleIds());
-        const selectedRoleNames = this.modalRoles()
-          .filter((r) => selectedIdsSet.has(r.roleId))
-          .map((r) => r.roleName)
-          .join(', ');
-
-        this.employeeList.update((list) =>
-          list.map((item) =>
-            item.employeeId === emp.employeeId
-              ? {
-                  ...item,
-                  roleNames: selectedRoleNames,
-                  roleIds: roleIdsStr,
-                }
-              : item
-          )
-        );
-
-        this.closeRoleModal();
-      },
-      error: (err) => {
-        this.isSavingRoles.set(false);
-        const msg = err?.error?.message || 'Có lỗi xảy ra khi cập nhật vai trò phân quyền.';
-        this.toastService.error(msg);
-      },
+  togglePermission(permissionId: number, checked: boolean): void {
+    this.effectivePermissionIds.update((prev) => {
+      const next = new Set(prev);
+      if (checked) next.add(permissionId);
+      else next.delete(permissionId);
+      return next;
     });
   }
 
-  // =========================================================================
-  // HELPER FORMAT & HIỂN THỊ
-  // =========================================================================
-  readonly getRoleList = parseRoleList;
-  readonly getRoleDisplayLabel = getRoleDisplayLabel;
-  readonly getRoleBadgeClass = getRoleBadgeClass;
-  readonly getLevelBadgeClass = getLevelBadgeClass;
+  countModuleChecked(bucket: PermissionModuleBucket): number {
+    const set = this.effectivePermissionIds();
+    let count = 0;
+    for (const id of bucket.allIds) {
+      if (set.has(id)) count++;
+    }
+    return count;
+  }
+
+  isMenuAllChecked(items: readonly PermissionItem[]): boolean {
+    const set = this.effectivePermissionIds();
+    return items.length > 0 && items.every((p) => set.has(p.permissionId));
+  }
+
+  toggleMenuAll(items: readonly PermissionItem[], checked: boolean): void {
+    this.effectivePermissionIds.update((prev) => {
+      const next = new Set(prev);
+      for (const p of items) {
+        if (checked) next.add(p.permissionId);
+        else next.delete(p.permissionId);
+      }
+      return next;
+    });
+  }
+
+  saveEmployeeAccess(): void {
+    const emp = this.targetEmployee();
+    const primaryRoleId = this.selectedPrimaryRoleId();
+    if (!emp || !primaryRoleId) {
+      this.toastService.error('Vui lòng chọn nhóm quyền chính cho nhân sự.');
+      return;
+    }
+
+    const { grantPermissionIds, revokePermissionIds } = this.currentOverrides();
+    this.isSavingRoles.set(true);
+
+    this.rbacApi
+      .saveEmployeeAccess(emp.employeeId, {
+        primaryRoleId,
+        grantPermissionIds,
+        revokePermissionIds,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isSavingRoles.set(false);
+          this.toastService.success(res.message || `Đã cập nhật phân quyền cho [${emp.fullName}].`);
+          this.isRoleModalOpen.set(false);
+          this.targetEmployee.set(null);
+          this.loadData();
+        },
+        error: (err) => {
+          this.isSavingRoles.set(false);
+          this.toastService.error(err?.error?.message || 'Không thể lưu phân quyền nhân sự.');
+        },
+      });
+  }
+
+  // TODO [Middle Drill]: Thêm ô tìm nhanh quyền (theo tên tab/menu) ngay trong modal Phân quyền nhân sự
+  // để lọc tức thì danh sách checkbox trong activeModuleBucket() mà không làm mất trạng thái đã tick.
 
   onSearchChange(kw: string): void {
     this.searchQuery.set(kw);
-  }
-
-  onBranchFilterChange(value: string): void {
-    this.branchService.selectBranch(value);
-  }
-
-  onLevelFilterChange(value: string): void {
-    this.levelFilter.set(value);
+    this.clearSelection();
   }
 
   refreshTab(): void {
     this.searchQuery.set('');
-    this.levelFilter.set('all');
-    this.branchService.selectBranch('all');
+    this.clearSelection();
+    this.selectionBar()?.close();
+    this.gridTable()?.clearAllFilters();
+    this.loadMatrix();
     this.loadData();
-    this.toastService.success('Đã làm mới ma trận phân quyền & cấp duyệt!');
   }
 }

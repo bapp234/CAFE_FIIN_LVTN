@@ -1,0 +1,9 @@
+<div class="employee-create-page">
+  <app-hrm-profile-create
+    [isSubmitting]="isSubmitting()"
+    [branches]="branches()"
+    [contractTypes]="contractTypes()"
+    (submitted)="onSubmit($event)"
+    (cancelled)="onCancel()"
+  />
+</div>

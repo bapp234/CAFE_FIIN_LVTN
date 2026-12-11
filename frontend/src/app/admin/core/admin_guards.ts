@@ -7,39 +7,24 @@ const ADMIN_FORBIDDEN = ['/admin', 'khong-co-quyen'];
 const STAFF_FORBIDDEN = ['/staff', 'khong-co-quyen'];
 
 /**
- * Bảo vệ Cổng Quản trị (/admin/...):
- * - Chưa đăng nhập -> /admin/login
- * - Đang đăng nhập bằng tài khoản Nhân viên (portal === 'staff' hoặc hierarchyLevel < 3) -> đẩy về /staff
+ * Bảo vệ Cổng nội bộ thống nhất (/admin/...):
+ * Chưa đăng nhập -> /admin/login. Quyền truy cập từng module/menu được lọc bởi RBAC.
  */
 export const adminAuthGuard: CanActivateFn = () => {
   const session = inject(AdminSession);
   const router = inject(Router);
-  const user = session.user();
-
-  if (!user) {
+  if (!session.user()) {
     return router.createUrlTree(['/admin', 'login']);
   }
-
-  if (user.portal !== 'admin' || user.hierarchyLevel < 3) {
-    return router.createUrlTree(['/staff']);
-  }
-
   return true;
 };
 
-/**
- * Bảo vệ Cổng Nhân viên (/staff/...):
- * - Chưa đăng nhập -> /staff/login
- */
 export const staffAuthGuard: CanActivateFn = () => {
   const session = inject(AdminSession);
   const router = inject(Router);
-  const user = session.user();
-
-  if (!user) {
-    return router.createUrlTree(['/staff', 'login']);
+  if (!session.user()) {
+    return router.createUrlTree(['/admin', 'login']);
   }
-
   return true;
 };
 
@@ -112,3 +97,22 @@ export const adminPermissionGuard: CanActivateFn = (route) => {
   if (allowed) return true;
   return router.createUrlTree(session.isStaffPortal() ? STAFF_FORBIDDEN : ADMIN_FORBIDDEN);
 };
+
+/**
+ * Chuyển hướng từ route rỗng ('') của một menu nhiều tab sang tab con ĐẦU TIÊN
+ * mà tài khoản có quyền truy cập (tránh bị đẩy sang khong-co-quyen khi không có tab #1).
+ */
+export function firstAllowedTabGuard(
+  tabs: readonly { path: string; permission?: string }[],
+): CanActivateFn {
+  return (route) => {
+    const session = inject(AdminSession);
+    const router = inject(Router);
+    const target = tabs.find((t) => !t.permission || session.hasPermission(t.permission));
+    if (!target) {
+      return router.createUrlTree(session.isStaffPortal() ? STAFF_FORBIDDEN : ADMIN_FORBIDDEN);
+    }
+    const segments = route.pathFromRoot.flatMap((r) => r.url.map((s) => s.path)).filter(Boolean);
+    return router.createUrlTree(['/', ...segments, target.path]);
+  };
+}

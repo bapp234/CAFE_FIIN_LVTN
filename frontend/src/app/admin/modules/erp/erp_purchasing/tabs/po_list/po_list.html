@@ -1,108 +1,113 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box placeholder="Tìm mã PO, nhà cung cấp..." ariaLabel="Tìm kiếm phiếu nhập" (searched)="searchQuery.set($event); refreshTab()" />
+      <app-admin-search-box placeholder="Tìm mã RFQ/PO, số 01-VT, NCC, MST..." ariaLabel="Tìm kiếm phiếu mua hàng" (searched)="searchQuery.set($event); refreshTab()" />
     </div>
-    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="11.5rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo trạng thái PO" />
+    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="12.5rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo giai đoạn" />
     <app-admin-button title="Làm mới" (clicked)="refreshTab()">
       <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
-    <span class="count-badge">Tổng PO: <b>{{ rows().length }}</b></span>
-    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
-      <svg lucideDownload aria-hidden="true"></svg><span>Xuất Excel</span>
-    </app-admin-button>
-    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="addNewRow()">
-      <svg lucidePlus aria-hidden="true"></svg><span>Tạo phiếu PO</span>
+    <span class="count-badge">Tổng chứng từ: <b>{{ rows().length }}</b></span>
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openNewVoucher()">
+      <svg lucidePlus aria-hidden="true"></svg><span>Lập Phiếu Yêu Cầu (RFQ)</span>
     </app-admin-button>
   </div>
 </div>
 
 <div class="employee-grid-container">
   <app-admin-grid-table
-    ariaLabel="Bảng phiếu nhập hàng"
+    ariaLabel="Bảng chứng từ mua hàng B2B"
     [columns]="columns"
     [rows]="gridRows()"
-    rowKey="_localKey"
+    rowKey="poId"
     [loading]="isLoading()"
     [showIndex]="true"
     indexLabel="STT"
-    [frozenCount]="3"
+    actionsLabel="Tờ phiếu"
+    actionsWidth="6.5rem"
+    emptyTitle="Chưa có phiếu yêu cầu / đặt hàng nào"
+    emptyDescription="Bấm Lập Phiếu Yêu Cầu (RFQ) để mở tờ phiếu sống A4 gửi NCC."
     [cellTemplates]="{
       poCode: codeTpl,
-      supplierId: supTpl,
+      supplierName: supTpl,
       status: statusTpl,
-      paymentStatus: payTpl,
       totalAmount: totalTpl,
-      paidAmount: paidTpl,
-      notes: notesTpl
+      remainingDebt: debtTpl,
+      paymentStatus: payTpl,
+      pendingStagingCount: stagingTpl
     }"
-  />
+    (rowClick)="openVoucher($event)"
+  >
+    <ng-template #actions let-row>
+      <button type="button" class="open-sheet-btn" (click)="$event.stopPropagation(); openVoucher(row)">
+        <svg lucideFileText aria-hidden="true"></svg><span>Mở phiếu</span>
+      </button>
+    </ng-template>
+  </app-admin-grid-table>
 </div>
 
 <ng-template #codeTpl let-row="row">
   @let item = getRaw(row);
-  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input type="text" class="ghost-input is-code" [(ngModel)]="item.poCode" (ngModelChange)="markDirty(item)" />
-  </div>
-</ng-template>
-<ng-template #supTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <select class="ghost-select" [(ngModel)]="item.supplierId" (ngModelChange)="markDirty(item)">
-      @for (s of suppliers(); track s.supplierId) {
-        <option [ngValue]="s.supplierId">{{ s.supplierName }}</option>
-      }
-    </select>
-  </div>
-</ng-template>
-<ng-template #statusTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <select class="ghost-select" [(ngModel)]="item.status" (ngModelChange)="markDirty(item)">
-      <option value="Draft">Nháp</option>
-      <option value="Ordered">Đã đặt hàng</option>
-      <option value="Received">Đã nhập Kho Tổng</option>
-      <option value="Cancelled">Đã hủy</option>
-    </select>
-  </div>
-</ng-template>
-<ng-template #payTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <select class="ghost-select" [(ngModel)]="item.paymentStatus" (ngModelChange)="markDirty(item)">
-      <option value="Unpaid">Chưa thanh toán</option>
-      <option value="Partial">Trả một phần</option>
-      <option value="Paid">Đã thanh toán</option>
-    </select>
-  </div>
-</ng-template>
-<ng-template #totalTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <input type="number" class="ghost-input is-num" [(ngModel)]="item.totalAmount" (ngModelChange)="markDirty(item)" />
-  </div>
-</ng-template>
-<ng-template #paidTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <input type="number" class="ghost-input is-num" [(ngModel)]="item.paidAmount" (ngModelChange)="markDirty(item)" />
-  </div>
-</ng-template>
-<ng-template #notesTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <input type="text" class="ghost-input" [(ngModel)]="item.notes" (ngModelChange)="markDirty(item)" />
+  <div class="code-stack">
+    <b>{{ item.poCode }}</b>
+    @if (item.receiptCode) {
+      <small class="receipt-sub">{{ item.receiptCode }}</small>
+    }
   </div>
 </ng-template>
 
-@if (dirtyCount() > 0) {
-  <div class="hrm-floating-action-bar">
-    <div class="fab-summary">Đang có <strong>{{ dirtyCount() }}</strong> phiếu PO thay đổi chưa lưu</div>
-    <div class="fab-actions">
-      <app-admin-button [disabled]="isSaving()" (clicked)="discardChanges()"><svg lucideX aria-hidden="true"></svg><span>Hủy thay đổi</span></app-admin-button>
-      <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="saveAllChanges()"><svg lucideCheck aria-hidden="true"></svg><span>Lưu thay đổi ({{ dirtyCount() }})</span></app-admin-button>
-    </div>
+<ng-template #supTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="code-stack">
+    <span>{{ item.supplierName }}</span>
+    @if (item.supplierTaxCode) {
+      <small class="muted-sub">MST: {{ item.supplierTaxCode }}</small>
+    }
   </div>
+</ng-template>
+
+<ng-template #statusTpl let-row="row">
+  @let item = getRaw(row);
+  <span class="po-stage-pill" [attr.data-stage]="item.status">{{ statusLabel(item.status) }}</span>
+</ng-template>
+
+<ng-template #totalTpl let-row="row">
+  @let item = getRaw(row);
+  <b>{{ item.totalAmount | number:'1.0-0' }} đ</b>
+</ng-template>
+
+<ng-template #debtTpl let-row="row">
+  @let item = getRaw(row);
+  <span [style.color]="item.remainingDebt > 0 ? 'var(--color-do)' : 'var(--color-xanh-dam)'" style="font-weight: 700">
+    {{ item.remainingDebt | number:'1.0-0' }} đ
+  </span>
+</ng-template>
+
+<ng-template #payTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="code-stack">
+    <span>{{ payLabel(item.paymentStatus) }}</span>
+    @if (item.requiresNonCashPayment) {
+      <small class="tax-5m-badge">≥ 5tr · CK bắt buộc</small>
+    }
+  </div>
+</ng-template>
+
+<ng-template #stagingTpl let-row="row">
+  @let item = getRaw(row);
+  @if (item.pendingStagingCount > 0) {
+    <span class="staging-pill">{{ item.pendingStagingCount }} dòng chờ</span>
+  } @else {
+    <span class="muted-sub">—</span>
+  }
+</ng-template>
+
+@if (isSheetOpen()) {
+  <app-voucher-sheet
+    [poId]="activePoId()"
+    [suppliers]="suppliers()"
+    (closed)="onSheetClosed($event)"
+  />
 }

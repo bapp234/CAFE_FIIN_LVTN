@@ -6,16 +6,18 @@ import {
   inject,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
+import { forkJoin } from 'rxjs';
 import {
   LucideDownload,
   LucideFileText,
-  LucidePencil,
   LucideRotateCcw,
   LucideTrash2,
   LucideUpload,
+  LucideUserPlus,
   LucideX,
 } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
@@ -23,20 +25,30 @@ import { AdminBranchService } from '../../../../../shared/services/admin_branch_
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
-import { Employee, EmployeeImportItem, EmployeeImportPreviewResult } from '../../../models/employee';
+import { EmployeeImportItem, EmployeeImportPreviewResult } from '../../../models/employee';
 import { HrmEmployeeApi, EmployeeSimpleItem } from '../../../services/hrm_employee_api';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
+import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
   GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+
+const DEFAULT_COLUMNS: GridColumn[] = [
+  { key: 'code', label: 'MÃ NHÂN VIÊN', type: 'code', align: 'center', width: '7.5rem', sortable: true, mono: true },
+  { key: 'fullName', label: 'TÊN NHÂN VIÊN', type: 'text', align: 'left', width: '13.5rem', sortable: true, bold: true },
+  { key: 'citizenId', label: 'SỐ CCCD', type: 'code', align: 'center', width: '9.5rem', mono: true },
+  { key: 'phone', label: 'SỐ ĐIỆN THOẠI', type: 'text', align: 'center', width: '9rem' },
+  { key: 'position', label: 'CHỨC DANH / VỊ TRÍ', type: 'text', align: 'left', width: '12.5rem', filterable: true },
+  { key: 'branchName', label: 'CHI NHÁNH', type: 'pill', align: 'left', width: '11.5rem', filterable: true },
+  { key: 'contractName', label: 'HỢP ĐỒNG LAO ĐỘNG', type: 'pill', align: 'left', width: '13.5rem', filterable: true },
+  { key: 'hireDate', label: 'NGÀY VÀO LÀM', type: 'date', align: 'center', width: '8.5rem', sortable: true },
+  { key: 'hourlyRate', label: 'LƯƠNG GIỜ', type: 'currency', align: 'right', width: '8rem', sortable: true },
+];
 
 @Component({
   selector: 'app-employee-list',
@@ -48,15 +60,16 @@ import {
     DecimalPipe,
     LucideDownload,
     LucideFileText,
-    LucidePencil,
     LucideRotateCcw,
     LucideTrash2,
     LucideUpload,
+    LucideUserPlus,
     LucideX,
     AdminModal,
+    AdminSubHeaderComponent,
     AdminSearchBoxComponent,
     AdminButtonComponent,
-    AdminComboBoxComponent,
+    AdminSelectionBarComponent,
     AdminGridTableComponent,
   ],
 })
@@ -67,67 +80,48 @@ export class EmployeeList {
   readonly employeeApi = inject(HrmEmployeeApi);
   readonly router = inject(Router);
 
-  // ---- Phân trang cuộn lười (Infinite Scroll - 50 nhân sự / lần) ----
+  readonly gridTable = viewChild(AdminGridTableComponent);
+  readonly selectionBar = viewChild(AdminSelectionBarComponent);
+
+  // ---- Phân trang cuộn lười (50 nhân sự / lần) ----
   readonly page = signal(1);
   readonly size = signal(50);
   readonly hasMore = signal(true);
+  readonly isLoading = signal(false);
   readonly isLoadingMore = signal(false);
   readonly rawEmployees = signal<EmployeeSimpleItem[]>([]);
   readonly searchQuery = signal('');
-  readonly positionFilter = signal('all');
   readonly sortBy = signal('');
   readonly sortOrder = signal<SortDirection>('asc');
-  readonly isLoading = signal(false);
 
-  // ---- Dữ liệu bảng lưới (lấy động từ Database qua SP) ----
-  readonly defaultColumns: GridColumn[] = [
-    { key: 'code', label: 'MÃ NHÂN VIÊN', type: 'code', align: 'center', width: '7.5rem', sortable: true, mono: true },
-    { key: 'fullName', label: 'TÊN NHÂN VIÊN', type: 'text', align: 'left', width: '13.5rem', sortable: true, bold: true },
-    { key: 'citizenId', label: 'SỐ CCCD', type: 'code', align: 'center', width: '9.5rem', mono: true },
-    { key: 'phone', label: 'SỐ ĐIỆN THOẠI', type: 'text', align: 'center', width: '9rem' },
-    { key: 'position', label: 'CHỨC DANH / VỊ TRÍ', type: 'text', align: 'left', width: '12.5rem' },
-    { key: 'branchName', label: 'CHI NHÁNH', type: 'pill', align: 'left', width: '11.5rem' },
-    { key: 'contractName', label: 'HỢP ĐỒNG LAO ĐỘNG', type: 'pill', align: 'left', width: '13.5rem' },
-    { key: 'hireDate', label: 'NGÀY VÀO LÀM', type: 'date', align: 'center', width: '8.5rem' },
-    { key: 'hourlyRate', label: 'LƯƠNG GIỜ', type: 'currency', align: 'right', width: '8rem' },
-  ];
-  readonly employeeColumns = signal<GridColumn[]>(this.defaultColumns);
-  readonly employeeRows = signal<GridRow[]>([]);
-
-  // ---- Chọn nhân sự trên lưới ----
+  // ---- Bảng lưới & Chọn nhân sự ----
+  readonly employeeColumns: GridColumn[] = DEFAULT_COLUMNS;
+  readonly employeeRows = computed<GridRow[]>(() =>
+    this.rawEmployees().map((emp) => ({
+      id: emp.employeeCode,
+      code: emp.employeeCode,
+      fullName: emp.fullName,
+      citizenId: emp.citizenId || '—',
+      phone: emp.phoneNumber || '—',
+      position: emp.position || '—',
+      branchName: emp.branchName || 'Toàn hệ thống',
+      contractName: emp.contractName || 'Chưa ký HĐ',
+      hireDate: emp.hireDate,
+      hourlyRate: emp.hourlyRate || 0,
+      _raw: emp,
+    })),
+  );
   readonly selectedEmployeeCodes = signal<string[]>([]);
-  readonly selectedEmployeeId = signal<string | null>(null);
 
-  readonly isAllSelected = computed<boolean>(() => {
-    const rows = this.employeeRows();
-    if (rows.length === 0) return false;
-    const selected = new Set(this.selectedEmployeeCodes());
-    return rows.every((r) => selected.has(String(r['code'])));
-  });
-
-  readonly isIndeterminate = computed<boolean>(() => {
-    const count = this.selectedEmployeeCodes().length;
-    return count > 0 && !this.isAllSelected();
-  });
-
-  // ---- Hộp thoại xóa nhân sự ----
+  // ---- Cho nghỉ việc (cập nhật trạng thái thật qua API) ----
   readonly isDeleteConfirmOpen = signal(false);
-
-  // ---- Tùy chọn Combobox ----
-  readonly branchOptions = computed<ComboOption[]>(() => [
-    { value: 'all', label: 'Tất cả chi nhánh' },
-    ...this.branchService.branches().map((b) => ({ value: String(b.id), label: b.name })),
-  ]);
-
-  readonly positionOptions = signal<ComboOption[]>([
-    { value: 'all', label: 'Tất cả chức vụ' },
-  ]);
+  readonly isDeleting = signal(false);
 
   // ---- Xuất Excel (.xlsx) ----
   readonly isExporting = signal(false);
   readonly isExportConfirmOpen = signal(false);
 
-  // ---- Nhập nhanh Excel (.xlsx) ----
+  // ---- Nhập Excel (.xlsx) ----
   readonly isUploading = signal(false);
   readonly uploadProgress = signal(0);
   readonly selectedFileName = signal('');
@@ -145,42 +139,37 @@ export class EmployeeList {
     return preview.items;
   });
 
-  constructor() {
-    // Tải tùy chọn bộ lọc từ CSDL
-    this.employeeApi.getEmployeesFilterOptions().subscribe((opts) => {
-      if (opts.positions?.length) {
-        this.positionOptions.set([
-          { value: 'all', label: 'Tất cả chức vụ' },
-          ...opts.positions,
-        ]);
-      }
-    });
+  readonly canCreateEmployee = computed(() => {
+    const user = this.adminSession.user();
+    if (!user) return false;
+    return this.adminSession.hasPermission('HRM_EMPLOYEE') && (user.hierarchyLevel ?? 1) >= 3;
+  });
 
-    // Tự động tải lại danh sách khi chi nhánh trên topbar thay đổi
+  constructor() {
     effect(() => {
       this.branchService.selectedBranchId();
       untracked(() => {
-        this.page.set(1);
+        this.clearSelection();
         this.loadEmployees();
       });
     });
   }
 
-  loadEmployees(reset: boolean = true): void {
-    if (reset) {
-      this.page.set(1);
-      this.hasMore.set(true);
-      this.isLoading.set(true);
-      this.rawEmployees.set([]);
-    }
-
+  private getCurrentBranchId(): number | null {
     const bId = this.branchService.selectedBranchId();
-    const branchIdNum = bId && bId !== 'all' ? Number(bId) : null;
+    return bId && bId !== 'all' ? Number(bId) : null;
+  }
+
+  loadEmployees(): void {
+    this.page.set(1);
+    this.hasMore.set(true);
+    this.isLoading.set(true);
+    this.rawEmployees.set([]);
 
     this.employeeApi
       .getEmployeesSimple({
-        accountStatus: 1, // Công tắc 1: Chỉ lấy nhân viên ĐÃ CÓ TÀI KHOẢN VÀ MẬT KHẨU
-        branchId: branchIdNum,
+        accountStatus: 1,
+        branchId: this.getCurrentBranchId(),
         search: this.searchQuery(),
         pageIndex: 1,
         pageSize: this.size(),
@@ -189,10 +178,14 @@ export class EmployeeList {
         next: (items) => {
           this.rawEmployees.set(items);
           this.hasMore.set(items.length >= this.size());
-          this.mapRows(items);
           this.isLoading.set(false);
         },
-        error: () => this.isLoading.set(false),
+        error: (err: unknown) => {
+          this.isLoading.set(false);
+          this.hasMore.set(false);
+          const msg = err instanceof Error ? err.message : 'Không thể tải danh sách nhân sự.';
+          this.toastService.error(msg);
+        },
       });
   }
 
@@ -202,13 +195,10 @@ export class EmployeeList {
     this.isLoadingMore.set(true);
     const nextPage = this.page() + 1;
 
-    const bId = this.branchService.selectedBranchId();
-    const branchIdNum = bId && bId !== 'all' ? Number(bId) : null;
-
     this.employeeApi
       .getEmployeesSimple({
         accountStatus: 1,
-        branchId: branchIdNum,
+        branchId: this.getCurrentBranchId(),
         search: this.searchQuery(),
         pageIndex: nextPage,
         pageSize: this.size(),
@@ -216,48 +206,21 @@ export class EmployeeList {
       .subscribe({
         next: (newItems) => {
           this.page.set(nextPage);
-          if (!newItems || newItems.length < this.size()) {
+          if (newItems.length < this.size()) {
             this.hasMore.set(false);
           }
-          const combined = [...this.rawEmployees(), ...(newItems || [])];
-          this.rawEmployees.set(combined);
-          this.mapRows(combined);
+          this.rawEmployees.update((prev) => [...prev, ...newItems]);
           this.isLoadingMore.set(false);
         },
-        error: () => {
+        error: (err: unknown) => {
           this.isLoadingMore.set(false);
+          const msg = err instanceof Error ? err.message : 'Không thể tải thêm nhân sự.';
+          this.toastService.error(msg);
         },
       });
   }
 
-  private mapRows(items: EmployeeSimpleItem[]): void {
-    this.employeeColumns.set(this.defaultColumns);
-    const pos = this.positionFilter();
-
-    let filtered = items;
-    if (pos && pos !== 'all') {
-      filtered = filtered.filter((e) => e.position === pos);
-    }
-
-    const rows: GridRow[] = filtered.map((emp) => ({
-      id: emp.employeeCode,
-      code: emp.employeeCode,
-      fullName: emp.fullName,
-      citizenId: emp.citizenId || '—',
-      phone: emp.phoneNumber || '—',
-      position: emp.position,
-      branchName: emp.branchName,
-      contractName: emp.contractName || 'Chưa ký HĐ',
-      hireDate: emp.hireDate,
-      hourlyRate: emp.hourlyRate || 0,
-      _raw: emp,
-    }));
-    this.employeeRows.set(rows);
-  }
-
-  // =========================================================================
-  // XUẤT EXCEL CÓ XÁC NHẬN
-  // =========================================================================
+  // ---- Xuất Excel ----
   openExportConfirm(): void {
     if (this.isExporting()) return;
     this.isExportConfirmOpen.set(true);
@@ -275,11 +238,11 @@ export class EmployeeList {
       : allRows;
 
     if (exportRows.length === 0) {
-      this.toastService.warning('Không có dữ liệu nhân sự trên màn hình để xuất Excel.');
+      this.toastService.warning('Không có dữ liệu nhân sự để xuất Excel.');
       return;
     }
 
-    const cols = this.employeeColumns();
+    const cols = this.employeeColumns;
     const headers = cols.map((c) => c.label || c.key);
     const payloadRows = exportRows.map((r) => {
       const record: Record<string, unknown> = {};
@@ -303,11 +266,6 @@ export class EmployeeList {
 
     const fileName = `Fiin_HRM_Danh_Sach_Nhan_Su_${new Date().toISOString().slice(0, 10)}.xlsx`;
     this.isExporting.set(true);
-    this.toastService.info(
-      isSelective
-        ? `Đang kết xuất tệp Excel cho ${exportRows.length} nhân sự đã chọn...`
-        : 'Đang kết xuất tệp Excel danh sách nhân sự...'
-    );
 
     this.employeeApi
       .exportStandardExcel({
@@ -323,25 +281,23 @@ export class EmployeeList {
         next: (blob) => {
           this.isExporting.set(false);
           this.employeeApi.downloadExcelBlob(blob, fileName);
-          this.toastService.success(`Đã xuất ${exportRows.length} nhân sự ra tệp Excel!`);
+          this.toastService.success(`Đã xuất ${exportRows.length} nhân sự ra Excel.`);
         },
         error: () => {
           this.isExporting.set(false);
-          this.toastService.error('Có lỗi xảy ra khi tạo tệp Excel.');
+          this.toastService.error('Không thể xuất tệp Excel.');
         },
       });
   }
 
-  // =========================================================================
-  // NHẬP EXCEL TRỰC TIẾP TỪ FILE EXPLORER CÓ PROGRESS BAR & PREVIEW
-  // =========================================================================
+  // ---- Nhập Excel ----
   onFileSelected(event: Event): void {
     const input = event.target as HTMLInputElement;
     if (!input.files || input.files.length === 0) return;
     const file = input.files[0];
 
     if (!file.name.endsWith('.xlsx') && !file.name.endsWith('.xls')) {
-      this.toastService.warning('Vui lòng chọn file định dạng Excel (.xlsx).');
+      this.toastService.warning('Vui lòng chọn tệp Excel (.xlsx).');
       input.value = '';
       return;
     }
@@ -350,7 +306,6 @@ export class EmployeeList {
     this.isUploading.set(true);
     this.uploadProgress.set(20);
 
-    // Mô phỏng thanh tiến trình mượt mà khi xử lý file lớn
     const timer = setInterval(() => {
       this.uploadProgress.update((p) => (p < 85 ? p + 15 : p));
     }, 150);
@@ -372,8 +327,8 @@ export class EmployeeList {
         this.isUploading.set(false);
         this.uploadProgress.set(0);
         input.value = '';
-        const msg = err instanceof Error ? err.message : 'Lỗi khi đọc file Excel.';
-        this.toastService.error(`Đọc file thất bại: ${msg}`);
+        const msg = err instanceof Error ? err.message : 'Lỗi khi đọc tệp Excel.';
+        this.toastService.error(`Đọc tệp thất bại: ${msg}`);
       },
     });
   }
@@ -387,14 +342,13 @@ export class EmployeeList {
   executeImport(): void {
     const preview = this.previewResult();
     if (!preview || preview.validRows === 0) {
-      this.toastService.warning('Không có dòng nhân sự hợp lệ nào để nhập.');
+      this.toastService.warning('Không có dòng nhân sự hợp lệ để nhập.');
       return;
     }
 
     const validItems = preview.items.filter((i) => i.isValid);
     this.isImporting.set(true);
 
-    // Tự động tạo tài khoản đăng nhập để nhân sự mới có UserId IS NOT NULL và hiện ngay trên danh sách
     this.employeeApi
       .saveImportEmployees({
         employees: validItems,
@@ -406,82 +360,83 @@ export class EmployeeList {
           this.isImporting.set(false);
           this.isImportModalOpen.set(false);
           this.previewResult.set(null);
-          this.toastService.success(
-            `Nạp thành công ${res.totalImported} hồ sơ nhân sự vào hệ thống!`
-          );
+          this.toastService.success(`Đã nhập ${res.totalImported} hồ sơ nhân sự.`);
           this.loadEmployees();
         },
         error: (err: unknown) => {
           this.isImporting.set(false);
           const msg = err instanceof Error ? err.message : 'Lỗi khi lưu dữ liệu.';
-          this.toastService.error(`Lỗi nạp nhân sự: ${msg}`);
+          this.toastService.error(`Lỗi nhập nhân sự: ${msg}`);
         },
       });
   }
 
-  // =========================================================================
-  // BỘ LỌC, TÌM KIẾM & THAO TÁC BẢNG LƯỚI
-  // =========================================================================
+  // ---- Chọn dòng & Thanh thao tác dưới ----
   onRowClick(row: GridRow): void {
-    const code = String(row['code'] || row['EmployeeCode'] || row['id']);
-    const currentCodes = this.selectedEmployeeCodes();
-    if (currentCodes.includes(code)) {
-      this.selectedEmployeeCodes.set(currentCodes.filter((c) => c !== code));
-    } else {
-      this.selectedEmployeeCodes.set([...currentCodes, code]);
-    }
-    this.selectedEmployeeId.set(String(row['id']));
+    const code = String(row['code'] || row['id']);
+    this.selectedEmployeeCodes.update((codes) =>
+      codes.includes(code) ? codes.filter((c) => c !== code) : [...codes, code],
+    );
+  }
+
+  selectAll(): void {
+    this.selectedEmployeeCodes.set(this.employeeRows().map((r) => String(r['code'])));
   }
 
   clearSelection(): void {
     this.selectedEmployeeCodes.set([]);
-    this.selectedEmployeeId.set(null);
   }
 
-  toggleSelectAll(): void {
-    if (this.isAllSelected()) {
-      this.selectedEmployeeCodes.set([]);
-      this.selectedEmployeeId.set(null);
-    } else {
-      this.selectedEmployeeCodes.set(this.employeeRows().map((r) => String(r['code'])));
-    }
-  }
-
-  // =========================================================================
-  // NÚT THAO TÁC SỬA / XÓA NHÂN SỰ KHI ĐƯỢC CHỌN
-  // =========================================================================
   openEditEmployee(): void {
     const selected = this.selectedEmployeeCodes();
     if (selected.length !== 1) return;
-    const row = this.employeeRows().find((r) => r['code'] === selected[0]);
-    const empRaw = row?.['_raw'] as any;
-    const empId = empRaw?.employeeId || empRaw?.id;
-    if (empId) {
-      void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { id: empId } });
+    const emp = this.rawEmployees().find((e) => e.employeeCode === selected[0]);
+    if (emp?.employeeId) {
+      void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { id: emp.employeeId } });
     } else {
       void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { code: selected[0] } });
     }
   }
 
   openDeleteConfirm(): void {
-    if (this.selectedEmployeeCodes().length === 0) return;
+    if (this.selectedEmployeeCodes().length === 0 || this.isDeleting()) return;
     this.isDeleteConfirmOpen.set(true);
   }
 
   executeDeleteEmployees(): void {
     const codes = this.selectedEmployeeCodes();
     this.isDeleteConfirmOpen.set(false);
-    if (codes.length === 0) return;
+    if (codes.length === 0 || this.isDeleting()) return;
 
-    const count = codes.length;
-    this.employeeRows.update((rows) => rows.filter((r) => !codes.includes(String(r['code']))));
-    this.selectedEmployeeCodes.set([]);
-    this.selectedEmployeeId.set(null);
-    this.toastService.success(
-      count === 1
-        ? `Đã xóa nhân sự [${codes[0]}] khỏi danh sách thành công.`
-        : `Đã xóa thành công ${count} nhân sự đã chọn khỏi danh sách.`
-    );
+    const currentEmpId = this.adminSession.user()?.employeeId;
+    const targets = this.rawEmployees().filter((e) => codes.includes(e.employeeCode));
+
+    if (currentEmpId && targets.some((e) => e.employeeId === currentEmpId)) {
+      this.toastService.warning('Không thể cho nghỉ việc tài khoản đang đăng nhập.');
+      return;
+    }
+
+    if (targets.length === 0) return;
+
+    this.isDeleting.set(true);
+    forkJoin(targets.map((e) => this.employeeApi.changeStatus(e.employeeId, 'resigned'))).subscribe({
+      next: () => {
+        this.isDeleting.set(false);
+        this.clearSelection();
+        this.selectionBar()?.close();
+        this.toastService.success(
+          targets.length === 1
+            ? `Đã chuyển nhân sự [${targets[0].employeeCode}] sang trạng thái nghỉ việc.`
+            : `Đã chuyển ${targets.length} nhân sự sang trạng thái nghỉ việc.`,
+        );
+        this.loadEmployees();
+      },
+      error: (err: unknown) => {
+        this.isDeleting.set(false);
+        const msg = err instanceof Error ? err.message : 'Không thể cập nhật trạng thái nhân sự.';
+        this.toastService.error(msg);
+      },
+    });
   }
 
   onSortChange(sort: GridSort): void {
@@ -491,39 +446,19 @@ export class EmployeeList {
 
   onSearchChange(kw: string): void {
     this.searchQuery.set(kw);
-    this.page.set(1);
+    this.clearSelection();
     this.loadEmployees();
-  }
-
-  onPositionFilterChange(value: string): void {
-    this.positionFilter.set(value);
-    this.page.set(1);
-    this.loadEmployees();
-  }
-
-  onBranchFilterChange(value: string): void {
-    this.branchService.selectBranch(value);
   }
 
   refreshTab(): void {
-    const branchWasAll = this.branchService.selectedBranchId() === 'all';
     this.searchQuery.set('');
-    this.positionFilter.set('all');
-    this.selectedEmployeeCodes.set([]);
-    this.selectedEmployeeId.set(null);
-    this.page.set(1);
-
-    if (!branchWasAll) {
-      this.branchService.selectBranch('all');
-    } else {
-      this.loadEmployees();
-    }
-    this.toastService.success('Đã làm mới danh sách nhân sự!');
+    this.clearSelection();
+    this.selectionBar()?.close();
+    this.gridTable()?.clearAllFilters();
+    this.loadEmployees();
   }
 
-  viewProfile(emp: Employee, event?: Event): void {
-    event?.stopPropagation();
-    const id = emp.employeeId || emp.code;
-    void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { id } });
+  openCreateEmployee(): void {
+    void this.router.navigate(['/admin/hrm/nhan-vien/them-moi']);
   }
 }

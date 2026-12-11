@@ -1,0 +1,114 @@
+@if (product; as prod) {
+  <div class="pos-modal-backdrop" (click)="closed.emit()">
+    <div class="pos-modal" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <h3>{{ prod.productName }}</h3>
+        <button type="button" class="pos-close-btn" aria-label="Đóng" (click)="closed.emit()">✕</button>
+      </div>
+
+      <div class="pos-modal-body">
+        <!-- SIZE (Equal grid, no prices) -->
+        @if (prod.variants.length > 1) {
+          <div class="pos-field">
+            <label>Kích cỡ</label>
+            <div class="pos-grid-auto">
+              @for (v of prod.variants; track v.variantId) {
+                <button
+                  type="button"
+                  class="pos-opt-btn"
+                  [class.active]="variantId === v.variantId"
+                  (click)="variantId = v.variantId">
+                  {{ v.sizeName }}
+                </button>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- SUGAR & ICE (Fixed single-row grids for muscle memory) -->
+        @if (isDrinkProduct) {
+          <div class="pos-field">
+            <label>Đường</label>
+            <div class="pos-grid-5">
+              @for (pct of [0, 30, 50, 70, 100]; track pct) {
+                <button
+                  type="button"
+                  class="pos-opt-btn"
+                  [class.active]="sugar === pct"
+                  (click)="sugar = pct">
+                  {{ pct }}%
+                </button>
+              }
+            </div>
+          </div>
+
+          <div class="pos-field">
+            <label>Đá</label>
+            <div class="pos-check-list pos-check-2col">
+              @for (opt of iceOptions; track opt.value) {
+                <div
+                  class="pos-check-row"
+                  [class.checked]="ice === opt.value"
+                  (click)="setIceOption(opt.value, ice !== opt.value)">
+                  <app-admin-checkbox
+                    [checked]="ice === opt.value"
+                    [label]="opt.label"
+                    (click)="$event.stopPropagation()"
+                    (checkedChange)="setIceOption(opt.value, $event)" />
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- TOPPING (Checklist reusing AdminCheckboxComponent) -->
+        <div class="pos-field">
+          <label>Topping</label>
+          <div class="pos-check-list">
+            @for (tp of pos.toppings(); track tp.toppingId) {
+              <div
+                class="pos-check-row"
+                [class.checked]="selectedToppings.has(tp.toppingId)"
+                (click)="toggleTopping(tp.toppingId)">
+                <app-admin-checkbox
+                  [checked]="selectedToppings.has(tp.toppingId)"
+                  [label]="tp.toppingName"
+                  (click)="$event.stopPropagation()"
+                  (checkedChange)="setTopping(tp.toppingId, $event)" />
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- EXTRA FREE-TEXT NOTE ONLY -->
+        <div class="pos-field">
+          <label for="pos-mod-note">Ghi chú</label>
+          <input
+            id="pos-mod-note"
+            type="text"
+            class="pos-input"
+            [(ngModel)]="notes"
+            placeholder="Ghi chú..."
+            (keydown.enter)="confirm()" />
+        </div>
+      </div>
+
+      <div class="pos-modal-foot">
+        <button
+          type="button"
+          class="pos-btn-reset"
+          [disabled]="isAtDefault"
+          (click)="resetToDefault()">
+          ↺ Làm mới
+        </button>
+
+        <div class="foot-right-btns">
+          <button type="button" class="pos-btn-secondary" (click)="closed.emit()">Đóng</button>
+          <button type="button" class="pos-btn-primary" (click)="confirm()">
+            Lưu · {{ pos.fmt(liveUnitPrice) }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

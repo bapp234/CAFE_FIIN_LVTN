@@ -1,13 +1,17 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { API_V1_URL } from '../../../../core/api_config';
 import {
+  EmployeeAccessDetail,
   EmployeePermissionSettingItem,
+  PermissionGroupItem,
   RoleDetailSettings,
   RoleModalItem,
   RolePermissionMatrix,
   RoleSummary,
+  SaveEmployeeAccessPayload,
+  SavePermissionGroupPayload,
   UnprovisionedEmployee,
 } from './hrm_api_models';
 import { HrmEmployeeApi } from './hrm_employee_api';
@@ -23,8 +27,7 @@ export class HrmRbacApi {
 
   getRoleSummaries(): Observable<RoleSummary[]> {
     return this.http.get<{ success: boolean; data: RoleSummary[] }>(`${this.baseUrl}/roles`).pipe(
-      map((res) => res?.data || []),
-      catchError(() => of([]))
+      map((res) => res?.data || [])
     );
   }
 
@@ -67,8 +70,7 @@ export class HrmRbacApi {
             branchName: e.branchName,
             status: e.employeeStatus,
           }))
-        ),
-        catchError(() => of([]))
+        )
       );
   }
 
@@ -167,8 +169,7 @@ export class HrmRbacApi {
         params: httpParams,
       })
       .pipe(
-        map((res) => res?.data || []),
-        catchError(() => of([]))
+        map((res) => res?.data || [])
       );
   }
 
@@ -188,8 +189,7 @@ export class HrmRbacApi {
     return this.http
       .get<{ success: boolean; data: RoleModalItem[] }>(`${this.baseUrl}/employees/${employeeId}/roles`)
       .pipe(
-        map((res) => res?.data || []),
-        catchError(() => of([]))
+        map((res) => res?.data || [])
       );
   }
 
@@ -201,8 +201,44 @@ export class HrmRbacApi {
 
   getRolePermissionMatrix(): Observable<RolePermissionMatrix> {
     return this.http.get<{ success: boolean; data: RolePermissionMatrix }>(`${this.baseUrl}/permissions-matrix`).pipe(
-      map((res) => res?.data ?? { permissions: [], mappings: [] }),
-      catchError(() => of({ permissions: [], mappings: [] }))
+      map((res) => res?.data ?? { permissions: [], mappings: [] })
+    );
+  }
+
+  getPermissionGroups(): Observable<PermissionGroupItem[]> {
+    return this.http
+      .get<{ success: boolean; data: PermissionGroupItem[] }>(`${this.baseUrl}/permission-groups`)
+      .pipe(map((res) => res?.data || []));
+  }
+
+  createPermissionGroup(payload: SavePermissionGroupPayload): Observable<{ success: boolean; data?: { roleId: number }; message: string }> {
+    return this.http.post<{ success: boolean; data?: { roleId: number }; message: string }>(
+      `${this.baseUrl}/permission-groups`,
+      payload
+    );
+  }
+
+  updatePermissionGroup(roleId: number, payload: SavePermissionGroupPayload): Observable<{ success: boolean; data?: { roleId: number }; message: string }> {
+    return this.http.put<{ success: boolean; data?: { roleId: number }; message: string }>(
+      `${this.baseUrl}/permission-groups/${roleId}`,
+      payload
+    );
+  }
+
+  deletePermissionGroup(roleId: number): Observable<{ success: boolean; message: string }> {
+    return this.http.delete<{ success: boolean; message: string }>(`${this.baseUrl}/permission-groups/${roleId}`);
+  }
+
+  getEmployeeAccessDetail(employeeId: number): Observable<EmployeeAccessDetail> {
+    return this.http
+      .get<{ success: boolean; data: EmployeeAccessDetail }>(`${this.baseUrl}/employees/${employeeId}/access`)
+      .pipe(map((res) => res.data));
+  }
+
+  saveEmployeeAccess(employeeId: number, payload: SaveEmployeeAccessPayload): Observable<{ success: boolean; message: string }> {
+    return this.http.put<{ success: boolean; message: string }>(
+      `${this.baseUrl}/employees/${employeeId}/access`,
+      payload
     );
   }
 }

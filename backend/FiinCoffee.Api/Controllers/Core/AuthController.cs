@@ -94,29 +94,13 @@ public partial class AuthController : ControllerBase
         }
         else
         {
-            var isAdminEligible = record.HierarchyLevel >= 3 || record.Roles.Contains("Admin", StringComparer.OrdinalIgnoreCase);
-
-            // Chặn chéo cổng: Nhân viên cấp 1-2 không thể đăng nhập qua Cổng Quản trị (/admin/login)
-            if (requestedPortal == "admin" && !isAdminEligible)
+            if (record.CustomerId != null && record.Roles.All(r => string.Equals(r, "Customer", StringComparison.OrdinalIgnoreCase)))
             {
-                _logger.LogWarning("Chặn đăng nhập chéo cổng: User {Username} (Cấp {Level}) cố đăng nhập vào Admin Portal.", record.Username, record.HierarchyLevel);
-                return StatusCode(StatusCodes.Status403Forbidden, new
-                {
-                    success = false,
-                    code = "WRONG_PORTAL",
-                    expectedPortal = "staff",
-                    redirectUrl = "/staff/login",
-                    message = "Tài khoản nhân viên (Cấp 1–2) không được đăng nhập tại Cổng Quản trị. Vui lòng chuyển sang Cổng Nhân viên (/staff/login)."
-                });
+                return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Tài khoản khách hàng không thể đăng nhập vào cổng nội bộ."));
             }
         }
 
-        var activePortal = requestedPortal switch
-        {
-            "staff" => "staff",
-            "customer" => "customer",
-            _ => "admin",
-        };
+        var activePortal = requestedPortal == "customer" ? "customer" : "admin";
 
         var authScheme = activePortal == "customer"
             ? "CustomerCookie"
@@ -227,9 +211,7 @@ public partial class AuthController : ControllerBase
             }
         }
 
-        var portal = isCustomerScheme
-            ? "customer"
-            : (activePrincipal.FindFirstValue("portal") ?? (record.HierarchyLevel >= 3 ? "admin" : "staff"));
+        var portal = isCustomerScheme ? "customer" : "admin";
 
         var userDto = MapToDto(record, portal, record.ActiveSessionToken ?? string.Empty);
         return Ok(ApiResponse<AuthUserDto>.Ok(userDto, "Lấy thông tin phiên đăng nhập thành công."));

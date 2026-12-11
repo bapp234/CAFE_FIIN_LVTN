@@ -1,3 +1,4 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -14,11 +15,15 @@ export interface EditableSupplierRow {
   supplierId: number | null;
   supplierCode: string;
   supplierName: string;
+  taxCode: string;
   categoryGroup: string;
   contactPerson: string;
   phone: string;
   email: string;
   address: string;
+  bankName: string;
+  bankAccountNo: string;
+  bankAccountHolder: string;
   currentDebt: number;
   isActive: boolean;
   _localKey: string;
@@ -32,7 +37,7 @@ export interface EditableSupplierRow {
   styleUrl: './supplier_list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, LucideCheck, LucideDownload, LucidePlus, LucideRotateCcw, LucideTrash2, LucideX, AdminSearchBoxComponent, AdminButtonComponent, AdminGridTableComponent, AdminModal],
+  imports: [DecimalPipe, FormsModule, LucideCheck, LucideDownload, LucidePlus, LucideRotateCcw, LucideTrash2, LucideX, AdminSearchBoxComponent, AdminButtonComponent, AdminGridTableComponent, AdminModal],
 })
 export class SupplierListTab implements OnInit {
   private readonly http = inject(HttpClient);
@@ -47,18 +52,22 @@ export class SupplierListTab implements OnInit {
   readonly deleteTarget = signal<EditableSupplierRow | null>(null);
 
   readonly columns: GridColumn[] = [
-    { key: 'supplierCode', label: 'Mã NCC', width: '110px', editable: true },
-    { key: 'supplierName', label: 'Tên nhà cung cấp', minWidth: '200px', editable: true },
-    { key: 'contactPerson', label: 'Người liên hệ', width: '140px', editable: true },
-    { key: 'phone', label: 'Số điện thoại', width: '125px', editable: true },
-    { key: 'address', label: 'Địa chỉ', minWidth: '200px', editable: true },
-    { key: 'currentDebt', label: 'Công nợ', align: 'right', width: '125px', editable: true },
-    { key: 'isActive', label: 'Hợp tác', align: 'center', width: '85px', editable: true },
+    { key: 'supplierCode', label: 'Mã NCC', width: '105px', editable: true },
+    { key: 'supplierName', label: 'Tên nhà cung cấp', minWidth: '190px', editable: true },
+    { key: 'taxCode', label: 'MST', width: '125px', editable: true },
+    { key: 'contactPerson', label: 'Người liên hệ', width: '130px', editable: true },
+    { key: 'phone', label: 'Số điện thoại', width: '118px', editable: true },
+    { key: 'bankName', label: 'Ngân hàng', width: '125px', editable: true },
+    { key: 'bankAccountNo', label: 'Số tài khoản', width: '140px', editable: true },
+    { key: 'address', label: 'Địa chỉ', minWidth: '180px', editable: true },
+    { key: 'currentDebt', label: 'Công nợ (đ)', align: 'right', width: '125px', editable: false },
+    { key: 'isActive', label: 'Hợp tác', align: 'center', width: '80px', editable: true },
   ];
 
   readonly gridRows = computed(() => this.rows().map((item) => ({ ...item, _raw: item }) as GridRow));
   readonly dirtyRows = computed(() => this.rows().filter((r) => r._isDirty));
   readonly dirtyCount = computed(() => this.dirtyRows().length);
+  readonly hasUnsavedNewRow = computed(() => this.rows().some((r) => r._isNew));
 
   ngOnInit(): void {
     void this.refreshTab();
@@ -84,11 +93,15 @@ export class SupplierListTab implements OnInit {
           supplierId: Number(r['supplierId']),
           supplierCode: String(r['supplierCode'] ?? ''),
           supplierName: String(r['supplierName'] ?? ''),
+          taxCode: String(r['taxCode'] ?? ''),
           categoryGroup: String(r['categoryGroup'] ?? ''),
           contactPerson: String(r['contactPerson'] ?? ''),
           phone: String(r['phone'] ?? ''),
           email: String(r['email'] ?? ''),
           address: String(r['address'] ?? ''),
+          bankName: String(r['bankName'] ?? ''),
+          bankAccountNo: String(r['bankAccountNo'] ?? ''),
+          bankAccountHolder: String(r['bankAccountHolder'] ?? ''),
           currentDebt: Number(r['currentDebt'] ?? 0),
           isActive: Boolean(r['isActive']),
           _localKey: `db_${r['supplierId']}`,
@@ -104,16 +117,24 @@ export class SupplierListTab implements OnInit {
   }
 
   addNewRow(): void {
+    if (this.hasUnsavedNewRow()) {
+      this.toast.error('Vui lòng hoàn tất lưu (hoặc hủy) Nhà cung cấp đang tạo trước khi thêm mới.');
+      return;
+    }
     this.rows.update((list) => [
       {
         supplierId: null,
         supplierCode: '',
         supplierName: '',
+        taxCode: '',
         categoryGroup: 'Nguyên liệu',
         contactPerson: '',
         phone: '',
         email: '',
         address: '',
+        bankName: '',
+        bankAccountNo: '',
+        bankAccountHolder: '',
         currentDebt: 0,
         isActive: true,
         _localKey: `new_${Date.now()}`,
@@ -140,12 +161,16 @@ export class SupplierListTab implements OnInit {
               supplierId: item.supplierId,
               supplierCode: item.supplierCode.trim().toUpperCase(),
               supplierName: item.supplierName.trim(),
+              taxCode: item.taxCode.trim() || null,
               categoryGroup: item.categoryGroup || null,
               contactPerson: item.contactPerson.trim() || null,
               phone: item.phone.trim() || null,
               email: item.email.trim() || null,
               address: item.address.trim() || null,
-              currentDebt: Number(item.currentDebt),
+              bankName: item.bankName.trim() || null,
+              bankAccountNo: item.bankAccountNo.trim() || null,
+              bankAccountHolder: item.bankAccountHolder.trim() || null,
+              currentDebt: 0,
               isActive: item.isActive,
             }, { withCredentials: true }),
           ),
@@ -153,8 +178,8 @@ export class SupplierListTab implements OnInit {
       );
       this.toast.success(`Đã lưu ${toSave.length} nhà cung cấp.`);
       await this.refreshTab();
-    } catch {
-      this.toast.error('Lưu nhà cung cấp thất bại.');
+    } catch (err: unknown) {
+      this.toast.error((err as { error?: { message?: string } })?.error?.message || 'Lưu nhà cung cấp thất bại.');
     } finally {
       this.isSaving.set(false);
     }

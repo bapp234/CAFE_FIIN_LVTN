@@ -137,3 +137,61 @@ public class AuthUserDto
     public List<string> Permissions { get; set; } = [];
     public List<string> Modules { get; set; } = [];
 }
+
+// ============================================================================
+// Khôi phục mật khẩu nội bộ Hybrid (Hướng C: Email Token 15p / Quản lý duyệt)
+// ============================================================================
+
+public sealed class InternalRecoveryTargetRecord
+{
+    public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public string? EmployeeCode { get; set; }
+    public int? BranchId { get; set; }
+    public string? CitizenId { get; set; }
+    public int RecentRequestCount { get; set; }
+}
+
+public sealed class InternalRecoveryRequestDto
+{
+    public string Identifier { get; set; } = string.Empty;
+    public string? CitizenIdLast6 { get; set; }
+    /// <summary>'auto' (ưu tiên Email nếu có) | 'manager' (gửi quản lý duyệt)</summary>
+    public string? PreferredChannel { get; set; }
+    public string? Reason { get; set; }
+}
+
+public sealed class InternalRecoveryCompleteDto
+{
+    public string TokenOrCode { get; set; } = string.Empty;
+    public string NewPassword { get; set; } = string.Empty;
+}
+
+public sealed class PendingRecoveryRequestItemDto
+{
+    public int RecoveryId { get; set; }
+    public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public string? EmployeeCode { get; set; }
+    public int? BranchId { get; set; }
+    public string BranchName { get; set; } = string.Empty;
+    public string Channel { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string? Reason { get; set; }
+    public DateTime? ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class ResolveRecoveryResultRecord
+{
+    public int RecoveryId { get; set; }
+    public int UserId { get; set; }
+    public string Username { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string? Email { get; set; }
+    public bool Approved { get; set; }
+}

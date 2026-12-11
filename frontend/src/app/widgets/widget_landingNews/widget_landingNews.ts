@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { CmsPublicService, PublicCmsArticleListItemDto } from '../../services/cms_public_service';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -63,7 +64,7 @@ function splitToTwoCols(text: string): [string, string] {
 @Component({
   selector: 'app-widget-landing-news',
   standalone: true,
-  imports: [RouterLink],
+  imports: [RouterLink, MediaFrameComponent],
   templateUrl: './widget_landingNews.html',
   styleUrl: './widget_landingNews.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -127,7 +128,7 @@ export class WidgetLandingNews implements OnInit {
       const [col1, col2] = splitToTwoCols(bodySource || lead.summary || '');
       this.mainStory.set({
         slug: lead.slug,
-        image: resolveBackendUrl(lead.thumbnailUrl || '/assets/images/hero/slide-01-desktop.webp'),
+        image: lead.thumbnailUrl ? resolveBackendUrl(lead.thumbnailUrl) : '',
         alt: lead.title,
         caption: lead.caption || `${lead.categoryName || 'Nhật báo Fiin'} • ${formatViDate(lead.publishedAt || lead.createdAt)}`,
         tag: (lead.categoryName || 'TIN TỨC').toUpperCase(),
@@ -145,7 +146,7 @@ export class WidgetLandingNews implements OnInit {
           tag: (item.categoryName || 'TIN TỨC').toUpperCase(),
           title: item.title,
           date: formatViDate(item.publishedAt || item.createdAt),
-          image: resolveBackendUrl(item.thumbnailUrl || '/assets/images/hero/slide-02-desktop.webp'),
+          image: item.thumbnailUrl ? resolveBackendUrl(item.thumbnailUrl) : '',
           alt: item.title,
         })),
       );

@@ -1,0 +1,59 @@
+<section class="menu-pane">
+  <header class="menu-toolbar">
+    <div class="search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm món hoặc mã (CF-SUA)..."
+        ariaLabel="Tìm món tại quầy POS"
+        (searched)="searchQuery.set($event)" />
+    </div>
+
+    <button
+      type="button"
+      class="cat-all-btn"
+      [class.active]="showAllCategories() || selectedCategoryId() !== 0"
+      [attr.aria-expanded]="showAllCategories()"
+      (click)="showAllCategories.set(!showAllCategories())">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <rect x="3" y="3" width="7" height="7" />
+        <rect x="14" y="3" width="7" height="7" />
+        <rect x="3" y="14" width="7" height="7" />
+        <rect x="14" y="14" width="7" height="7" />
+      </svg>
+      <span>{{ selectedCategoryName() }}</span>
+      <span class="caret">{{ showAllCategories() ? '▴' : '▾' }}</span>
+    </button>
+
+    @if (showAllCategories()) {
+      <div class="cat-popover-backdrop" (click)="showAllCategories.set(false)"></div>
+      <div class="cat-popover" role="region" aria-label="Tất cả danh mục món">
+        <div class="cat-popover-grid">
+          @for (cat of pos.categories(); track cat.categoryId) {
+            <button
+              type="button"
+              class="cat-grid-item"
+              [class.active]="selectedCategoryId() === cat.categoryId"
+              (click)="selectCategory(cat.categoryId)">
+              <span class="cat-grid-name">{{ cat.categoryName }}</span>
+              <span class="cat-grid-count">{{ categoryCount(cat.categoryId) }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    }
+  </header>
+
+  <div class="product-grid-scroll">
+    <div class="product-grid">
+      @for (p of filteredProducts(); track p.productId) {
+        <app-pos-product-card
+          [product]="p"
+          [priceText]="pos.fmt(defaultVariant(p).basePrice)"
+          (cardClick)="onProductClick($event)" />
+      }
+    </div>
+
+    @if (filteredProducts().length === 0) {
+      <div class="empty-grid-msg">Không tìm thấy món nào khớp bộ lọc hiện tại.</div>
+    }
+  </div>
+</section>

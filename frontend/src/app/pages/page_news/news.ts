@@ -19,7 +19,9 @@ import {
   LucideShare2,
   LucideX,
 } from '@lucide/angular';
-import { resolveBackendUrl } from '../../core/api_config';
+import { HttpClient } from '@angular/common/http';
+import { API_V1_URL, resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { CmsPublicService, PublicCmsArticleListItemDto } from '../../services/cms_public_service';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
@@ -76,6 +78,7 @@ function htmlToParagraphs(raw: string): string[] {
     RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
+    MediaFrameComponent,
     LucideArrowRight,
     LucideCalendar,
     LucideCheck,
@@ -92,6 +95,7 @@ function htmlToParagraphs(raw: string): string[] {
 export class PageNews implements OnInit {
   private readonly router = inject(Router);
   private readonly route = inject(ActivatedRoute);
+  private readonly http = inject(HttpClient);
   private readonly cmsPublicService = inject(CmsPublicService);
 
   readonly isLoading = signal<boolean>(true);
@@ -164,7 +168,7 @@ export class PageNews implements OnInit {
           author: a.authorName || 'Ban Biên Tập Fiin',
           excerpt: a.summary || '',
           content: a.summary ? [a.summary] : [],
-          image: resolveBackendUrl(a.thumbnailUrl || '/assets/images/hero/slide-01-desktop.webp'),
+          image: a.thumbnailUrl ? resolveBackendUrl(a.thumbnailUrl) : '',
           isFeatured: a.isFeatured,
         }));
         this.articles.set(mappedArticles);
@@ -224,12 +228,22 @@ export class PageNews implements OnInit {
     }
   }
 
-  subscribeNewsletter(email: string): void {
+  async subscribeNewsletter(email: string): Promise<void> {
     if (!email || !email.includes('@')) {
       this.triggerToast('Vui lòng nhập địa chỉ thư điện tử (email) hợp lệ.');
       return;
     }
-    this.triggerToast(`Cảm ơn bạn! Đã gửi lá thư xác nhận tới ${email}.`);
+    try {
+      const res = await firstValueFrom(
+        this.http.post<{ success: boolean; message?: string }>(
+          `${API_V1_URL}/cms/public/newsletter`,
+          { email: email.trim(), sourcePage: 'NEWS' },
+        ),
+      );
+      this.triggerToast(res.message || `Đã ghi nhận email ${email}.`);
+    } catch {
+      this.triggerToast('Không thể kết nối máy chủ. Vui lòng thử lại sau.');
+    }
   }
 
   scrollToTop(): void {

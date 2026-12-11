@@ -1,34 +1,35 @@
-<div class="sub-header-stripe">
-  <div class="stripe-left">
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển tồn kho chi nhánh">
+  <div start class="stripe-left">
     <div class="sub-search-wrap">
       <app-admin-search-box
-        placeholder="Tìm mã, tên vật tư..."
+        placeholder="Tìm mã kho, tên hàng..."
         ariaLabel="Tìm kiếm tồn kho chi nhánh"
-        (searched)="searchQuery.set($event); refreshTab()"
+        (searched)="searchQuery.set($event); loadData()"
       />
     </div>
-    <app-admin-combo-box
-      [options]="branchOptions()"
-      [value]="branchService.selectedBranchId()"
-      width="13rem"
-      (valueChange)="onBranchChange($event)"
-      ariaLabel="Chọn chi nhánh"
-    />
+    @if (branchOptions().length > 0) {
+      <app-admin-combo-box
+        [options]="branchOptions()"
+        [value]="branchService.selectedBranchId()"
+        width="13rem"
+        (valueChange)="onBranchChange($event)"
+        ariaLabel="Chọn chi nhánh"
+      />
+    }
     <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
-  <div class="stripe-right">
-    <span class="count-badge">Tổng VT: <b>{{ rows().length }}</b></span>
-    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
+  <div end class="stripe-right">
+    <app-admin-button [disabled]="rows().length === 0" (clicked)="exportExcel()">
       <svg lucideDownload aria-hidden="true"></svg>
       <span>Xuất Excel</span>
     </app-admin-button>
   </div>
-</div>
+</app-admin-sub-header>
 
-<div class="employee-grid-container">
+<div class="branch-stock-grid">
   <app-admin-grid-table
     ariaLabel="Bảng tồn kho chi nhánh"
     [columns]="columns"
@@ -37,6 +38,15 @@
     [loading]="isLoading()"
     [showIndex]="true"
     indexLabel="STT"
-    [frozenCount]="3"
+    [clientSort]="true"
+    emptyTitle="Chưa có dữ liệu tồn kho chi nhánh"
+    emptyDescription="Hãy tạo chi nhánh và thêm mã hàng ở Kho tổng để theo dõi tồn kho."
+    [cellTemplates]="{ itemTypeLabel: itemTypeTpl }"
   />
 </div>
+
+<ng-template #itemTypeTpl let-row="row">
+  <span class="inv-type-pill" [class.is-goods]="row['itemType'] === 'GOODS'">
+    {{ row['itemTypeLabel'] }}
+  </span>
+</ng-template>

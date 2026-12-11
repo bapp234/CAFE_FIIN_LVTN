@@ -1,0 +1,148 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển định mức vật tư">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm sản phẩm, mã kho, vật tư..."
+        ariaLabel="Tìm kiếm định mức vật tư"
+        (searched)="onSearchChange($event)"
+      />
+    </div>
+    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openCreateModal()"
+    >
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Thêm định mức</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="mr-grid-wrap">
+  <app-admin-grid-table
+    ariaLabel="Bảng định mức vật tư sản phẩm"
+    [columns]="columns"
+    [rows]="gridRows()"
+    rowKey="recipeId"
+    [loading]="isLoading()"
+    [selectedKeys]="selectedIds()"
+    [showIndex]="true"
+    indexLabel="STT"
+    [clientSort]="true"
+    loadingText="Đang tải..."
+    emptyTitle="Chưa có định mức vật tư nào"
+    emptyDescription="Bấm Thêm định mức để gắn vật tư kho cho sản phẩm."
+    (rowClick)="onRowClick($event)"
+  />
+
+  <app-admin-selection-bar
+    [visible]="selectedIds().length > 0"
+    [selectedCount]="selectedIds().length"
+    [totalCount]="filteredRows().length"
+    [showEdit]="true"
+    editLabel="Sửa"
+    [showApply]="false"
+    ariaLabel="Thanh thao tác định mức vật tư"
+    (selectAll)="selectAll()"
+    (clear)="clearSelection()"
+    (edit)="openEditSelected()"
+  >
+    <app-admin-button
+      actions
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      [disabled]="isDeleting()"
+      (clicked)="deleteSelected()"
+    >
+      <svg lucideTrash2 aria-hidden="true"></svg>
+      <span>Xóa [{{ selectedIds().length }}]</span>
+    </app-admin-button>
+  </app-admin-selection-bar>
+</div>
+
+<!-- MODAL THÊM / SỬA ĐỊNH MỨC -->
+@if (isModalOpen()) {
+  <div class="mr-backdrop" (click)="closeModal()">
+    <div class="mr-card" (click)="$event.stopPropagation()">
+      <div class="mr-head">
+        <div class="mr-head-left">
+          <span class="mr-head-icon">
+            <svg lucideLayers class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="mr-title">{{ editingRecipeId() ? 'Sửa định mức vật tư' : 'Thêm định mức vật tư' }}</h3>
+        </div>
+        <button type="button" class="mr-close" (click)="closeModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="mr-body">
+        <label class="mr-field">
+          <span class="mr-label">Sản phẩm · Size <span class="mr-req">*</span></span>
+          <select class="mr-input" [ngModel]="formVariantId()" (ngModelChange)="formVariantId.set(+$event)">
+            <option [ngValue]="null">Chọn sản phẩm</option>
+            @for (v of variants(); track v.variantId) {
+              <option [value]="v.variantId">{{ v.productCode }} · {{ v.productName }} ({{ v.sizeName }})</option>
+            }
+          </select>
+        </label>
+
+        <label class="mr-field">
+          <span class="mr-label">Vật tư kho <span class="mr-req">*</span></span>
+          <select class="mr-input" [ngModel]="formIngredientId()" (ngModelChange)="formIngredientId.set(+$event)">
+            <option [ngValue]="null">Chọn vật tư</option>
+            @for (ing of ingredients(); track ing.ingredientId) {
+              <option [value]="ing.ingredientId">{{ ing.ingredientCode }} · {{ ing.ingredientName }} ({{ ing.unit }})</option>
+            }
+          </select>
+        </label>
+
+        <div class="mr-qty-row">
+          <label class="mr-field">
+            <span class="mr-label">Định lượng <span class="mr-req">*</span></span>
+            <input
+              type="number"
+              min="0.001"
+              step="any"
+              class="mr-input is-num"
+              [ngModel]="formQuantity()"
+              (ngModelChange)="formQuantity.set(+$event)"
+            />
+          </label>
+
+          <div class="mr-meta">
+            <span class="mr-label">ĐVT</span>
+            <span class="mr-val">{{ selectedIngredient()?.unit || '—' }}</span>
+          </div>
+
+          <div class="mr-meta">
+            <span class="mr-label">Giá vốn dòng</span>
+            <span class="mr-val is-cost">{{ estimatedLineCost() | number: '1.0-0' }} ₫</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="mr-foot">
+        <app-admin-button [disabled]="isSaving()" (clicked)="closeModal()">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSaving()"
+          (clicked)="saveRecipe()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu' }}</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}

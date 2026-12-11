@@ -44,17 +44,17 @@
 }
 
 .admin-checkbox:hover:not(.is-disabled) .admin-checkbox-box {
-  border-color: var(--color-xanh-dam);
+  border-color: var(--color-do);
 }
 
 .admin-checkbox-native:focus-visible + .admin-checkbox-box {
-  outline: 2px solid var(--color-xanh-dam);
+  outline: 2px solid var(--color-do);
   outline-offset: 1px;
 }
 
 .admin-checkbox.is-checked .admin-checkbox-box {
-  background-color: var(--color-xanh-dam);
-  border-color: var(--color-xanh-dam);
+  background-color: var(--color-do);
+  border-color: var(--color-do);
 }
 
 .admin-checkbox.is-disabled .admin-checkbox-box {

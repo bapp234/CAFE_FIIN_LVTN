@@ -35,21 +35,48 @@ public sealed class ErpProductsController(IErpProductsRepository repo) : Control
             await repo.GetProductsAsync(search, categoryId, isActive, sortOrder, offset, limit),
             "Lấy danh sách món thành công."));
 
+    [HttpGet("products/combo-candidates")]
+    public async Task<IActionResult> GetComboCandidateVariants()
+        => Ok(ApiResponse<object>.Ok(await repo.GetComboCandidateVariantsAsync()));
+
+    [HttpGet("products/{productId:int}")]
+    public async Task<IActionResult> GetProductDetail(int productId)
+    {
+        var detail = await repo.GetProductDetailAsync(productId);
+        if (detail == null)
+            return NotFound(ApiResponse.Fail("Không tìm thấy sản phẩm."));
+        return Ok(ApiResponse<object>.Ok(detail));
+    }
+
     [HttpPost("products")]
     public async Task<IActionResult> SaveProduct([FromBody] SaveProductRequest request)
     {
         if (string.IsNullOrWhiteSpace(request.ProductCode) || string.IsNullOrWhiteSpace(request.ProductName))
-            return BadRequest(ApiResponse.Fail("Vui lòng nhập mã món và tên món."));
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập mã sản phẩm và tên sản phẩm."));
 
-        var productId = await repo.SaveProductAsync(request);
-        return Ok(ApiResponse<object>.Ok(new { productId }, "Lưu món thành công."));
+        try
+        {
+            var productId = await repo.SaveProductAsync(request);
+            return Ok(ApiResponse<object>.Ok(new { productId }, "Lưu sản phẩm thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpDelete("products/{productId:int}")]
     public async Task<IActionResult> DeleteProduct(int productId)
     {
-        await repo.DeleteProductAsync(productId);
-        return Ok(ApiResponse.Ok("Đã xóa món."));
+        try
+        {
+            await repo.DeleteProductAsync(productId);
+            return Ok(ApiResponse.Ok("Đã xóa sản phẩm."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("categories")]

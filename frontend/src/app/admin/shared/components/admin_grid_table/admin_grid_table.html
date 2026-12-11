@@ -62,12 +62,27 @@
               [attr.aria-sort]="ariaSort(col)"
               (click)="onSort(col)"
             >
-              <span class="gt-th-content">
-                <span class="gt-th-label">{{ col.label }}</span>
-                @if (col.sortable) {
-                  <span class="gt-sort-icon" aria-hidden="true">{{ sortIcon(col) }}</span>
+              <div class="gt-th-inner">
+                <span class="gt-th-content">
+                  <span class="gt-th-label">{{ col.label }}</span>
+                  @if (col.sortable) {
+                    <span class="gt-sort-icon" aria-hidden="true">{{ sortIcon(col) }}</span>
+                  }
+                </span>
+                @if (col.filterable) {
+                  <button
+                    type="button"
+                    class="gt-filter-trigger"
+                    [class.is-active]="isColumnFiltered(col)"
+                    [class.is-open]="openFilterColKey() === col.key"
+                    [title]="'Lọc theo ' + col.label"
+                    [attr.aria-label]="'Lọc cột ' + col.label"
+                    (click)="toggleFilterMenu($event, col)"
+                  >
+                    <svg lucideListFilter aria-hidden="true"></svg>
+                  </button>
                 }
-              </span>
+              </div>
               @if (resizable()) {
                 <span
                   class="gt-col-resizer"
@@ -280,4 +295,60 @@
       </tbody>
     </table>
   </div>
+
+  @if (openFilterCol(); as filterCol) {
+    <div class="gt-filter-backdrop" (click)="closeFilterMenu()"></div>
+    <div
+      class="gt-filter-popover"
+      role="dialog"
+      [attr.aria-label]="'Lọc cột ' + filterCol.label"
+      [style.top.px]="filterPopoverPos().top"
+      [style.left.px]="filterPopoverPos().left"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="gt-filter-header">
+        <span class="gt-filter-title">{{ filterCol.label }}</span>
+        @if (isColumnFiltered(filterCol)) {
+          <button type="button" class="gt-filter-clear" (click)="clearColumnFilter(filterCol)">
+            Xóa lọc
+          </button>
+        }
+      </div>
+
+      @if (openFilterAllOptions().length > 6) {
+        <div class="gt-filter-search-wrap">
+          <input
+            type="text"
+            class="gt-filter-search"
+            placeholder="Tìm giá trị..."
+            [value]="filterSearchText()"
+            (input)="onFilterSearchInput($event)"
+          />
+        </div>
+      }
+
+      <div class="gt-filter-list">
+        @if (openFilterOptions().length === 0) {
+          <div class="gt-filter-empty">Không có giá trị phù hợp</div>
+        } @else {
+          @for (opt of openFilterOptions(); track opt) {
+            <label class="gt-filter-option">
+              <input
+                type="checkbox"
+                class="gt-filter-checkbox"
+                [checked]="isFilterOptionSelected(filterCol, opt)"
+                (change)="toggleFilterValue(filterCol, opt)"
+              />
+              <span class="gt-filter-option-label" [title]="opt">{{ opt }}</span>
+            </label>
+          }
+        }
+      </div>
+
+      <div class="gt-filter-footer">
+        <span class="gt-filter-count">{{ openFilterAllOptions().length }} giá trị</span>
+        <button type="button" class="gt-filter-done" (click)="closeFilterMenu()">Đóng</button>
+      </div>
+    </div>
+  }
 </div>

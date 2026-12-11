@@ -8,141 +8,22 @@
   width: 100%;
 }
 
-/* ==========================================================================
-   THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR)
-   ========================================================================== */
-.sub-header-stripe {
-  background-color: var(--color-be-card);
-  border-bottom: 1px solid var(--color-vien-co);
-  padding: 0.5rem 1rem;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: nowrap;
-  gap: 0.625rem;
-}
-
-@media (max-width: 1099px) {
-  .sub-header-stripe {
-    flex-wrap: wrap;
-  }
-}
-
-@media (min-width: 1024px) {
-  .sub-header-stripe {
-    padding-left: 2rem;
-    padding-right: 2rem;
-  }
-}
-
 .stripe-left,
 .stripe-right {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.5rem;
 }
 
-.stripe-left {
-  flex: 1 1 auto;
-  min-width: 0;
-}
-
-.stripe-right {
-  flex: 0 0 auto;
-}
-
-.stripe-left > * {
-  flex-shrink: 0;
-}
-
-.stripe-left > .sub-search-wrap {
-  flex: 1 1 12rem;
-  min-width: 8rem;
-  max-width: 16.5rem;
-}
-
-.combo-branch {
-  --combo-width: 10rem;
-}
-
-.combo-position {
-  --combo-width: 10.5rem;
-}
-
-/* ==========================================================================
-   CHECKBOX SELECT ALL NHỎ & NÚT THAO TÁC SỬA / XÓA
-   ========================================================================== */
-.select-all-box {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.375rem;
-  padding: 0.375rem 0.625rem;
-  background-color: var(--color-trang);
-  border: 1px solid var(--color-vien-co);
-  border-radius: 0.25rem;
-  cursor: pointer;
-  user-select: none;
-  transition: all 0.15s ease;
-  height: 2.125rem;
-  box-sizing: border-box;
-}
-
-.select-all-box:hover {
-  background-color: var(--color-be);
-  border-color: var(--color-nau-nhat);
-}
-
-.select-all-checkbox {
-  width: 0.875rem;
-  height: 0.875rem;
-  accent-color: var(--color-xanh-dam);
-  cursor: pointer;
-  margin: 0;
-}
-
-.select-all-text {
-  font-size: 0.75rem;
-  font-weight: 600;
-  color: var(--color-nau-dam);
-  line-height: 1;
-  white-space: nowrap;
+.sub-search-wrap {
+  width: 15.5rem;
 }
 
 .action-btn-icon {
   width: 0.875rem;
   height: 0.875rem;
   flex-shrink: 0;
-}
-
-/* ==========================================================================
-   BADGE & NÚT BỎ CHỌN NHÂN SỰ
-   ========================================================================== */
-.selected-count-badge {
-  font-size: 0.75rem;
-  font-weight: 500;
-  color: var(--color-nau-dam);
-  background-color: var(--color-be);
-  padding: 0.25rem 0.625rem;
-  border-radius: 0.25rem;
-  border: 1px solid var(--color-vien-co);
-}
-
-.btn-clear-selection {
-  font-size: 0.75rem;
-  padding: 0.125rem 0.5rem;
-  border-radius: 0.25rem;
-  margin-right: 0.25rem;
-  cursor: pointer;
-  border: 1px solid var(--color-vien-co);
-  background-color: var(--color-trang);
-  color: var(--color-nau-xam);
-  transition: all 0.15s ease;
-}
-
-.btn-clear-selection:hover {
-  border-color: var(--color-do) !important;
-  color: var(--color-do) !important;
-  background-color: rgba(155, 45, 32, 0.08) !important;
 }
 
 /* ==========================================================================
@@ -182,21 +63,8 @@
 }
 
 /* ==========================================================================
-   NÚT HỦY / ĐÓNG VỚI HOVER BIẾN MÀU ĐỎ
+   TIỆN ÍCH & MODAL ĐÓNG
    ========================================================================== */
-.btn-cancel-action {
-  border: 1px solid var(--color-vien-co);
-  background-color: var(--color-trang);
-  color: var(--color-nau-xam);
-  transition: all 0.15s ease;
-}
-
-.btn-cancel-action:hover {
-  border-color: var(--color-do) !important;
-  color: var(--color-do) !important;
-  background-color: rgba(155, 45, 32, 0.08) !important;
-}
-
 .btn-close-modal {
   padding: 0.375rem;
   border-radius: 0.5rem;
@@ -212,9 +80,6 @@
   background-color: rgba(155, 45, 32, 0.08) !important;
 }
 
-/* ==========================================================================
-   INPUT ẨN & TIỆN ÍCH HOẠT HỌA
-   ========================================================================== */
 .hidden-file-input {
   display: none;
 }
@@ -233,7 +98,7 @@
 }
 
 /* ==========================================================================
-   MODAL 2: TIẾN TRÌNH UPLOAD VÀ PHÂN TÍCH EXCEL
+   MODAL TIẾN TRÌNH ĐỌC EXCEL
    ========================================================================== */
 .upload-overlay-backdrop {
   position: fixed;
@@ -315,4 +180,3 @@
   display: block;
   font-family: monospace;
 }
-

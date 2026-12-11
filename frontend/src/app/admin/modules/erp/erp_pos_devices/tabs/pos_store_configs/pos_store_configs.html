@@ -1,0 +1,66 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <span class="count-badge">Tổng chi nhánh: {{ rows().length }}</span>
+  </div>
+  <div class="stripe-right">
+    <app-admin-button (clicked)="loadConfigs()" [disabled]="isLoading()">Tải lại</app-admin-button>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>Chi nhánh</th>
+        <th class="col-center">Sơ đồ thẻ bàn</th>
+        <th class="col-center">Ngồi ghép (1 bàn nhiều đơn)</th>
+        <th class="col-center">Màn hình pha chế KDS</th>
+        <th>MST / Ký hiệu HĐĐT</th>
+        <th class="col-actions">Lưu</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (r of rows(); track r.branchId) {
+        <tr>
+          <td>
+            <div class="cell-main">{{ r.branchCode }} · {{ r.branchName }}</div>
+            <div class="cell-sub">{{ r.branchAddress || 'Chưa cập nhật địa chỉ' }}</div>
+          </td>
+          <td class="col-center">
+            <input type="checkbox" class="cfg-check" [(ngModel)]="r.enableFloorMap" />
+          </td>
+          <td class="col-center">
+            <input
+              type="checkbox"
+              class="cfg-check"
+              [(ngModel)]="r.allowMultiOrderPerTable"
+              [disabled]="!r.enableFloorMap"
+            />
+          </td>
+          <td class="col-center">
+            <input type="checkbox" class="cfg-check" [(ngModel)]="r.enableKds" />
+          </td>
+          <td>
+            <div class="cell-main">{{ r.storeTaxCode }}</div>
+            <div class="cell-sub">Ký hiệu: {{ r.invoiceSeries }}</div>
+          </td>
+          <td class="col-actions">
+            <app-admin-button
+              variant="primary"
+              [disabled]="savingBranchId() === r.branchId"
+              (clicked)="saveBranch(r)"
+            >
+              {{ savingBranchId() === r.branchId ? 'Đang lưu...' : 'Lưu' }}
+            </app-admin-button>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6" class="empty-row">
+            Chưa có chi nhánh nào. Tạo chi nhánh mới trước để cấu hình chế độ vận hành POS.
+          </td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>

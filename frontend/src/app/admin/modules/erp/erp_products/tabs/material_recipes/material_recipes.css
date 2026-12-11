@@ -1,0 +1,196 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  gap: 0.75rem;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sub-search-wrap {
+  width: 17rem;
+  max-width: 100%;
+}
+
+.spin-icon {
+  animation: mr-spin 0.9s linear infinite;
+}
+
+@keyframes mr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.mr-grid-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.mr-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-den) 48%, transparent);
+}
+
+.mr-card {
+  width: 100%;
+  max-width: 34rem;
+  background: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 44px color-mix(in srgb, var(--color-den) 24%, transparent);
+  overflow: hidden;
+}
+
+.mr-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.75rem 1.1rem;
+  background: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.mr-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.mr-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-do) 12%, var(--color-trang));
+  color: var(--color-do);
+}
+
+.mr-title {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.mr-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85rem;
+  height: 1.85rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.mr-close:hover {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}
+
+.mr-body {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.mr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.mr-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.mr-req {
+  color: var(--color-do);
+}
+
+.mr-input {
+  height: 2.1rem;
+  padding: 0 0.55rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: 0.83rem;
+}
+
+.mr-input:focus {
+  outline: none;
+  border-color: var(--color-do);
+}
+
+.mr-input.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-qty-row {
+  display: grid;
+  grid-template-columns: 1fr 5rem 8rem;
+  gap: 0.65rem;
+  align-items: end;
+}
+
+.mr-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.24rem;
+}
+
+.mr-val {
+  height: 2.1rem;
+  display: inline-flex;
+  align-items: center;
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.mr-val.is-cost {
+  color: var(--color-xanh-dam);
+  font-variant-numeric: tabular-nums;
+}
+
+.mr-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.7rem 1.1rem;
+  background: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+}

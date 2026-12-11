@@ -25,4 +25,11 @@ public interface IHrmRoleSettingsRepository
     Task<IEnumerable<RoleModalItemDto>> GetEmployeeRolesForModalAsync(int employeeId);
     Task<bool> AssignRolesToEmployeeAsync(int employeeId, string roleIds);
     Task<RolePermissionMatrixDto> GetRolePermissionMatrixAsync();
+
+    // Nhóm quyền & Quyền riêng (RBAC + Per-User Override)
+    Task<IEnumerable<PermissionGroupDto>> GetPermissionGroupsAsync();
+    Task<int> SavePermissionGroupAsync(SavePermissionGroupRequest request);
+    Task<bool> DeletePermissionGroupAsync(int roleId);
+    Task<EmployeeAccessDetailDto?> GetEmployeeAccessDetailAsync(int employeeId);
+    Task<bool> SaveEmployeeAccessAsync(int employeeId, SaveEmployeeAccessRequest request, string? updatedBy);
 }

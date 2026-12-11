@@ -1,0 +1,28 @@
+@let p = product();
+<div
+  role="button"
+  tabindex="0"
+  class="product-card"
+  [class.sold-out]="p.isSoldOut"
+  (click)="cardClick.emit(p)"
+  (keydown.enter)="cardClick.emit(p)"
+>
+  <div class="prod-visual">
+    @if (p.imageUrl) {
+      <img [src]="p.imageUrl" [alt]="p.productName" class="prod-img" loading="lazy" />
+    } @else {
+      <app-pos-category-art [categoryId]="p.categoryId" />
+    }
+
+    @if (p.isSoldOut) {
+      <div class="soldout-overlay">
+        <span class="soldout-pill">Tạm hết</span>
+      </div>
+    }
+  </div>
+
+  <div class="prod-body">
+    <div class="prod-name">{{ p.productName }}</div>
+    <div class="prod-price">{{ priceText() }}</div>
+  </div>
+</div>

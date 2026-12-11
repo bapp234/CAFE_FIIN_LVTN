@@ -1,0 +1,196 @@
+@if (pos.printPreview(); as preview) {
+  <div class="pos-modal-backdrop" (click)="pos.printPreview.set(null)">
+    <div class="pos-modal" (click)="$event.stopPropagation()">
+      <!-- Modal Header -->
+      <div class="pos-modal-head">
+        <h3>{{ preview.type === 'STICKERS' ? 'Xem trước tem dán ly (50×30mm)' : 'Xem trước hóa đơn (K80)' }}</h3>
+        <button type="button" class="pos-close-btn" aria-label="Đóng" (click)="pos.printPreview.set(null)">✕</button>
+      </div>
+
+      <!-- Desk Canvas with Thermal Paper -->
+      <div class="pos-modal-body">
+        @if (preview.type === 'STICKERS' && preview.stickers) {
+          <div class="sticker-stack">
+            @for (st of preview.stickers; track st.index) {
+              <div class="sticker-label">
+                <div class="sticker-top">
+                  <span class="sticker-brand">FIIN COFFEE</span>
+                  <span class="sticker-idx">{{ st.index }}</span>
+                </div>
+                <div class="sticker-name">{{ st.productName }}</div>
+                @if (st.meta) {
+                  <div class="sticker-meta">{{ st.meta }}</div>
+                }
+                @if (st.toppings) {
+                  <div class="sticker-meta">{{ st.toppings }}</div>
+                }
+                @if (st.notes) {
+                  <div class="sticker-note">Ghi chú: {{ st.notes }}</div>
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <div class="receipt-paper">
+            <!-- Brand Header -->
+            <div class="rcpt-brand">
+              <div class="rcpt-logo">FIIN COFFEE SÀI GÒN</div>
+              <div class="rcpt-addr">128 Nguyễn Huệ, Q.1, TP. Hồ Chí Minh</div>
+              <div class="rcpt-addr">Hotline: 028 3822 1975</div>
+              @if (preview.storeTaxCode) {
+                <div class="rcpt-addr">MST: {{ preview.storeTaxCode }}</div>
+              }
+            </div>
+
+            <div class="rcpt-divider"></div>
+
+            <!-- Document Title -->
+            <div class="rcpt-doc-title">{{ preview.title }}</div>
+
+            <!-- Order Metadata -->
+            <div class="rcpt-meta">
+              <div class="rcpt-meta-row">
+                <span>Số HĐ:</span>
+                <strong>{{ preview.orderCode }}</strong>
+              </div>
+              @if (preview.eInvoiceNo) {
+                <div class="rcpt-meta-row">
+                  <span>Số HĐĐT:</span>
+                  <strong>{{ preview.eInvoiceNo }}</strong>
+                </div>
+              }
+              <div class="rcpt-meta-row">
+                <span>Ngày giờ:</span>
+                <span>{{ todayStr }} · {{ preview.createdAt }}</span>
+              </div>
+              <div class="rcpt-meta-row">
+                <span>Phục vụ:</span>
+                <strong>{{ preview.tableName }}</strong>
+              </div>
+              @if (preview.cashierName) {
+                <div class="rcpt-meta-row">
+                  <span>Thu ngân:</span>
+                  <span>{{ preview.cashierName }}</span>
+                </div>
+              }
+              @if (preview.customerName) {
+                <div class="rcpt-meta-row">
+                  <span>Thành viên:</span>
+                  <span>
+                    {{ preview.customerName }}
+                    @if (preview.earnedPoints) {
+                      (+{{ preview.earnedPoints }} điểm)
+                    }
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (preview.vatBuyer; as buyer) {
+              <div class="rcpt-vat-buyer">
+                <div><strong>Đơn vị:</strong> {{ buyer.companyName }}</div>
+                <div><strong>MST:</strong> {{ buyer.taxCode }}</div>
+                <div><strong>Địa chỉ:</strong> {{ buyer.address }}</div>
+              </div>
+            }
+
+            <div class="rcpt-divider"></div>
+
+            <!-- Itemized Table -->
+            @if (preview.items?.length) {
+              <div class="rcpt-table-head">
+                <span class="col-item">Tên món</span>
+                <span class="col-qty">SL</span>
+                <span class="col-amt">T.Tiền</span>
+              </div>
+
+              <div class="rcpt-items">
+                @for (item of preview.items; track $index) {
+                  <div class="rcpt-item">
+                    <div class="rcpt-item-main">
+                      <span class="col-item">{{ item.name }} ({{ item.size }})</span>
+                      <span class="col-qty">{{ item.qty }}</span>
+                      <span class="col-amt">{{ pos.fmt(item.total) }}</span>
+                    </div>
+                    @if (item.meta) {
+                      <div class="rcpt-item-meta">{{ item.meta }}</div>
+                    }
+                  </div>
+                }
+              </div>
+            } @else {
+              <div class="rcpt-items">
+                @for (line of preview.lines; track line) {
+                  <div class="rcpt-fallback-line">{{ line }}</div>
+                }
+              </div>
+            }
+
+            <!-- Totals -->
+            @if (preview.totals; as t) {
+              <div class="rcpt-divider"></div>
+              <div class="rcpt-totals">
+                <div class="rcpt-tot-row">
+                  <span>Tạm tính</span>
+                  <span>{{ pos.fmt(t.subTotal) }}</span>
+                </div>
+                @if (t.orderDiscountTotal > 0) {
+                  <div class="rcpt-tot-row">
+                    <span>Giảm giá{{ preview.voucherCode ? ' (' + preview.voucherCode + ')' : '' }}</span>
+                    <span>−{{ pos.fmt(t.orderDiscountTotal) }}</span>
+                  </div>
+                }
+                <div class="rcpt-divider solid"></div>
+                @if (preview.netTotal !== undefined && preview.vatAmount !== undefined) {
+                  <div class="rcpt-tot-row">
+                    <span>Tiền hàng (chưa VAT)</span>
+                    <span>{{ pos.fmt(preview.netTotal) }}</span>
+                  </div>
+                  <div class="rcpt-tot-row">
+                    <span>Thuế GTGT ({{ preview.vatRate ?? 8 }}%)</span>
+                    <span>{{ pos.fmt(preview.vatAmount) }}</span>
+                  </div>
+                }
+                <div class="rcpt-tot-row grand">
+                  <span>TỔNG THANH TOÁN</span>
+                  <span>{{ pos.fmt(t.finalTotal) }}</span>
+                </div>
+                @if (preview.netTotal === undefined || preview.vatAmount === undefined) {
+                  <div class="rcpt-vat-note">
+                    (Đã bao gồm VAT 8%: {{ pos.fmt(t.vatIncluded) }})
+                  </div>
+                }
+                @if (preview.paymentMethodLabel) {
+                  <div class="rcpt-pay-method">
+                    <span>Hình thức:</span>
+                    <strong>{{ preview.paymentMethodLabel }}</strong>
+                  </div>
+                }
+              </div>
+            }
+
+            <div class="rcpt-divider"></div>
+
+            <!-- Footer -->
+            <div class="rcpt-footer">
+              <div class="rcpt-wifi">Wi-Fi: FiinCoffee_SG · Pass: saigon1975</div>
+              @if (preview.lookupCode) {
+                <div class="rcpt-vat-lookup">
+                  <div>Tra cứu HĐĐT: <strong>{{ preview.lookupCode }}</strong></div>
+                  <div>einvoice.fiincoffee.vn</div>
+                </div>
+              }
+              <div class="rcpt-thanks">Cảm ơn quý khách &amp; hẹn gặp lại!</div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <!-- Modal Footer -->
+      <div class="pos-modal-foot">
+        <button type="button" class="pos-btn-secondary" (click)="pos.printPreview.set(null)">Đóng</button>
+        <button type="button" class="pos-btn-primary" (click)="printNow()">In hóa đơn</button>
+      </div>
+    </div>
+  </div>
+}

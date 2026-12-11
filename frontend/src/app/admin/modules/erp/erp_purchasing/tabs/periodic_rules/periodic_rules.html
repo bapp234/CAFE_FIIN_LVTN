@@ -1,0 +1,157 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <app-admin-button (clicked)="loadAll()">
+      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    </app-admin-button>
+    <span class="count-badge">Đến hạn hôm nay: <b style="color: var(--color-do)">{{ dueCount() }}</b></span>
+  </div>
+  <div class="stripe-right">
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving() || dueCount() === 0" (clicked)="generateDueRfqs()">
+      <svg lucidePlay aria-hidden="true"></svg><span>Sinh RFQ đến hạn ({{ dueCount() }})</span>
+    </app-admin-button>
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openAddModal()">
+      <svg lucidePlus aria-hidden="true"></svg><span>Thêm lịch định kỳ</span>
+    </app-admin-button>
+  </div>
+</div>
+
+<div class="periodic-wrap">
+  <section class="panel-box">
+    <h3 class="panel-title">Lịch đặt hàng định kỳ theo Nhà cung cấp</h3>
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Nhà cung cấp</th>
+          <th>Mặt hàng / Vật tư</th>
+          <th>ĐVT</th>
+          <th class="r">SL định kỳ</th>
+          <th>Chu kỳ</th>
+          <th>Kỳ tiếp theo</th>
+          <th>Trạng thái</th>
+          <th class="c">Xóa</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (r of rules(); track r.ruleId) {
+          <tr>
+            <td><b>{{ r.supplierName }}</b></td>
+            <td>{{ r.itemName }}</td>
+            <td>{{ r.unit }}</td>
+            <td class="r"><b>{{ r.defaultQty | number:'1.0-2' }}</b></td>
+            <td>{{ cycleLabel(r.cycleType) }}</td>
+            <td>{{ r.nextRunDate }}</td>
+            <td>
+              <span class="due-pill" [class.is-due]="r.isDue">{{ r.isDue ? 'Đến hạn tạo RFQ' : 'Chưa đến hạn' }}</span>
+            </td>
+            <td class="c">
+              <button type="button" class="del-btn" (click)="deleteRule(r.ruleId)" title="Xóa">
+                <svg lucideTrash2 aria-hidden="true"></svg>
+              </button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty-cell">Chưa có lịch đặt hàng định kỳ nào.</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+
+  <section class="panel-box">
+    <h3 class="panel-title">Hàng sắp hết tồn kho (Tồn ≤ Mức cảnh báo)</h3>
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Mã kho</th>
+          <th>Tên hàng / Vật tư</th>
+          <th>ĐVT</th>
+          <th class="r">Tồn hiện tại</th>
+          <th class="r">Mức cảnh báo</th>
+          <th class="r">Đề xuất nhập</th>
+          <th class="c">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (it of lowStock(); track it.variantId) {
+          <tr>
+            <td><b>{{ it.productCode }}</b></td>
+            <td>{{ it.itemName }}</td>
+            <td>{{ it.unit }}</td>
+            <td class="r" style="color: var(--color-do); font-weight: 700">{{ it.currentStock | number:'1.0-2' }}</td>
+            <td class="r">{{ it.reorderLevel | number:'1.0-2' }}</td>
+            <td class="r"><b>{{ it.suggestedOrderQty | number:'1.0-2' }}</b></td>
+            <td class="c">
+              <button type="button" class="quick-btn" (click)="openAddModal(it)">+ Đưa vào lịch nhập</button>
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="7" class="empty-cell">Kho tổng hiện chưa có mặt hàng nào dưới ngưỡng cảnh báo.</td></tr>
+        }
+      </tbody>
+    </table>
+  </section>
+</div>
+
+@if (showModal()) {
+  <div class="modal-backdrop" (click)="showModal.set(false)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Thêm lịch yêu cầu nhập hàng định kỳ</h3>
+        <button type="button" class="close-btn" (click)="showModal.set(false)"><svg lucideX aria-hidden="true"></svg></button>
+      </div>
+      <div class="modal-body">
+        <label>Nhà cung cấp *</label>
+        <select class="f-input" [ngModel]="fSupplierId()" (ngModelChange)="fSupplierId.set(+$event)">
+          @for (s of suppliers(); track s.supplierId) {
+            <option [value]="s.supplierId">{{ s.supplierName }}</option>
+          }
+        </select>
+
+        <label>Mặt hàng trong kho (hoặc để trống để nhập tên mới)</label>
+        <select class="f-input" [ngModel]="fVariantId()" (ngModelChange)="fVariantId.set($event ? +$event : null)">
+          <option [ngValue]="null">-- Gõ tên hàng mới bên dưới --</option>
+          @for (v of variants(); track v.variantId) {
+            <option [value]="v.variantId">[{{ v.productCode }}] {{ v.productName }} ({{ v.unit }})</option>
+          }
+        </select>
+
+        @if (!fVariantId()) {
+          <div class="two-col">
+            <div>
+              <label>Tên hàng mới *</label>
+              <input type="text" class="f-input" placeholder="VD: Hạt cà phê Arabica" [ngModel]="fCustomName()" (ngModelChange)="fCustomName.set($event)" />
+            </div>
+            <div>
+              <label>ĐVT</label>
+              <input type="text" class="f-input" [ngModel]="fCustomUnit()" (ngModelChange)="fCustomUnit.set($event)" />
+            </div>
+          </div>
+        }
+
+        <div class="three-col">
+          <div>
+            <label>Số lượng định kỳ</label>
+            <input type="number" class="f-input" min="1" [ngModel]="fDefaultQty()" (ngModelChange)="fDefaultQty.set(+$event)" />
+          </div>
+          <div>
+            <label>Chu kỳ</label>
+            <select class="f-input" [ngModel]="fCycleType()" (ngModelChange)="fCycleType.set($event)">
+              <option value="Weekly">Hàng tuần</option>
+              <option value="BiWeekly">2 tuần / lần</option>
+              <option value="Monthly">Hàng tháng</option>
+            </select>
+          </div>
+          <div>
+            <label>Ngày sinh RFQ kế tiếp</label>
+            <input type="date" class="f-input" [ngModel]="fNextRunDate()" (ngModelChange)="fNextRunDate.set($event)" />
+          </div>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <app-admin-button (clicked)="showModal.set(false)"><span>Hủy</span></app-admin-button>
+        <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="saveRule()">
+          <span>Lưu lịch</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}

@@ -91,16 +91,19 @@ export class PageLanding implements OnInit {
         firstValueFrom(this.cmsPublicService.getPageSections('GLOBAL')),
       ]);
 
-      if (landingRes.success && landingRes.data) {
+      if (landingRes.success && Array.isArray(landingRes.data)) {
         this.landingSections.set(landingRes.data);
-        this.sectionsLoaded.set(true);
+      } else {
+        this.landingSections.set([]);
       }
 
-      if (globalRes.success && globalRes.data) {
+      if (globalRes.success && Array.isArray(globalRes.data)) {
         this.showFooter.set(globalRes.data.some((s) => s.placementCode === 'GLOBAL_FOOTER'));
       }
     } catch {
-      // Giữ layout mặc định nếu API chưa sẵn sàng
+      this.landingSections.set([]);
+    } finally {
+      this.sectionsLoaded.set(true);
     }
   }
 }

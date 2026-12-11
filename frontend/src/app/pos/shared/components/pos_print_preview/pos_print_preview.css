@@ -1,0 +1,370 @@
+@reference "../../../../../styles.css";
+
+.pos-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background-color: rgba(28, 21, 18, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pos-modal {
+  width: 100%;
+  max-width: 420px;
+  max-height: 92dvh;
+  background-color: var(--color-be);
+  border: 2px solid var(--color-nau-dat);
+  border-radius: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+
+.pos-modal-head {
+  padding: 10px 14px;
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.head-left {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pos-modal-head h3 {
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+.drawer-pill {
+  font-size: 0.68rem;
+  font-weight: 700;
+  padding: 2px 7px;
+  background-color: rgba(255, 255, 255, 0.16);
+  color: var(--color-trang);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+}
+
+.drawer-pill.opened {
+  background-color: var(--color-xanh-dam);
+  border-color: transparent;
+}
+
+.pos-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-trang);
+  font-size: 1rem;
+  cursor: pointer;
+  padding: 2px 6px;
+}
+
+.pos-modal-body {
+  padding: 18px 16px 24px;
+  overflow-y: auto;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  background-color: var(--color-be);
+}
+
+/* 80mm Thermal Receipt Paper */
+.receipt-paper {
+  position: relative;
+  width: 100%;
+  max-width: 312px;
+  height: fit-content;
+  margin-bottom: 10px;
+  padding: 18px 16px 22px;
+  background-color: #ffffff;
+  color: #1c1512;
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  box-shadow: 0 6px 20px rgba(28, 21, 18, 0.14);
+  border-top: 3px solid var(--color-nau-dat);
+}
+
+/* Subtle serrated tear edge at bottom of thermal paper */
+.receipt-paper::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -6px;
+  height: 6px;
+  background: radial-gradient(circle at 6px 6px, transparent 5px, #ffffff 5.5px);
+  background-size: 12px 6px;
+}
+
+.rcpt-brand {
+  text-align: center;
+}
+
+.rcpt-logo {
+  font-family: var(--font-ui);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: #1c1512;
+}
+
+.rcpt-addr {
+  font-size: 0.7rem;
+  color: #554840;
+  margin-top: 1px;
+}
+
+.rcpt-divider {
+  border-top: 1px dashed #8a7b70;
+  margin: 10px 0;
+}
+
+.rcpt-divider.solid {
+  border-top: 1.5px solid #1c1512;
+  margin: 6px 0;
+}
+
+.rcpt-doc-title {
+  text-align: center;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  margin-bottom: 8px;
+}
+
+.rcpt-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.73rem;
+}
+
+.rcpt-meta-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.rcpt-meta-row span:first-child {
+  color: #554840;
+}
+
+/* Item Table */
+.rcpt-table-head {
+  display: grid;
+  grid-template-columns: 1fr 28px 74px;
+  gap: 4px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: #554840;
+  padding-bottom: 4px;
+  border-bottom: 1px solid #d6cdc4;
+  margin-bottom: 6px;
+}
+
+.rcpt-items {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.rcpt-item-main {
+  display: grid;
+  grid-template-columns: 1fr 28px 74px;
+  gap: 4px;
+  align-items: baseline;
+  font-weight: 700;
+}
+
+.col-qty {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.col-amt {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.rcpt-item-meta {
+  font-size: 0.69rem;
+  color: #6b5e54;
+  padding-left: 6px;
+  margin-top: 1px;
+}
+
+.rcpt-fallback-line {
+  font-size: 0.76rem;
+}
+
+/* Totals */
+.rcpt-totals {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rcpt-tot-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.rcpt-tot-row.grand {
+  font-family: var(--font-ui);
+  font-size: 0.94rem;
+  font-weight: 800;
+}
+
+.rcpt-vat-note {
+  font-size: 0.68rem;
+  color: #6b5e54;
+  text-align: right;
+}
+
+.rcpt-vat-buyer {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px dashed #bfb4aa;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.71rem;
+}
+
+.rcpt-vat-lookup {
+  margin-top: 4px;
+  padding-top: 5px;
+  border-top: 1px dotted #bfb4aa;
+  font-size: 0.68rem;
+  color: #4a3f37;
+}
+
+.rcpt-pay-method {
+  margin-top: 6px;
+  padding-top: 5px;
+  border-top: 1px dotted #bfb4aa;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 0.72rem;
+}
+
+/* Footer */
+.rcpt-footer {
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.rcpt-wifi {
+  font-size: 0.7rem;
+  color: #554840;
+}
+
+.rcpt-thanks {
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* Sticker Labels (50x30mm style) */
+.sticker-stack {
+  width: 100%;
+  max-width: 280px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sticker-label {
+  padding: 10px 12px;
+  background-color: #ffffff;
+  border: 1.5px solid #1c1512;
+  font-family: var(--font-ui);
+  color: #1c1512;
+  box-shadow: 0 3px 10px rgba(28, 21, 18, 0.1);
+}
+
+.sticker-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px dashed #8a7b70;
+  padding-bottom: 4px;
+  margin-bottom: 5px;
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.sticker-name {
+  font-size: 0.92rem;
+  font-weight: 800;
+  line-height: 1.25;
+}
+
+.sticker-meta {
+  font-size: 0.74rem;
+  color: #4a3f37;
+  margin-top: 2px;
+}
+
+.sticker-note {
+  font-size: 0.72rem;
+  font-weight: 700;
+  margin-top: 3px;
+}
+
+/* Modal Footer Actions */
+.pos-modal-foot {
+  padding: 10px 14px;
+  background-color: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pos-btn-secondary {
+  height: 36px;
+  padding: 0 14px;
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-btn-primary {
+  height: 36px;
+  padding: 0 16px;
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  border: none;
+  border-radius: 0;
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}

@@ -54,12 +54,11 @@
                 class="cup-visual-link"
                 [attr.aria-label]="'Đặt món ' + drink.name"
               >
-                <img
+                <app-media-frame
                   [src]="drink.imageUrl"
                   [alt]="drink.name"
+                  fit="contain"
                   class="cup-real-img"
-                  loading="lazy"
-                  decoding="async"
                 />
                 <span class="cup-order-pill">Đặt món &rarr;</span>
               </a>
@@ -69,6 +68,8 @@
           </div>
         }
       </div>
+    } @else {
+      <p class="signature-empty-msg">Chưa có dữ liệu</p>
     }
 
     <div class="wooden-counter-assembly" data-sig-counter aria-hidden="true">

@@ -161,9 +161,9 @@ public partial class AuthController
         var modules = new List<string>();
         if (activePortal == "admin")
         {
-            if (isAdminRole || perms.Contains("CMS_MANAGE"))
+            if (isAdminRole || perms.Any(p => p.StartsWith("CMS_", StringComparison.OrdinalIgnoreCase)))
                 modules.Add("cms");
-            if (isAdminRole || perms.Contains("CRM_MANAGE") || perms.Contains("CRM_VOUCHER"))
+            if (isAdminRole || perms.Any(p => p.StartsWith("CRM_", StringComparison.OrdinalIgnoreCase)))
                 modules.Add("crm");
             if (isAdminRole || perms.Any(p => p.StartsWith("HRM_", StringComparison.OrdinalIgnoreCase) || p.Equals("PAYROLL_MANAGE", StringComparison.OrdinalIgnoreCase) || p.Equals("SYSTEM_RBAC", StringComparison.OrdinalIgnoreCase)))
                 modules.Add("hrm");

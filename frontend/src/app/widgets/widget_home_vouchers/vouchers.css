@@ -9,6 +9,18 @@
   width: 100%;
 }
 
+.vouchers-empty-msg {
+  margin: 0;
+  padding: 1.5rem 1rem;
+  background-color: var(--color-be-card);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--color-nau-xam);
+  text-align: center;
+}
+
 .vouchers-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(17.5rem, 1fr));

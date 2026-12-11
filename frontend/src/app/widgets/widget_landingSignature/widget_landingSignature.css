@@ -67,6 +67,15 @@
   color: rgba(255, 253, 247, 0.68);
 }
 
+.signature-empty-msg {
+  margin: 0 0 2rem;
+  padding: 2rem 1rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: rgba(255, 253, 247, 0.72);
+}
+
 /* Showcase Grid */
 .counter-showcase-grid {
   display: grid;

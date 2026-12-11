@@ -1,0 +1,155 @@
+<section class="floor-main">
+  <!-- COMPACT 1-ROW TOOLBAR -->
+  <header class="floor-toolbar">
+    <div class="area-tabs" role="tablist" aria-label="Khu vực bàn">
+      <button type="button" role="tab" class="area-tab" [class.active]="selectedAreaId() === 0"
+        [attr.aria-selected]="selectedAreaId() === 0" (click)="selectedAreaId.set(0)">
+        <span>Tất cả</span>
+        <span class="tab-num">{{ areaTableCount(0) }}</span>
+      </button>
+      @for (area of pos.areas(); track area.areaId) {
+      <button type="button" role="tab" class="area-tab" [class.active]="selectedAreaId() === area.areaId"
+        [attr.aria-selected]="selectedAreaId() === area.areaId" (click)="selectedAreaId.set(area.areaId)">
+        <span>{{ area.areaName }}</span>
+        <span class="tab-num">{{ areaTableCount(area.areaId) }}</span>
+      </button>
+      }
+    </div>
+
+    <div class="toolbar-right">
+      <div class="status-group" role="group" aria-label="Lọc trạng thái bàn">
+        <button type="button" class="status-btn" [class.active]="statusFilter() === 'all'"
+          (click)="statusFilter.set('all')">
+          Tất cả ({{ floorSummary().total }})
+        </button>
+        <button type="button" class="status-btn" [class.active]="statusFilter() === 'available'"
+          (click)="statusFilter.set('available')">
+          <span class="dot dot-free"></span>Trống ({{ floorSummary().available }})
+        </button>
+        <button type="button" class="status-btn" [class.active]="statusFilter() === 'occupied'"
+          (click)="statusFilter.set('occupied')">
+          <span class="dot dot-busy"></span>Có khách ({{ floorSummary().occupied }})
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- CONTEXT ACTION BAR FOR SELECTED OCCUPIED TABLE -->
+  @if (selectedTable(); as activeTbl) {
+  <div class="table-action-bar">
+    <div class="action-bar-left">
+      <strong class="active-tbl-title">{{ activeTbl.tableName }}</strong>
+
+      @if (selectedTableOrders().length > 1) {
+      <div class="order-pills" role="tablist" aria-label="Các đơn đang ngồi ghép">
+        @for (ord of selectedTableOrders(); track ord.clientOrderId; let i = $index) {
+        <button type="button" class="order-pill" [class.active]="pos.activeOrderId() === ord.clientOrderId"
+          (click)="pos.selectActiveOrder(ord.clientOrderId)">
+          {{ orderChipLabel(ord, i) }} · {{ pos.fmt(pos.computeBillTotals(ord).finalTotal) }}
+        </button>
+        }
+      </div>
+      }
+    </div>
+
+    <div class="action-bar-ops">
+      @if (canCompleteHandoff()) {
+      <button type="button" class="op-btn op-primary" (click)="completeSelectedOrderHandoff()">
+        Đã giao & Trả thẻ
+      </button>
+      } @else {
+      <button type="button" class="op-btn op-primary" (click)="goToCounter()" [disabled]="!canAddMoreItems()">Gọi thêm
+        món</button>
+      }
+
+      @if (config.allowMultiOrderPerTable()) {
+      <button type="button" class="op-btn" (click)="addSharedOrder()">+ Ngồi ghép</button>
+      }
+
+      <button type="button" class="op-btn" [disabled]="moveTargetTables().length === 0" (click)="openMoveModal()">Chuyển
+        bàn</button>
+
+      <button type="button" class="op-btn" [disabled]="mergeTargetOrders().length === 0" (click)="openMergeModal()">Gộp
+        đơn</button>
+
+      @if (canCloseActiveEmptyOrder()) {
+      <button type="button" class="op-btn op-danger" (click)="closeActiveEmptyOrder()">Hủy bàn trống</button>
+      }
+    </div>
+  </div>
+  }
+
+  <!-- TABLE GRID -->
+  <div class="table-grid-scroll">
+    <div class="table-grid">
+      @for (t of filteredTables(); track t.tableId) {
+      @let orders = tableOrders(t);
+      @let isOccupied = orders.length > 0;
+      <button type="button" class="table-card" [class.occupied]="isOccupied"
+        [class.selected]="pos.activeOrder()?.tableId === t.tableId" (click)="onTableClick(t)">
+        <div class="table-top">
+          <span class="table-code">{{ t.tableCode }}</span>
+          @if (orders.length > 1) {
+          <span class="multi-badge">{{ orders.length }} đơn</span>
+          }
+        </div>
+
+        <div class="table-center">
+          <div class="table-name">{{ t.tableName }}</div>
+          <div class="table-status-text">
+            {{ !isOccupied ? 'TRỐNG' : hasWaitingHandoff(t) ? 'CHỜ GIAO NƯỚC' : 'CÓ KHÁCH' }}
+          </div>
+        </div>
+
+        @if (isOccupied) {
+        <div class="table-live">
+          <div class="table-amount">{{ pos.fmt(tableTotal(t)) }}</div>
+          <div class="table-sub">
+            <span>{{ tableItemCount(t) }} món</span>
+            <span>· {{ formatElapsedMinutes(tableEarliestOpenedAt(t)) }}</span>
+          </div>
+        </div>
+        }
+      </button>
+      }
+    </div>
+
+    @if (filteredTables().length === 0) {
+    <div class="empty-floor-msg">Không có bàn nào khớp bộ lọc hiện tại.</div>
+    }
+  </div>
+</section>
+
+<!-- MOVE / MERGE TABLE MODAL -->
+<app-admin-modal [isOpen]="modalMode() !== null" mode="form" size="md" variant="primary"
+  [title]="modalMode() === 'move' ? 'Chuyển bàn' : 'Gộp đơn sang bàn khác'"
+  [subtitle]="selectedTable()?.tableName ?? ''"
+  [confirmText]="modalMode() === 'move' ? 'Xác nhận chuyển' : 'Xác nhận gộp'" cancelText="Đóng"
+  (confirm)="confirmModalAction()" (cancel)="closeModal()">
+
+  @if (modalMode() === 'move') {
+  <p class="modal-desc">Chọn bàn đích để chuyển đơn hiện tại sang:</p>
+  <div class="target-grid">
+    @for (tbl of moveTargetTables(); track tbl.tableId) {
+    <button type="button" class="target-item" [class.selected]="selectedTargetTableId() === tbl.tableId"
+      (click)="selectedTargetTableId.set(tbl.tableId)">
+      <strong>{{ tbl.tableName }}</strong>
+      <span>{{ tbl.tableCode }} · {{ tableOrders(tbl).length > 0 ? 'Ghép bàn' : 'Trống' }}</span>
+    </button>
+    }
+  </div>
+  }
+
+  @if (modalMode() === 'merge') {
+  <p class="modal-desc">Chọn đơn đích để gộp toàn bộ món hiện tại vào (không bắn lại KDS):</p>
+  <div class="target-list">
+    @for (ord of mergeTargetOrders(); track ord.clientOrderId) {
+    <button type="button" class="target-item" [class.selected]="selectedMergeOrderId() === ord.clientOrderId"
+      (click)="selectedMergeOrderId.set(ord.clientOrderId)">
+      <strong>{{ ord.draftLabel || ord.tableName || 'Đơn tại bàn' }}</strong>
+      <span>{{ pos.fmt(pos.computeBillTotals(ord).finalTotal) }}</span>
+    </button>
+    }
+  </div>
+  }
+</app-admin-modal>

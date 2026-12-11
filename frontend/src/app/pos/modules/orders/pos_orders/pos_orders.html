@@ -1,0 +1,207 @@
+<div class="orders-page">
+  <header class="orders-toolbar">
+    <div class="sub-tabs" role="tablist" aria-label="Phân loại đơn hàng">
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 'serving'"
+        [attr.aria-selected]="activeTab() === 'serving'"
+        (click)="activeTab.set('serving')">
+        <span>Đang phục vụ</span>
+        <span class="tab-count">{{ pos.provisionalOrders().length }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 'completed'"
+        [attr.aria-selected]="activeTab() === 'completed'"
+        (click)="activeTab.set('completed')">
+        <span>Đã hoàn thành</span>
+        <span class="tab-count">{{ pos.settledRevenueOrders().length }}</span>
+      </button>
+
+      <button
+        type="button"
+        role="tab"
+        class="sub-tab"
+        [class.active]="activeTab() === 'refunded'"
+        [attr.aria-selected]="activeTab() === 'refunded'"
+        (click)="activeTab.set('refunded')">
+        <span>Hoàn / Hủy</span>
+        <span class="tab-count">{{ pos.refundedOrCancelledOrders().length }}</span>
+      </button>
+    </div>
+
+    <div class="toolbar-right">
+      <div class="search-wrap">
+        <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="search"
+          class="orders-search"
+          [ngModel]="searchQuery()"
+          (ngModelChange)="searchQuery.set($event)"
+          placeholder="Tìm mã đơn, thẻ bàn, tên khách..."
+          aria-label="Tìm kiếm đơn hàng" />
+      </div>
+
+      <div class="kpi-pill">
+        <span class="kpi-label">Doanh thu ca</span>
+        <strong class="kpi-val">{{ pos.fmt(pos.settledRevenueTotalAmount()) }}</strong>
+      </div>
+    </div>
+  </header>
+
+  <div class="orders-scroll">
+    @if (currentList().length === 0) {
+      <div class="orders-empty">
+        <div class="empty-title">
+          @if (searchQuery().trim()) {
+            Không tìm thấy đơn phù hợp
+          } @else if (activeTab() === 'serving') {
+            Không có đơn nào đang chờ giao nước
+          } @else if (activeTab() === 'completed') {
+            Chưa có đơn hoàn thành trong ca này
+          } @else {
+            Chưa có đơn Hoàn / Hủy nào
+          }
+        </div>
+        <p class="empty-sub">
+          @if (searchQuery().trim()) {
+            Thử kiểm tra lại từ khóa "{{ searchQuery() }}".
+          } @else if (activeTab() === 'serving') {
+            Đơn sau khi thanh toán tại Quầy sẽ xuất hiện tại đây cho đến khi giao xong.
+          } @else {
+            Lịch sử đối soát sẽ tự động hiển thị tại đây.
+          }
+        </p>
+        @if (activeTab() === 'serving' && !searchQuery().trim()) {
+          <a routerLink="/pos/counter" class="empty-cta">Mở Quầy bán hàng</a>
+        }
+      </div>
+    } @else {
+      <div class="orders-grid">
+        @for (o of currentList(); track o.clientOrderId) {
+          <article class="order-card" [class.completed]="activeTab() === 'completed'" [class.refunded]="activeTab() === 'refunded'">
+            <div class="card-head">
+              <div class="card-identity">
+                <div class="card-title-row">
+                  <span class="card-table">{{ o.tableName ?? 'Tại quầy' }}</span>
+                  <span class="card-code">#{{ o.orderCode }}</span>
+                </div>
+                <div class="card-meta">
+                  <span>{{ o.createdAt }}</span>
+                  @if (o.customerName) {
+                    <span>·</span>
+                    <span>{{ o.customerName }}</span>
+                  }
+                </div>
+              </div>
+
+              <div class="card-badges">
+                @if (activeTab() === 'refunded') {
+                  <span class="badge badge-danger">{{ o.paymentStatus === 'Refunded' ? 'Đã hoàn tiền' : 'Đã hủy' }}</span>
+                } @else {
+                  <span class="badge" [class.badge-paid]="o.paymentStatus === 'Paid'" [class.badge-unpaid]="o.paymentStatus !== 'Paid'">
+                    {{ o.paymentStatus === 'Paid' ? 'Đã trả tiền' : 'Chưa thu' }}
+                  </span>
+                  <span class="badge badge-state" [class.is-ready]="o.fulfillmentStatus === 'Ready'">
+                    {{ fulfillmentLabel(o) }}
+                  </span>
+                }
+              </div>
+            </div>
+
+            <div class="card-items">
+              @for (item of o.items; track item.clientItemId) {
+                @if (item.kdsStatus !== 'Voided') {
+                  <div class="card-item-row">
+                    <div class="item-left">
+                      <span class="item-qty">{{ item.quantity }}×</span>
+                      <span class="item-name">{{ item.productName }}</span>
+                      <span class="item-size">({{ item.sizeName }})</span>
+                    </div>
+                    <span class="item-price">{{ pos.fmt(pos.calcLineTotal(item)) }}</span>
+                  </div>
+                }
+              }
+            </div>
+
+            @if (o.kdsAlertBanner && activeTab() === 'refunded') {
+              <div class="refund-banner">{{ o.kdsAlertBanner }}</div>
+            }
+
+            <div class="card-foot">
+              <div class="total-block">
+                <span class="total-label">Tổng cộng</span>
+                <strong class="card-total">{{ pos.fmt(pos.computeBillTotals(o).finalTotal) }}</strong>
+              </div>
+
+              <div class="card-actions">
+                @if (activeTab() === 'serving') {
+                  <button type="button" class="btn-subtle" (click)="reprintReceipt(o)">In lại</button>
+                  <button type="button" class="btn-subtle-danger" (click)="openRefundModal(o)">Hoàn / Hủy</button>
+                  @if (o.paymentStatus !== 'Paid') {
+                    <button type="button" class="btn-pay" (click)="openPayment(o)">Thu tiền</button>
+                  } @else {
+                    <button type="button" class="btn-confirm" (click)="confirmHandoff(o)">Đã giao món</button>
+                  }
+                } @else if (activeTab() === 'completed') {
+                  <button type="button" class="btn-subtle" (click)="reprintReceipt(o)">In lại bill</button>
+                  <button type="button" class="btn-subtle-danger" (click)="openRefundModal(o)">Hoàn tiền</button>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</div>
+
+<!-- REFUND / CANCEL REASON MODAL -->
+@if (refundTargetOrder(); as target) {
+  <div class="modal-backdrop" (click)="refundTargetOrder.set(null)">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>{{ target.paymentStatus === 'Paid' ? 'Xác nhận Hoàn tiền' : 'Xác nhận Hủy đơn' }} · #{{ target.orderCode }}</h3>
+        <button type="button" class="close-btn" aria-label="Đóng" (click)="refundTargetOrder.set(null)">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="modal-desc">
+          Đơn sẽ chuyển sang mục <strong>Hoàn / Hủy</strong> và tự động trừ khỏi doanh thu ca nếu đã chốt.
+        </p>
+
+        <input type="text" class="reason-input" [(ngModel)]="refundReason" placeholder="Nhập lý do hoàn / hủy..." />
+
+        <div class="quick-reasons">
+          @for (r of ['Khách phản hồi pha nhầm', 'Khách đổi ý hủy đơn', 'Chờ lâu khách hoàn tiền']; track r) {
+            <button type="button" class="reason-chip" (click)="refundReason = r">{{ r }}</button>
+          }
+        </div>
+
+        @if (target.paymentStatus === 'Paid') {
+          <input
+            type="password"
+            inputmode="numeric"
+            maxlength="6"
+            class="reason-input"
+            [(ngModel)]="refundPin"
+            placeholder="Nhập PIN Quản lý để duyệt hoàn tiền (Demo: 1234)..." />
+        }
+
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="refundTargetOrder.set(null)">Đóng</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmRefundOrCancel()">Xác nhận Hoàn / Hủy</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<app-pos-payment-modal [open]="showPaymentModal()" (closed)="showPaymentModal.set(false)" />

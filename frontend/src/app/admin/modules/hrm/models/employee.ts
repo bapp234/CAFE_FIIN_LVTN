@@ -105,20 +105,20 @@ export interface EmployeeFullProfile {
 }
 
 export interface CreateEmployeeDto {
-  username: string;
-  password: string;
   fullName: string;
-  phoneNumber?: string;
-  email?: string;
-  dateOfBirth?: string | null;
-  gender?: string;
+  dateOfBirth: string;
+  gender: string;
   citizenId: string;
+  phoneNumber?: string;
+  position?: string;
+  username?: string;
+  password?: string;
+  email?: string;
   bankName?: string;
   bankAccountNumber?: string;
   bankAccountName?: string;
-  branchId: number;
-  position: string;
-  contractTypeId: number;
+  branchId?: number | null;
+  contractTypeId?: number | null;
   hourlyRate?: number | null;
   note?: string;
   roleId?: number | null;

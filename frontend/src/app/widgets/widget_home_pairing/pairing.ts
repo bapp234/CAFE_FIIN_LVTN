@@ -22,6 +22,7 @@ import {
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Product } from '../../pages/page_home/home';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -42,6 +43,7 @@ export interface PairingComboSelection {
         LucidePlus,
         LucideCheck,
         LucideShoppingBag,
+        MediaFrameComponent,
     ],
     templateUrl: './pairing.html',
     styleUrl: './pairing.css',
@@ -63,7 +65,7 @@ export class WidgetHomePairing implements AfterViewInit, OnDestroy {
     readonly addComboToCart = output<PairingComboSelection>();
 
     readonly sectionRef = viewChild.required<ElementRef<HTMLElement>>('pairingSection');
-    readonly priceBoxRef = viewChild.required<ElementRef<HTMLElement>>('comboPriceEl');
+    readonly priceBoxRef = viewChild<ElementRef<HTMLElement>>('comboPriceEl');
 
     // State chọn món để ghép cặp
     readonly selectedFoodIndex = signal<number>(0);
@@ -144,8 +146,10 @@ export class WidgetHomePairing implements AfterViewInit, OnDestroy {
     }
 
     private animatePriceChange(): void {
+        const el = this.priceBoxRef()?.nativeElement;
+        if (!el) return;
         gsap.fromTo(
-            this.priceBoxRef().nativeElement,
+            el,
             { y: -6, opacity: 0.4 },
             { y: 0, opacity: 1, duration: 0.25, ease: 'power2.out' }
         );

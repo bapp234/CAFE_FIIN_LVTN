@@ -1,0 +1,231 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <select
+      class="branch-select"
+      [ngModel]="selectedBranchId()"
+      (ngModelChange)="selectedBranchId.set(+$event)"
+    >
+      <option [value]="0">Tất cả chi nhánh ({{ branches().length }})</option>
+      @for (b of branches(); track b.branchId) {
+        <option [value]="b.branchId">{{ b.branchCode }} · {{ b.branchName }}</option>
+      }
+    </select>
+    <span class="count-badge">Tổng máy: {{ filteredTerminals().length }}</span>
+    <span class="count-badge is-ok">Đã kích hoạt: {{ activatedCount() }}</span>
+  </div>
+  <div class="stripe-right">
+    <app-admin-button (clicked)="loadAll()" [disabled]="isLoading()">Tải lại</app-admin-button>
+    <app-admin-button variant="primary" (clicked)="openCreateModal()" [disabled]="branches().length === 0">
+      + Thêm máy POS
+    </app-admin-button>
+  </div>
+</div>
+
+@if (branches().length === 0 && !isLoading()) {
+  <div class="empty-callout">
+    <p class="empty-title">Chưa có chi nhánh nào trong hệ thống</p>
+    <p class="empty-desc">
+      Hãy tạo ít nhất 1 chi nhánh trước, sau đó quay lại đây để khai báo máy POS và sinh mã kích hoạt cho trình duyệt Web hoặc ứng dụng WPF.
+    </p>
+  </div>
+} @else {
+  <div class="table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Mã máy</th>
+          <th>Tên quầy / Chi nhánh</th>
+          <th>Loại</th>
+          <th>Trạng thái thiết bị (Web / WPF)</th>
+          <th>Máy in & VietQR</th>
+          <th class="col-actions">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (t of filteredTerminals(); track t.terminalId) {
+          <tr>
+            <td>
+              <span class="code-pill">{{ t.terminalCode }}</span>
+              @if (!t.isActive) {
+                <span class="tag-muted">Đang tắt</span>
+              }
+            </td>
+            <td>
+              <div class="cell-main">{{ t.terminalName }}</div>
+              <div class="cell-sub">{{ t.branchCode }} · {{ t.branchName }}</div>
+            </td>
+            <td>{{ t.terminalType }}</td>
+            <td>
+              @if (t.isActivated) {
+                <span class="badge-bound">Đã kích hoạt</span>
+                <div class="cell-sub">{{ t.deviceLabel || 'Thiết bị POS' }}</div>
+              } @else if (t.activationCode) {
+                <span class="badge-pending">Chờ kích hoạt: {{ t.activationCode }}</span>
+                <button type="button" class="link-btn" (click)="copyCode(t.activationCode)">Sao chép</button>
+              } @else {
+                <span class="badge-idle">Chưa gắn thiết bị</span>
+              }
+            </td>
+            <td>
+              <div class="cell-main">{{ printerLabel(t.printerMode) }}</div>
+              <div class="cell-sub">
+                {{ t.printerAddress || 'Mặc định' }}
+                @if (t.vietQrAccountNo) {
+                  · QR: {{ t.vietQrAccountNo }}
+                }
+              </div>
+            </td>
+            <td class="col-actions">
+              <div class="action-row">
+                <app-admin-button (clicked)="generateCode(t)">Sinh mã kích hoạt</app-admin-button>
+                <app-admin-button (clicked)="openEditModal(t)">Sửa</app-admin-button>
+                @if (t.isActivated) {
+                  <app-admin-button variant="danger" (clicked)="revokeDevice(t)">Thu hồi</app-admin-button>
+                }
+              </div>
+            </td>
+          </tr>
+        } @empty {
+          <tr>
+            <td colspan="6" class="empty-row">
+              Chưa có máy POS nào. Bấm "+ Thêm máy POS" để khai báo quầy bán hàng đầu tiên.
+            </td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </div>
+}
+
+<app-admin-modal
+  [isOpen]="showFormModal()"
+  [title]="editingTerminalId() ? 'Cập nhật máy POS & thiết bị' : 'Thêm máy POS mới'"
+  subtitle="Khai báo quầy bán hàng theo chi nhánh và cầu nối thiết bị ngoại vi (Web / WPF)."
+  mode="form"
+  size="md"
+  confirmText="Lưu thiết lập"
+  variant="primary"
+  [isLoading]="isSaving()"
+  (cancel)="showFormModal.set(false)"
+  (confirm)="saveTerminal()"
+>
+  <div class="form-grid">
+    <label class="field">
+      <span>Chi nhánh</span>
+      <select [ngModel]="formBranchId()" (ngModelChange)="formBranchId.set(+$event)">
+        @for (b of branches(); track b.branchId) {
+          <option [value]="b.branchId">{{ b.branchCode }} · {{ b.branchName }}</option>
+        }
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Loại thiết bị</span>
+      <select [ngModel]="formTerminalType()" (ngModelChange)="formTerminalType.set($event)">
+        <option value="Counter">Counter (Quầy thu ngân)</option>
+        <option value="KDS">KDS (Màn hình pha chế)</option>
+        <option value="SelfOrder">SelfOrder (Kiosk tự gọi món)</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Mã máy POS</span>
+      <input
+        type="text"
+        placeholder="VD: Q1-POS01"
+        [ngModel]="formTerminalCode()"
+        (ngModelChange)="formTerminalCode.set($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span>Tên hiển thị quầy</span>
+      <input
+        type="text"
+        placeholder="VD: Quầy Thu Ngân 01"
+        [ngModel]="formTerminalName()"
+        (ngModelChange)="formTerminalName.set($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span>Chế độ máy in bill K80</span>
+      <select [ngModel]="formPrinterMode()" (ngModelChange)="formPrinterMode.set($event)">
+        <option value="Browser">Trình duyệt (Browser Print)</option>
+        <option value="WebView2EscPos">WPF / WebView2 Bridge (ESC/POS)</option>
+        <option value="NetworkRaw">Máy in mạng LAN (TCP 9100)</option>
+      </select>
+    </label>
+
+    <label class="field">
+      <span>Địa chỉ máy in / Tên cổng</span>
+      <input
+        type="text"
+        placeholder="VD: 192.168.1.200:9100 hoặc XP-80C"
+        [ngModel]="formPrinterAddress()"
+        (ngModelChange)="formPrinterAddress.set($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span>Mã BIN ngân hàng VietQR</span>
+      <input
+        type="text"
+        placeholder="VD: 970436 (VCB)"
+        [ngModel]="formVietQrBankBin()"
+        (ngModelChange)="formVietQrBankBin.set($event)"
+      />
+    </label>
+
+    <label class="field">
+      <span>Số tài khoản nhận VietQR</span>
+      <input
+        type="text"
+        placeholder="VD: 0123456789"
+        [ngModel]="formVietQrAccountNo()"
+        (ngModelChange)="formVietQrAccountNo.set($event)"
+      />
+    </label>
+
+    <label class="field full">
+      <span>Tên chủ tài khoản VietQR</span>
+      <input
+        type="text"
+        placeholder="VD: CONG TY TNHH CA PHE FIIN"
+        [ngModel]="formVietQrAccountName()"
+        (ngModelChange)="formVietQrAccountName.set($event)"
+      />
+    </label>
+
+    <label class="check-row full">
+      <input
+        type="checkbox"
+        [ngModel]="formIsActive()"
+        (ngModelChange)="formIsActive.set($event)"
+      />
+      <span>Đang hoạt động (cho phép kích hoạt & đăng nhập PIN tại quầy)</span>
+    </label>
+  </div>
+</app-admin-modal>
+
+@if (activationModal(); as act) {
+  <app-admin-modal
+    [isOpen]="true"
+    title="Mã kích hoạt thiết bị POS (Web & WPF)"
+    [subtitle]="act.terminalCode + ' · ' + act.terminalName"
+    mode="form"
+    size="sm"
+    confirmText="Sao chép mã"
+    cancelText="Đóng"
+    variant="primary"
+    (cancel)="activationModal.set(null)"
+    (confirm)="copyCode(act.activationCode)"
+  >
+    <div class="activation-box">
+      <div class="activation-code">{{ act.activationCode }}</div>
+      <p class="activation-note">
+        Mở màn hình <strong>/pos/start</strong> trên trình duyệt Web hoặc ứng dụng WPF tại quầy, nhập đúng mã trên để khóa thiết bị vào chi nhánh (hiệu lực 24 giờ, dùng 1 lần).
+      </p>
+    </div>
+  </app-admin-modal>
+}

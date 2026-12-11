@@ -61,39 +61,6 @@ export function buildCategoryTreeFromDb(dbCategories: MenuCategoryDto[]): Catego
   return roots;
 }
 
-export const DEFAULT_CATEGORY_TREE: CategoryItem[] = [
-  {
-    id: 'ca-phe',
-    name: 'Cà Phê',
-    icon: 'coffee',
-    children: [
-      { id: 'phindi', name: 'PhinDi', icon: 'bean' },
-      { id: 'ca-phe-dong-goi', name: 'Cà Phê Đóng Gói', icon: 'package' },
-    ],
-  },
-  {
-    id: 'tra',
-    name: 'Trà',
-    icon: 'leaf',
-    children: [{ id: 'matchadi', name: 'MatchaDi', icon: 'sprout' }],
-  },
-  {
-    id: 'banh-ngot',
-    name: 'Bánh Ngọt',
-    icon: 'cake',
-    children: [{ id: 'banh-mi-que', name: 'Bánh Mì Que', icon: 'wheat' }],
-  },
-  {
-    id: 'thuc-uong-khac',
-    name: 'Thức Uống Khác',
-    icon: 'cup-soda',
-    children: [
-      { id: 'freeze', name: 'Freeze', icon: 'ice-cream' },
-      { id: 'binh-giu-nhiet', name: 'Bình Giữ Nhiệt', icon: 'glass-water' },
-    ],
-  },
-];
-
 /** Dưới mốc này sidebar là khung thả xuống đè lên nội dung, từ mốc này trở lên nằm cố định cạnh nội dung */
 const OVERLAY_QUERY = '(max-width: 1023.98px)';
 
@@ -116,14 +83,13 @@ export class WidgetHomeSidebar {
   /** Sidebar tự xin đóng (xảy ra khi chọn mục ở dạng dropdown hoặc mobile) */
   readonly closed = output<void>();
 
-  /** Danh sách danh mục ưu tiên lấy từ Database (dbo.Categories), fallback về input/mock khi chưa tải xong */
+  /** Danh sách danh mục lấy trực tiếp từ Database (dbo.Categories), không fallback tĩnh */
   protected readonly effectiveCategories = computed<CategoryItem[]>(() => {
     const dbCats = this.orderService.menu()?.categories ?? [];
     if (dbCats.length > 0) {
       return buildCategoryTreeFromDb(dbCats);
     }
-    const provided = this.categories();
-    return provided.length > 0 ? provided : DEFAULT_CATEGORY_TREE;
+    return this.categories();
   });
 
   /** Danh mục đang được chọn (tô sáng) */

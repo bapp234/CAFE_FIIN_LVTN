@@ -1,0 +1,80 @@
+<div class="sub-header-stripe">
+  <span class="count-badge">Yêu cầu: {{ items().length }}</span>
+  <app-admin-button (clicked)="loadList()" [disabled]="isLoading()">Tải lại</app-admin-button>
+</div>
+
+<div class="table-wrap">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>Nhân viên</th>
+        <th>Email</th>
+        <th>Chi nhánh</th>
+        <th>Lý do</th>
+        <th>Trạng thái</th>
+        <th>Thời gian</th>
+        <th class="col-actions">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (item of items(); track item.recoveryId) {
+        <tr>
+          <td>
+            <div class="cell-main">{{ item.fullName }}</div>
+            <div class="cell-sub">{{ item.username }} @if (item.employeeCode) { · {{ item.employeeCode }} }</div>
+          </td>
+          <td>{{ item.email || '—' }}</td>
+          <td>{{ item.branchName }}</td>
+          <td>{{ item.reason || '—' }}</td>
+          <td>
+            @if (item.status === 'PendingApproval') {
+              <span class="badge-pending">Chờ duyệt</span>
+            } @else {
+              <span class="badge-issued">Đã gửi email</span>
+            }
+          </td>
+          <td>{{ item.createdAt | date: 'dd/MM HH:mm' }}</td>
+          <td class="col-actions">
+            @if (item.status === 'PendingApproval') {
+              <div class="action-row">
+                <app-admin-button
+                  bgColor="var(--color-do)"
+                  textColor="var(--color-trang)"
+                  (clicked)="approve(item)"
+                >
+                  Duyệt &amp; Gửi Email
+                </app-admin-button>
+                <app-admin-button (clicked)="reject(item)">Từ chối</app-admin-button>
+              </div>
+            } @else {
+              <span class="cell-sub">Đang chờ đổi MK</span>
+            }
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="7" class="empty-row">Không có yêu cầu khôi phục mật khẩu nào.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (devLinkModal(); as issued) {
+  <app-admin-modal
+    [isOpen]="true"
+    title="Liên kết đặt lại mật khẩu (Dev · 15 phút)"
+    [subtitle]="issued.staffName + (issued.email ? ' · ' + issued.email : '')"
+    mode="form"
+    size="md"
+    confirmText="Sao chép liên kết"
+    cancelText="Đóng"
+    variant="primary"
+    (cancel)="devLinkModal.set(null)"
+    (confirm)="copyLink(issued.devResetLink || '')"
+  >
+    <div class="code-box">
+      <div class="dev-link-text">{{ issued.devResetLink }}</div>
+    </div>
+  </app-admin-modal>
+}

@@ -1,0 +1,23 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+}
+
+.employee-create-page {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 1rem 1.25rem;
+  background-color: var(--color-be);
+}
+
+@media (min-width: 1024px) {
+  .employee-create-page {
+    padding: 1.25rem 2rem;
+  }
+}

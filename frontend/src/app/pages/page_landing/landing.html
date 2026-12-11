@@ -3,7 +3,11 @@
   <app-widget-landing-header></app-widget-landing-header>
 
   <main class="landing-main-content">
-    @if (sectionsLoaded()) {
+    @if (!sectionsLoaded()) {
+      <section class="landing-empty-section">
+        <p class="landing-empty-msg">Đang tải dữ liệu...</p>
+      </section>
+    } @else if (landingSections().length > 0) {
       @for (sec of landingSections(); track sec.placementCode) {
         @switch (sec.sectionType) {
           @case ('HERO') {
@@ -25,12 +29,9 @@
       <app-widget-landing-signature></app-widget-landing-signature>
       <app-widget-landing-newsletter></app-widget-landing-newsletter>
     } @else {
-      <!-- Layout mặc định khi đang tải hoặc fallback -->
-      <app-widget-landing-hero></app-widget-landing-hero>
-      <app-widget-landing-about></app-widget-landing-about>
-      <app-widget-landing-news></app-widget-landing-news>
-      <app-widget-landing-signature></app-widget-landing-signature>
-      <app-widget-landing-newsletter></app-widget-landing-newsletter>
+      <section class="landing-empty-section">
+        <p class="landing-empty-msg">Chưa có dữ liệu</p>
+      </section>
     }
   </main>
 

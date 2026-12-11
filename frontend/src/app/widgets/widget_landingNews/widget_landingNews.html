@@ -10,7 +10,7 @@
       <div class="newspaper-grid">
         <article class="lead-article" data-news-lead>
           <a [routerLink]="['/tin-tuc']" [queryParams]="{ slug: lead.slug }" class="lead-photo-frame" [attr.aria-label]="'Đọc bài viết: ' + lead.title">
-            <img [src]="lead.image" [alt]="lead.alt" class="lead-photo" loading="lazy" />
+            <app-media-frame [src]="lead.image" [alt]="lead.alt" class="lead-photo" />
           </a>
           <p class="lead-photo-caption">{{ lead.caption }}</p>
 
@@ -40,7 +40,7 @@
             @for (item of sideStories(); track item.id) {
               <article class="side-article-item" data-news-side>
                 <a [routerLink]="['/tin-tuc']" [queryParams]="{ slug: item.slug }" class="side-thumb-link" [attr.aria-label]="item.title">
-                  <img [src]="item.image" [alt]="item.alt" class="side-thumb-img" loading="lazy" />
+                  <app-media-frame [src]="item.image" [alt]="item.alt" class="side-thumb-img" />
                 </a>
                 <div class="side-article-info">
                   <span class="side-tag">{{ item.tag }}</span>
@@ -62,14 +62,8 @@
         </aside>
       </div>
     } @else {
-      <div style="text-align:center; padding: 2.5rem 1rem; border: 1px dashed var(--color-vien-co); border-radius: var(--radius-sm);">
-        <p style="margin: 0 0 1rem; color: var(--color-nau-xam); font-style: italic;">
-          Chưa có bài viết nào được đăng tải trên Nhật báo.
-        </p>
-        <a routerLink="/tin-tuc" class="view-all-news-link">
-          <span>ĐẾN TRANG TIN TỨC</span>
-          <span aria-hidden="true">&rarr;</span>
-        </a>
+      <div class="news-empty-box">
+        <p class="news-empty-msg">Chưa có dữ liệu</p>
       </div>
     }
   </div>

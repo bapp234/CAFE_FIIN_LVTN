@@ -1,35 +1,57 @@
-@if (visible()) {
+@if (isRendered()) {
   <div class="selection-bar" role="region" [attr.aria-label]="ariaLabel()">
     <div class="selection-bar-left">
-      <span class="selection-bar-count">
-        @if (statusText()) {
-          {{ statusText() }}
-        } @else {
-          Đã chọn <b>{{ selectedCount() }}</b> {{ itemLabel() }}
-        }
-      </span>
+      @if (showSelectAll() && totalCount() > 0) {
+        <app-admin-checkbox
+          [checked]="isAllSelected()"
+          [disabled]="clearDisabled()"
+          [label]="'Chọn tất cả [' + selectedCount() + '/' + totalCount() + ']'"
+          ariaLabel="Chọn tất cả"
+          (checkedChange)="onToggleSelectAll($event)"
+        />
+      }
+      @if (statusText()) {
+        <span class="selection-bar-count">{{ statusText() }}</span>
+      }
       @if (hintText()) {
         <span class="selection-bar-hint">{{ hintText() }}</span>
       }
     </div>
 
     <div class="selection-bar-right">
-      @if (canSelectAll()) {
-        <button type="button" class="selection-bar-btn" (click)="selectAll.emit()">
-          Chọn tất cả ({{ totalCount() }})
-        </button>
-      }
-      @if (showClear()) {
-        <button
-          type="button"
-          class="selection-bar-btn-clear"
+      @if (effectiveShowCancel()) {
+        <app-admin-button
+          class="selection-bar-cancel"
           [disabled]="clearDisabled()"
-          (click)="clear.emit()"
+          (clicked)="onCancel()"
         >
-          {{ clearLabel() }}
-        </button>
+          <span>{{ effectiveCancelLabel() }}</span>
+        </app-admin-button>
       }
+
+      @if (showEdit()) {
+        <app-admin-button
+          [disabled]="effectiveEditDisabled()"
+          (clicked)="edit.emit()"
+        >
+          <svg lucidePencil aria-hidden="true"></svg>
+          <span>{{ editLabel() }}</span>
+        </app-admin-button>
+      }
+
       <ng-content select="[actions]" />
+
+      @if (showApply()) {
+        <app-admin-button
+          [bgColor]="applyBgColor()"
+          [textColor]="applyTextColor()"
+          [disabled]="effectiveApplyDisabled()"
+          (clicked)="apply.emit()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ applyLabel() }}</span>
+        </app-admin-button>
+      }
     </div>
   </div>
 }

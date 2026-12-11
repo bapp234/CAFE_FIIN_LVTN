@@ -25,7 +25,7 @@
     <!-- Showcase Kèm Banner Editorial -->
     <div class="showcase-editorial-grid gsap-shelf-grid">
         <div class="editorial-banner-card gsap-shelf-card">
-            <img [src]="b.image" [alt]="b.title" class="editorial-bg-img" loading="lazy" />
+            <app-media-frame [src]="b.image" [alt]="b.title" class="editorial-bg-img" />
             <div class="editorial-gradient-overlay"></div>
 
             <div class="editorial-content">
@@ -46,13 +46,15 @@
         <ng-container *ngTemplateOutlet="modernProductCard; context: { $implicit: product }"></ng-container>
         }
     </div>
-    } @else {
+    } @else if (products().length > 0) {
     <!-- Lưới sản phẩm chuẩn F&B -->
     <div class="products-fluid-grid gsap-shelf-grid">
         @for (product of products(); track product.id) {
         <ng-container *ngTemplateOutlet="modernProductCard; context: { $implicit: product }"></ng-container>
         }
     </div>
+    } @else {
+    <p class="shelf-empty-msg">Chưa có dữ liệu</p>
     }
 </section>
 
@@ -62,7 +64,7 @@
         (keydown.enter)="selectProduct.emit(product)">
 
         <div class="card-media-wrap">
-            <img [src]="product.image" [alt]="product.name" class="card-media-img" loading="lazy" />
+            <app-media-frame [src]="product.image" [alt]="product.name" class="card-media-img" />
 
             @if (product.badge) {
             <span class="floating-badge" [class.is-hot]="product.badge === 'BÁN CHẠY!'"

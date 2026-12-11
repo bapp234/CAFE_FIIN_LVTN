@@ -53,6 +53,7 @@ export class AdminComboBoxComponent {
     readonly emptyText = input('Không có kết quả');
     readonly disabled = input(false);
     readonly placement = input<'bottom' | 'top'>('bottom');
+    readonly autoFlip = input(true);
 
     readonly isOpen = signal(false);
     readonly query = signal('');
@@ -126,16 +127,17 @@ export class AdminComboBoxComponent {
         const rect = triggerEl.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom - 8;
         const spaceAbove = rect.top - 8;
-        const openTop = this.placement() === 'top' || (spaceBelow < 220 && spaceAbove > spaceBelow);
+        const openTop = this.placement() === 'top' || (this.autoFlip() && spaceBelow <220 && spaceAbove > spaceBelow);
         const minW = Math.max(rect.width, 160);
         const left = Math.max(8, Math.min(rect.left, window.innerWidth - minW - 8));
-
+        const availableHeight = openTop? Math.max(120,Math.floor(spaceAbove)) : Math.max(120,Math.floor(spaceBelow));
         if (openTop) {
             this.panelStyle.set({
                 top: 'auto',
                 bottom: `${Math.max(8, window.innerHeight - rect.top + 4)}px`,
                 left: `${left}px`,
                 minWidth: `${rect.width}px`,
+                maxHeight: `${availableHeight}px`,
             });
         } else {
             this.panelStyle.set({
@@ -143,6 +145,7 @@ export class AdminComboBoxComponent {
                 bottom: 'auto',
                 left: `${left}px`,
                 minWidth: `${rect.width}px`,
+                maxHeight: `${availableHeight}px`,
             });
         }
     }

@@ -25,11 +25,9 @@
   @default {
     <section class="dyn-banner-wrap">
       <div class="dyn-banner-card">
-        @if (resolvedImage()) {
-          <div class="dyn-banner-media">
-            <img [src]="resolvedImage()" [alt]="resolvedTitle()" loading="lazy" />
-          </div>
-        }
+        <div class="dyn-banner-media">
+          <app-media-frame [src]="resolvedImage()" [alt]="resolvedTitle()" />
+        </div>
         <div class="dyn-banner-body">
           @if (resolvedSubtitle()) {
             <span class="dyn-kicker">{{ resolvedSubtitle() }}</span>

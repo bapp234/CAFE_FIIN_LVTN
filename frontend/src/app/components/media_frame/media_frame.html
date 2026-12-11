@@ -1,0 +1,27 @@
+<div
+  class="media-frame"
+  [class.is-loading]="!isLoaded()"
+  [class.is-contain]="fit() === 'contain'"
+  [attr.aria-busy]="!isLoaded()"
+>
+  @if (!isLoaded()) {
+    <div class="media-loading-state" role="status" aria-label="Đang tải hình ảnh">
+      <span class="media-loading-ring" aria-hidden="true"></span>
+    </div>
+  }
+
+  @if (normalizedSrc(); as imgSrc) {
+    <img
+      [src]="imgSrc"
+      [alt]="alt()"
+      class="media-img"
+      [class.is-ready]="isLoaded()"
+      [attr.loading]="loading()"
+      [attr.fetchpriority]="fetchpriority()"
+      decoding="async"
+      [attr.draggable]="draggable()"
+      (load)="onLoad()"
+      (error)="onError()"
+    />
+  }
+</div>

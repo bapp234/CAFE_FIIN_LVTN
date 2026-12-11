@@ -22,6 +22,15 @@
   box-sizing: border-box;
 }
 
+.news-empty-msg {
+  margin: 0;
+  padding: 3rem 1rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--color-nau-xam);
+}
+
 /* =========================================
    2. BREADCRUMB
    ========================================= */

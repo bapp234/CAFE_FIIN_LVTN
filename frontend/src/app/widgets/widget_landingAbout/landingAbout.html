@@ -33,6 +33,11 @@
     </nav>
   }
 
+  @if (isLoaded() && chapters().length === 0) {
+    <div class="about-empty-wrap">
+      <p class="about-empty-msg">Chưa có thông tin</p>
+    </div>
+  } @else {
   <div class="album-stage">
     <div class="book-shift">
       <div class="book-shadow" aria-hidden="true"></div>
@@ -132,8 +137,7 @@
                                 <div class="photo" [class.arch]="p.arch" [style.--ar]="p.ratio" [style.--c1]="p.c1"
                                   [style.--c2]="p.c2">
                                   <div class="photo-inner">
-                                    <img [src]="p.src" [alt]="p.alt" loading="lazy" decoding="async"
-                                      (error)="hideImg($event)" />
+                                    <app-media-frame [src]="p.src" [alt]="p.alt" />
                                   </div>
                                 </div>
                                 <figcaption class="caption">{{ p.caption }}</figcaption>
@@ -183,4 +187,5 @@
       </div>
     </div>
   </div>
+  }
 </section>

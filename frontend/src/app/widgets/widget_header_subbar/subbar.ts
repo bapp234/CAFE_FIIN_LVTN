@@ -16,7 +16,6 @@ import gsap from 'gsap';
 import { filter } from 'rxjs';
 import {
   CategoryItem,
-  DEFAULT_CATEGORY_TREE,
   WidgetHomeSidebar,
 } from '../widget_home_sidebar/sidebar';
 
@@ -45,7 +44,7 @@ export class WidgetHeaderSubbar {
   private readonly destroyRef = inject(DestroyRef);
 
   readonly isSidebarOpen = input<boolean>(false);
-  readonly categories = input<CategoryItem[]>(DEFAULT_CATEGORY_TREE);
+  readonly categories = input<CategoryItem[]>([]);
   readonly links = input<SubbarLink[]>(DEFAULT_SUBBAR_LINKS);
   readonly toggleSidebar = output<void>();
   readonly closeSidebar = output<void>();

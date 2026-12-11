@@ -6,6 +6,8 @@ public interface IErpProductsRepository
 {
     Task<object> GetDashboardSummaryAsync(int? branchId, int year, int month);
     Task<IReadOnlyList<dynamic>> GetProductsAsync(string? search, int? categoryId, bool? isActive, string? sortOrder, int offset, int limit);
+    Task<object?> GetProductDetailAsync(int productId);
+    Task<IReadOnlyList<dynamic>> GetComboCandidateVariantsAsync();
     Task<int> SaveProductAsync(SaveProductRequest request);
     Task DeleteProductAsync(int productId);
     Task<IReadOnlyList<dynamic>> GetCategoriesAsync(string? search, bool? isActive);
@@ -18,8 +20,11 @@ public interface IErpProductsRepository
 
 public interface IErpOperationsRepository
 {
-    Task<IReadOnlyList<dynamic>> GetCentralInventoryAsync(string? search, string? group);
+    Task<IReadOnlyList<dynamic>> GetCentralInventoryAsync(string? search, string? group, string? itemType = null);
     Task<int> SaveIngredientAsync(SaveIngredientRequest req);
+    Task<bool> DeleteIngredientAsync(int ingredientId);
+    Task<dynamic> ToggleRetail1to1Async(int variantId, ToggleRetail1to1Request req);
+    Task<dynamic> AdjustCentralStockAsync(int variantId, AdjustCentralStockRequest req, int? userId);
     Task<IReadOnlyList<dynamic>> GetTransfersAsync(int? branchId, string? status);
     Task ApproveTransferAsync(int transferId, int? approvedBy);
     Task RejectTransferAsync(int transferId);
@@ -35,11 +40,25 @@ public interface IErpOperationsRepository
     Task DeleteRecipeAsync(int recipeId);
     Task<IReadOnlyList<dynamic>> GetBranchDeliverySettingsAsync(int? branchId);
     Task SaveBranchDeliverySettingsAsync(SaveDeliverySettingsRequest req);
+    Task<IReadOnlyList<dynamic>> GetTaxRatesAsync(DateTime? asOfDate = null);
     Task<IReadOnlyList<dynamic>> GetSuppliersAsync(string? search);
     Task<int> SaveSupplierAsync(SaveSupplierRequest req);
     Task DeleteSupplierAsync(int supplierId);
     Task<IReadOnlyList<dynamic>> GetPurchaseOrdersAsync(string? search, string? status);
+    Task<object?> GetPurchaseOrderDetailAsync(int poId);
     Task<int> SavePurchaseOrderAsync(SavePoRequest req, int? createdBy);
+    Task<dynamic> SendPurchaseRfqAsync(int poId, string quoteToken, int expireHours);
+    Task<dynamic> ApprovePurchaseOrderAsync(int poId, ApprovePoRequest req);
+    Task<dynamic> ReceivePurchaseOrderAsync(int poId, ReceivePoRequest req, int? userId);
+    Task<dynamic> RecordSupplierPaymentAsync(int poId, RecordSupplierPaymentRequest req, int? userId);
+    Task<object> GetPublicSupplierQuoteAsync(string quoteToken);
+    Task<dynamic> SubmitPublicSupplierQuoteAsync(string quoteToken, SubmitPublicQuoteRequest req);
+    Task<object> GetSupplierPeriodicRulesAsync();
+    Task<int> SaveSupplierPeriodicRuleAsync(SaveSupplierPeriodicRuleRequest req);
+    Task DeleteSupplierPeriodicRuleAsync(int ruleId);
+    Task<IReadOnlyList<dynamic>> GeneratePeriodicRfqsAsync(DateTime? asOfDate, int? createdBy);
+    Task<IReadOnlyList<dynamic>> GetIncomingStockQueueAsync(string? status);
+    Task<dynamic> ClassifyAndStockIncomingItemAsync(int queueId, ClassifyIncomingItemRequest req, int? userId);
     Task<IReadOnlyList<dynamic>> GetLiveOrdersAsync(string? search, string? orderStatus);
     Task AdvanceOrderStatusAsync(int orderId, string nextStatus);
     Task<IReadOnlyList<dynamic>> GetOrderHistoryAsync(string? search, string? orderStatus, string? sortOrder, int offset, int limit);

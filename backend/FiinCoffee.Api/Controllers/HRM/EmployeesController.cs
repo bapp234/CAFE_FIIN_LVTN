@@ -81,6 +81,12 @@ public class EmployeesController : ControllerBase
             return BadRequest(ApiResponse.Fail("Dữ liệu đầu vào không hợp lệ", errors));
         }
 
+        if (!string.IsNullOrWhiteSpace(request.Username)
+            && (string.IsNullOrWhiteSpace(request.Password) || request.Password.Length < 6))
+        {
+            return BadRequest(ApiResponse.Fail("Khi cấp tên đăng nhập, mật khẩu khởi tạo phải có tối thiểu 6 ký tự."));
+        }
+
         var createdEmployee = await _employeeRepository.CreateEmployeeAsync(request);
 
         _logger.LogInformation("Đã tạo mới nhân viên {EmployeeCode} ({FullName}) thành công",

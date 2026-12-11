@@ -8,12 +8,16 @@
   aria-label="Danh mục sản phẩm"
 >
   <nav class="sidebar-inner">
-    <ul class="category-list">
-      @for (cat of effectiveCategories(); track cat.id; let i = $index) {
-        <li class="category-row" [style.--i]="i">
-          <app-category-group [category]="cat" [activeId]="activeId()" (selected)="onSelected($event)" />
-        </li>
-      }
-    </ul>
+    @if (effectiveCategories().length > 0) {
+      <ul class="category-list">
+        @for (cat of effectiveCategories(); track cat.id; let i = $index) {
+          <li class="category-row" [style.--i]="i">
+            <app-category-group [category]="cat" [activeId]="activeId()" (selected)="onSelected($event)" />
+          </li>
+        }
+      </ul>
+    } @else {
+      <p class="sidebar-empty-msg">Chưa có dữ liệu</p>
+    }
   </nav>
 </aside>

@@ -1,0 +1,110 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <input
+      type="search"
+      class="search-input"
+      placeholder="Tìm tên nhân viên, tài khoản, mã NV..."
+      [ngModel]="searchText()"
+      (ngModelChange)="searchText.set($event)"
+      (keyup.enter)="loadStaff()"
+    />
+    <app-admin-button (clicked)="loadStaff()" [disabled]="isLoading()">Tìm</app-admin-button>
+    <span class="count-badge">Tài khoản nội bộ: {{ staff().length }}</span>
+  </div>
+  <div class="stripe-right">
+    <span class="hint-text">Nhân viên cần có ít nhất 1 quyền POS (POS_SELL / POS_KDS / POS_CA_SHIFT) và mã PIN mới đăng nhập được máy POS.</span>
+  </div>
+</div>
+
+<div class="table-wrap">
+  <table class="erp-table">
+    <thead>
+      <tr>
+        <th>Nhân viên / Tài khoản</th>
+        <th>Chi nhánh</th>
+        <th>Vai trò</th>
+        <th>Quyền POS (RBAC)</th>
+        <th>Trạng thái PIN</th>
+        <th class="col-actions">Thao tác</th>
+      </tr>
+    </thead>
+    <tbody>
+      @for (s of staff(); track s.userId) {
+        <tr>
+          <td>
+            <div class="cell-main">{{ s.fullName }}</div>
+            <div class="cell-sub">{{ s.username }} @if (s.employeeCode) { · {{ s.employeeCode }} }</div>
+          </td>
+          <td>{{ s.branchName }}</td>
+          <td>{{ s.roleNames || 'Chưa gán vai trò' }}</td>
+          <td>
+            <div class="perm-row">
+              @for (p of permList(s.posPermissions); track p) {
+                <span class="perm-chip">{{ p }}</span>
+              } @empty {
+                <span class="perm-none">Chưa có quyền POS</span>
+              }
+            </div>
+          </td>
+          <td>
+            @if (s.hasPosPin) {
+              <span class="badge-ok">Đã cấp PIN</span>
+            } @else {
+              <span class="badge-idle">Chưa có PIN</span>
+            }
+          </td>
+          <td class="col-actions">
+            <div class="action-row">
+              <app-admin-button
+                variant="primary"
+                [disabled]="permList(s.posPermissions).length === 0"
+                (clicked)="openPinModal(s)"
+              >
+                {{ s.hasPosPin ? 'Đổi PIN' : 'Cấp PIN' }}
+              </app-admin-button>
+              @if (s.hasPosPin) {
+                <app-admin-button variant="danger" (clicked)="revokePin(s)">Thu hồi</app-admin-button>
+              }
+            </div>
+          </td>
+        </tr>
+      } @empty {
+        <tr>
+          <td colspan="6" class="empty-row">Không có tài khoản nhân viên phù hợp.</td>
+        </tr>
+      }
+    </tbody>
+  </table>
+</div>
+
+@if (targetStaff(); as t) {
+  <app-admin-modal
+    [isOpen]="true"
+    title="Cấp / Đổi mã PIN đăng nhập POS"
+    [subtitle]="t.fullName + ' (' + t.username + ')'"
+    mode="form"
+    size="sm"
+    confirmText="Lưu mã PIN"
+    variant="primary"
+    [isLoading]="isSaving()"
+    (cancel)="targetStaff.set(null)"
+    (confirm)="savePin()"
+  >
+    <div class="pin-form">
+      <label class="pin-label">
+        <span>Nhập mã PIN mới (4–6 chữ số)</span>
+        <input
+          type="password"
+          inputmode="numeric"
+          maxlength="6"
+          placeholder="VD: 1111"
+          [ngModel]="newPin()"
+          (ngModelChange)="newPin.set($event)"
+        />
+      </label>
+      <p class="pin-hint">
+        Mã PIN được băm an toàn trên máy chủ và chỉ cho phép đăng nhập tại máy POS thuộc chi nhánh <strong>{{ t.branchName }}</strong>.
+      </p>
+    </div>
+  </app-admin-modal>
+}

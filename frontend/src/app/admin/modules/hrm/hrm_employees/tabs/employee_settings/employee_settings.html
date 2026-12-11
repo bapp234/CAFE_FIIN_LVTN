@@ -1,63 +1,23 @@
-<!-- THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR) -->
-<div class="sub-header-stripe">
-  <div class="stripe-left">
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển phân quyền nhân sự">
+  <div start class="stripe-left">
     <div class="sub-search-wrap">
       <app-admin-search-box
-        [placeholder]="'Tìm theo mã, tên, chức danh, vai trò...'"
-        [ariaLabel]="'Tìm kiếm phân quyền & cấp duyệt'"
+        placeholder="Tìm mã NV, tên, chức vụ, nhóm quyền..."
+        ariaLabel="Tìm kiếm phân quyền nhân sự"
         (searched)="onSearchChange($event)"
       />
     </div>
-
-    <!-- Lọc chi nhánh -->
-    <app-admin-combo-box
-      class="combo-branch"
-      [options]="branchOptions()"
-      [value]="branchService.selectedBranchId()"
-      (valueChange)="onBranchFilterChange($event)"
-      ariaLabel="Chọn chi nhánh"
-    />
-
-    <!-- Lọc cấp duyệt -->
-    <app-admin-combo-box
-      class="combo-level"
-      [options]="approvalLevelFilterOptions"
-      [value]="levelFilter()"
-      (valueChange)="onLevelFilterChange($event)"
-      ariaLabel="Lọc cấp duyệt"
-    />
-
-    <!-- Nút làm mới -->
-    <app-admin-button
-      title="Làm mới lại dữ liệu ma trận phân quyền"
-      (clicked)="refreshTab()"
-    >
+    <app-admin-button title="Làm mới dữ liệu" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
-
-    <button
-      type="button"
-      class="hrm-fab-btn"
-      [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
-      (click)="toggleSelectAll()"
-    >
-      {{ isAllSelected() ? 'Bỏ chọn tất cả' : 'Chọn tất cả' }}
-    </button>
   </div>
+</app-admin-sub-header>
 
-  <div class="stripe-right">
-    <span class="count-badge">
-      Tổng số: <b>{{ filteredEmployees().length }}</b> nhân sự
-    </span>
-  </div>
-</div>
-
-<!-- BẢNG LƯỚI MA TRẬN PHÂN QUYỀN & CẤP DUYỆT (ADMIN GRID TABLE ĐỒNG BỘ) -->
 <div class="employee-grid-container">
   <app-admin-grid-table
-    ariaLabel="Bảng ma trận phân quyền và cấp duyệt nhân sự"
-    [columns]="columns()"
+    ariaLabel="Bảng phân quyền nhân sự và cấp duyệt"
+    [columns]="columns"
     [rows]="tableRows()"
     rowKey="employeeId"
     [loading]="isLoading()"
@@ -65,88 +25,72 @@
     [showIndex]="true"
     indexLabel="STT"
     [clientSort]="true"
-    loadingText="Đang nạp ma trận phân quyền & cấp duyệt từ hệ thống..."
-    emptyTitle="Không tìm thấy nhân viên nào"
-    emptyDescription="Vui lòng thay đổi từ khóa tìm kiếm hoặc điều chỉnh bộ lọc chi nhánh/cấp duyệt."
+    loadingText="Đang tải dữ liệu phân quyền..."
+    emptyTitle="Chưa có nhân viên nào"
+    emptyDescription="Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc cột."
     [cellTemplates]="{
-      roles: rolesTpl,
+      primaryRoleName: groupTpl,
+      overrideSummary: overrideTpl,
       approvalLevel: approvalLevelTpl
     }"
     (rowClick)="onGridRowClick($event)"
   />
 
-  @if (selectedEmployeeIds().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh gán cấp duyệt hàng loạt">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedEmployeeIds().length }}</b> nhân sự
-        </span>
-      </div>
-
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ filteredEmployees().length }})
-          </button>
-        }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-
-        <app-admin-combo-box
-          class="combo-bulk-level"
-          placement="top"
-          [options]="bulkLevelOptions"
-          [value]="bulkApprovalLevel()"
-          (valueChange)="onBulkApprovalLevelChange($event)"
-          ariaLabel="Chọn cấp duyệt áp dụng hàng loạt"
-        />
-
-        <app-admin-button
-          title="Áp dụng cấp duyệt đã chọn cho toàn bộ nhân sự đang tích chọn"
-          bgColor="var(--color-xanh-dam)"
-          textColor="var(--color-trang)"
-          [disabled]="isBulkUpdatingLevel()"
-          (clicked)="applyBulkApprovalLevel()"
-        >
-          <svg lucideCheck [class.animate-spin]="isBulkUpdatingLevel()" aria-hidden="true"></svg>
-          <span>{{ isBulkUpdatingLevel() ? 'Đang áp dụng...' : 'Áp dụng cấp duyệt (' + selectedEmployeeIds().length + ')' }}</span>
-        </app-admin-button>
-      </div>
-    </div>
-  }
+  <app-admin-selection-bar
+    [visible]="selectedEmployeeIds().length > 0"
+    [selectedCount]="selectedEmployeeIds().length"
+    [totalCount]="filteredEmployees().length"
+    [showEdit]="true"
+    editLabel="Phân quyền"
+    [showApply]="false"
+    ariaLabel="Thanh thao tác phân quyền nhân sự"
+    (selectAll)="selectAll()"
+    (clear)="clearSelection()"
+    (edit)="openSelectedEmployeeRoles()"
+  />
 </div>
 
-<!-- ========================================================================= -->
-<!-- CELL TEMPLATES CHO CÁC CỘT EDITABLE / TÙY BIẾN TRÊN GRID TABLE -->
-<!-- ========================================================================= -->
-
-<!-- 1. TEMPLATE CỘT VAI TRÒ: HIỂN THỊ CÁC BADGE VAI TRÒ + NÚT DẤU + MỞ MODAL -->
-<ng-template #rolesTpl let-row="row">
+<!-- CỘT NHÓM QUYỀN CHÍNH -->
+<ng-template #groupTpl let-row="row">
   <div class="roles-cell-content">
-    <div class="roles-pill-list">
-      @if (row['roleNames']) {
-        @for (role of getRoleList(row['roleNames']); track role) {
-          <span class="role-pill" [class]="getRoleBadgeClass(role)" [title]="role">
-            {{ getRoleDisplayLabel(role) }}
-          </span>
-        }
-      } @else {
-        <span class="role-empty-text">(Chưa phân quyền)</span>
-      }
-    </div>
+    <span class="role-pill" [class]="getRoleBadgeClass(row['primaryRoleName'])">
+      {{ row['primaryRoleName'] }}
+    </span>
     <button
       type="button"
       class="btn-add-role"
-      [title]="'Chỉnh sửa hoặc thêm vai trò quyền hạn cho ' + row['fullName']"
+      [title]="'Chỉnh nhóm quyền & quyền riêng cho ' + row['fullName']"
       (click)="openRoleModal(row['_raw'] || row, $event)"
     >
-      <svg lucidePlus class="w-3.5 h-3.5" aria-hidden="true"></svg>
+      <svg lucideSlidersHorizontal class="w-3.5 h-3.5" aria-hidden="true"></svg>
     </button>
   </div>
 </ng-template>
 
-<!-- 2. TEMPLATE CỘT CẤP DUYỆT: COMBOBOX CHỌN CẤP DUYỆT TRỰC TIẾP TRÊN DÒNG -->
+<!-- CỘT QUYỀN RIÊNG (OVERRIDE) -->
+<ng-template #overrideTpl let-row="row">
+  <div class="override-cell">
+    @if (row['isCustomGroup']) {
+      @if (row['grantedOverrideCount'] > 0) {
+        <span class="ov-pill ov-grant">{{ row['grantedOverrideCount'] }} quyền riêng</span>
+      } @else {
+        <span class="ov-default">Chưa chọn quyền</span>
+      }
+    } @else {
+      @if (row['grantedOverrideCount'] > 0) {
+        <span class="ov-pill ov-grant">+{{ row['grantedOverrideCount'] }} thêm</span>
+      }
+      @if (row['revokedOverrideCount'] > 0) {
+        <span class="ov-pill ov-revoke">-{{ row['revokedOverrideCount'] }} bớt</span>
+      }
+      @if (row['grantedOverrideCount'] === 0 && row['revokedOverrideCount'] === 0) {
+        <span class="ov-default">Mặc định</span>
+      }
+    }
+  </div>
+</ng-template>
+
+<!-- CỘT CẤP DUYỆT -->
 <ng-template #approvalLevelTpl let-row="row">
   <div class="level-select-wrapper" (click)="$event.stopPropagation()">
     <select
@@ -167,122 +111,148 @@
   </div>
 </ng-template>
 
-<!-- ========================================================================= -->
-<!-- MODAL CHỌN QUYỀN (VAI TRÒ / ROLES) KHI NHẤN DẤU + -->
-<!-- ========================================================================= -->
-@if (isRoleModalOpen(); as isOpen) {
+<!-- MODAL PHÂN QUYỀN NHÂN SỰ (1 NHÓM CHÍNH + QUYỀN RIÊNG OVERRIDE) -->
+@if (isRoleModalOpen()) {
   <div class="role-modal-backdrop" (click)="closeRoleModal()">
-    <div class="role-modal-container" (click)="$event.stopPropagation()">
-      <!-- HEADER -->
+    <div class="role-modal-container role-modal-wide" (click)="$event.stopPropagation()">
       <div class="role-modal-header">
         <div class="header-left">
           <div class="modal-icon-wrap">
             <svg lucideShieldCheck class="w-5 h-5" aria-hidden="true"></svg>
           </div>
           <div>
-            <h3 class="modal-title">Phân quyền vai trò hệ thống</h3>
+            <h3 class="modal-title">Phân quyền nhân sự</h3>
             <p class="modal-subtitle">
-              Nhân sự: <b>{{ targetEmployee()?.fullName }}</b> ({{ targetEmployee()?.employeeCode }})
+              <b>{{ targetEmployee()?.fullName }}</b> ({{ targetEmployee()?.employeeCode }})
             </p>
           </div>
         </div>
-        <button type="button" class="btn-close-modal" (click)="closeRoleModal()" aria-label="Đóng hộp thoại">
+        <button type="button" class="btn-close-modal" (click)="closeRoleModal()" aria-label="Đóng">
           <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
         </button>
       </div>
 
-      <!-- BODY: 1. CHỌN VAI TRÒ + 2. XEM TRƯỚC MA TRẬN 15 QUYỀN THỰC TẾ -->
       <div class="role-modal-body">
         @if (isModalLoading()) {
           <div class="modal-loading-box">
-            <div class="spinner"></div>
-            <span>Đang nạp danh sách vai trò hệ thống...</span>
+            <span>Đang tải thông tin phân quyền...</span>
           </div>
         } @else {
-          <div class="modal-section-label">1. Chọn vai trò (Gói quyền)</div>
-          <div class="role-items-grid">
-            @for (role of modalRoles(); track role.roleId) {
-              <label
-                class="role-checkbox-item"
-                [class.is-checked]="isRoleSelected(role.roleId)"
+          <!-- 1. CHỌN 1 NHÓM QUYỀN CHÍNH -->
+          <div class="modal-section-label">1. Nhóm quyền chính</div>
+          <div class="group-radio-grid">
+            @for (grp of availableGroups(); track grp.roleId) {
+              <button
+                type="button"
+                class="group-radio-card"
+                [class.is-selected]="selectedPrimaryRoleId() === grp.roleId"
+                (click)="selectPrimaryGroup(grp.roleId)"
               >
-                <div class="item-left">
-                  <input
-                    type="checkbox"
-                    class="role-checkbox"
-                    [checked]="isRoleSelected(role.roleId)"
-                    (change)="toggleRoleSelection(role.roleId)"
-                  />
-                  <div class="role-text-content">
-                    <div class="role-title-row">
-                      <span class="role-name">{{ getRoleDisplayLabel(role.roleName) }}</span>
-                      <span class="role-pill-inline" [class]="getRoleBadgeClass(role.roleName)">
-                        {{ role.roleName }}
-                      </span>
-                    </div>
-                    @if (role.description) {
-                      <p class="role-desc">{{ role.description }}</p>
-                    }
-                  </div>
+                <span class="group-radio-dot" [class.is-selected]="selectedPrimaryRoleId() === grp.roleId"></span>
+                <div class="group-radio-text">
+                  <span class="group-radio-name">{{ grp.displayName }}</span>
+                  @if (grp.description) {
+                    <span class="group-radio-desc">{{ grp.description }}</span>
+                  }
                 </div>
-              </label>
+              </button>
             }
           </div>
 
-          @if (permissionModuleGroups().length > 0) {
-            <div class="perm-preview-section">
-              <div class="perm-preview-header">
-                <span class="modal-section-label mb-0">2. Quyền hạn thực tế nhân sự sẽ có</span>
-                <span class="perm-preview-count">
-                  {{ effectivePermissionCodes().size }} / {{ allPermissions().length }} quyền
-                </span>
+          <!-- 2. CHỈNH SỬA QUYỀN RIÊNG (KHÔNG ẢNH HƯỞNG NHÓM GỐC) -->
+          <div class="perm-override-section">
+            <div class="perm-preview-header">
+              <span class="modal-section-label mb-0">
+                2. Quyền sử dụng chi tiết
+                <span class="perm-count-inline">[{{ effectivePermissionIds().size }}/{{ allPermissions().length }}]</span>
+              </span>
+              <div class="override-header-actions">
+                @if (isCustomGroupSelected()) {
+                  <span class="ov-pill ov-grant">{{ effectivePermissionIds().size }} quyền tự chọn</span>
+                } @else {
+                  @if (currentOverrides().grantPermissionIds.length > 0) {
+                    <span class="ov-pill ov-grant">+{{ currentOverrides().grantPermissionIds.length }} cấp thêm</span>
+                  }
+                  @if (currentOverrides().revokePermissionIds.length > 0) {
+                    <span class="ov-pill ov-revoke">-{{ currentOverrides().revokePermissionIds.length }} thu hồi</span>
+                  }
+                  @if (currentOverrides().grantPermissionIds.length > 0 || currentOverrides().revokePermissionIds.length > 0) {
+                    <app-admin-button (clicked)="resetOverridesToGroup()">
+                      <svg lucideRotateCcw aria-hidden="true"></svg>
+                      <span>Theo nhóm gốc</span>
+                    </app-admin-button>
+                  }
+                }
               </div>
+            </div>
 
-              <div class="perm-groups-grid">
-                @for (grp of permissionModuleGroups(); track grp.moduleName) {
-                  <div class="perm-group-card">
-                    <div class="perm-group-title">{{ grp.moduleName }}</div>
-                    <div class="perm-group-list">
-                      @for (p of grp.items; track p.permissionCode) {
-                        @let granted = effectivePermissionCodes().has(p.permissionCode);
-                        <div class="perm-item-row" [class.is-granted]="granted" [title]="p.description || ''">
-                          <span class="perm-dot" [class.is-granted]="granted">
-                            @if (granted) {
-                              <svg lucideCheck class="w-2.5 h-2.5" aria-hidden="true"></svg>
-                            }
-                          </span>
-                          <span class="perm-item-name">{{ p.permissionName }}</span>
+            <div class="ov-module-tabs" role="tablist">
+              @for (mod of moduleTree(); track mod.moduleCode) {
+                <button
+                  type="button"
+                  role="tab"
+                  class="ov-mod-tab"
+                  [class.is-active]="activeModuleBucket()?.moduleCode === mod.moduleCode"
+                  (click)="activeModuleTab.set(mod.moduleCode)"
+                >
+                  <span>{{ mod.shortLabel }}</span>
+                  <span class="ov-mod-count">[{{ countModuleChecked(mod) }}/{{ mod.allIds.length }}]</span>
+                </button>
+              }
+            </div>
+
+            @if (activeModuleBucket(); as mod) {
+              <div class="ov-menu-grid">
+                @for (menu of mod.menus; track menu.menuGroup) {
+                  <div class="ov-menu-card">
+                    <div class="ov-menu-head">
+                      <app-admin-checkbox
+                        [checked]="isMenuAllChecked(menu.items)"
+                        [label]="menu.menuGroup"
+                        (checkedChange)="toggleMenuAll(menu.items, $event)"
+                      />
+                    </div>
+                    <div class="ov-menu-items">
+                      @for (perm of menu.items; track perm.permissionId) {
+                        @let state = getPermOverrideState(perm.permissionId);
+                        <div class="ov-perm-row" [class.is-grant]="state === 'grant'" [class.is-revoke]="state === 'revoke'">
+                          <app-admin-checkbox
+                            [checked]="isPermChecked(perm.permissionId)"
+                            [label]="perm.permissionName"
+                            (checkedChange)="togglePermission(perm.permissionId, $event)"
+                          />
+                          @if (!isCustomGroupSelected() && state === 'grant') {
+                            <span class="ov-tag ov-tag-grant">+ Thêm</span>
+                          } @else if (!isCustomGroupSelected() && state === 'revoke') {
+                            <span class="ov-tag ov-tag-revoke">- Tắt</span>
+                          }
                         </div>
                       }
                     </div>
                   </div>
                 }
               </div>
-            </div>
-          }
+            }
+          </div>
         }
       </div>
 
-      <!-- FOOTER -->
       <div class="role-modal-footer">
         <div class="footer-left-note">
-          <span>Đã chọn: <b>{{ selectedRoleIds().length }}</b> vai trò</span>
+          Quyền chỉnh riêng chỉ áp dụng cho nhân sự này, không ảnh hưởng nhóm gốc.
         </div>
         <div class="footer-actions">
-          <app-admin-button
-            [disabled]="isSavingRoles()"
-            (clicked)="closeRoleModal()"
-          >
-            <span>Hủy bỏ</span>
+          <app-admin-button [disabled]="isSavingRoles()" (clicked)="closeRoleModal()">
+            <span>Hủy</span>
           </app-admin-button>
           <app-admin-button
-            bgColor="var(--color-xanh-dam)"
+            bgColor="var(--color-do)"
             textColor="var(--color-trang)"
             [disabled]="isSavingRoles() || isModalLoading()"
-            (clicked)="saveRoles()"
+            (clicked)="saveEmployeeAccess()"
           >
-            <svg lucideCheck [class.animate-spin]="isSavingRoles()" aria-hidden="true"></svg>
-            <span>{{ isSavingRoles() ? 'Đang lưu quyền...' : 'Lưu quyền hạn' }}</span>
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>{{ isSavingRoles() ? 'Đang lưu...' : 'Lưu phân quyền' }}</span>
           </app-admin-button>
         </div>
       </div>

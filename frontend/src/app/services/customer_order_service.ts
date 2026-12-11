@@ -18,6 +18,7 @@ export interface MenuProductDto {
   categorySlug: string;
   productName: string;
   productSlug: string;
+  productType?: string;
   basePrice: number;
   imageUrl: string;
   galleryImages?: string[];
@@ -36,6 +37,7 @@ export interface MenuVariantDto {
   sku: string;
   price: number;
   isDefault: boolean;
+  maxSellableQty?: number | null;
 }
 
 export interface MenuToppingDto {
@@ -201,8 +203,9 @@ export class CustomerOrderService {
       if (sc?.isHiddenOnWeb === true) {
         continue;
       }
-      const baseImg = String(pick(r, 'imageUrl', 'ImageUrl', '/assets/images/hero/slide-01-desktop.webp'));
-      const coverUrl = resolveBackendUrl((sc?.cmsDisplayImageUrl || baseImg || '').trim());
+      const baseImg = String(pick(r, 'imageUrl', 'ImageUrl', ''));
+      const rawCover = (sc?.cmsDisplayImageUrl || baseImg || '').trim();
+      const coverUrl = rawCover ? resolveBackendUrl(rawCover) : '';
       const extraGallery = Array.isArray(sc?.galleryImages)
         ? (sc.galleryImages as string[]).map((u) => resolveBackendUrl(u)).filter(Boolean)
         : [];
@@ -215,6 +218,7 @@ export class CustomerOrderService {
         categorySlug: String(pick(r, 'categorySlug', 'CategorySlug', '')),
         productName: (sc?.cmsDisplayTitle || '').trim() || String(pick(r, 'productName', 'ProductName', '')),
         productSlug: String(pick(r, 'productSlug', 'ProductSlug', '')),
+        productType: String(pick(r, 'productType', 'ProductType', '')).trim() || undefined,
         basePrice: Number(pick(r, 'basePrice', 'BasePrice', 0)),
         imageUrl: coverUrl,
         galleryImages,
@@ -226,16 +230,29 @@ export class CustomerOrderService {
         isAvailable: Boolean(pick(r, 'isAvailable', 'IsAvailable', true)),
       });
     }
-    const vars = (raw['variants'] ?? raw['Variants'] ?? []).map((r) => ({
-      variantId: Number(pick(r, 'variantId', 'VariantId', 0)),
-      productId: Number(pick(r, 'productId', 'ProductId', 0)),
-      sizeName: String(pick(r, 'sizeName', 'SizeName', 'M')),
-      sku: String(pick(r, 'sku', 'Sku', '')),
-      price: Number(
-        pick(r, 'basePrice', 'BasePrice', pick(r, 'price', 'Price', 0))
-      ),
-      isDefault: Boolean(pick(r, 'isDefault', 'IsDefault', false)),
-    }));
+    const vars = (raw['variants'] ?? raw['Variants'] ?? []).map((r) => {
+      const rawMaxQty = pick<number | string | null | undefined>(
+        r,
+        'maxSellableQty',
+        'MaxSellableQty',
+        null
+      );
+      const parsedMaxQty =
+        rawMaxQty === null || rawMaxQty === undefined || rawMaxQty === ''
+          ? null
+          : Number(rawMaxQty);
+      return {
+        variantId: Number(pick(r, 'variantId', 'VariantId', 0)),
+        productId: Number(pick(r, 'productId', 'ProductId', 0)),
+        sizeName: String(pick(r, 'sizeName', 'SizeName', 'Tiêu chuẩn')),
+        sku: String(pick(r, 'sku', 'Sku', '')),
+        price: Number(
+          pick(r, 'basePrice', 'BasePrice', pick(r, 'price', 'Price', 0))
+        ),
+        isDefault: Boolean(pick(r, 'isDefault', 'IsDefault', false)),
+        maxSellableQty: Number.isFinite(parsedMaxQty) ? parsedMaxQty : null,
+      };
+    });
     const tops = (raw['toppings'] ?? raw['Toppings'] ?? []).map((r) => ({
       toppingId: Number(pick(r, 'toppingId', 'ToppingId', 0)),
       toppingName: String(pick(r, 'toppingName', 'ToppingName', '')),
@@ -265,7 +282,10 @@ export class CustomerOrderService {
         variantId: Number(pick(r, 'variantId', 'VariantId', 0)),
         productId: Number(pick(r, 'productId', 'ProductId', 0)),
         productName: String(pick(r, 'productName', 'ProductName', '')),
-        imageUrl: String(pick(r, 'imageUrl', 'ImageUrl', '/assets/images/hero/slide-01-desktop.webp')),
+        imageUrl: (() => {
+          const rawImg = String(pick(r, 'imageUrl', 'ImageUrl', '')).trim();
+          return rawImg ? resolveBackendUrl(rawImg) : '';
+        })(),
         sizeName: String(pick(r, 'sizeName', 'SizeName', 'M')),
         unitPrice: Number(pick(r, 'unitPrice', 'UnitPrice', 0)),
         quantity: Number(pick(r, 'quantity', 'Quantity', 1)),
@@ -275,7 +295,8 @@ export class CustomerOrderService {
       this.cartItems.set(list);
       return list;
     } catch {
-      return this.cartItems();
+      this.cartItems.set([]);
+      return [];
     }
   }
 
@@ -412,6 +433,29 @@ export class CustomerOrderService {
     }));
     this.myOrders.set(list);
     return list;
+  }
+
+  async payOrder(
+    orderId: number,
+    paymentMethod: 'VietQR' | 'Cash' = 'VietQR',
+    referenceCode?: string
+  ): Promise<{ orderId: number; orderCode: string; paymentStatus: string; totalAmount: number; loyaltyPoints: number }> {
+    const res = await firstValueFrom(
+      this.http.post<{ data: Record<string, unknown> }>(
+        `${API_BASE}/customer/orders/${orderId}/pay`,
+        { paymentMethod, referenceCode: referenceCode ?? null },
+        { withCredentials: true }
+      )
+    );
+    const raw = res.data || {};
+    await this.loadMyOrders();
+    return {
+      orderId: Number(pick(raw, 'orderId', 'OrderId', orderId)),
+      orderCode: String(pick(raw, 'orderCode', 'OrderCode', '')),
+      paymentStatus: String(pick(raw, 'paymentStatus', 'PaymentStatus', 'Paid')),
+      totalAmount: Number(pick(raw, 'totalAmount', 'TotalAmount', 0)),
+      loyaltyPoints: Number(pick(raw, 'loyaltyPoints', 'LoyaltyPoints', 0)),
+    };
   }
 
   async cancelOrReturnOrder(orderId: number, reason: string): Promise<string> {

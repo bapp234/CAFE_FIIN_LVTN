@@ -64,6 +64,12 @@ public sealed class CustomerOrderRepository(IDbConnectionFactory connectionFacto
         return await conn.QueryFirstOrDefaultAsync("dbo.sp_CUST_PlaceOrder", new { UserId = userId, OrderType = orderType, CustomerVoucherId = customerVoucherId, BranchId = branchId }, commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<dynamic?> PayOrderAsync(int userId, int orderId, string paymentMethod, string? referenceCode)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync("dbo.sp_CUST_PayOrder", new { UserId = userId, OrderId = orderId, PaymentMethod = paymentMethod, ReferenceCode = referenceCode }, commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<IReadOnlyList<dynamic>> GetMyOrdersAsync(int userId)
     {
         using var conn = CreateConnection();

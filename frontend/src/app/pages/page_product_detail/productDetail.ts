@@ -7,6 +7,7 @@ import {
   signal,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideChevronLeft,
@@ -16,18 +17,15 @@ import {
 } from '@lucide/angular';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
-import {
-  MOCK_PRODUCTS,
-  PRODUCT_CATEGORIES,
-  ProductItem,
-  getPastryRecommendations,
-  getProductById,
-  getRecentlyViewedFallback,
-  getRelatedProducts,
-} from '../../entities/entity_product/product';
-import { CartItem, CartService } from '../../entities/entity_cart/cart';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
+import { ProductItem } from '../../entities/entity_product/product';
 import { CustomerAuthService } from '../../services/customer_auth_service';
-import { CustomerOrderService, MenuVariantDto } from '../../services/customer_order_service';
+import {
+  CustomerOrderService,
+  MenuProductDto,
+  MenuToppingDto,
+  MenuVariantDto,
+} from '../../services/customer_order_service';
 
 const RECENTLY_VIEWED_STORAGE_KEY = 'fiin_recently_viewed_ids';
 
@@ -35,9 +33,11 @@ const RECENTLY_VIEWED_STORAGE_KEY = 'fiin_recently_viewed_ids';
   selector: 'app-page-product-detail',
   imports: [
     CommonModule,
+    FormsModule,
     RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
+    MediaFrameComponent,
     LucideChevronLeft,
     LucideChevronRight,
     LucideMinus,
@@ -53,64 +53,75 @@ export class PageProductDetail {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(CustomerAuthService);
   private readonly orderService = inject(CustomerOrderService);
-  readonly cartService = inject(CartService);
 
+  readonly isLoading = signal<boolean>(true);
   readonly currentVariants = signal<MenuVariantDto[]>([]);
-
-  readonly currentProduct = signal<ProductItem>(MOCK_PRODUCTS[0]);
-  readonly selectedSize = signal<'S' | 'M' | 'L'>('S');
+  readonly availableToppings = signal<MenuToppingDto[]>([]);
+  readonly selectedToppingIds = signal<number[]>([]);
+  readonly currentProduct = signal<ProductItem | null>(null);
+  readonly selectedVariantId = signal<number | null>(null);
+  readonly selectedSize = signal<string>('Size M');
   readonly selectedSugar = signal<string>('100%');
   readonly selectedIce = signal<string>('100%');
+  readonly customNote = signal<string>('');
   readonly quantity = signal<number>(1);
   readonly activeImageIndex = signal<number>(0);
   readonly toastMessage = signal<string | null>(null);
+
+  readonly isDrinkProduct = computed(() => {
+    const p = this.currentProduct();
+    if (!p) return false;
+    const text = `${p.categoryName || ''} ${p.name || ''}`.toLowerCase();
+    return !text.includes('bánh') && !text.includes('banh');
+  });
 
   readonly relatedProducts = signal<ProductItem[]>([]);
   readonly pastryProducts = signal<ProductItem[]>([]);
   readonly recentlyViewed = signal<ProductItem[]>([]);
 
-  // Category name lookup
   readonly categoryName = computed(() => {
-    const cat = PRODUCT_CATEGORIES.find(
-      (c) => c.id === this.currentProduct().category
-    );
-    return cat ? cat.name : 'Thực Đơn';
+    return this.currentProduct()?.categoryName || 'Thực Đơn';
   });
 
-  // Images list for gallery
   readonly galleryImages = computed(() => {
     const p = this.currentProduct();
+    if (!p) return [];
     if (p.galleryImages && p.galleryImages.length > 0) {
       return p.galleryImages;
     }
-    return [p.image];
+    return p.image ? [p.image] : [];
   });
 
-  // Active displayed image
   readonly activeImage = computed(() => {
     const list = this.galleryImages();
     const idx = this.activeImageIndex();
-    return list[idx] ?? list[0] ?? this.currentProduct().image;
+    return list[idx] ?? list[0] ?? this.currentProduct()?.image ?? '';
   });
 
-  // Calculated unit price with size modifier from API variants or fallback
-  readonly unitPrice = computed(() => {
+  readonly activeSku = computed(() => {
     const variants = this.currentVariants();
-    const size = this.selectedSize();
-    const matched = variants.find(
-      (v) => v.sizeName.toUpperCase() === size.toUpperCase()
-    );
-    if (matched && matched.price > 0) {
-      return matched.price;
-    }
-    const base = this.currentProduct().price;
-    if (variants.length <= 1) return base;
-    if (size === 'M') return base + 6000;
-    if (size === 'L') return base + 10000;
-    return base;
+    const vid = this.selectedVariantId();
+    const matched = variants.find((v) => v.variantId === vid) ?? variants[0];
+    return matched?.sku || this.currentProduct()?.sku || '';
   });
 
-  // Total price for current quantity
+  readonly selectedToppingsTotal = computed(() => {
+    const ids = this.selectedToppingIds();
+    return this.availableToppings()
+      .filter((t) => ids.includes(t.toppingId))
+      .reduce((sum, t) => sum + Number(t.price || 0), 0);
+  });
+
+  readonly unitPrice = computed(() => {
+    const p = this.currentProduct();
+    if (!p) return 0;
+    const variants = this.currentVariants();
+    const vid = this.selectedVariantId();
+    const matched = variants.find((v) => v.variantId === vid) ?? variants[0];
+    const base = matched && (matched.price > 0) ? matched.price : p.price;
+    return base + this.selectedToppingsTotal();
+  });
+
   readonly totalPrice = computed(() => {
     return this.unitPrice() * this.quantity();
   });
@@ -121,78 +132,106 @@ export class PageProductDetail {
 
   constructor() {
     const sub = this.route.paramMap.subscribe((params) => {
-      const id = params.get('id') || 'p2';
+      const id = params.get('id') || '';
       void this.loadProduct(id);
     });
     this.destroyRef.onDestroy(() => sub.unsubscribe());
   }
 
+  private mapMenuProduct(
+    p: MenuProductDto,
+    variants: MenuVariantDto[],
+  ): ProductItem {
+    const prodVars = variants.filter((v) => v.productId === p.productId);
+    const defVar = prodVars.find((v) => v.isDefault) ?? prodVars[0];
+    const fullDesc = [
+      p.marketingSubtitle,
+      p.description,
+      p.tastingNotes ? `Hương vị: ${p.tastingNotes}` : '',
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    return {
+      id: String(p.productId),
+      name: p.productName,
+      brand: 'CÀ PHÊ FIIN',
+      price: defVar && defVar.price > 0 ? defVar.price : p.basePrice,
+      image: p.imageUrl || '',
+      galleryImages:
+        p.galleryImages && p.galleryImages.length > 0 ? p.galleryImages : undefined,
+      badge: p.badgeText || (p.isFeatured ? 'BÁN CHẠY!' : undefined),
+      category: p.categorySlug || String(p.categoryId),
+      categoryName: p.categoryName,
+      sku: defVar?.sku || '',
+      inStock: p.isAvailable,
+      servingType: 'both',
+      description: p.description || '',
+      detailedDescription: fullDesc || p.description || '',
+    };
+  }
+
   private async loadProduct(id: string): Promise<void> {
-    let found = getProductById(id);
+    this.isLoading.set(true);
     this.currentVariants.set([]);
+    this.currentProduct.set(null);
+    this.relatedProducts.set([]);
+    this.pastryProducts.set([]);
+    this.recentlyViewed.set([]);
+
     try {
       const menu = await this.orderService.getMenu();
       const numId = Number(id);
       const dbProd = menu.products.find(
         (p) => p.productId === numId || p.productSlug === id
       );
-      if (dbProd) {
-        const variants = menu.variants.filter((v) => v.productId === dbProd.productId);
-        this.currentVariants.set(variants);
-        const defVar = variants.find((v) => v.isDefault) ?? variants[0];
-        const fullDesc = [
-          dbProd.marketingSubtitle,
-          dbProd.description,
-          dbProd.tastingNotes ? `Hương vị: ${dbProd.tastingNotes}` : '',
-        ]
-          .filter(Boolean)
-          .join('\n\n');
-        found = {
-          id: String(dbProd.productId),
-          name: dbProd.productName,
-          brand: 'CÀ PHÊ FIIN',
-          price: defVar && defVar.price > 0 ? defVar.price : dbProd.basePrice,
-          image: dbProd.imageUrl || '/assets/images/hero/slide-01-desktop.webp',
-          galleryImages:
-            dbProd.galleryImages && dbProd.galleryImages.length > 0
-              ? dbProd.galleryImages
-              : undefined,
-          category: dbProd.categorySlug || 'ca-phe',
-          servingType: 'both',
-          description: fullDesc || 'Hương vị cà phê Sài Gòn truyền thống.',
-        };
+      if (!dbProd) {
+        return;
+      }
+
+      const variants = menu.variants.filter((v) => v.productId === dbProd.productId);
+      this.currentVariants.set(variants);
+      this.availableToppings.set(menu.toppings ?? []);
+      this.selectedToppingIds.set([]);
+      const mapped = this.mapMenuProduct(dbProd, menu.variants);
+      this.currentProduct.set(mapped);
+
+      const defVar = variants.find((v) => v.isDefault) ?? variants[0];
+      this.selectedVariantId.set(defVar?.variantId ?? null);
+      this.selectedSize.set(defVar?.sizeName || 'Tiêu chuẩn');
+      this.selectedSugar.set('100%');
+      this.selectedIce.set('100%');
+      this.customNote.set('');
+      this.quantity.set(1);
+      this.activeImageIndex.set(0);
+
+      const allMapped = menu.products.map((p) => this.mapMenuProduct(p, menu.variants));
+      const sameCategory = allMapped.filter(
+        (p) => p.id !== mapped.id && p.category === mapped.category
+      );
+      this.relatedProducts.set(sameCategory.slice(0, 5));
+
+      const pastries = allMapped.filter((p) => {
+        const key = `${p.category} ${p.name}`.toLowerCase();
+        return p.id !== mapped.id && (key.includes('banh') || key.includes('bánh'));
+      });
+      this.pastryProducts.set(pastries.slice(0, 6));
+
+      this.trackAndLoadRecentlyViewed(mapped.id, allMapped);
+
+      if (typeof window !== 'undefined') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
       }
     } catch {
-      // fallback to mock
-    }
-
-    if (!found) {
-      found = MOCK_PRODUCTS[0];
-    }
-
-    this.currentProduct.set(found);
-    this.selectedSize.set('S');
-    this.selectedSugar.set('100%');
-    this.selectedIce.set('100%');
-    this.quantity.set(1);
-    this.activeImageIndex.set(0);
-
-    // Update related & pastry recommendations
-    this.relatedProducts.set(getRelatedProducts(found.id, found.category, 5));
-    this.pastryProducts.set(getPastryRecommendations(6));
-
-    // Update & track recently viewed products
-    this.trackAndLoadRecentlyViewed(found.id);
-
-    // Scroll to top
-    if (typeof window !== 'undefined') {
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      this.currentProduct.set(null);
+    } finally {
+      this.isLoading.set(false);
     }
   }
 
-  private trackAndLoadRecentlyViewed(currentId: string): void {
+  private trackAndLoadRecentlyViewed(currentId: string, allItems: ProductItem[]): void {
     if (typeof localStorage === 'undefined') {
-      this.recentlyViewed.set(getRecentlyViewedFallback(currentId));
+      this.recentlyViewed.set([]);
       return;
     }
     try {
@@ -201,24 +240,32 @@ export class PageProductDetail {
       ids = [currentId, ...ids.filter((i) => i !== currentId)].slice(0, 8);
       localStorage.setItem(RECENTLY_VIEWED_STORAGE_KEY, JSON.stringify(ids));
 
+      const mapById = new Map(allItems.map((item) => [item.id, item]));
       const list = ids
         .filter((i) => i !== currentId)
-        .map((i) => getProductById(i))
+        .map((i) => mapById.get(i))
         .filter((p): p is ProductItem => !!p)
         .slice(0, 4);
 
-      if (list.length >= 2) {
-        this.recentlyViewed.set(list);
-      } else {
-        this.recentlyViewed.set(getRecentlyViewedFallback(currentId));
-      }
+      this.recentlyViewed.set(list);
     } catch {
-      this.recentlyViewed.set(getRecentlyViewedFallback(currentId));
+      this.recentlyViewed.set([]);
     }
   }
 
-  selectSize(size: 'S' | 'M' | 'L'): void {
-    this.selectedSize.set(size);
+  selectVariant(v: MenuVariantDto): void {
+    this.selectedVariantId.set(v.variantId);
+    this.selectedSize.set(v.sizeName);
+  }
+
+  toggleTopping(toppingId: number): void {
+    this.selectedToppingIds.update((list) =>
+      list.includes(toppingId) ? list.filter((id) => id !== toppingId) : [...list, toppingId],
+    );
+  }
+
+  isToppingSelected(toppingId: number): boolean {
+    return this.selectedToppingIds().includes(toppingId);
   }
 
   selectSugar(sugar: string): void {
@@ -254,29 +301,44 @@ export class PageProductDetail {
   }
 
   async addToCart(): Promise<boolean> {
+    const prod = this.currentProduct();
+    if (!prod) return false;
+
     const user = await this.authService.ensureLoaded();
     if (!user) {
       await this.router.navigate(['/auth'], { queryParams: { returnUrl: this.router.url } });
       return false;
     }
 
-    const size = this.selectedSize();
+    const vid = this.selectedVariantId();
     const variants = this.currentVariants();
-    const matchedVar =
-      variants.find((v) => v.sizeName.toUpperCase() === size.toUpperCase()) ??
-      variants[0];
+    const matchedVar = variants.find((v) => v.variantId === vid) ?? variants[0];
 
     if (!matchedVar) {
       this.showToast('Không tìm thấy phiên bản kích cỡ của món.');
       return false;
     }
 
-    const note = `Đường: ${this.selectedSugar()}, Đá: ${this.selectedIce()}`;
+    const noteParts: string[] = [];
+    if (this.isDrinkProduct()) {
+      noteParts.push(`Đường: ${this.selectedSugar()}, Đá: ${this.selectedIce()}`);
+      const chosenToppings = this.availableToppings()
+        .filter((t) => this.selectedToppingIds().includes(t.toppingId))
+        .map((t) => t.toppingName);
+      if (chosenToppings.length > 0) {
+        noteParts.push(`Topping: ${chosenToppings.join(', ')}`);
+      }
+    }
+    if (this.customNote().trim()) {
+      noteParts.push(this.customNote().trim());
+    }
+    const note = noteParts.join(' · ') || undefined;
+
     await this.orderService.addToCart(matchedVar.variantId, this.quantity(), note);
     await this.orderService.loadCart();
 
     this.showToast(
-      `Đã thêm ${this.quantity()}x ${this.currentProduct().name} (Size ${this.selectedSize()}) vào giỏ!`
+      `Đã thêm ${this.quantity()}x ${prod.name} (${matchedVar.sizeName}) vào giỏ!`
     );
     this.orderService.openCart();
     return true;
@@ -302,27 +364,23 @@ export class PageProductDetail {
       return;
     }
 
-    const menu = await this.orderService.getMenu();
-    const prodId = Number(product.id);
-    const prodVariants = menu.variants.filter((v) => v.productId === prodId);
-    const targetVar = prodVariants.find((v) => v.isDefault) ?? prodVariants[0];
+    try {
+      const menu = await this.orderService.getMenu();
+      const prodId = Number(product.id);
+      const prodVariants = menu.variants.filter((v) => v.productId === prodId);
+      const targetVar = prodVariants.find((v) => v.isDefault) ?? prodVariants[0];
 
-    if (!targetVar) {
-      const localItem: CartItem = {
-        product,
-        size: 'S',
-        quantity: 1,
-        unitPrice: product.price,
-        totalPrice: product.price,
-      };
-      this.cartService.addItem(localItem);
+      if (!targetVar) {
+        this.showToast('Không tìm thấy phiên bản kích cỡ của món.');
+        return;
+      }
+
+      await this.orderService.addToCart(targetVar.variantId, 1);
+      await this.orderService.loadCart();
       this.showToast(`Đã thêm ${product.name} vào giỏ hàng!`);
-      return;
+    } catch {
+      this.showToast('Không thể thêm món. Vui lòng thử lại.');
     }
-
-    await this.orderService.addToCart(targetVar.variantId, 1);
-    await this.orderService.loadCart();
-    this.showToast(`Đã thêm ${product.name} vào giỏ hàng!`);
   }
 
   openProductDetail(productId: string): void {

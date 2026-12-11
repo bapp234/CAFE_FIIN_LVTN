@@ -1,0 +1,295 @@
+@if (open && pos.activeOrder(); as order) {
+  <div class="pos-modal-backdrop" (click)="closed.emit()">
+    <div class="pos-modal" (click)="$event.stopPropagation()">
+      <div class="pos-pay-grid">
+        <!-- LEFT COLUMN: ORDER REVIEW (KiotViet F&B clean table style) -->
+        <section class="pos-review-col">
+          <div class="review-header">
+            <div class="eyebrow-row">
+              <div class="order-title-row">
+                <h3>Kiểm tra đơn hàng</h3>
+                @if (order.orderType === 'DineIn' && order.tableName) {
+                  <span class="order-context-badge">{{ order.tableName }}</span>
+                }
+              </div>
+              <button type="button" class="close-x-mobile" (click)="closed.emit()" aria-label="Đóng">✕</button>
+            </div>
+            @if (order.customerName) {
+              <div class="customer-chip">
+                <span>{{ order.customerName }}</span>
+                @if (order.loyaltyPointsUsed > 0) {
+                  <span class="chip-dot">·</span>
+                  <span>Đã dùng {{ order.loyaltyPointsUsed }} điểm</span>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="review-table-head">
+            <span>Món</span>
+            <span class="col-sl">SL</span>
+            <span class="col-amt">Thành tiền</span>
+          </div>
+
+          <div class="review-items">
+            @for (item of activeItems; track item.clientItemId) {
+              <div class="review-row">
+                <div class="review-item-info">
+                  <div class="review-item-title">
+                    {{ item.productName }} <span class="size-tag">({{ item.sizeName }})</span>
+                  </div>
+                  @if (formatItemMeta(item); as meta) {
+                    <div class="review-item-meta">{{ meta }}</div>
+                  }
+                </div>
+                <span class="review-qty">{{ item.quantity }}</span>
+                <strong class="review-price">{{ pos.fmt(pos.calcLineTotal(item)) }}</strong>
+              </div>
+            }
+          </div>
+
+          <div class="promo-section">
+            <button type="button" class="promo-dropdown-btn" (click)="showPromotions = !showPromotions">
+              <span>
+                Ưu đãi & Tích điểm@if (totalDiscount > 0) {: −{{ pos.fmt(totalDiscount) }}}@if (order.customerName) { · {{ order.customerName }}}
+              </span>
+              <span class="chevron">{{ showPromotions ? '▴' : '▾' }}</span>
+            </button>
+
+            @if (showPromotions) {
+              <div class="promo-box">
+                @if (!pos.isOnline()) {
+                  <div class="pos-offline-mini">Đang Offline: Tạm khóa Mã giảm giá & Tích điểm CRM.</div>
+                }
+
+                <div class="promo-field">
+                  <label class="promo-field-label">Mã giảm giá (Voucher tại quán)</label>
+                  <app-admin-combo-box
+                    [options]="voucherOptions()"
+                    [value]="selectedVoucherCode"
+                    [allowCustom]="true"
+                    placement="bottom"
+                    [autoFlip]="false"
+                    placeholder="Chọn hoặc nhập mã giảm giá..."
+                    searchPlaceholder="Nhập mã (VD: FIIN20K)..."
+                    [disabled]="!pos.isOnline()"
+                    (valueChange)="onVoucherSelect($event)" />
+                </div>
+
+                <div class="promo-field">
+                  <div class="promo-label-row">
+                    <label class="promo-field-label">Tích điểm tài khoản khách hàng (CRM)</label>
+                    @if (selectedCustomerPhone) {
+                      <button type="button" class="promo-clear-link" (click)="onCustomerSelect('')">Bỏ chọn</button>
+                    }
+                  </div>
+                  <app-admin-combo-box
+                    [options]="customerOptions()"
+                    [value]="selectedCustomerPhone"
+                    placement="bottom"
+                    [autoFlip]="false"
+                    placeholder="Chọn SĐT / tên khách tích điểm..."
+                    searchPlaceholder="Tìm theo SĐT hoặc tên..."
+                    [disabled]="!pos.isOnline()"
+                    (valueChange)="onCustomerSelect($event)" />
+                </div>
+
+                @if (order.customerPhone) {
+                  <div class="earn-points-badge">
+                    Tự động tích <strong>+{{ estimatedEarnPoints }} điểm</strong> cho {{ order.customerName }} sau khi thanh toán
+                  </div>
+                }
+              </div>
+            }
+          </div>
+
+          <div class="review-totals">
+            <div class="total-line">
+              <span>Tạm tính</span>
+              <span>{{ pos.fmt(pos.activeTotals().subTotal) }}</span>
+            </div>
+            @if (totalDiscount > 0) {
+              <div class="total-line discount-line">
+                <span>Giảm giá</span>
+                <span>−{{ pos.fmt(totalDiscount) }}</span>
+              </div>
+            }
+            @if (pos.activeTotals().roundingAmount > 0) {
+              <div class="total-line muted-line">
+                <span>Làm tròn xuống 1,000đ</span>
+                <span>−{{ pos.fmt(pos.activeTotals().roundingAmount) }}</span>
+              </div>
+            }
+            <div class="total-line grand-line">
+              <span>TỔNG TIỀN</span>
+              <strong>{{ pos.fmt(pos.activeTotals().finalTotal) }}</strong>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT COLUMN: PAYMENT COLLECTION (KiotViet + CUKCUK + Sapo) -->
+        <section class="pos-pay-col">
+          <div class="pay-col-head">
+            <span class="col-eyebrow">Chi tiết thu tiền</span>
+            <button type="button" class="close-x-btn" (click)="closed.emit()" aria-label="Đóng">✕</button>
+          </div>
+
+          <!-- 3-Mode Segmented Tabs -->
+          <div class="mode-tabs" role="tablist">
+            <button type="button" class="mode-tab" [class.active]="paymentMode === 'cash'" (click)="setMode('cash')">
+              Tiền mặt
+            </button>
+            <button type="button" class="mode-tab" [class.active]="paymentMode === 'qr'" (click)="setMode('qr')">
+              Chuyển khoản QR
+            </button>
+            <button type="button" class="mode-tab" [class.active]="paymentMode === 'split'" (click)="setMode('split')">
+              Kết hợp
+            </button>
+          </div>
+
+          <!-- TAB 1: CASH -->
+          @if (paymentMode === 'cash') {
+            <!-- 1. Amount Due -->
+            <div class="due-display-box">
+              <span class="due-label">Tiền cần thanh toán</span>
+              <strong class="due-amount">{{ pos.fmt(pos.activeTotals().finalTotal) }}</strong>
+            </div>
+
+            <!-- 2. Cash Received from Customer (Manual Input) -->
+            <div class="cash-input-box">
+              <label for="pos-cash-input">Tiền nhận từ khách (F8)</label>
+              <input
+                #cashInputEl
+                id="pos-cash-input"
+                type="number"
+                min="0"
+                step="1000"
+                class="cash-big-input"
+                [(ngModel)]="payCashAmount" />
+            </div>
+
+            <!-- Single Compact Row: Quick Add Denominations + Exact Cash -->
+            <div class="denom-add-row">
+              @for (denom of quickAddDenoms; track denom) {
+                <button type="button" class="denom-btn" (click)="addCashDenom(denom)">
+                  +{{ formatShortK(denom) }}
+                </button>
+              }
+              <button
+                type="button"
+                class="denom-exact-btn"
+                [class.selected]="payCashAmount === pos.activeTotals().finalTotal"
+                (click)="setExactCash(pos.activeTotals().finalTotal)">
+                Nhận đủ
+              </button>
+            </div>
+
+            <!-- 3. Auto-Calculated Change directly underneath -->
+            <div class="change-box" [class.is-due]="remainingDue > 0">
+              <div class="change-row">
+                @if (remainingDue > 0) {
+                  <span>Còn thiếu:</span>
+                  <strong class="due-val">{{ pos.fmt(remainingDue) }}</strong>
+                } @else {
+                  <span>Tiền thối trả khách:</span>
+                  <strong class="change-val">{{ pos.fmt(changeAmount) }}</strong>
+                }
+              </div>
+              @if (remainingDue === 0) {
+                <label class="tip-check">
+                  <input type="checkbox" [(ngModel)]="customerTipChange" [disabled]="changeAmount === 0" />
+                  <span>Khách tip tiền thừa</span>
+                </label>
+              }
+            </div>
+          }
+
+          <!-- TAB 2: VIETQR PRO (Sapo style) -->
+          @if (paymentMode === 'qr') {
+            <div class="qr-full-panel">
+              <div class="qr-code-frame">
+                <div class="qr-pattern">VIETQR PRO</div>
+                <div class="qr-amount">{{ pos.fmt(payQrAmount) }}</div>
+                <div class="qr-ref">ND: FC {{ order.orderCode || (order.draftLabel || 'POS') }}</div>
+              </div>
+              <div class="qr-bank-meta">MB Bank · FiinCoffee Saigon · Tự động khớp tiền</div>
+
+              @if (qrConfirmedMode) {
+                <div class="qr-confirmed-banner">
+                  Đã nhận tiền ({{ qrConfirmedMode === 'Auto' ? 'Webhook tự động' : 'Thu ngân xác nhận tay' }})
+                </div>
+              } @else {
+                <div class="qr-verify-actions">
+                  <button type="button" class="btn-qr-auto" (click)="simulateQrWebhook()">
+                    Giả lập tiền về tự động
+                  </button>
+                  <button type="button" class="btn-qr-manual" (click)="confirmQrManual()">
+                    Thu ngân xác nhận tay
+                  </button>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- TAB 3: SPLIT PAYMENT (Cash + Auto VietQR for remaining) -->
+          @if (paymentMode === 'split') {
+            <div class="split-panel">
+              <div class="due-display-box">
+                <span class="due-label">Tiền cần thanh toán</span>
+                <strong class="due-amount">{{ pos.fmt(pos.activeTotals().finalTotal) }}</strong>
+              </div>
+
+              <div class="cash-input-box">
+                <label for="split-cash-input">Tiền mặt nhận từ khách</label>
+                <input
+                  id="split-cash-input"
+                  type="number"
+                  min="0"
+                  step="1000"
+                  class="cash-big-input"
+                  [(ngModel)]="payCashAmount"
+                  (ngModelChange)="syncSplitQrFromCash()" />
+              </div>
+
+              <div class="split-remain-row">
+                <span>Còn lại chuyển khoản VietQR</span>
+                <strong>{{ pos.fmt(payQrAmount) }}</strong>
+              </div>
+
+              @if (payCashAmount > 0 && payQrAmount > 0) {
+                <div class="split-qr-preview">
+                  <div class="split-qr-box">
+                    <div class="qr-pattern">VIETQR</div>
+                    <div class="split-qr-amt">{{ pos.fmt(payQrAmount) }}</div>
+                  </div>
+                  <div class="split-qr-meta">
+                    <strong>Mã QR tự tạo theo số tiền còn lại</strong>
+                    <span>MB Bank · FiinCoffee Saigon</span>
+                    <span>ND: FC {{ order.orderCode || (order.draftLabel || 'POS') }}</span>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+
+          <!-- RIGHT FOOTER CTA -->
+          <div class="pay-col-foot">
+            <div class="print-opt-row" (click)="printReceipt = !printReceipt">
+              <app-admin-checkbox
+                [checked]="printReceipt"
+                (checkedChange)="printReceipt = $event"
+                (click)="$event.stopPropagation()"
+                label="In hóa đơn sau khi thanh toán" />
+            </div>
+            <div class="foot-actions">
+              <button type="button" class="btn-back" (click)="closed.emit()">Quay lại</button>
+              <button type="button" class="btn-confirm-pay" (click)="confirmPayment()">
+                Xác nhận thu tiền · {{ pos.fmt(pos.activeTotals().finalTotal) }}
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+}

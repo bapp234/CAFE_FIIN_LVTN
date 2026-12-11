@@ -74,24 +74,29 @@ public class EmployeeRepository : BaseRepository, IEmployeeRepository
     {
         using var connection = CreateConnection();
 
+        var normalizedUsername = NormalizeSearch(request.Username);
+        var passwordHash = !string.IsNullOrWhiteSpace(normalizedUsername) && !string.IsNullOrWhiteSpace(request.Password)
+            ? _passwordHasher.HashPassword(request.Password)
+            : null;
+
         var parameters = new DynamicParameters();
-        parameters.Add("@Username", request.Username.Trim());
-        parameters.Add("@PasswordHash", _passwordHasher.HashPassword(request.Password));
+        parameters.Add("@Username", normalizedUsername);
+        parameters.Add("@PasswordHash", passwordHash);
         parameters.Add("@FullName", request.FullName.Trim());
         parameters.Add("@PhoneNumber", NormalizeSearch(request.PhoneNumber));
         parameters.Add("@Email", NormalizeSearch(request.Email));
         parameters.Add("@DateOfBirth", request.DateOfBirth);
         parameters.Add("@Gender", NormalizeSearch(request.Gender));
-        parameters.Add("@CitizenId", request.CitizenId.Trim());
+        parameters.Add("@CitizenId", NormalizeSearch(request.CitizenId));
         parameters.Add("@BankName", NormalizeSearch(request.BankName));
         parameters.Add("@BankAccountNumber", NormalizeSearch(request.BankAccountNumber));
         parameters.Add("@BankAccountName", NormalizeSearch(request.BankAccountName)?.ToUpper());
-        parameters.Add("@BranchId", request.BranchId);
-        parameters.Add("@Position", request.Position.Trim());
-        parameters.Add("@ContractTypeId", request.ContractTypeId);
+        parameters.Add("@BranchId", request.BranchId > 0 ? request.BranchId : null);
+        parameters.Add("@Position", NormalizeSearch(request.Position));
+        parameters.Add("@ContractTypeId", request.ContractTypeId > 0 ? request.ContractTypeId : null);
         parameters.Add("@HourlyRate", request.HourlyRate);
         parameters.Add("@Note", NormalizeSearch(request.Note));
-        parameters.Add("@RoleId", request.RoleId);
+        parameters.Add("@RoleId", request.RoleId > 0 ? request.RoleId : null);
         parameters.Add("@NewEmployeeId", dbType: DbType.Int32, direction: ParameterDirection.Output);
         parameters.Add("@NewEmployeeCode", dbType: DbType.String, size: 20, direction: ParameterDirection.Output);
 

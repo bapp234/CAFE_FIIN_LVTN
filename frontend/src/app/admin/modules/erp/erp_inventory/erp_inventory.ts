@@ -10,8 +10,8 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class ErpInventory {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Tồn kho tổng & Vật tư', route: 'ton-kho-tong' },
-    { label: 'Duyệt cấp hàng & Định kỳ', route: 'duyet-cap-hang' },
-    { label: 'Sổ cái nhập – xuất tổng', route: 'so-cai-kho' },
+    { label: 'Tồn kho tổng & Vật tư', route: 'ton-kho-tong', permission: 'ERP_INV_STOCK' },
+    { label: 'Duyệt cấp hàng & Định kỳ', route: 'duyet-cap-hang', permission: 'ERP_INV_APPROVALS' },
+    { label: 'Sổ cái nhập – xuất tổng', route: 'so-cai-kho', permission: 'ERP_INV_LEDGER' },
   ];
 }

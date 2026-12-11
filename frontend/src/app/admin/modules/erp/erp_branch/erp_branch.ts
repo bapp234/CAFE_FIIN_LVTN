@@ -10,9 +10,8 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class ErpBranch {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Tồn kho chi nhánh', route: 'ton-kho-chi-nhanh' },
-    { label: 'Đơn xin nhập kho', route: 'don-xin-nhap-kho' },
-    { label: 'Công thức món (BOM)', route: 'cong-thuc-mon' },
-    { label: 'Giao hàng & Phí ship', route: 'giao-hang-phi-ship' },
+    { label: 'Tồn kho chi nhánh', route: 'ton-kho-chi-nhanh', permission: 'ERP_BRANCH_STOCK' },
+    { label: 'Đơn xin nhập kho', route: 'don-xin-nhap-kho', permission: 'ERP_BRANCH_REQUESTS' },
+    { label: 'Giao hàng & Phí ship', route: 'giao-hang-phi-ship', permission: 'ERP_BRANCH_DELIVERY' },
   ];
 }

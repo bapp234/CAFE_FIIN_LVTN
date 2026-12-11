@@ -1,0 +1,224 @@
+<div class="pos-shell">
+  <app-admin-toast />
+  <!-- LEFT COMPACT ICON RAIL (72px — Desktop POS Shell) -->
+  <aside class="pos-rail" aria-label="Điều hướng POS">
+    <a routerLink="/pos/counter" class="rail-brand" title="FiinCoffee POS">
+      <span class="rail-logo">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 8h1a4 4 0 0 1 0 8h-1" />
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+          <line x1="6" y1="2" x2="6" y2="4" />
+          <line x1="10" y1="2" x2="10" y2="4" />
+          <line x1="14" y1="2" x2="14" y2="4" />
+        </svg>
+      </span>
+      <span class="rail-brand-text">FIIN</span>
+    </a>
+
+    <nav class="rail-nav">
+      @if (pos.hasPosPermission('POS_SELL')) {
+        <a routerLink="/pos/counter" routerLinkActive="active" class="rail-btn" title="Bán hàng tại quầy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="3" y="4" width="18" height="14" rx="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="18" x2="12" y2="21" />
+          </svg>
+          <span>Quầy</span>
+        </a>
+
+        @if (config.enableFloorMap()) {
+          <a routerLink="/pos/floor" routerLinkActive="active" class="rail-btn" title="Sơ đồ phòng bàn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Bàn</span>
+            @if (pos.openDineInOrders().length > 0) {
+              <span class="rail-badge">{{ pos.openDineInOrders().length }}</span>
+            }
+          </a>
+        }
+
+        <a routerLink="/pos/orders" routerLinkActive="active" class="rail-btn" title="Đơn hàng: Đang phục vụ / Hoàn thành / Hoàn hủy">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2" />
+            <rect x="9" y="3" width="6" height="4" rx="1" />
+            <line x1="9" y1="12" x2="15" y2="12" />
+            <line x1="9" y1="16" x2="13" y2="16" />
+          </svg>
+          <span>Đơn</span>
+          @if (pos.provisionalOrders().length > 0) {
+            <span class="rail-badge rail-badge-warm">{{ pos.provisionalOrders().length }}</span>
+          }
+        </a>
+
+        <a routerLink="/pos/online" routerLinkActive="active" class="rail-btn" title="Đơn Online / Giao đi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z" />
+            <line x1="3" y1="6" x2="21" y2="6" />
+            <path d="M16 10a4 4 0 0 1-8 0" />
+          </svg>
+          <span>Online</span>
+          @if (pos.pendingOnlineCount() > 0) {
+            <span class="rail-badge rail-badge-alert">{{ pos.pendingOnlineCount() }}</span>
+          }
+        </a>
+      }
+
+      @if (config.enableKds() && pos.hasPosPermission('POS_KDS')) {
+        <a routerLink="/pos/kds" routerLinkActive="active" class="rail-btn" title="Màn hình pha chế Barista KDS">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <path d="M12 2v4" />
+            <path d="M5 10h14" />
+            <path d="M6 10a6 6 0 0 0 12 0" />
+            <path d="M4 20h16" />
+          </svg>
+          <span>KDS</span>
+          @if (pos.kdsOrders().length > 0) {
+            <span class="rail-badge">{{ pos.kdsOrders().length }}</span>
+          }
+        </a>
+      }
+
+      @if (pos.hasPosPermission('POS_CA_SHIFT')) {
+        <a routerLink="/pos/shift" routerLinkActive="active" class="rail-btn" title="Ca làm việc & Két tiền">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+            <rect x="2" y="5" width="20" height="14" rx="2" />
+            <line x1="2" y1="10" x2="22" y2="10" />
+          </svg>
+          <span>Ca/Két</span>
+        </a>
+      }
+    </nav>
+
+    <div class="rail-foot">
+      <button
+        type="button"
+        class="rail-btn"
+        [title]="'Cập nhật POS & Cấu hình máy chủ (v' + updater.currentVersion() + ')'"
+        (click)="updater.openModal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+          <polyline points="7 10 12 15 17 10" />
+          <line x1="12" y1="15" x2="12" y2="3" />
+        </svg>
+        <span>Cập nhật</span>
+        @if (updater.hasUpdate()) {
+          <span class="rail-badge rail-badge-alert">!</span>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="rail-btn"
+        title="Khóa màn hình / Đổi nhân viên"
+        (click)="lockTerminal()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <rect x="5" y="11" width="14" height="10" rx="2" />
+          <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+        </svg>
+        <span>Khóa</span>
+      </button>
+    </div>
+  </aside>
+
+  <!-- RIGHT MAIN CONTENT FRAME -->
+  <div class="pos-main">
+    <header class="pos-topbar">
+      <!-- Left: Compact Station Tag + Sleek Open Tables Dropdown -->
+      <div class="topbar-left">
+        <span class="station-tag" [title]="'Trạm bán hàng ' + pos.terminalLabel()">
+          <span class="station-dot"></span>
+          <span>{{ pos.terminalLabel() }}</span>
+        </span>
+
+        <span class="topbar-divider" aria-hidden="true"></span>
+
+        <div class="tables-dropdown-wrap">
+          <button
+            type="button"
+            class="topbar-action-btn"
+            [class.active-accent]="pos.openDineInOrders().length > 0"
+            (click)="showOpenTablesMenu.set(!showOpenTablesMenu())">
+            <svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <rect x="3" y="3" width="7" height="7" rx="1" />
+              <rect x="14" y="3" width="7" height="7" rx="1" />
+              <rect x="3" y="14" width="7" height="7" rx="1" />
+              <rect x="14" y="14" width="7" height="7" rx="1" />
+            </svg>
+            <span>Bàn mở</span>
+            <span class="btn-count">{{ pos.openDineInOrders().length }}</span>
+            <span class="caret">▾</span>
+          </button>
+
+          @if (showOpenTablesMenu()) {
+            <div class="tables-popover">
+              @if (pos.openDineInOrders().length === 0) {
+                <div class="popover-empty">Chưa có bàn nào đang mở.</div>
+              } @else {
+                @for (o of pos.openDineInOrders(); track o.clientOrderId) {
+                  <button
+                    type="button"
+                    class="popover-row"
+                    [class.active]="pos.activeOrderId() === o.clientOrderId"
+                    (click)="switchOrder(o.clientOrderId)">
+                    <span class="popover-table">{{ o.tableName }}</span>
+                    <span class="popover-meta">{{ o.items.length }} món · {{ o.createdAt }}</span>
+                  </button>
+                }
+              }
+              <a routerLink="/pos/floor" class="popover-floor-link" (click)="showOpenTablesMenu.set(false)">
+                Mở toàn bộ Sơ đồ bàn
+              </a>
+            </div>
+          }
+        </div>
+      </div>
+
+      <!-- Right: Compact Cashier, Live Clock & Sleek Network Pill -->
+      <div class="topbar-meta">
+        <span class="cashier-chip" [title]="pos.shift().shiftCode + ' · ' + pos.shift().cashierName">
+          <span class="cashier-avatar">{{ cashierInitials() }}</span>
+          <span class="cashier-name">{{ shortCashierName() }}</span>
+        </span>
+
+        <span class="pos-clock-pill" title="Giờ hệ thống">{{ currentTime() }}</span>
+
+        <button
+          type="button"
+          class="pos-net-btn"
+          [class.offline]="!pos.isOnline()"
+          [title]="pos.isOnline() ? 'Kết nối Online ổn định' : 'Đang chạy Offline LAN (' + pos.pendingSyncCount() + ' chờ sync)'"
+          (click)="pos.toggleNetwork()">
+          <span class="pos-net-dot"></span>
+          @if (pos.isOnline()) {
+            <span>Online</span>
+          } @else {
+            <span>LAN ({{ pos.pendingSyncCount() }})</span>
+          }
+        </button>
+      </div>
+    </header>
+
+    <div class="pos-workspace-body" [class.has-bill-panel]="showCashierPanel()">
+      <main class="pos-outlet">
+        <router-outlet />
+        @if (isRouteLoading()) {
+          <div class="pos-route-loader" aria-live="polite" aria-label="Đang chuyển màn hình">
+            <div class="pos-route-bar"></div>
+            <div class="pos-route-spinner"></div>
+          </div>
+        }
+      </main>
+
+      @if (showCashierPanel()) {
+        <app-pos-bill-panel class="pos-pinned-bill" />
+      }
+    </div>
+  </div>
+
+  <app-pos-print-preview />
+  <app-pos-update-modal />
+</div>

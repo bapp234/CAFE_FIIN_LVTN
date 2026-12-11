@@ -1,0 +1,388 @@
+<section class="shift-page">
+  <!-- 4 KPI CARDS (FULL-WIDTH) -->
+  <div class="kpi-grid">
+    <div class="kpi-card" [class.kpi-open]="pos.shift().isOpen" [class.kpi-closed]="!pos.shift().isOpen">
+      <span class="kpi-label">Trạng thái ca</span>
+      <strong class="kpi-value">{{ pos.shift().isOpen ? 'Đang mở ca' : 'Đã đóng ca' }}</strong>
+      <span class="kpi-sub">{{ pos.shift().shiftCode }} · {{ pos.shift().openedAt }}</span>
+    </div>
+
+    <div class="kpi-card">
+      <span class="kpi-label">Tiền mặt đầu ca</span>
+      <strong class="kpi-value">{{ pos.fmt(pos.shift().openingFloat) }}</strong>
+      <span class="kpi-sub">Thu ngân: {{ pos.shift().cashierName }}</span>
+    </div>
+
+    <div class="kpi-card kpi-qr">
+      <span class="kpi-label">Doanh thu VietQR</span>
+      <strong class="kpi-value">{{ pos.fmt(pos.shift().vietQrSales) }}</strong>
+      <span class="kpi-sub">Đã chốt vào ca hiện tại</span>
+    </div>
+
+    <div class="kpi-card kpi-pending">
+      <span class="kpi-label">Đơn đang chờ giao</span>
+      <strong class="kpi-value">{{ pos.provisionalOrders().length }} đơn</strong>
+      <span class="kpi-sub">Tiền mặt dự kiến ẩn theo Blind Close</span>
+    </div>
+  </div>
+
+  <!-- ADMIN-STYLE FOLDER TAB GROUP (FULL-WIDTH) -->
+  <div class="folder-shell">
+    <div class="folder-tabs-header">
+      <div class="tabs-container" role="tablist">
+        <button type="button" role="tab" class="folder-tab-btn" [class.active]="activeTab === 'cash'"
+          (click)="activeTab = 'cash'">
+          Thu / Chi két ({{ pos.shift().cashTransactions.length }})
+        </button>
+        <button type="button" role="tab" class="folder-tab-btn" [class.active]="activeTab === 'close'"
+          (click)="activeTab = 'close'">
+          Kết ca mù
+        </button>
+        <button type="button" role="tab" class="folder-tab-btn" [class.active]="activeTab === 'waste'"
+          (click)="activeTab = 'waste'">
+          Hủy hàng ({{ pos.wasteLogs().length }})
+        </button>
+        <button type="button" role="tab" class="folder-tab-btn" [class.active]="activeTab === 'audit'"
+          (click)="activeTab = 'audit'">
+          Audit PIN ({{ pos.auditLogs().length }})
+        </button>
+        <button type="button" role="tab" class="folder-tab-btn" [class.active]="activeTab === 'config'"
+          (click)="activeTab = 'config'">
+          Cấu hình quầy
+        </button>
+      </div>
+    </div>
+
+    <div class="folder-body-outlet">
+      <!-- TAB 1: CASH DRAWER (3-COLUMN: LIST | CENTER BILL PREVIEW | FORM) -->
+      @if (activeTab === 'cash') {
+        <div class="cash-workbench">
+          <!-- LEFT: VOUCHER LIST -->
+          <div class="list-pane">
+            <div class="pane-head">
+              <h3>Danh sách phiếu trong ca</h3>
+              <span class="pane-count">{{ pos.shift().cashTransactions.length }} phiếu</span>
+            </div>
+
+            <div class="voucher-list">
+              @if (pos.shift().cashTransactions.length === 0) {
+                <div class="empty-inline">Chưa có phiếu thu/chi nào. Lập phiếu ở cột phải để xem trước tờ bill.</div>
+              }
+              @for (tx of pos.shift().cashTransactions; track tx.id) {
+                <button type="button" class="voucher-row"
+                  [class.active]="selectedTx()?.id === tx.id"
+                  (click)="selectTx(tx)">
+                  <div class="voucher-row-top">
+                    <span class="tx-tag" [attr.data-type]="tx.type">{{ txTypeLabel(tx.type) }}</span>
+                    <span class="voucher-time">{{ tx.createdAt }}</span>
+                  </div>
+                  <div class="voucher-reason">{{ tx.reason }}</div>
+                  @if (tx.amount > 0) {
+                    <div class="voucher-amt">{{ pos.fmt(tx.amount) }}</div>
+                  }
+                </button>
+              }
+            </div>
+          </div>
+
+          <!-- CENTER: INLINE K80 BILL PREVIEW -->
+          <div class="preview-pane">
+            <div class="pane-head">
+              <h3>Xem trước phiếu (K80)</h3>
+              @if (selectedTx(); as tx) {
+                <button type="button" class="btn-print-inline" (click)="printSelectedVoucher(tx)">In lại phiếu</button>
+              }
+            </div>
+
+            <div class="preview-stage">
+              @if (selectedTx(); as tx) {
+                <div class="k80-paper">
+                  <div class="k80-brand">FIINCOFFEE SAIGON</div>
+                  <div class="k80-sub">Chi nhánh Quận 1 · Quầy 01</div>
+                  <div class="k80-divider"></div>
+
+                  <div class="k80-title">{{ txVoucherTitle(tx.type) }}</div>
+
+                  <div class="k80-meta-row">
+                    <span>Mã ca:</span>
+                    <strong>{{ pos.shift().shiftCode }}</strong>
+                  </div>
+                  <div class="k80-meta-row">
+                    <span>Thời gian:</span>
+                    <span>{{ tx.createdAt }}</span>
+                  </div>
+                  <div class="k80-meta-row">
+                    <span>Thu ngân:</span>
+                    <span>{{ pos.shift().cashierName }}</span>
+                  </div>
+                  <div class="k80-meta-row">
+                    <span>Loại phiếu:</span>
+                    <span>{{ txTypeLabel(tx.type) }}</span>
+                  </div>
+
+                  <div class="k80-divider"></div>
+
+                  <div class="k80-reason-block">
+                    <span class="k80-label">Nội dung / Lý do:</span>
+                    <p>{{ tx.reason }}</p>
+                  </div>
+
+                  <div class="k80-total-row">
+                    <span>SỐ TIỀN</span>
+                    <strong>{{ tx.amount > 0 ? pos.fmt(tx.amount) : '0đ (Mở két)' }}</strong>
+                  </div>
+
+                  <div class="k80-divider"></div>
+
+                  <div class="k80-sign-row">
+                    <div>
+                      <span>Người lập</span>
+                      <div class="sign-space"></div>
+                    </div>
+                    <div>
+                      <span>Quản lý duyệt</span>
+                      <div class="sign-space"></div>
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="preview-empty">
+                  Chọn 1 phiếu từ danh sách bên trái hoặc lập phiếu mới để xem lại tờ bill tại đây.
+                </div>
+              }
+            </div>
+          </div>
+
+          <!-- RIGHT: CREATE FORM -->
+          <div class="form-pane">
+            <h3 class="panel-title">Lập phiếu quỹ / Mở két</h3>
+
+            <div class="field">
+              <label>Loại phiếu quỹ</label>
+              <select class="input" [(ngModel)]="cashTxType">
+                <option value="CASH_OUT">Chi vặt (mua đá, tiền lẻ...)</option>
+                <option value="CASH_IN">Thu bổ sung vào két</option>
+                <option value="NO_SALE_OPEN">Mở két không bán hàng (PIN QL)</option>
+              </select>
+            </div>
+
+            @if (cashTxType !== 'NO_SALE_OPEN') {
+              <div class="field">
+                <label>Số tiền (VND)</label>
+                <input type="number" min="0" step="1000" class="input" [(ngModel)]="cashTxAmount" />
+              </div>
+            } @else {
+              <div class="field">
+                <label>PIN Quản lý (Demo: 1234)</label>
+                <input type="password" inputmode="numeric" class="input" [(ngModel)]="cashTxPin" />
+              </div>
+            }
+
+            <div class="field">
+              <label>Lý do</label>
+              <input type="text" class="input" [(ngModel)]="cashTxReason" placeholder="VD: Mua đá viên, đổi tiền lẻ..." />
+            </div>
+
+            <button type="button" class="btn-primary btn-full" (click)="submitCashTx()">
+              Lập phiếu & Bung két
+            </button>
+          </div>
+        </div>
+      }
+
+      <!-- TAB 2: BLIND CLOSE (FORM LEFT + INLINE SHIFT BILL PREVIEW RIGHT) -->
+      @if (activeTab === 'close') {
+        <div class="close-workbench">
+          <div class="close-form-pane">
+            @if (pos.shift().isOpen) {
+              <h3 class="panel-title">Kết ca mù (Blind Close)</h3>
+              <p class="muted">
+                Hệ thống ẩn số tiền mặt dự kiến trong két. Thu ngân tự đếm tổng tiền mặt thực tế rồi nhập vào ô dưới.
+              </p>
+
+              @if (pos.provisionalOrders().length > 0) {
+                <div class="warn-strip">
+                  Hiện còn <strong>{{ pos.provisionalOrders().length }} đơn</strong> đang chờ giao nước — sẽ tự động chuyển giao sang ca sau.
+                </div>
+              }
+
+              <div class="field">
+                <label>Tổng tiền mặt thực đếm (VND)</label>
+                <input type="number" min="0" step="1000" class="input input-big" [(ngModel)]="blindCountedCash" placeholder="0" />
+              </div>
+
+              <button type="button" class="btn-danger btn-lg" (click)="submitBlindClose()">
+                Xác nhận chốt ca mù
+              </button>
+            } @else {
+              <h3 class="panel-title">Mở ca làm việc mới</h3>
+              <p class="muted">Ca trước đã chốt. Khai báo tiền lẻ đầu ca trong két để mở ca mới.</p>
+
+              <div class="field">
+                <label>Tiền mặt đầu ca mới (VND)</label>
+                <input type="number" min="0" step="1000" class="input input-big" [(ngModel)]="openFloatInput" />
+              </div>
+
+              <button type="button" class="btn-primary btn-lg"
+                (click)="pos.openNewShift(openFloatInput); lastCloseResult.set(null)">
+                Mở ca làm việc mới
+              </button>
+            }
+          </div>
+
+          <div class="preview-pane">
+            <div class="pane-head">
+              <h3>Xem trước phiếu kết ca (K80)</h3>
+              @if (lastCloseResult()) {
+                <button type="button" class="btn-print-inline" (click)="printCloseSlip()">In phiếu kết ca</button>
+              }
+            </div>
+
+            <div class="preview-stage">
+              @if (lastCloseResult(); as res) {
+                <div class="k80-paper">
+                  <div class="k80-brand">FIINCOFFEE SAIGON</div>
+                  <div class="k80-sub">Quầy 01 · Báo cáo Z-Report</div>
+                  <div class="k80-divider"></div>
+                  <div class="k80-title">PHIẾU BÀN GIAO & KẾT CA</div>
+
+                  <div class="k80-meta-row"><span>Mã ca:</span><strong>{{ pos.shift().shiftCode }}</strong></div>
+                  <div class="k80-meta-row"><span>Thu ngân:</span><span>{{ pos.shift().cashierName }}</span></div>
+                  <div class="k80-meta-row"><span>Giờ chốt:</span><span>{{ res.closedAt }}</span></div>
+
+                  <div class="k80-divider"></div>
+
+                  <div class="k80-meta-row"><span>Tiền đầu ca:</span><span>{{ pos.fmt(pos.shift().openingFloat) }}</span></div>
+                  <div class="k80-meta-row"><span>Doanh thu VietQR:</span><span>{{ pos.fmt(pos.shift().vietQrSales) }}</span></div>
+                  <div class="k80-meta-row"><span>Tiền mặt dự kiến:</span><strong>{{ pos.fmt(res.expected) }}</strong></div>
+                  <div class="k80-meta-row"><span>Tiền mặt thực đếm:</span><strong>{{ pos.fmt(res.counted) }}</strong></div>
+
+                  <div class="k80-divider"></div>
+
+                  <div class="k80-total-row">
+                    <span>CHÊNH LỆCH</span>
+                    <strong [class.danger]="res.diff !== 0">{{ pos.fmt(res.diff) }}</strong>
+                  </div>
+                  <div class="k80-meta-row"><span>Thẻ bàn chuyển ca:</span><span>{{ res.handoverTables }} bàn</span></div>
+                </div>
+              } @else {
+                <div class="preview-empty">
+                  Phiếu đối soát kết ca (Z-Report) sẽ hiển thị trực tiếp tại đây ngay sau khi chốt ca mù.
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB 3: WASTE -->
+      @if (activeTab === 'waste') {
+        <div class="split-layout">
+          <div class="form-pane">
+            <h3 class="panel-title">Ghi nhận hủy hàng (Waste)</h3>
+
+            <div class="field">
+              <label>Tên món / Nguyên liệu</label>
+              <input type="text" class="input" [(ngModel)]="wasteProductName" placeholder="VD: Cà Phê Sữa Đá" />
+            </div>
+
+            <div class="field">
+              <label>Số lượng</label>
+              <input type="number" min="1" class="input" [(ngModel)]="wasteQty" />
+            </div>
+
+            <div class="field">
+              <label>Lý do hao hụt</label>
+              <input type="text" class="input" [(ngModel)]="wasteReason" placeholder="VD: Đổ vỡ tại quầy, pha nhầm..." />
+            </div>
+
+            <button type="button" class="btn-primary btn-full" (click)="submitQuickWaste()">
+              Lưu phiếu hủy hàng
+            </button>
+          </div>
+
+          <div class="log-panel">
+            <h3 class="panel-title">Danh sách hủy hàng trong ca</h3>
+            <div class="log-list">
+              @if (pos.wasteLogs().length === 0) {
+                <div class="empty-inline">Chưa có ghi nhận hao hụt nào trong ca.</div>
+              }
+              @for (w of pos.wasteLogs(); track w.id) {
+                <div class="log-row">
+                  <div class="log-main">
+                    <strong>{{ w.quantity }}× {{ w.productName }}</strong>
+                    <span class="log-reason">{{ w.reason }}</span>
+                  </div>
+                  <span class="muted">{{ w.createdAt }}</span>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+      }
+
+      <!-- TAB 4: AUDIT PIN -->
+      @if (activeTab === 'audit') {
+        <h3 class="panel-title">Nhật ký thao tác nhạy cảm (PIN Quản lý)</h3>
+        <div class="log-list">
+          @if (pos.auditLogs().length === 0) {
+            <div class="empty-inline">Chưa có thao tác hủy món sau pha, mở két hoặc hoàn tiền nào trong ca.</div>
+          }
+          @for (a of pos.auditLogs(); track a.id) {
+            <div class="log-row">
+              <div class="log-main">
+                <span class="tx-tag">{{ a.actionType }}</span>
+                <span class="log-reason">{{ a.reason }}</span>
+              </div>
+              <span class="muted">{{ a.createdAt }}</span>
+            </div>
+          }
+        </div>
+      }
+
+      <!-- TAB 5: STORE POS CONFIG -->
+      @if (activeTab === 'config') {
+        <h3 class="panel-title">Cấu hình phân hệ vận hành quầy POS</h3>
+        <p class="muted">
+          Cửa hàng trưởng bật/tắt linh hoạt các phân hệ tùy theo mô hình quán (Take-away, Quầy + Thẻ bàn, hoặc Đa trạm có KDS).
+        </p>
+
+        <div class="config-list">
+          <label class="config-row">
+            <div>
+              <strong>Sơ đồ thẻ bàn (/pos/floor)</strong>
+              <div class="muted">Hiện tab Bàn trên thanh điều hướng và nút Gắn thẻ bàn ở cột hóa đơn.</div>
+            </div>
+            <span class="pos-switch" [class.on]="config.enableFloorMap()">
+              <input type="checkbox" [checked]="config.enableFloorMap()" (change)="config.toggle('enableFloorMap')" />
+              <span class="switch-thumb"></span>
+            </span>
+          </label>
+
+          <label class="config-row" [class.disabled]="!config.enableFloorMap()">
+            <div>
+              <strong>Cho phép nhiều đơn trên 1 thẻ bàn (Ngồi ghép)</strong>
+              <div class="muted">Mở song song nhiều hóa đơn độc lập trên cùng 1 bàn khi quán đông khách.</div>
+            </div>
+            <span class="pos-switch" [class.on]="config.allowMultiOrderPerTable() && config.enableFloorMap()">
+              <input type="checkbox" [checked]="config.allowMultiOrderPerTable()"
+                [disabled]="!config.enableFloorMap()" (change)="config.toggle('allowMultiOrderPerTable')" />
+              <span class="switch-thumb"></span>
+            </span>
+          </label>
+
+          <label class="config-row">
+            <div>
+              <strong>Màn hình pha chế Barista KDS (/pos/kds)</strong>
+              <div class="muted">Hiển thị tab KDS cho trạm pha chế theo dõi phiếu FIFO.</div>
+            </div>
+            <span class="pos-switch" [class.on]="config.enableKds()">
+              <input type="checkbox" [checked]="config.enableKds()" (change)="config.toggle('enableKds')" />
+              <span class="switch-thumb"></span>
+            </span>
+          </label>
+        </div>
+      }
+    </div>
+  </div>
+</section>

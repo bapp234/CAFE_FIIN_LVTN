@@ -1,218 +1,328 @@
-<div class="sub-header-stripe">
-  <div class="stripe-left">
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển sản phẩm">
+  <div start class="stripe-left">
     <div class="sub-search-wrap">
       <app-admin-search-box
-        placeholder="Tìm mã món, tên đồ uống..."
-        ariaLabel="Tìm kiếm thực đơn đồ uống"
-        (searched)="searchQuery.set($event); refreshTab()"
+        placeholder="Tìm mã SP, tên mặt hàng..."
+        ariaLabel="Tìm kiếm sản phẩm"
+        (searched)="onSearchChange($event)"
       />
     </div>
-
-    <app-admin-combo-box
-      [options]="categoryOptions()"
-      [value]="categoryFilter()"
-      width="9.5rem"
-      (valueChange)="categoryFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo danh mục"
-    />
-
-    <app-admin-combo-box
-      [options]="statusOptions"
-      [value]="statusFilter()"
-      width="8.5rem"
-      (valueChange)="statusFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo trạng thái"
-    />
-
-    <app-admin-button title="Tải lại danh sách món" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
 
-  <div class="stripe-right">
-    <span class="count-badge">
-      Tổng: <b>{{ rows().length }}</b>
-    </span>
-
-    <input #csvInput type="file" accept=".csv" (change)="onImportCsv($event)" hidden />
-    <app-admin-button
-      title="Nhập danh sách món từ CSV (không cần ảnh)"
-      bgColor="var(--color-xanh-dam)"
-      textColor="var(--color-trang)"
-      (clicked)="csvInput.click()"
-    >
-      <svg lucideUpload aria-hidden="true"></svg>
-      <span>Nhập</span>
-    </app-admin-button>
-
-    <app-admin-button
-      title="Xuất danh sách thực đơn kèm ảnh ra Excel"
-      bgColor="var(--color-xanh-dam)"
-      textColor="var(--color-trang)"
-      [disabled]="isExporting()"
-      (clicked)="exportExcel()"
-    >
+  <div end class="stripe-right">
+    <app-admin-button [disabled]="isExporting() || filteredItems().length === 0" (clicked)="exportExcel()">
       <svg lucideDownload aria-hidden="true"></svg>
       <span>Xuất Excel</span>
     </app-admin-button>
-
     <app-admin-button
-      title="Thêm món mới trực tiếp trên bảng"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
-      (clicked)="addNewRow()"
+      (clicked)="openCreateModal()"
     >
       <svg lucidePlus aria-hidden="true"></svg>
-      <span>Thêm món</span>
+      <span>Thêm món mới</span>
     </app-admin-button>
   </div>
-</div>
+</app-admin-sub-header>
 
-<div class="employee-grid-container">
+<div class="prod-grid-wrap">
   <app-admin-grid-table
-    ariaLabel="Bảng thực đơn đồ uống Fiin"
+    ariaLabel="Danh sách mặt hàng & sản phẩm ERP"
     [columns]="columns"
     [rows]="gridRows()"
-    rowKey="_localKey"
+    rowKey="productId"
     [loading]="isLoading()"
-    [loadingMore]="loadingMore()"
-    [hasMore]="hasMore()"
-    loadingMoreText="Đang tải thêm 10 món tiếp theo..."
+    [selectedKeys]="selectedIds()"
     [showIndex]="true"
     indexLabel="STT"
-    [frozenCount]="3"
-    actionsLabel="Xóa"
-    actionsWidth="4.25rem"
-    (scrolledToBottom)="loadMore()"
+    [clientSort]="true"
+    loadingText="Đang tải..."
+    emptyTitle="Chưa có sản phẩm nào"
+    emptyDescription="Bấm Thêm sản phẩm để tạo mới."
     [cellTemplates]="{
-      imageUrl: imageTpl,
-      productCode: codeTpl,
-      productName: nameTpl,
-      categoryId: categoryTpl,
-      basePrice: priceTpl,
-      isActive: isActiveTpl
+      imageUrl: imgTpl,
+      categoryName: catTpl,
+      roleLabel: roleTpl
     }"
+    (rowClick)="onRowClick($event)"
+  />
+
+  <app-admin-selection-bar
+    [visible]="selectedIds().length > 0"
+    [selectedCount]="selectedIds().length"
+    [totalCount]="filteredItems().length"
+    [showEdit]="true"
+    editLabel="Sửa"
+    [showApply]="false"
+    ariaLabel="Thanh thao tác sản phẩm"
+    (selectAll)="selectAll()"
+    (clear)="clearSelection()"
+    (edit)="openEditSelected()"
   >
-    <ng-template #actions let-row>
-      <button
-        type="button"
-        class="row-action-btn is-danger"
-        title="Xóa món"
-        (click)="confirmDelete(row)"
-      >
-        <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
-      </button>
-    </ng-template>
-  </app-admin-grid-table>
+    <app-admin-button
+      actions
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      [disabled]="isDeleting()"
+      (clicked)="deleteSelected()"
+    >
+      <svg lucideTrash2 aria-hidden="true"></svg>
+      <span>Xóa [{{ selectedIds().length }}]</span>
+    </app-admin-button>
+  </app-admin-selection-bar>
 </div>
 
-<ng-template #imageTpl let-row="row">
-  @let item = getRaw(row);
-  <label class="thumb-wrap thumb-upload" title="Bấm để chọn / đổi ảnh món" (click)="$event.stopPropagation()">
-    @if (item._previewUrl || item.imageUrl) {
-      <img [src]="item._previewUrl || item.imageUrl" [alt]="item.productName" class="product-thumb" />
+<ng-template #imgTpl let-row="row">
+  <div class="prod-thumb-box">
+    @if (row['imageUrl']) {
+      <img [src]="row['imageUrl']" [alt]="row['productName']" class="prod-thumb" />
     } @else {
-      <span class="thumb-empty">+ Ảnh</span>
+      <svg lucideImage class="prod-thumb-ico" aria-hidden="true"></svg>
     }
-    <input type="file" accept="image/*" (change)="onRowImageSelected($event, item)" hidden />
-  </label>
-</ng-template>
-
-<ng-template #codeTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input
-      type="text"
-      class="ghost-input is-code"
-      placeholder="CF-..."
-      [(ngModel)]="item.productCode"
-      (ngModelChange)="markDirty(item)"
-    />
   </div>
 </ng-template>
 
-<ng-template #nameTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input
-      type="text"
-      class="ghost-input is-name"
-      placeholder="Nhập tên món..."
-      [(ngModel)]="item.productName"
-      (ngModelChange)="markDirty(item)"
-    />
-  </div>
+<ng-template #catTpl let-row="row">
+  @if (row['categoryId']) {
+    <span>{{ row['categoryName'] }}</span>
+  } @else {
+    <span class="cat-unassigned">Chưa phân loại</span>
+  }
 </ng-template>
 
-<ng-template #categoryTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <select class="ghost-select" [(ngModel)]="item.categoryId" (ngModelChange)="markDirty(item)">
-      <option [ngValue]="null">-- Chưa phân loại --</option>
-      @for (cat of categories(); track cat.categoryId) {
-        <option [ngValue]="cat.categoryId">{{ cat.categoryName }}</option>
-      }
-    </select>
-  </div>
+<ng-template #roleTpl let-row="row">
+  <span
+    class="prod-type-pill"
+    [class.is-retail]="row['roleKind'] === 'retail'"
+    [class.is-bom]="row['roleKind'] === 'bom'"
+    [class.is-missing]="row['roleKind'] === 'missing'"
+    [class.is-service]="row['roleKind'] === 'service'"
+  >
+    {{ row['roleLabel'] }}
+  </span>
 </ng-template>
 
-<ng-template #priceTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input
-      type="number"
-      class="ghost-input is-num"
-      [(ngModel)]="item.basePrice"
-      (ngModelChange)="markDirty(item)"
-    />
-  </div>
-</ng-template>
+<!-- MODAL THÊM / SỬA MẶT HÀNG CHUẨN ODOO -->
+@if (isModalOpen()) {
+  <div class="pm-backdrop" (click)="closeModal()">
+    <div class="pm-container" (click)="$event.stopPropagation()">
+      <div class="pm-header">
+        <div class="pm-head-left">
+          <span class="pm-head-icon">
+            <svg lucidePackage class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="pm-title">{{ editingProductId() ? 'Sửa sản phẩm' : 'Thêm sản phẩm' }}</h3>
+        </div>
+        <button type="button" class="pm-close-btn" (click)="closeModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
 
-<ng-template #isActiveTpl let-row="row">
-  @let item = getRaw(row);
-  <div class="cell-check-wrap" (click)="$event.stopPropagation()">
-    <input
-      type="checkbox"
-      [(ngModel)]="item.isActive"
-      (ngModelChange)="markDirty(item)"
-      aria-label="Đang bán món"
-    />
-  </div>
-</ng-template>
+      <div class="pm-body">
+        @if (isDetailLoading()) {
+          <div class="pm-loading">Đang tải...</div>
+        } @else {
+          <!-- 1. THÔNG TIN CƠ BẢN -->
+          <div class="pm-top-grid">
+            <label class="pm-img-upload" title="Chọn ảnh">
+              @if (formImageUrl()) {
+                <img [src]="formImageUrl()" alt="Ảnh" class="pm-img-preview" />
+              } @else {
+                <svg lucideImage class="w-5 h-5" aria-hidden="true"></svg>
+                <span>{{ isUploadingImg() ? '...' : 'Ảnh' }}</span>
+              }
+              <input type="file" accept="image/*" (change)="onModalImageSelected($event)" hidden />
+            </label>
 
-@if (dirtyCount() > 0) {
-  <div class="hrm-floating-action-bar" role="region" aria-label="Lưu thay đổi thực đơn">
-    <div class="fab-summary">
-      Đang có <strong>{{ dirtyCount() }}</strong> món thay đổi chưa lưu
-    </div>
-    <div class="fab-actions">
-      <app-admin-button [disabled]="isSaving()" (clicked)="discardChanges()">
-        <svg lucideX aria-hidden="true"></svg>
-        <span>Hủy thay đổi</span>
-      </app-admin-button>
+            <div class="pm-fields-grid">
+              <label class="pm-field">
+                <span class="pm-label">Mã SP <span class="pm-req">*</span></span>
+                <input
+                  type="text"
+                  class="pm-input is-code"
+                  placeholder="SP-01"
+                  [ngModel]="formCode()"
+                  (ngModelChange)="formCode.set($event)"
+                />
+              </label>
 
-      <app-admin-button
-        bgColor="var(--color-xanh-dam)"
-        textColor="var(--color-trang)"
-        [disabled]="isSaving()"
-        (clicked)="saveAllChanges()"
-      >
-        <svg lucideCheck aria-hidden="true"></svg>
-        <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi (' + dirtyCount() + ')' }}</span>
-      </app-admin-button>
+              <label class="pm-field pm-span-2">
+                <span class="pm-label">Tên mặt hàng <span class="pm-req">*</span></span>
+                <input
+                  type="text"
+                  class="pm-input"
+                  placeholder="Nhập tên sản phẩm hoặc vật tư"
+                  [ngModel]="formName()"
+                  (ngModelChange)="formName.set($event)"
+                />
+              </label>
+
+              <label class="pm-field pm-span-2">
+                <span class="pm-label">Danh mục</span>
+                <select
+                  class="pm-input"
+                  [ngModel]="formCategoryId()"
+                  (ngModelChange)="formCategoryId.set($event)"
+                >
+                  <option [ngValue]="null">Chưa phân loại</option>
+                  @for (cat of categories(); track cat.categoryId) {
+                    <option [ngValue]="cat.categoryId">{{ cat.categoryName }}</option>
+                  }
+                </select>
+              </label>
+
+              <label class="pm-field">
+                <span class="pm-label">ĐVT <span class="pm-req">*</span></span>
+                <input
+                  type="text"
+                  list="odoo-unit-list"
+                  class="pm-input"
+                  placeholder="Cái, Ly, Gram..."
+                  [ngModel]="formUnit()"
+                  (ngModelChange)="formUnit.set($event)"
+                />
+                <datalist id="odoo-unit-list">
+                  <option value="Cái"></option>
+                  <option value="Ly"></option>
+                  <option value="Gói"></option>
+                  <option value="Hộp"></option>
+                  <option value="Gram"></option>
+                  <option value="Ml"></option>
+                  <option value="Kg"></option>
+                </datalist>
+              </label>
+            </div>
+          </div>
+
+          <!-- 2. CẤU HÌNH CÔNG THỨC (1 Ô TICK DUY NHẤT) -->
+          <div class="pm-flags-bar">
+            @if (formTrackInventory()) {
+              <span class="pm-retail-badge">Hàng bán thẳng 1-1 từ Kho tổng (Tồn kho &amp; Giá vốn tự đồng bộ từ Phiếu nhập NCC)</span>
+            } @else {
+              <app-admin-checkbox
+                [checked]="formRequiresRecipe()"
+                label="Có công thức định lượng"
+                (checkedChange)="formRequiresRecipe.set($event)"
+              />
+            }
+            <app-admin-checkbox
+              [checked]="formIsActive()"
+              label="Đang bán"
+              (checkedChange)="formIsActive.set($event)"
+            />
+          </div>
+
+          <!-- 3. BIẾN THỂ / SIZE & GIÁ BÁN -->
+          <div class="pm-section-head">
+            <span class="pm-label">Biến thể / Size &amp; Giá bán</span>
+            @if (!formTrackInventory()) {
+              <button type="button" class="pm-inline-add" (click)="addVariant()">
+                <svg lucidePlus class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Thêm size</span>
+              </button>
+            }
+          </div>
+
+          <div class="pm-variants-table">
+            <div class="pm-v-header is-simple" [class.show-stock]="formTrackInventory()">
+              <span>Size</span>
+              <span class="t-right">Giá bán (₫)</span>
+              @if (formTrackInventory()) {
+                <span class="t-right">Tồn kho (chỉ đọc)</span>
+                <span class="t-right">Giá vốn TB (chỉ đọc)</span>
+              } @else {
+                <span class="t-right">Giá vốn ước tính</span>
+              }
+              <span></span>
+            </div>
+
+            @for (v of formVariants(); track v.localId) {
+              <div class="pm-v-row is-simple" [class.show-stock]="formTrackInventory()">
+                <input type="text" class="pm-input" placeholder="Size M, L..." [(ngModel)]="v.sizeName" />
+                <input type="number" min="0" class="pm-input is-num" [(ngModel)]="v.basePrice" />
+                @if (formTrackInventory()) {
+                  <span class="pm-cost-chip">{{ v.currentStock | number: '1.0-2' }}</span>
+                  <span class="pm-cost-chip">{{ v.averageCost | number: '1.0-0' }} ₫</span>
+                } @else {
+                  <span class="pm-cost-chip">{{ getVariantLiveBomCost(v) | number: '1.0-0' }} ₫</span>
+                }
+                @if (!formTrackInventory() && formVariants().length > 1) {
+                  <button type="button" class="pm-del-btn" (click)="removeVariant(v.localId)" aria-label="Xóa size">
+                    <svg lucideX class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                  </button>
+                } @else {
+                  <span></span>
+                }
+              </div>
+            }
+          </div>
+
+          <!-- 4. CÔNG THỨC ĐỊNH LƯỢNG (HIỆN KHI TICK CÓ CÔNG THỨC) -->
+          @if (!formTrackInventory() && formRequiresRecipe()) {
+            <div class="pm-recipe-panel">
+              <div class="pm-section-head">
+                <div class="pm-size-tabs">
+                  @for (v of formVariants(); track v.localId; let si = $index) {
+                    <button
+                      type="button"
+                      class="pm-size-tab"
+                      [class.is-active]="activeRecipeSizeIdx() === si"
+                      (click)="activeRecipeSizeIdx.set(si)"
+                    >
+                      {{ v.sizeName || 'Size ' + (si + 1) }} ({{ v.recipes.length }})
+                    </button>
+                  }
+                </div>
+                <button type="button" class="pm-inline-add" (click)="addRecipeLineToActiveSize()">
+                  <svg lucidePlus class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                  <span>Thêm nguyên liệu</span>
+                </button>
+              </div>
+
+              @if (formVariants()[activeRecipeSizeIdx()]; as activeVar) {
+                @for (r of activeVar.recipes; track $index; let ri = $index) {
+                  <div class="pm-recipe-row">
+                    <select class="pm-input" [(ngModel)]="r.ingredientId">
+                      <option [ngValue]="0">-- Chọn nguyên liệu / vật tư kho --</option>
+                      @for (m of materialOptions(); track m.variantId) {
+                        <option [ngValue]="m.variantId">[{{ m.productCode }}] {{ m.productName }} ({{ m.unit }})</option>
+                      }
+                    </select>
+                    <input type="number" min="0" step="0.1" class="pm-input is-num" placeholder="Định lượng" [(ngModel)]="r.quantity" />
+                    <span class="pm-unit-tag">{{ getMaterialUnit(r.ingredientId) }}</span>
+                    <button type="button" class="pm-del-btn" (click)="removeRecipeLine(activeRecipeSizeIdx(), ri)" aria-label="Xóa">
+                      <svg lucideX class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                } @empty {
+                  <div class="pm-missing-hint">
+                    Chưa gắn nguyên liệu — vẫn có thể Lưu nháp (sản phẩm sẽ hiện cảnh báo <b>Thiếu công thức</b> và tạm khóa đẩy lên Web).
+                  </div>
+                }
+              }
+            </div>
+          }
+        }
+      </div>
+
+      <div class="pm-footer">
+        <app-admin-button [disabled]="isSaving()" (clicked)="closeModal()">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSaving() || isDetailLoading()"
+          (clicked)="saveProduct()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu' }}</span>
+        </app-admin-button>
+      </div>
     </div>
   </div>
 }
-
-<app-admin-modal
-  [isOpen]="deleteTarget() !== null"
-  title="Xác nhận xóa món"
-  [message]="'Bạn có chắc chắn muốn xóa món ' + (deleteTarget()?.productCode ?? '') + ' (' + (deleteTarget()?.productName ?? '') + ') không?'"
-  confirmText="Xóa"
-  cancelText="Hủy"
-  variant="danger"
-  [isLoading]="isSaving()"
-  (confirm)="executeDelete()"
-  (cancel)="deleteTarget.set(null)"
-/>

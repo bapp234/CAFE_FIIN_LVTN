@@ -184,6 +184,80 @@ public class AuthRepository : IAuthRepository
         return record;
     }
 
+    public async Task<InternalRecoveryTargetRecord?> VerifyInternalRecoveryTargetAsync(string identifier, string? citizenIdLast6)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync<InternalRecoveryTargetRecord>(
+            "dbo.sp_Auth_VerifyInternalRecoveryTarget",
+            new
+            {
+                Identifier = identifier.Trim(),
+                CitizenIdLast6 = string.IsNullOrWhiteSpace(citizenIdLast6) ? null : citizenIdLast6.Trim()
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<int> CreateInternalRecoveryRequestAsync(
+        int userId,
+        string channel,
+        string? tokenHash,
+        string? reason,
+        int expireMinutes = 15)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        return await conn.QuerySingleAsync<int>(
+            "dbo.sp_Auth_CreateInternalRecoveryRequest",
+            new
+            {
+                UserId = userId,
+                Channel = channel,
+                TokenHash = tokenHash,
+                Reason = string.IsNullOrWhiteSpace(reason) ? null : reason.Trim(),
+                ExpireMinutes = expireMinutes
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<List<PendingRecoveryRequestItemDto>> GetPendingRecoveryRequestsAsync(int? branchId)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        var rows = await conn.QueryAsync<PendingRecoveryRequestItemDto>(
+            "dbo.sp_Auth_GetPendingRecoveryRequests",
+            new { BranchId = branchId },
+            commandType: CommandType.StoredProcedure);
+        return rows.AsList();
+    }
+
+    public async Task<ResolveRecoveryResultRecord> ResolveRecoveryRequestAsync(
+        int recoveryId,
+        int approverUserId,
+        bool isApprove,
+        string? tokenHash,
+        int expireMinutes = 15)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        return await conn.QuerySingleAsync<ResolveRecoveryResultRecord>(
+            "dbo.sp_Auth_ResolveRecoveryRequest",
+            new
+            {
+                RecoveryId = recoveryId,
+                ApproverUserId = approverUserId,
+                IsApprove = isApprove,
+                TokenHash = tokenHash,
+                ExpireMinutes = expireMinutes
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task CompleteInternalRecoveryAsync(string tokenHash, string newPasswordHash)
+    {
+        using var conn = _connectionFactory.CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_Auth_CompleteInternalRecovery",
+            new { TokenHash = tokenHash, NewPasswordHash = newPasswordHash },
+            commandType: CommandType.StoredProcedure);
+    }
+
     private sealed class RoleRow
     {
         public string RoleName { get; set; } = string.Empty;

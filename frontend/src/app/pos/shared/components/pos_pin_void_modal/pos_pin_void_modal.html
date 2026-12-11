@@ -1,0 +1,32 @@
+@if (item; as target) {
+  <div class="pos-modal-backdrop" (click)="closed.emit()">
+    <div class="pos-modal" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <h3>Hủy món: {{ target.productName }}</h3>
+        <button type="button" class="pos-close-btn" (click)="closed.emit()">✕</button>
+      </div>
+      <div class="pos-modal-body">
+        <p class="pos-muted">
+          Trạng thái KDS: <strong>{{ target.kdsStatus }}</strong>.
+          @if (needsPin) {
+            <span class="pos-danger">Bắt buộc PIN Quản lý (Demo: 1234) & tự động ghi Waste nếu đã pha.</span>
+          }
+        </p>
+        <div class="pos-field">
+          <label>Lý do hủy món *</label>
+          <input type="text" class="pos-input" [(ngModel)]="reason" placeholder="Khách đổi ý, pha nhầm..." />
+        </div>
+        @if (needsPin) {
+          <div class="pos-field">
+            <label>PIN Quản lý *</label>
+            <input type="password" class="pos-input" [(ngModel)]="pin" placeholder="Nhập PIN (1234)" />
+          </div>
+        }
+      </div>
+      <div class="pos-modal-foot">
+        <button type="button" class="pos-btn-secondary" (click)="closed.emit()">Hủy bỏ</button>
+        <button type="button" class="pos-btn-danger" (click)="confirm()">Xác nhận hủy món</button>
+      </div>
+    </div>
+  </div>
+}

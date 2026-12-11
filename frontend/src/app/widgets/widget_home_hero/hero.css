@@ -10,6 +10,21 @@
     gap: 0.75rem;
 }
 
+.bento-empty {
+    padding: 3rem 1.25rem;
+    background-color: var(--color-be-card);
+    border: 1px dashed var(--color-vien-co);
+    border-radius: var(--radius-md);
+    text-align: center;
+}
+
+.bento-empty-msg {
+    margin: 0;
+    font-family: var(--font-body);
+    font-size: 0.95rem;
+    color: var(--color-nau-xam);
+}
+
 .tile {
     position: relative;
     overflow: hidden;

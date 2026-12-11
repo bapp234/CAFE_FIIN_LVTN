@@ -53,30 +53,31 @@
         </div>
       </div>
 
-      <!-- Cột phải: Chiếc Thẻ Hội Viên Giấy Xưa Mô Phỏng -->
-      <div class="hero-card-preview" aria-label="Mô phỏng thẻ hội viên ảo Cà Phê Fiin">
+      <!-- Cột phải: Thông tin thẻ hội viên từ dữ liệu thật -->
+      <div class="hero-card-preview" aria-label="Thông tin thẻ hội viên Cà Phê Fiin">
+        @if (profile(); as p) {
         <div class="vintage-card-object">
           <div class="card-inner-frame">
             <div class="card-top-row">
               <div class="card-brand-tag">
                 <span class="card-brand-title">CÀ PHÊ FIIN</span>
-                <span class="card-brand-sub">Sài Gòn — 2016</span>
+                <span class="card-brand-sub">Sài Gòn</span>
               </div>
               <div class="card-rank-seal">
-                <span class="seal-text">BẠN TÂM GIAO</span>
+                <span class="seal-text">{{ p.membershipTier || 'Standard' }}</span>
               </div>
             </div>
 
             <div class="card-center-body">
-              <span class="card-holder-title">HỘI VIÊN DANH DỰ</span>
-              <strong class="card-holder-name">QUÝ KHÁCH HÀNG</strong>
-              <span class="card-number-id">FIIN-MEMBER • 0908 *** 789</span>
+              <span class="card-holder-title">HỘI VIÊN</span>
+              <strong class="card-holder-name">{{ p.fullName || p.username }}</strong>
+              <span class="card-number-id">{{ p.phoneNumber || p.email || '' }}</span>
             </div>
 
             <div class="card-bottom-row">
               <div class="card-points-badge">
-                <span class="points-label">HẠT TÍCH LŨY:</span>
-                <span class="points-val">1.250 Hạt</span>
+                <span class="points-label">ĐIỂM TÍCH LŨY:</span>
+                <span class="points-val">{{ p.loyaltyPoints.toLocaleString('vi-VN') }} Điểm</span>
               </div>
               <div class="card-barcode-box" title="Mã quét tại quầy máy POS">
                 <div class="barcode-lines" aria-hidden="true"></div>
@@ -85,6 +86,11 @@
             </div>
           </div>
         </div>
+        } @else {
+        <div class="vintage-card-object">
+          <p class="membership-empty-msg">Chưa có thông tin</p>
+        </div>
+        }
       </div>
     </div>
   </header>
@@ -100,8 +106,9 @@
         </p>
       </div>
 
+      @if (tiers().length > 0) {
       <div class="tiers-grid">
-        @for (tier of tiers; track tier.id) {
+        @for (tier of tiers(); track tier.id) {
           <div class="tier-card" [class.tier-card--featured]="tier.isFeatured">
             @if (tier.isFeatured) {
               <div class="featured-ribbon">
@@ -139,6 +146,9 @@
           </div>
         }
       </div>
+      } @else {
+        <p class="membership-empty-msg">Chưa có thông tin</p>
+      }
     </div>
   </section>
 
@@ -161,7 +171,7 @@
           [class.is-active]="activeCategory() === 'all'"
           (click)="selectCategory('all')"
         >
-          <span>Tất Cả Phiếu ({{ vouchers.length }})</span>
+          <span>Tất Cả Phiếu ({{ vouchers().length }})</span>
         </button>
         <button
           type="button"
@@ -190,6 +200,7 @@
       </nav>
 
       <!-- Danh sách thẻ tem phiếu răng cưa hoài cổ -->
+      @if (filteredVouchers().length > 0) {
       <div class="vouchers-cards-grid">
         @for (voucher of filteredVouchers(); track voucher.id) {
           <article class="ticket-card">
@@ -235,6 +246,9 @@
           </article>
         }
       </div>
+      } @else {
+        <p class="membership-empty-msg">Chưa có dữ liệu</p>
+      }
 
       <!-- Kêu gọi đặt món áp dụng phiếu -->
       <div class="voucher-cta-bar">
@@ -303,6 +317,7 @@
         <h2 class="section-main-title">Những Câu Hỏi Về Điểm Hội Viên</h2>
       </div>
 
+      @if (faqs().length > 0) {
       <div class="faq-accordion-list">
         @for (faq of faqs(); track faq.id) {
           <div class="faq-item" [class.is-open]="faq.isOpen">
@@ -324,6 +339,9 @@
           </div>
         }
       </div>
+      } @else {
+        <p class="membership-empty-msg">Chưa có thông tin</p>
+      }
 
       <div class="faq-support-box">
         <span>Vẫn còn băn khoăn về quyền lợi?</span>

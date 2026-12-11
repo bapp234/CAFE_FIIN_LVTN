@@ -1,0 +1,218 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển nhóm quyền">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm tên nhóm quyền, mô tả..."
+        ariaLabel="Tìm kiếm nhóm quyền"
+        (searched)="onSearchChange($event)"
+      />
+    </div>
+    <app-admin-button title="Làm mới dữ liệu" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openCreateModal()"
+    >
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Tạo nhóm quyền</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="pg-grid-wrap">
+  <app-admin-grid-table
+    ariaLabel="Danh sách nhóm quyền hệ thống"
+    [columns]="columns"
+    [rows]="tableRows()"
+    rowKey="roleId"
+    [loading]="isLoading()"
+    [selectedKeys]="selectedRoleIds()"
+    [showIndex]="true"
+    indexLabel="STT"
+    [clientSort]="true"
+    loadingText="Đang tải danh sách nhóm quyền..."
+    emptyTitle="Chưa có nhóm quyền"
+    emptyDescription="Bấm Tạo nhóm quyền để thiết lập bộ quyền mới."
+    [cellTemplates]="{ groupTypeLabel: groupTypeTpl }"
+    (rowClick)="onGridRowClick($event)"
+  />
+
+  <app-admin-selection-bar
+    [visible]="selectedRoleIds().length > 0"
+    [selectedCount]="selectedRoleIds().length"
+    [totalCount]="filteredGroups().length"
+    [showEdit]="true"
+    editLabel="Sửa quyền"
+    [showApply]="false"
+    ariaLabel="Thanh thao tác nhóm quyền"
+    (selectAll)="selectAll()"
+    (clear)="clearSelection()"
+    (edit)="openEditSelected()"
+  >
+    @if (deletableSelectedGroups().length > 0) {
+      <app-admin-button
+        actions
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        [disabled]="isDeleting()"
+        (clicked)="deleteSelectedGroups()"
+      >
+        <svg lucideTrash2 aria-hidden="true"></svg>
+        <span>Xóa [{{ deletableSelectedGroups().length }}]</span>
+      </app-admin-button>
+    }
+  </app-admin-selection-bar>
+</div>
+
+<ng-template #groupTypeTpl let-row="row">
+  <span class="pg-type-badge" [class.is-system]="row['isSystem']">
+    {{ row['groupTypeLabel'] }}
+  </span>
+</ng-template>
+
+<!-- MODAL TẠO / SỬA NHÓM QUYỀN -->
+@if (isModalOpen()) {
+  <div class="pg-modal-backdrop" (click)="closeModal()">
+    <div class="pg-modal-container" (click)="$event.stopPropagation()">
+      <div class="pg-modal-header">
+        <div class="pg-header-left">
+          <div class="pg-modal-icon">
+            <svg lucideShieldCheck class="w-5 h-5" aria-hidden="true"></svg>
+          </div>
+          <div>
+            <h3 class="pg-modal-title">
+              {{ editingRoleId() ? 'Chỉnh sửa nhóm quyền' : 'Tạo nhóm quyền mới' }}
+            </h3>
+            <p class="pg-modal-sub">
+              Đã chọn <b>{{ checkedPermissionIds().size }}</b> / {{ allPermissions().length }} quyền
+            </p>
+          </div>
+        </div>
+        <button type="button" class="pg-close-btn" (click)="closeModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="pg-modal-body">
+        <div class="pg-form-row">
+          <label class="pg-field">
+            <span class="pg-label">Tên nhóm quyền <span class="pg-req">*</span></span>
+            <input
+              type="text"
+              class="pg-input"
+              placeholder="VD: Nhóm Kế toán, Nhóm Pha chế..."
+              [ngModel]="formDisplayName()"
+              (ngModelChange)="formDisplayName.set($event)"
+            />
+          </label>
+
+          <label class="pg-field pg-field-sm">
+            <span class="pg-label">Cấp bậc mặc định</span>
+            <select
+              class="pg-input"
+              [disabled]="editingRoleCode() === 'Admin'"
+              [ngModel]="formHierarchyLevel()"
+              (ngModelChange)="formHierarchyLevel.set(+$event)"
+            >
+              @for (opt of levelOptions; track opt.value) {
+                <option [value]="opt.value">{{ opt.label }}</option>
+              }
+            </select>
+          </label>
+
+          <label class="pg-field pg-field-wide">
+            <span class="pg-label">Mô tả</span>
+            <input
+              type="text"
+              class="pg-input"
+              placeholder="Mô tả ngắn phạm vi sử dụng..."
+              [ngModel]="formDescription()"
+              (ngModelChange)="formDescription.set($event)"
+            />
+          </label>
+        </div>
+
+        <!-- THANH CHỌN PHÂN HỆ (CMS / CRM / HRM / ERP / POS) -->
+        <div class="pg-module-tabs" role="tablist" aria-label="Phân hệ phân quyền">
+          @for (mod of moduleTree(); track mod.moduleCode) {
+            <button
+              type="button"
+              role="tab"
+              class="pg-mod-tab"
+              [class.is-active]="activeModuleBucket()?.moduleCode === mod.moduleCode"
+              (click)="activeModuleTab.set(mod.moduleCode)"
+            >
+              <span>{{ mod.shortLabel }}</span>
+              <span class="pg-mod-count">
+                [{{ countModuleChecked(mod) }}/{{ mod.allIds.length }}]
+              </span>
+            </button>
+          }
+        </div>
+
+        <!-- LƯỚI CHECKBOX MENU -> TAB CON CỦA PHÂN HỆ ĐANG CHỌN -->
+        @if (activeModuleBucket(); as mod) {
+          <div class="pg-mod-toolbar">
+            <span class="pg-mod-title">{{ mod.moduleName }}</span>
+            <app-admin-checkbox
+              [checked]="isModuleAllChecked(mod)"
+              label="Chọn toàn bộ phân hệ"
+              (checkedChange)="toggleModuleAll(mod, $event)"
+            />
+          </div>
+
+          <div class="pg-menu-grid">
+            @for (menu of mod.menus; track menu.menuGroup) {
+              <div class="pg-menu-card">
+                <div class="pg-menu-head">
+                  <app-admin-checkbox
+                    [checked]="isMenuAllChecked(menu.items)"
+                    [label]="menu.menuGroup"
+                    (checkedChange)="toggleMenuAll(menu.items, $event)"
+                  />
+                </div>
+                <div class="pg-menu-items">
+                  @for (perm of menu.items; track perm.permissionId) {
+                    <div class="pg-perm-item" [title]="perm.description || perm.permissionCode">
+                      <app-admin-checkbox
+                        [checked]="isPermChecked(perm.permissionId)"
+                        [label]="perm.permissionName"
+                        (checkedChange)="togglePermission(perm.permissionId, $event)"
+                      />
+                    </div>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="pg-modal-footer">
+        <div class="pg-footer-note">
+          Sửa nhóm quyền tự động áp dụng cho toàn bộ nhân sự thuộc nhóm.
+        </div>
+        <div class="pg-footer-actions">
+          <app-admin-button [disabled]="isSaving()" (clicked)="closeModal()">
+            <span>Hủy</span>
+          </app-admin-button>
+          <app-admin-button
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            [disabled]="isSaving()"
+            (clicked)="saveGroup()"
+          >
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu nhóm quyền' }}</span>
+          </app-admin-button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

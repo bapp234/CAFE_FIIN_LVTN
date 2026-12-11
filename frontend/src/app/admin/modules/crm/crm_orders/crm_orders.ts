@@ -10,7 +10,7 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class CrmOrders {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách đơn hàng', route: 'danh-sach-don-hang' },
-    { label: 'Giỏ hàng đang chọn', route: 'gio-hang-dang-chon' },
+    { label: 'Danh sách đơn hàng', route: 'danh-sach-don-hang', permission: 'CRM_ORDERS_LIST' },
+    { label: 'Giỏ hàng đang chọn', route: 'gio-hang-dang-chon', permission: 'CRM_ORDERS_CARTS' },
   ];
 }

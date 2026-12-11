@@ -14,6 +14,7 @@ import { LucideArrowUpRight, LucideFlame, LucidePlus, LucideSparkles } from '@lu
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { Product } from '../../pages/page_home/home';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -27,6 +28,7 @@ gsap.registerPlugin(ScrollTrigger);
         LucideArrowUpRight,
         LucideSparkles,
         LucideFlame,
+        MediaFrameComponent,
     ],
     templateUrl: './shelf.html',
     styleUrl: './shelf.css',

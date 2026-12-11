@@ -10,8 +10,7 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class HrmEmployees {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách nhân sự', route: 'danh-sach' },
-    { label: 'Tài khoản chưa thiết lập', route: 'chua-thiet-lap' },
-    { label: 'Thiết lập nhân sự', route: 'thiet-lap' },
+    { label: 'Danh sách nhân sự', route: 'danh-sach', permission: 'HRM_EMP_LIST' },
+    { label: 'Tài khoản chưa thiết lập', route: 'chua-thiet-lap', permission: 'HRM_EMP_UNPROVISIONED' },
   ];
 }

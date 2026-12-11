@@ -1,0 +1,112 @@
+<section class="kds-page">
+  <header class="kds-toolbar">
+    <div class="sub-tabs" role="tablist" aria-label="Lọc phiếu pha chế">
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'all'"
+        [attr.aria-selected]="activeTab() === 'all'" (click)="activeTab.set('all')">
+        <span>Tất cả phiếu</span>
+        <span class="tab-count">{{ counts().all }}</span>
+      </button>
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'preparing'"
+        [attr.aria-selected]="activeTab() === 'preparing'" (click)="activeTab.set('preparing')">
+        <span>Đang pha</span>
+        <span class="tab-count">{{ counts().preparing }}</span>
+      </button>
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'ready'"
+        [attr.aria-selected]="activeTab() === 'ready'" (click)="activeTab.set('ready')">
+        <span>Sẵn sàng giao</span>
+        <span class="tab-count">{{ counts().ready }}</span>
+      </button>
+    </div>
+
+    <div class="kds-meta-pill">
+      <span class="meta-dot"></span>
+      <span>FIFO · Phiếu vào trước pha trước</span>
+    </div>
+  </header>
+
+  <div class="kds-scroll">
+    @if (filteredOrders().length === 0) {
+      <div class="kds-empty">
+        <div class="empty-title">Chưa có phiếu pha chế nào</div>
+        <p class="empty-sub">Thanh toán đơn tại <strong>Quầy</strong> hoặc duyệt <strong>Đơn Online</strong> để phiếu tự động hiển thị tại đây.</p>
+        <a routerLink="/pos/counter" class="kds-link-btn">Mở Quầy bán hàng</a>
+      </div>
+    } @else {
+      <div class="kds-grid">
+        @for (order of filteredOrders(); track order.clientOrderId) {
+          <article class="kds-ticket" [class.is-ready]="order.fulfillmentStatus === 'Ready'">
+            <div class="kds-ticket-head">
+              <div>
+                <div class="kds-ticket-table">{{ order.tableName ?? 'Tại quầy' }}</div>
+                <div class="kds-ticket-meta">#{{ order.orderCode }} · {{ order.createdAt }}</div>
+              </div>
+              <div class="kds-head-badges">
+                <span class="kds-type-badge">{{ orderTypeLabel(order.orderType) }}</span>
+                <span class="kds-pay-badge" [class.paid]="order.paymentStatus === 'Paid'">
+                  {{ order.paymentStatus === 'Paid' ? 'Đã trả' : 'Chưa thu' }}
+                </span>
+              </div>
+            </div>
+
+            @if (order.kdsAlertBanner) {
+              <div class="kds-move-alert">{{ order.kdsAlertBanner }}</div>
+            }
+
+            <div class="kds-items">
+              @for (item of order.items; track item.clientItemId) {
+                @if (item.kdsStatus !== 'Draft') {
+                  <div class="kds-item" [attr.data-status]="item.kdsStatus">
+                    <div class="kds-item-info">
+                      <div class="kds-item-name">
+                        <span class="item-qty">{{ item.quantity }}×</span>
+                        <span>{{ item.productName }}</span>
+                        <span class="item-size">({{ item.sizeName }})</span>
+                      </div>
+                      <div class="kds-item-mod">{{ formatItemRecipe(item) }}</div>
+                      @if (item.kdsStatus === 'Voided') {
+                        <div class="kds-void-tag">ĐÃ HỦY: {{ item.voidReason }}</div>
+                      }
+                    </div>
+
+                    <div class="kds-item-op">
+                      @if (item.kdsStatus === 'Sent') {
+                        <button type="button" class="kds-btn kds-btn-prep"
+                          (click)="pos.advanceKdsItem(order.clientOrderId, item.clientItemId, 'Preparing')">
+                          Bắt đầu
+                        </button>
+                      } @else if (item.kdsStatus === 'Preparing') {
+                        <button type="button" class="kds-btn kds-btn-ready"
+                          (click)="pos.advanceKdsItem(order.clientOrderId, item.clientItemId, 'Ready')">
+                          Xong
+                        </button>
+                      } @else if (item.kdsStatus === 'Ready') {
+                        <span class="kds-done-pill">Đã xong</span>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+            </div>
+
+            <div class="kds-ticket-foot">
+              @if (order.paymentStatus !== 'Paid') {
+                <button type="button" class="kds-foot-btn kds-foot-pay" (click)="openForPayment(order.clientOrderId)">
+                  Mở quầy thu tiền
+                </button>
+              } @else if (order.fulfillmentStatus === 'Ready') {
+                <button type="button" class="kds-foot-btn kds-foot-complete"
+                  (click)="pos.completeOrderHandoff(order.clientOrderId)">
+                  Giao món & Trả thẻ
+                </button>
+              } @else {
+                <button type="button" class="kds-foot-btn kds-foot-bump" (click)="markOrderAllReady(order)">
+                  Xong cả đơn
+                </button>
+              }
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>

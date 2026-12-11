@@ -8,8 +8,12 @@ import {
   Validators,
 } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { ButtonOrderComponent } from '../../components/button_order/button_order';
 import { InputFloatingComponent } from '../../components/input_floating/input_floating';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
+import { resolveBackendUrl } from '../../core/api_config';
+import { CmsPublicService } from '../../services/cms_public_service';
 import {
   CustomerAuthApiError,
   CustomerAuthService,
@@ -37,7 +41,7 @@ const FIELD_LABELS: Record<string, string> = {
 
 @Component({
   selector: 'app-auth',
-  imports: [ReactiveFormsModule, RouterLink, ButtonOrderComponent, InputFloatingComponent],
+  imports: [ReactiveFormsModule, RouterLink, ButtonOrderComponent, InputFloatingComponent, MediaFrameComponent],
   templateUrl: './auth.html',
   styleUrl: './auth.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -47,8 +51,9 @@ export class PageAuth implements OnInit {
   private readonly route = inject(ActivatedRoute);
   private readonly router = inject(Router);
   private readonly authService = inject(CustomerAuthService);
+  private readonly cmsPublicService = inject(CmsPublicService);
 
-  readonly bgImage = '/assets/images/hero/slide-02-desktop.webp';
+  readonly bgImage = signal('');
 
   // ---- Trạng thái giao diện ----
   readonly mode = signal<AuthMode>('login');
@@ -122,6 +127,7 @@ export class PageAuth implements OnInit {
   );
 
   ngOnInit(): void {
+    void this.loadAuthVisual();
     this.route.queryParamMap.subscribe((params) => {
       const modeParam = (params.get('mode') || '').toLowerCase();
       const tokenParam = params.get('token') || '';
@@ -139,6 +145,17 @@ export class PageAuth implements OnInit {
         this.actionToken.set(tokenParam);
       }
     });
+  }
+
+  private async loadAuthVisual(): Promise<void> {
+    try {
+      const res = await firstValueFrom(this.cmsPublicService.getPageSections('AUTH'));
+      const first = res?.success && Array.isArray(res.data) ? res.data[0] : null;
+      const raw = (first?.imageUrl || first?.banners?.[0]?.imageUrl || '').trim();
+      this.bgImage.set(raw ? resolveBackendUrl(raw) : '');
+    } catch {
+      this.bgImage.set('');
+    }
   }
 
   // ---- Điều hướng giữa các chế độ ----

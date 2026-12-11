@@ -79,6 +79,15 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
     }
 
     [Authorize]
+    [HttpPost("api/v1/customer/orders/{orderId:int}/pay")]
+    public async Task<IActionResult> PayOrder(int orderId, [FromBody] PayOrderDto? req)
+    {
+        if (CurrentUserId is null) return Unauthorized();
+        var res = await repo.PayOrderAsync(CurrentUserId.Value, orderId, req?.PaymentMethod ?? "VietQR", req?.ReferenceCode);
+        return Ok(ApiResponse<object>.Ok(res, "Thanh toán đơn hàng thành công!"));
+    }
+
+    [Authorize]
     [HttpGet("api/v1/customer/orders")]
     public async Task<IActionResult> GetMyOrders()
     {
@@ -98,5 +107,6 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
     public sealed record AddCartDto(int VariantId, int Quantity = 1, string? Notes = null);
     public sealed record UpdateCartQuantityDto(int Quantity = 1);
     public sealed record PlaceOrderDto(string OrderType = "OnlineDelivery", int? CustomerVoucherId = null, int? BranchId = null);
+    public sealed record PayOrderDto(string PaymentMethod = "VietQR", string? ReferenceCode = null);
     public sealed record CancelOrderDto(string? Reason = null);
 }

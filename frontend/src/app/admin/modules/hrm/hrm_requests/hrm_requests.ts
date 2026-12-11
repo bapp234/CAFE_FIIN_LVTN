@@ -10,8 +10,8 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class HrmRequests {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Đơn xin tăng ca', route: 'don-tang-ca' },
-    { label: 'Đơn bù công', route: 'don-bu-cong' },
-    { label: 'Đơn nghỉ phép', route: 'don-nghi-phep' },
+    { label: 'Đơn xin tăng ca', route: 'don-tang-ca', permission: 'HRM_REQ_OVERTIME' },
+    { label: 'Đơn bù công', route: 'don-bu-cong', permission: 'HRM_REQ_CORRECTION' },
+    { label: 'Đơn nghỉ phép', route: 'don-nghi-phep', permission: 'HRM_REQ_LEAVE' },
   ];
 }

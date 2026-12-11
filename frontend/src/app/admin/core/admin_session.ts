@@ -7,7 +7,6 @@ import {
   AdminMenuItem,
   AdminModule,
   AdminModuleKey,
-  STAFF_PORTAL_MODULE,
 } from './admin_modules';
 import { AdminAuthService } from './admin_auth_service';
 
@@ -71,12 +70,7 @@ export class AdminSession {
     const user = this.user();
     if (!user) return [];
 
-    if (user.portal === 'staff') {
-      const staffMenus = STAFF_PORTAL_MODULE.menu.filter((item) => this.canAccessMenuItem(item));
-      return [{ ...STAFF_PORTAL_MODULE, menu: staffMenus }];
-    }
-
-    return ADMIN_MODULES.filter((m) => user.modules.includes(m.key))
+    return ADMIN_MODULES
       .map((m) => ({
         ...m,
         menu: m.menu.filter((item) => this.canAccessMenuItem(item)),
@@ -87,16 +81,21 @@ export class AdminSession {
   hasPermission(code: string): boolean {
     const u = this.user();
     if (!u) return false;
-    if (u.hierarchyLevel >= 5 || u.roles.some((r) => r.toLowerCase() === 'admin')) {
+    if (u.permissions.length === 0 && (u.hierarchyLevel >= 5 || u.roles.some((r) => r.toLowerCase() === 'admin'))) {
       return true;
     }
     return u.permissions.some((p) => p.toLowerCase() === code.toLowerCase());
   }
 
+  hasAnyPermission(codes: readonly string[]): boolean {
+    if (!codes || codes.length === 0) return true;
+    return codes.some((code) => this.hasPermission(code));
+  }
+
   canAccessMenuItem(item: AdminMenuItem): boolean {
     const u = this.user();
     if (!u) return false;
-    if (u.hierarchyLevel >= 5 || u.roles.some((r) => r.toLowerCase() === 'admin')) {
+    if (u.permissions.length === 0 && (u.hierarchyLevel >= 5 || u.roles.some((r) => r.toLowerCase() === 'admin'))) {
       return true;
     }
     if (item.minLevel && u.hierarchyLevel < item.minLevel) {
@@ -106,7 +105,7 @@ export class AdminSession {
       return false;
     }
     if (item.anyPermissions && item.anyPermissions.length > 0) {
-      return item.anyPermissions.some((code) => this.hasPermission(code));
+      return this.hasAnyPermission(item.anyPermissions);
     }
     return true;
   }
@@ -154,8 +153,7 @@ export class AdminSession {
         this.user.set(user);
         this.isInitialized.set(true);
         this.startSessionMonitor();
-        const target = user.portal === 'staff' ? '/staff' : '/admin';
-        void this.router.navigateByUrl(target);
+        void this.router.navigateByUrl('/admin');
       })
     );
   }
@@ -173,22 +171,18 @@ export class AdminSession {
    * Tự động đăng xuất tab cũ khi phát hiện tài khoản đã đăng nhập ở cửa sổ khác.
    */
   handleSessionReplaced(): void {
-    const portal = this.user()?.portal === 'staff' ? 'staff' : 'admin';
     this.clearLocalTabSession();
-    const loginPath = portal === 'staff' ? '/staff/login' : '/admin/login';
-    void this.router.navigate([loginPath], { queryParams: { reason: 'replaced' } });
+    void this.router.navigate(['/admin/login'], { queryParams: { reason: 'replaced' } });
   }
 
   signOut(): void {
-    const portal = this.user()?.portal === 'staff' ? 'staff' : 'admin';
     this.stopSessionMonitor();
     this.user.set(null);
     this.authService.logout().subscribe({
       complete: () => this.clearTabToken(),
       error: () => this.clearTabToken(),
     });
-    const loginPath = portal === 'staff' ? '/staff/login' : '/admin/login';
-    void this.router.navigateByUrl(loginPath);
+    void this.router.navigateByUrl('/admin/login');
   }
 
   private startSessionMonitor(): void {

@@ -1,28 +1,35 @@
+import { DecimalPipe } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormsModule } from '@angular/forms';
-import { LucideCheck, LucideDownload, LucidePlus, LucideRotateCcw, LucideX } from '@lucide/angular';
+import { LucideFileText, LucidePlus, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
+import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { API_V1_URL } from '../../../../../../core/api_config';
+import { SupplierOption, VoucherSheetComponent } from '../../components/voucher_sheet/voucher_sheet';
 
-export interface EditablePoRow {
-  poId: number | null;
+export interface PoSummaryRow {
+  poId: number;
   poCode: string;
+  receiptCode: string;
   supplierId: number;
   supplierName: string;
+  supplierTaxCode: string;
   status: string;
   paymentStatus: string;
+  subTotal: number;
+  taxAmount: number;
   totalAmount: number;
   paidAmount: number;
+  remainingDebt: number;
+  requiresNonCashPayment: boolean;
+  itemCount: number;
+  pendingStagingCount: number;
+  invoiceNumber: string;
   notes: string;
-  _localKey: string;
-  _isDirty: boolean;
-  _isNew: boolean;
 }
 
 @Component({
@@ -31,61 +38,87 @@ export interface EditablePoRow {
   styleUrl: './po_list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [FormsModule, LucideCheck, LucideDownload, LucidePlus, LucideRotateCcw, LucideX, AdminSearchBoxComponent, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [
+    DecimalPipe,
+    LucideFileText,
+    LucidePlus,
+    LucideRotateCcw,
+    AdminSearchBoxComponent,
+    AdminComboBoxComponent,
+    AdminButtonComponent,
+    AdminGridTableComponent,
+    VoucherSheetComponent,
+  ],
 })
 export class PoListTab implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
   private readonly apiUrl = `${API_V1_URL}/erp/purchase-orders`;
   private readonly supUrl = `${API_V1_URL}/erp/suppliers`;
-  private readonly excelUrl = `${API_V1_URL}/hrm/excel/export-standard`;
 
   readonly searchQuery = signal('');
   readonly statusFilter = signal('');
-  readonly rows = signal<EditablePoRow[]>([]);
-  readonly suppliers = signal<{ supplierId: number; supplierName: string }[]>([]);
+  readonly rows = signal<PoSummaryRow[]>([]);
+  readonly suppliers = signal<SupplierOption[]>([]);
   readonly isLoading = signal(false);
-  readonly isSaving = signal(false);
+
+  // Tờ phiếu sống A4 đang mở
+  readonly isSheetOpen = signal(false);
+  readonly activePoId = signal<number | null>(null);
 
   readonly statusOptions: ComboOption[] = [
     { value: '', label: 'Tất cả trạng thái' },
-    { value: 'Draft', label: 'Nháp' },
-    { value: 'Ordered', label: 'Đã đặt hàng' },
-    { value: 'Received', label: 'Đã nhập Kho Tổng' },
+    { value: 'Draft', label: 'Nháp (RFQ)' },
+    { value: 'SentRfq', label: 'Đã gửi Link NCC' },
+    { value: 'Quoted', label: 'NCC đã báo giá' },
+    { value: 'Ordered', label: 'Đã đặt hàng (PO)' },
+    { value: 'Received', label: 'Đã kiểm nhận (01-VT)' },
     { value: 'Cancelled', label: 'Đã hủy' },
   ];
 
   readonly columns: GridColumn[] = [
-    { key: 'poCode', label: 'Mã phiếu PO', width: '135px', editable: true },
-    { key: 'supplierId', label: 'Nhà cung cấp', minWidth: '190px', editable: true },
-    { key: 'status', label: 'Trạng thái', width: '145px', editable: true },
-    { key: 'paymentStatus', label: 'Thanh toán', width: '130px', editable: true },
-    { key: 'totalAmount', label: 'Tổng tiền', align: 'right', width: '130px', editable: true },
-    { key: 'paidAmount', label: 'Đã trả', align: 'right', width: '125px', editable: true },
-    { key: 'notes', label: 'Ghi chú', minWidth: '180px', editable: true },
+    { key: 'poCode', label: 'Mã phiếu / 01-VT', width: '165px' },
+    { key: 'supplierName', label: 'Nhà cung cấp', minWidth: '200px' },
+    { key: 'status', label: 'Giai đoạn B2B', width: '155px' },
+    { key: 'itemCount', label: 'Số dòng', align: 'center', width: '75px' },
+    { key: 'totalAmount', label: 'Tổng (gồm VAT)', align: 'right', width: '140px' },
+    { key: 'remainingDebt', label: 'Còn nợ NCC', align: 'right', width: '130px' },
+    { key: 'paymentStatus', label: 'Thanh toán & Thuế', width: '160px' },
+    { key: 'pendingStagingCount', label: 'Chờ phân loại', align: 'center', width: '110px' },
   ];
 
   readonly gridRows = computed(() => this.rows().map((item) => ({ ...item, _raw: item }) as GridRow));
-  readonly dirtyRows = computed(() => this.rows().filter((r) => r._isDirty));
-  readonly dirtyCount = computed(() => this.dirtyRows().length);
 
   ngOnInit(): void {
     void this.loadSuppliers();
     void this.refreshTab();
   }
 
-  getRaw(row: GridRow): EditablePoRow {
-    return row['_raw'] as EditablePoRow;
+  getRaw(row: GridRow): PoSummaryRow {
+    return row['_raw'] as PoSummaryRow;
   }
 
-  markDirty(item: EditablePoRow): void {
-    item._isDirty = true;
-    this.rows.update((list) => [...list]);
+  statusLabel(status: string): string {
+    switch (status) {
+      case 'Draft': return 'Nháp (RFQ)';
+      case 'SentRfq': return 'Chờ NCC báo giá';
+      case 'Quoted': return 'Đã nhận báo giá';
+      case 'Ordered': return 'Đã đặt hàng (PO)';
+      case 'Received': return 'Đã kiểm nhận 01-VT';
+      case 'Cancelled': return 'Đã hủy';
+      default: return status;
+    }
+  }
+
+  payLabel(p: string): string {
+    if (p === 'Paid') return 'Đã thanh toán';
+    if (p === 'Partial') return 'Trả một phần';
+    return 'Chưa thanh toán';
   }
 
   async loadSuppliers(): Promise<void> {
     try {
-      const res = await firstValueFrom(this.http.get<{ data?: { supplierId: number; supplierName: string }[] }>(this.supUrl, { withCredentials: true }));
+      const res = await firstValueFrom(this.http.get<{ data?: SupplierOption[] }>(this.supUrl, { withCredentials: true }));
       this.suppliers.set(res.data ?? []);
     } catch { /* ignore */ }
   }
@@ -101,105 +134,51 @@ export class PoListTab implements OnInit {
         (res.data ?? []).map((r) => ({
           poId: Number(r['poId']),
           poCode: String(r['poCode'] ?? ''),
+          receiptCode: String(r['receiptCode'] ?? ''),
           supplierId: Number(r['supplierId'] ?? 0),
           supplierName: String(r['supplierName'] ?? ''),
+          supplierTaxCode: String(r['supplierTaxCode'] ?? ''),
           status: String(r['status'] ?? 'Draft'),
           paymentStatus: String(r['paymentStatus'] ?? 'Unpaid'),
+          subTotal: Number(r['subTotal'] ?? 0),
+          taxAmount: Number(r['taxAmount'] ?? 0),
           totalAmount: Number(r['totalAmount'] ?? 0),
           paidAmount: Number(r['paidAmount'] ?? 0),
+          remainingDebt: Number(r['remainingDebt'] ?? 0),
+          requiresNonCashPayment: Boolean(r['requiresNonCashPayment']),
+          itemCount: Number(r['itemCount'] ?? 0),
+          pendingStagingCount: Number(r['pendingStagingCount'] ?? 0),
+          invoiceNumber: String(r['invoiceNumber'] ?? ''),
           notes: String(r['notes'] ?? ''),
-          _localKey: `db_${r['poId']}`,
-          _isDirty: false,
-          _isNew: false,
         })),
       );
     } catch {
-      this.toast.error('Không thể tải danh sách phiếu nhập hàng.');
+      this.toast.error('Không thể tải danh sách phiếu mua hàng.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  addNewRow(): void {
-    const firstSup = this.suppliers()[0];
-    if (!firstSup) {
-      this.toast.error('Vui lòng thêm ít nhất 1 Nhà cung cấp trước.');
+  openNewVoucher(): void {
+    if (this.suppliers().length === 0) {
+      this.toast.error('Vui lòng thêm ít nhất 1 Nhà cung cấp ở tab Nhà cung cấp trước.');
       return;
     }
-    this.rows.update((list) => [
-      {
-        poId: null,
-        poCode: `PO-${Date.now().toString().slice(-6)}`,
-        supplierId: firstSup.supplierId,
-        supplierName: firstSup.supplierName,
-        status: 'Draft',
-        paymentStatus: 'Unpaid',
-        totalAmount: 0,
-        paidAmount: 0,
-        notes: '',
-        _localKey: `new_${Date.now()}`,
-        _isDirty: true,
-        _isNew: true,
-      },
-      ...list,
-    ]);
+    this.activePoId.set(null);
+    this.isSheetOpen.set(true);
   }
 
-  discardChanges(): void {
-    void this.refreshTab();
+  openVoucher(row: GridRow): void {
+    const item = this.getRaw(row);
+    this.activePoId.set(item.poId);
+    this.isSheetOpen.set(true);
   }
 
-  async saveAllChanges(): Promise<void> {
-    const toSave = this.dirtyRows();
-    if (toSave.length === 0) return;
-    this.isSaving.set(true);
-    try {
-      await Promise.all(
-        toSave.map((item) =>
-          firstValueFrom(
-            this.http.post(this.apiUrl, {
-              poId: item.poId,
-              poCode: item.poCode.trim().toUpperCase(),
-              supplierId: Number(item.supplierId),
-              status: item.status,
-              paymentStatus: item.paymentStatus,
-              totalAmount: Number(item.totalAmount),
-              paidAmount: Number(item.paidAmount),
-              notes: item.notes.trim() || null,
-            }, { withCredentials: true }),
-          ),
-        ),
-      );
-      this.toast.success(`Đã lưu ${toSave.length} phiếu nhập hàng.`);
-      await this.refreshTab();
-    } catch {
-      this.toast.error('Lưu phiếu nhập thất bại.');
-    } finally {
-      this.isSaving.set(false);
+  onSheetClosed(shouldRefresh: boolean): void {
+    this.isSheetOpen.set(false);
+    this.activePoId.set(null);
+    if (shouldRefresh) {
+      void this.refreshTab();
     }
-  }
-
-  async exportExcel(): Promise<void> {
-    const data = this.rows();
-    if (data.length === 0) return;
-    const headers = ['Mã phiếu PO', 'Nhà cung cấp', 'Trạng thái', 'Thanh toán', 'Tổng tiền', 'Đã trả', 'Ghi chú'];
-    const exportRows = data.map((r) => ({
-      'Mã phiếu PO': r.poCode,
-      'Nhà cung cấp': r.supplierName,
-      'Trạng thái': r.status,
-      'Thanh toán': r.paymentStatus,
-      'Tổng tiền': r.totalAmount,
-      'Đã trả': r.paidAmount,
-      'Ghi chú': r.notes,
-    }));
-    const blob = await firstValueFrom(
-      this.http.post(this.excelUrl, { templateKey: 'ERP_PO', sheetName: 'Phiếu nhập', reportTitle: 'DANH SÁCH PHIẾU NHẬP HÀNG (PO) FIIN COFFEE', summaryLabel: 'Tổng phiếu:', fileName: 'PhieuNhapPO_Fiin.xlsx', headers, rows: exportRows }, { responseType: 'blob', withCredentials: true }),
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'PhieuNhapPO_Fiin.xlsx';
-    a.click();
-    URL.revokeObjectURL(url);
   }
 }

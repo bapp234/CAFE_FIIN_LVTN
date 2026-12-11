@@ -34,24 +34,19 @@
 
       <!-- BÀI VIẾT TIÊU ĐIỂM (CHỈ HIỂN THỊ KHI CHỌN "TẤT CẢ" HOẶC CHUYÊN MỤC CỦA NÓ) -->
       @if (isLoading()) {
-        <p style="text-align:center; padding: 3rem 1rem; color: var(--color-nau-xam);">
-          Đang tải danh sách bài viết từ Nhật báo Fiin...
-        </p>
+        <p class="news-empty-msg">Đang tải dữ liệu...</p>
       } @else if (articles().length === 0) {
-        <p style="text-align:center; padding: 3rem 1rem; color: var(--color-nau-xam); font-style: italic;">
-          Hiện chưa có bài viết nào được xuất bản.
-        </p>
+        <p class="news-empty-msg">Chưa có dữ liệu</p>
       } @else if (featuredArticle(); as featured) {
         @if (selectedCategory() === 'all' || selectedCategory() === featured.category) {
           <section class="featured-story-section" aria-label="Bài viết tiêu điểm">
             <article class="featured-card">
               <div class="featured-image-col">
                 <div class="image-frame-retro">
-                  <img
+                  <app-media-frame
                     [src]="featured.image"
                     [alt]="featured.title"
                     class="featured-photo"
-                    loading="lazy"
                   />
                   <span class="frame-tag">TIÊU ĐIỂM KỲ NÀY</span>
                   <span class="frame-stamp" aria-hidden="true">✳</span>
@@ -107,11 +102,10 @@
             <article class="story-grid-card">
               <!-- Thumbnail ảnh -->
               <div class="story-thumb-wrap">
-                <img
+                <app-media-frame
                   [src]="article.image"
                   [alt]="article.title"
                   class="story-thumb-img"
-                  loading="lazy"
                 />
                 <span class="story-cat-badge">{{ article.categoryLabel }}</span>
               </div>
@@ -226,7 +220,7 @@
           </div>
 
           <div class="reader-image-wrap">
-            <img [src]="article.image" [alt]="article.title" class="reader-hero-image" />
+            <app-media-frame [src]="article.image" [alt]="article.title" class="reader-hero-image" />
           </div>
 
           <div class="reader-prose-body">

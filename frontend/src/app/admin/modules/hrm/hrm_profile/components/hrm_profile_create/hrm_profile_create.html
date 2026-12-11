@@ -1,113 +1,213 @@
-<div class="create-card">
-  <div class="card-header">
-    <h1 class="card-title">Tiếp nhận nhân sự mới</h1>
-  </div>
-
-  <form class="create-form" [formGroup]="employeeForm" (ngSubmit)="onSubmit()">
-    <div class="form-group-box">
-      <div class="group-title">
-        <svg lucideUser class="group-icon" aria-hidden="true"></svg>
-        <span>1. Thông tin cá nhân & Liên hệ</span>
-      </div>
-      <div class="grid-2-col">
-        <app-admin-form-field label="Họ và tên nhân viên" htmlFor="emp-fullName" [required]="true"
-          [error]="employeeForm.controls.fullName.touched && employeeForm.controls.fullName.invalid ? 'Họ tên bắt buộc, tối thiểu 3 ký tự' : null">
-          <input id="emp-fullName" type="text" formControlName="fullName" placeholder="Ví dụ: Đặng Quốc Anh" />
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Số điện thoại" htmlFor="emp-phone" [required]="true"
-          [error]="employeeForm.controls.phone.touched && employeeForm.controls.phone.invalid ? 'Số điện thoại không hợp lệ (9-12 chữ số)' : null">
-          <input id="emp-phone" type="tel" formControlName="phone" placeholder="Ví dụ: 0901 234 567" />
-        </app-admin-form-field>
-      </div>
-
-      <div class="grid-3-col">
-        <app-admin-form-field label="Email liên hệ" htmlFor="emp-email">
-          <input id="emp-email" type="email" formControlName="email" placeholder="quocanh@fiin.vn" />
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Ngày sinh" htmlFor="emp-dob">
-          <input id="emp-dob" type="date" formControlName="dateOfBirth" />
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Giới tính" htmlFor="emp-gender">
-          <select id="emp-gender" formControlName="gender">
-            <option value="male">Nam</option>
-            <option value="female">Nữ</option>
-            <option value="other">Khác</option>
-          </select>
-        </app-admin-form-field>
-      </div>
-    </div>
-
-    <div class="form-group-box">
-      <div class="group-title">
-        <svg lucideLock class="group-icon" aria-hidden="true"></svg>
-        <span>2. Tài khoản đăng nhập hệ thống nội bộ <em class="opt-note">(không bắt buộc)</em></span>
-      </div>
-      <div class="grid-2-col">
-        <app-admin-form-field label="Tên đăng nhập (Username)" htmlFor="emp-username"
-          [error]="employeeForm.controls.username.touched && employeeForm.controls.username.invalid ? 'Username tối thiểu 3 ký tự' : null">
-          <input id="emp-username" type="text" formControlName="username" placeholder="Ví dụ: quocanh.barista" />
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Mật khẩu khởi tạo" htmlFor="emp-password"
-          [error]="employeeForm.controls.password.touched && employeeForm.controls.password.invalid ? 'Mật khẩu tối thiểu 6 ký tự' : null">
-          <div class="password-input-wrap">
-            <input id="emp-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password"
-              placeholder="Để trống nếu tạo tài khoản sau" />
-            <button type="button" class="btn-toggle-pwd" (click)="showPassword.set(!showPassword())"
-              aria-label="Ẩn / hiện mật khẩu">
-              @if (showPassword()) {
-              <svg lucideEyeOff class="pwd-icon" aria-hidden="true"></svg>
-              } @else {
-              <svg lucideEye class="pwd-icon" aria-hidden="true"></svg>
-              }
-            </button>
-          </div>
-        </app-admin-form-field>
-      </div>
-    </div>
-
-    <div class="form-group-box">
-      <div class="group-title">
-        <svg lucideCreditCard class="group-icon" aria-hidden="true"></svg>
-        <span>3. Định danh & Tài khoản chi trả lương <em class="opt-note">(không bắt buộc)</em></span>
-      </div>
-      <div class="grid-3-col">
-        <app-admin-form-field label="Số CCCD (12 chữ số)" htmlFor="emp-citizenId"
-          [error]="employeeForm.controls.citizenId.touched && employeeForm.controls.citizenId.invalid ? 'CCCD phải đủ 12 chữ số' : null">
-          <input id="emp-citizenId" type="text" maxlength="12" formControlName="citizenId"
-            placeholder="079000012345" />
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Ngân hàng thụ hưởng" htmlFor="emp-bankName">
-          <select id="emp-bankName" formControlName="bankName">
-            <option value="">— Chưa chọn —</option>
-            <option value="Vietcombank">Vietcombank</option>
-            <option value="MB Bank">MB Bank</option>
-            <option value="Techcombank">Techcombank</option>
-            <option value="ACB">ACB</option>
-            <option value="BIDV">BIDV</option>
-            <option value="VietinBank">VietinBank</option>
-            <option value="TPBank">TPBank</option>
-            <option value="VPBank">VPBank</option>
-          </select>
-        </app-admin-form-field>
-
-        <app-admin-form-field label="Số tài khoản ngân hàng" htmlFor="emp-bankAcc">
-          <input id="emp-bankAcc" type="text" formControlName="bankAccountNumber" placeholder="1000987654" />
-        </app-admin-form-field>
-      </div>
-    </div>
-
-    <div class="form-actions-bottom">
-      <button type="button" class="btn-tool" (click)="cancelled.emit()" [disabled]="isSubmitting()">
-        Hủy bỏ
+<form class="create-card" [formGroup]="employeeForm" (ngSubmit)="onSubmit()">
+  <header class="card-head">
+    <div class="head-left">
+      <button type="button" class="btn-icon-back" (click)="cancelled.emit()" [disabled]="isSubmitting()" aria-label="Quay lại">
+        <svg lucideArrowLeft class="icon-sm" aria-hidden="true"></svg>
       </button>
+      <h1 class="card-title">Thêm nhân viên</h1>
+    </div>
+
+    <div class="head-actions">
+      <button type="button" class="btn-ghost" (click)="cancelled.emit()" [disabled]="isSubmitting()">Hủy</button>
       <button type="submit" class="btn-primary" [disabled]="isSubmitting()">
-        {{ isSubmitting() ? 'Đang lưu vào CSDL SQL Server...' : 'Xác nhận tạo hồ sơ nhân viên' }}
+        {{ isSubmitting() ? 'Đang lưu...' : 'Lưu' }}
       </button>
     </div>
-  </form>
-</div>
+  </header>
+
+  <div class="card-body">
+    <!-- BẮT BUỘC -->
+    <div class="grid-2">
+      <app-admin-form-field
+        label="Họ và tên"
+        htmlFor="emp-fullName"
+        [required]="true"
+        [error]="employeeForm.controls.fullName.touched && employeeForm.controls.fullName.invalid ? 'Nhập họ và tên' : null"
+      >
+        <input id="emp-fullName" type="text" formControlName="fullName" placeholder="Nguyễn Văn A" />
+      </app-admin-form-field>
+
+      <app-admin-form-field
+        label="Số CCCD"
+        htmlFor="emp-citizenId"
+        [required]="true"
+        [error]="employeeForm.controls.citizenId.touched && employeeForm.controls.citizenId.invalid ? 'Nhập đủ 12 chữ số' : null"
+      >
+        <input id="emp-citizenId" type="text" inputmode="numeric" maxlength="12" formControlName="citizenId" placeholder="12 chữ số" />
+      </app-admin-form-field>
+
+      <app-admin-form-field
+        label="Ngày sinh"
+        htmlFor="emp-dob"
+        [required]="true"
+        [error]="employeeForm.controls.dateOfBirth.touched && employeeForm.controls.dateOfBirth.invalid ? 'Chọn ngày tháng năm sinh' : null"
+      >
+        <input id="emp-dob" type="date" formControlName="dateOfBirth" />
+      </app-admin-form-field>
+
+      <app-admin-form-field
+        label="Giới tính"
+        htmlFor="emp-gender"
+        [required]="true"
+        [error]="employeeForm.controls.gender.touched && employeeForm.controls.gender.invalid ? 'Chọn giới tính' : null"
+      >
+        <select id="emp-gender" formControlName="gender">
+          <option value="">Chọn giới tính</option>
+          <option value="male">Nam</option>
+          <option value="female">Nữ</option>
+          <option value="other">Khác</option>
+        </select>
+      </app-admin-form-field>
+    </div>
+
+    <div class="divider"></div>
+
+    <!-- LIÊN HỆ & CÔNG VIỆC (TÙY CHỌN) -->
+    <div class="grid-3">
+      <app-admin-form-field
+        label="Số điện thoại"
+        htmlFor="emp-phone"
+        [error]="employeeForm.controls.phone.touched && employeeForm.controls.phone.invalid ? 'SĐT không hợp lệ' : null"
+      >
+        <input id="emp-phone" type="tel" formControlName="phone" placeholder="0901234567" />
+      </app-admin-form-field>
+
+      <app-admin-form-field
+        label="Email"
+        htmlFor="emp-email"
+        [error]="employeeForm.controls.email.touched && employeeForm.controls.email.invalid ? 'Email không hợp lệ' : null"
+      >
+        <input id="emp-email" type="email" formControlName="email" placeholder="ten@fiincoffee.vn" />
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Chức danh" htmlFor="emp-position">
+        <input id="emp-position" type="text" formControlName="position" list="hrm-position-presets" placeholder="Barista, Thu ngân..." />
+        <datalist id="hrm-position-presets">
+          <option value="Barista"></option>
+          <option value="Thu ngân"></option>
+          <option value="Phục vụ"></option>
+          <option value="Trưởng ca"></option>
+          <option value="Cửa hàng trưởng"></option>
+          <option value="Chuyên viên Nhân sự"></option>
+          <option value="Kế toán"></option>
+        </datalist>
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Chi nhánh" htmlFor="emp-branchId">
+        <select id="emp-branchId" formControlName="branchId">
+          <option [ngValue]="null">Toàn hệ thống</option>
+          @for (b of branches(); track b.branchId) {
+            <option [ngValue]="b.branchId">{{ b.branchCode ? b.branchCode + ' · ' : '' }}{{ b.branchName }}</option>
+          }
+        </select>
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Loại hợp đồng" htmlFor="emp-contractTypeId">
+        <select id="emp-contractTypeId" formControlName="contractTypeId" (change)="onContractTypeChange()">
+          <option [ngValue]="null">Chưa gán</option>
+          @for (ct of contractTypes(); track ct.contractTypeId) {
+            <option [ngValue]="ct.contractTypeId">{{ ct.contractName }}</option>
+          }
+        </select>
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Lương giờ (đ/h)" htmlFor="emp-hourlyRate">
+        <input id="emp-hourlyRate" type="number" min="0" step="1000" formControlName="hourlyRate" placeholder="0" />
+      </app-admin-form-field>
+    </div>
+
+    <!-- NGÂN HÀNG & GHI CHÚ (THU GỌN) -->
+    <div class="extra-block">
+      <button type="button" class="extra-toggle" (click)="showBankSection.set(!showBankSection())">
+        <span>Ngân hàng &amp; Ghi chú</span>
+        @if (showBankSection()) {
+          <svg lucideChevronUp class="icon-sm" aria-hidden="true"></svg>
+        } @else {
+          <svg lucideChevronDown class="icon-sm" aria-hidden="true"></svg>
+        }
+      </button>
+
+      @if (showBankSection()) {
+        <div class="extra-body grid-2">
+          <app-admin-form-field label="Ngân hàng" htmlFor="emp-bankName">
+            <select id="emp-bankName" formControlName="bankName">
+              <option value="">Chưa chọn</option>
+              <option value="Vietcombank">Vietcombank</option>
+              <option value="MB Bank">MB Bank</option>
+              <option value="Techcombank">Techcombank</option>
+              <option value="ACB">ACB</option>
+              <option value="BIDV">BIDV</option>
+              <option value="VietinBank">VietinBank</option>
+              <option value="TPBank">TPBank</option>
+              <option value="VPBank">VPBank</option>
+            </select>
+          </app-admin-form-field>
+
+          <app-admin-form-field label="Số tài khoản" htmlFor="emp-bankAcc">
+            <input id="emp-bankAcc" type="text" formControlName="bankAccountNumber" />
+          </app-admin-form-field>
+
+          <app-admin-form-field label="Chủ tài khoản" htmlFor="emp-bankAccName">
+            <input id="emp-bankAccName" type="text" formControlName="bankAccountName" />
+          </app-admin-form-field>
+
+          <app-admin-form-field label="Ghi chú" htmlFor="emp-note">
+            <input id="emp-note" type="text" formControlName="note" />
+          </app-admin-form-field>
+        </div>
+      }
+    </div>
+
+    <!-- TÀI KHOẢN ĐĂNG NHẬP (BẬT KHI CẦN) -->
+    <div class="extra-block">
+      <label class="extra-toggle is-check">
+        <span>Cấp tài khoản đăng nhập</span>
+        <input
+          type="checkbox"
+          [checked]="createAccountNow()"
+          (change)="toggleAccountNow($any($event.target).checked)"
+        />
+      </label>
+
+      @if (createAccountNow()) {
+        <div class="extra-body grid-3">
+          <app-admin-form-field
+            label="Tên đăng nhập"
+            htmlFor="emp-username"
+            [required]="true"
+            [error]="employeeForm.controls.username.touched && employeeForm.controls.username.invalid ? 'Tối thiểu 3 ký tự' : null"
+          >
+            <input id="emp-username" type="text" formControlName="username" />
+          </app-admin-form-field>
+
+          <app-admin-form-field
+            label="Mật khẩu"
+            htmlFor="emp-password"
+            [required]="true"
+            [error]="employeeForm.controls.password.touched && employeeForm.controls.password.invalid ? 'Tối thiểu 6 ký tự' : null"
+          >
+            <div class="pwd-wrap">
+              <input id="emp-password" [type]="showPassword() ? 'text' : 'password'" formControlName="password" />
+              <button type="button" class="btn-eye" (click)="showPassword.set(!showPassword())" aria-label="Ẩn hiện mật khẩu">
+                @if (showPassword()) {
+                  <svg lucideEyeOff class="icon-sm" aria-hidden="true"></svg>
+                } @else {
+                  <svg lucideEye class="icon-sm" aria-hidden="true"></svg>
+                }
+              </button>
+            </div>
+          </app-admin-form-field>
+
+          <app-admin-form-field label="Vai trò" htmlFor="emp-roleId">
+            <select id="emp-roleId" formControlName="roleId">
+              <option [ngValue]="null">Chưa gán</option>
+              @for (r of roles(); track r.roleId) {
+                <option [ngValue]="r.roleId">{{ r.roleName }}</option>
+              }
+            </select>
+          </app-admin-form-field>
+        </div>
+      }
+    </div>
+  </div>
+</form>

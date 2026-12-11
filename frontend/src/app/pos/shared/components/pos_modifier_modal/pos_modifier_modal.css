@@ -1,0 +1,249 @@
+@reference "../../../../../styles.css";
+
+.pos-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background-color: rgba(28, 21, 18, 0.58);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pos-modal {
+  width: 100%;
+  max-width: 480px;
+  max-height: 90dvh;
+  background-color: var(--color-trang);
+  border: 1.5px solid var(--color-nau-dat);
+  border-radius: 0;
+  box-shadow: 0 18px 40px rgba(28, 21, 18, 0.28);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+
+.pos-modal-head {
+  padding: 11px 16px;
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+
+.pos-modal-head h3 {
+  margin: 0;
+  font-size: 0.94rem;
+  font-weight: 700;
+}
+
+.pos-close-btn {
+  width: 26px;
+  height: 26px;
+  background: transparent;
+  border: none;
+  color: var(--color-trang);
+  font-size: 0.9rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pos-modal-body {
+  padding: 14px 16px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 13px;
+}
+
+.pos-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.pos-field label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-nau-xam);
+}
+
+/* FIXED UNIFORM GRIDS FOR STAFF MUSCLE MEMORY */
+.pos-grid-auto {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 6px;
+}
+
+.pos-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 6px;
+}
+
+/* CHECKBOX LISTS (Ice & Topping using AdminCheckboxComponent) */
+.pos-check-list {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--color-vien-co);
+  background-color: var(--color-trang);
+}
+
+.pos-check-list.pos-check-2col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+}
+
+.pos-check-row {
+  padding: 8px 11px;
+  border-bottom: 1px solid rgba(180, 165, 145, 0.3);
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  transition: background-color 0.1s ease;
+}
+
+.pos-check-list:not(.pos-check-2col) .pos-check-row:last-child {
+  border-bottom: none;
+}
+
+.pos-check-2col .pos-check-row:nth-child(odd) {
+  border-right: 1px solid rgba(180, 165, 145, 0.3);
+}
+
+.pos-check-2col .pos-check-row:nth-last-child(-n + 2) {
+  border-bottom: none;
+}
+
+.pos-check-row:hover {
+  background-color: var(--color-be-card);
+}
+
+.pos-check-row.checked {
+  background-color: rgba(45, 106, 79, 0.08);
+}
+
+.pos-opt-btn {
+  height: 36px;
+  padding: 0 10px;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  touch-action: manipulation;
+  transition: background-color 0.1s ease, border-color 0.1s ease, color 0.1s ease;
+}
+
+.pos-opt-btn:hover {
+  border-color: var(--color-nau-dat);
+}
+
+.pos-opt-btn.active {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.pos-opt-left {
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.opt-check {
+  font-size: 0.76rem;
+  font-weight: 800;
+}
+
+.pos-input {
+  height: 36px;
+  padding: 0 10px;
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+}
+
+.pos-input:focus {
+  outline: none;
+  border-color: var(--color-nau-dat);
+}
+
+.pos-modal-foot {
+  padding: 10px 16px;
+  background-color: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.foot-right-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pos-btn-reset,
+.pos-btn-primary,
+.pos-btn-secondary {
+  height: 36px;
+  padding: 0 13px;
+  border-radius: 0;
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.pos-btn-reset {
+  border: 1px solid var(--color-nau-dat);
+  background-color: var(--color-trang);
+  color: var(--color-nau-dat);
+}
+
+.pos-btn-reset:hover:not(:disabled) {
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+}
+
+.pos-btn-reset:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.pos-btn-secondary {
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+}
+
+.pos-btn-primary {
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  border: none;
+  font-variant-numeric: tabular-nums;
+}
+
+.pos-btn-primary:hover {
+  opacity: 0.9;
+}

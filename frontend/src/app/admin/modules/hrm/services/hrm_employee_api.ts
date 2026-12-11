@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { Observable, catchError, map, of, throwError } from 'rxjs';
+import { Observable, catchError, map, throwError } from 'rxjs';
 import { Page } from '../../../shared/models/page';
 import {
   AllowedWorkflowItem,
@@ -32,7 +32,6 @@ export * from './hrm_api_models';
 export class HrmEmployeeApi {
   private readonly http = inject(HttpClient);
   private readonly baseUrl = `${API_V1_URL}/employees`;
-  private localEmployees: Employee[] = [];
 
   getEmployees(query: EmployeeFilterQuery, _currentUserRole?: string, currentUsername?: string): Observable<Page<Employee>> {
     let params = new HttpParams();
@@ -64,8 +63,7 @@ export class HrmEmployeeApi {
           size: query.size || 10,
           totalPages,
         };
-      }),
-      catchError(() => of({ items: [], total: 0, page: query.page || 1, size: query.size || 10, totalPages: 1 }))
+      })
     );
   }
 
@@ -99,8 +97,7 @@ export class HrmEmployeeApi {
         if (!res.data || !res.data.items) return { items: [], total: 0 };
         const items = res.data.items.map((dto: any) => this.mapDtoToEmployee(dto));
         return { items, total: res.data.total ?? items.length };
-      }),
-      catchError(() => of({ items: [], total: 0 }))
+      })
     );
   }
 
@@ -155,10 +152,7 @@ export class HrmEmployeeApi {
 
         return { columns, rows, total: res.data.totalCount ?? rows.length };
       }),
-      catchError((err) => {
-        console.error('Lỗi khi gọi Backend API /grid-dataset:', err);
-        return of({ columns: [], rows: [], total: 0 });
-      })
+      catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải dữ liệu bảng lưới nhân sự.')))
     );
   }
 
@@ -182,10 +176,7 @@ export class HrmEmployeeApi {
 
     return this.http.get<ApiResponse<EmployeeSimpleItem[]>>(`${this.baseUrl}/simple`, { params: httpParams }).pipe(
       map((res) => res.data || []),
-      catchError((err) => {
-        console.error('Lỗi khi gọi Backend API /employees/simple:', err);
-        return of([]);
-      })
+      catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải danh sách nhân sự.')))
     );
   }
 
@@ -203,10 +194,7 @@ export class HrmEmployeeApi {
 
     return this.http.get<ApiResponse<HrmDashboardSummary>>(`${this.baseUrl}/dashboard-summary`, { params: httpParams }).pipe(
       map((res) => res.data || null),
-      catchError((err) => {
-        console.error('Lỗi khi gọi Backend API /employees/dashboard-summary:', err);
-        return of(null);
-      })
+      catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải số liệu tổng quan HRM.')))
     );
   }
 
@@ -309,10 +297,7 @@ export class HrmEmployeeApi {
       >(`${this.baseUrl}/filter-options`)
       .pipe(
         map((res) => res.data),
-        catchError((err) => {
-          console.error('Lỗi khi nạp filter-options từ backend:', err);
-          return of({ branches: [], positions: [], statuses: [], contractTypes: [] });
-        })
+        catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải tùy chọn bộ lọc nhân sự.')))
       );
   }
 
@@ -374,25 +359,14 @@ export class HrmEmployeeApi {
           allowedWorkflows,
         };
       }),
-      catchError(() => of(null))
+      catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải hồ sơ chi tiết nhân viên.')))
     );
-  }
-
-  getProfileForUser(
-    user: { id?: string; employeeId?: number; username?: string; email?: string; name?: string; role?: string } | null
-  ): Observable<Employee> {
-    if (user?.employeeId) {
-      return this.getEmployeeById(user.employeeId).pipe(
-        map((found) => found ?? this.buildMinimalEmployeeFromUser(user))
-      );
-    }
-    return of(this.buildMinimalEmployeeFromUser(user));
   }
 
   getEmployeeById(id: string | number): Observable<Employee | null> {
     return this.http.get<ApiResponse<any>>(`${this.baseUrl}/${id}`).pipe(
       map((res) => (res.data ? this.mapDtoToEmployee(res.data) : null)),
-      catchError(() => of(null))
+      catchError((err) => throwError(() => new Error(err?.error?.message || 'Không thể tải thông tin nhân viên.')))
     );
   }
 
@@ -400,9 +374,7 @@ export class HrmEmployeeApi {
     return this.http.post<ApiResponse<any>>(this.baseUrl, payload).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message || 'Không thể tạo nhân viên mới');
-        const created = this.mapDtoToEmployee(res.data);
-        this.localEmployees.unshift(created);
-        return created;
+        return this.mapDtoToEmployee(res.data);
       }),
       catchError((err) => {
         const errorMsg = err.error?.message || err.message || 'Lỗi kết nối máy chủ khi tạo nhân viên';
@@ -413,9 +385,11 @@ export class HrmEmployeeApi {
 
   updateEmployeeProfile(employeeId: number | string, payload: UpdateEmployeeProfileDto): Observable<any> {
     const numId = parseInt(String(employeeId).replace(/\D/g, ''), 10);
-    const validId = isNaN(numId) ? 1 : numId;
+    if (isNaN(numId) || numId <= 0) {
+      return throwError(() => new Error('Mã nhân viên không hợp lệ để cập nhật hồ sơ.'));
+    }
 
-    return this.http.put<ApiResponse<any>>(`${this.baseUrl}/${validId}/profile`, payload).pipe(
+    return this.http.put<ApiResponse<any>>(`${this.baseUrl}/${numId}/profile`, payload).pipe(
       map((res) => {
         if (!res.success) throw new Error(res.message || 'Không thể cập nhật hồ sơ nhân viên');
         return res.data;
@@ -429,22 +403,18 @@ export class HrmEmployeeApi {
 
   getContractTypes(): Observable<ContractType[]> {
     return this.http.get<ApiResponse<ContractType[]>>(`${this.baseUrl}/contract-types`).pipe(
-      map((res) => res.data || []),
-      catchError(() => of([]))
+      map((res) => res.data || [])
     );
   }
 
   getBranches(): Observable<any[]> {
     return this.http.get<ApiResponse<any[]>>(`${this.baseUrl}/branches`).pipe(
-      map((res) => res.data || []),
-      catchError(() => of([]))
+      map((res) => res.data || [])
     );
   }
 
   changeStatus(id: string | number, status: 'active' | 'resigned'): Observable<boolean> {
-    const item = this.localEmployees.find((e) => String(e.employeeId) === String(id) || e.id === String(id));
-    if (item) item.status = status;
-    return of(true);
+    return this.updateEmployeeProfile(id, { status } as UpdateEmployeeProfileDto).pipe(map(() => true));
   }
 
   getStats(branchId?: string): Observable<{ total: number; working: number; probation: number; resigned: number }> {
@@ -465,36 +435,11 @@ export class HrmEmployeeApi {
     return normalizeBranchIdHelper(b);
   }
 
-  private buildMinimalEmployeeFromUser(
-    user: { id?: string; employeeId?: number; username?: string; email?: string; name?: string; role?: string } | null
-  ): Employee {
-    const empId = user?.employeeId || Number(user?.id) || 1;
-    return {
-      id: String(empId),
-      employeeId: empId,
-      code: `NV${String(empId).padStart(3, '0')}`,
-      fullName: user?.name || '',
-      phone: '',
-      email: user?.email || '',
-      dateOfBirth: '2001-01-01',
-      gender: 'male',
-      position: user?.role || '',
-      branchId: 'cn-q1',
-      branchName: 'Fiin Coffee',
-      status: 'active',
-      startDate: '',
-      contractType: 'full_time',
-      hourlyRate: 25000,
-      username: user?.username,
-    };
-  }
-
   private mapDtoToEmployee(dto: any): Employee {
     const rawHireDate = dto.hireDate || dto.HireDate;
     const formattedHireDate = rawHireDate ? new Date(rawHireDate).toLocaleDateString('vi-VN') : '';
-    const rawBranchId = dto.branchId || dto.BranchId || 1;
-    const branchCode =
-      dto.branchCode || dto.BranchCode || (rawBranchId === 1 ? 'cn-q1' : rawBranchId === 2 ? 'cn-q3' : 'cn-bt');
+    const rawBranchId = dto.branchId ?? dto.BranchId ?? null;
+    const branchCode = dto.branchCode || dto.BranchCode || (rawBranchId ? String(rawBranchId) : 'hq');
 
     return {
       id: String(dto.employeeId || dto.EmployeeId || '0'),
@@ -502,15 +447,15 @@ export class HrmEmployeeApi {
       fullName: dto.fullName || dto.FullName || '',
       phone: dto.phoneNumber || dto.PhoneNumber || '',
       email: dto.email || dto.Email || '',
-      dateOfBirth: dto.dateOfBirth || dto.DateOfBirth || '2001-01-01',
+      dateOfBirth: dto.dateOfBirth || dto.DateOfBirth || '',
       gender: dto.gender || dto.Gender || 'male',
       position: dto.position || dto.Position || '',
       branchId: String(branchCode).toLowerCase(),
-      branchName: dto.branchName || dto.BranchName || 'Fiin Coffee',
+      branchName: dto.branchName || dto.BranchName || 'Toàn hệ thống',
       status: dto.status || dto.Status || 'active',
       startDate: formattedHireDate,
       contractType: (dto.contractCode || dto.ContractCode) === 'HD-PART-TIME' ? 'part_time' : 'full_time',
-      hourlyRate: Number(dto.hourlyRate || dto.HourlyRate || 25000),
+      hourlyRate: Number(dto.hourlyRate ?? dto.HourlyRate ?? 0),
       note: dto.note || dto.Note,
       employeeId: dto.employeeId || dto.EmployeeId,
       employeeCode: dto.employeeCode || dto.EmployeeCode,

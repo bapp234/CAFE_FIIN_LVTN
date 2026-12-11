@@ -1,0 +1,131 @@
+<div class="quote-shell">
+  <div class="quote-card">
+    <header class="quote-header">
+      <div>
+        <div class="brand-name">CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</div>
+        <div class="brand-meta">MST: <b>0318999888</b> · 128 Nguyễn Du, Q.1, TP.HCM</div>
+      </div>
+      <div class="badge-b2b">Cổng Báo Giá NCC (Dùng 1 lần)</div>
+    </header>
+
+    @if (isLoading()) {
+      <div class="state-box">Đang tải phiếu yêu cầu báo giá...</div>
+    } @else if (submitted()) {
+      <div class="state-box is-success">
+        <h2>Đã gửi báo giá thành công</h2>
+        <p>Cảm ơn <b>{{ supplierName() }}</b> đã phản hồi báo giá cho phiếu <b>{{ poCode() }}</b>.</p>
+        <p>Tổng cộng báo giá (gồm VAT): <b>{{ totals().totalAmount | number:'1.0-0' }} đ</b>.</p>
+        <p class="muted">Đường dẫn này đã được khóa tự động để đảm bảo bảo mật.</p>
+      </div>
+    } @else if (errorMessage() && items().length === 0) {
+      <div class="state-box is-error">
+        <h2>Liên kết không khả dụng</h2>
+        <p>{{ errorMessage() }}</p>
+      </div>
+    } @else {
+      <section class="quote-body">
+        <div class="title-block">
+          <h1>PHIẾU PHẢN HỒI BÁO GIÁ (QUOTATION)</h1>
+          <div>Mã yêu cầu: <b>{{ poCode() }}</b> · Kính gửi: <b>{{ supplierName() }}</b> {{ supplierTaxCode() ? '(MST: ' + supplierTaxCode() + ')' : '' }}</div>
+          @if (requestNotes()) {
+            <div class="muted">Ghi chú từ FiinCoffee: {{ requestNotes() }}</div>
+          }
+        </div>
+
+        @if (errorMessage()) {
+          <div class="inline-err">{{ errorMessage() }}</div>
+        }
+
+        <table class="quote-table">
+          <thead>
+            <tr>
+              <th style="width: 40px">STT</th>
+              <th>Tên hàng hóa / quy cách</th>
+              <th style="width: 70px">ĐVT</th>
+              <th style="width: 85px">Số lượng</th>
+              <th style="width: 130px">Đơn giá chưa VAT (đ)</th>
+              <th style="width: 110px">Thuế suất GTGT</th>
+              <th style="width: 130px">Thành tiền (gồm VAT)</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (it of items(); track it.poItemId; let idx = $index) {
+              <tr>
+                <td class="c">{{ idx + 1 }}</td>
+                <td><b>{{ it.itemName }}</b></td>
+                <td class="c">{{ it.unit }}</td>
+                <td class="r">{{ it.orderedQty | number:'1.0-2' }}</td>
+                <td>
+                  <input type="number" class="q-input r" min="0" [(ngModel)]="it.unitPrice" (ngModelChange)="touch()" placeholder="Nhập giá..." />
+                </td>
+                <td>
+                  <select class="q-input" [ngModel]="it.taxRateId" (ngModelChange)="onTaxChange(idx, $event)">
+                    @for (t of taxRates(); track t.taxRateId) {
+                      <option [ngValue]="t.taxRateId">{{ t.taxCode === 'KCT' ? 'KCT' : t.ratePercent + '%' }}</option>
+                    }
+                  </select>
+                </td>
+                <td class="r"><b>{{ lineTotal(it) | number:'1.0-0' }}</b></td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr>
+              <td colspan="6" class="r">Tổng tiền hàng (chưa VAT):</td>
+              <td class="r"><b>{{ totals().subTotal | number:'1.0-0' }} đ</b></td>
+            </tr>
+            <tr>
+              <td colspan="6" class="r">Thuế GTGT:</td>
+              <td class="r"><b>{{ totals().taxAmount | number:'1.0-0' }} đ</b></td>
+            </tr>
+            <tr class="total-row">
+              <td colspan="6" class="r">TỔNG CỘNG THANH TOÁN:</td>
+              <td class="r"><b>{{ totals().totalAmount | number:'1.0-0' }} đ</b></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <div class="words-line">Bằng chữ: <i>{{ totals().words }}</i></div>
+
+        @if (totals().requiresNonCash) {
+          <div class="tax-note">
+            Đơn hàng ≥ 5.000.000 đ (theo Luật Thuế GTGT 48/2024/QH15): Quý đối tác vui lòng điền thông tin tài khoản ngân hàng bên dưới để Cà Phê Fiin thực hiện thanh toán chuyển khoản.
+          </div>
+        }
+
+        <div class="meta-form">
+          <div>
+            <label>Số hiệu báo giá của NCC</label>
+            <input type="text" class="q-input" placeholder="VD: BG-2026-01" [ngModel]="supplierQuoteCode()" (ngModelChange)="supplierQuoteCode.set($event)" />
+          </div>
+          <div>
+            <label>Ngày giao hàng dự kiến</label>
+            <input type="date" class="q-input" [ngModel]="expectedDeliveryDate()" (ngModelChange)="expectedDeliveryDate.set($event)" />
+          </div>
+          <div>
+            <label>Ngân hàng nhận thanh toán</label>
+            <input type="text" class="q-input" placeholder="VD: Vietcombank" [ngModel]="bankName()" (ngModelChange)="bankName.set($event)" />
+          </div>
+          <div>
+            <label>Số tài khoản ngân hàng</label>
+            <input type="text" class="q-input" placeholder="Số TK..." [ngModel]="bankAccountNo()" (ngModelChange)="bankAccountNo.set($event)" />
+          </div>
+          <div>
+            <label>Chủ tài khoản</label>
+            <input type="text" class="q-input" placeholder="Tên công ty / chủ TK" [ngModel]="bankAccountHolder()" (ngModelChange)="bankAccountHolder.set($event)" />
+          </div>
+          <div>
+            <label>Ghi chú giao hàng / điều khoản</label>
+            <input type="text" class="q-input" placeholder="Thời gian giao, chiết khấu..." [ngModel]="supplierQuoteNote()" (ngModelChange)="supplierQuoteNote.set($event)" />
+          </div>
+        </div>
+
+        <div class="submit-row">
+          <button type="button" class="submit-btn" [disabled]="isSubmitting()" (click)="submitQuote()">
+            {{ isSubmitting() ? 'Đang gửi báo giá...' : 'Xác nhận & Gửi báo giá về Cà Phê Fiin' }}
+          </button>
+        </div>
+      </section>
+    }
+  </div>
+</div>

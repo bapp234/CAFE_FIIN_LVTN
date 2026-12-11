@@ -1,7 +1,59 @@
 @reference "../../../../../../../styles.css";
-:host { display: flex; flex-direction: column; flex: 1; min-height: 0; width: 100%; }
-.sub-header-stripe { flex-shrink: 0; background-color: var(--color-be-card); border-bottom: 1px solid var(--color-vien-co); padding: 0.5rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; overflow: visible; gap: 0.5rem; }
-.stripe-left, .stripe-right { display: flex; align-items: center; flex-wrap: wrap; gap: 0.5rem; }
-.sub-search-wrap { width: 11rem; }
-.count-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; color: var(--color-nau-dam); background-color: var(--color-be); border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); }
-.employee-grid-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  gap: 0.75rem;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sub-search-wrap {
+  width: 16rem;
+  max-width: 100%;
+}
+
+.spin-icon {
+  animation: bstock-spin 0.9s linear infinite;
+}
+
+@keyframes bstock-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.branch-stock-grid {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.inv-type-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.inv-type-pill.is-goods {
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+  background: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  color: var(--color-xanh-dam);
+}

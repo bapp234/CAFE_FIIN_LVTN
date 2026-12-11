@@ -10,8 +10,8 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class ErpLiveOrders {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Phiên đơn hàng (Real-time)', route: 'phien-don-hang' },
-    { label: 'Duyệt trả món & Hao hụt', route: 'duyet-tra-mon' },
-    { label: 'Lịch sử đơn hàng', route: 'lich-su-don-hang' },
+    { label: 'Phiên đơn hàng (Real-time)', route: 'phien-don-hang', permission: 'ERP_LIVE_ORDERS' },
+    { label: 'Duyệt trả món & Hao hụt', route: 'duyet-tra-mon', permission: 'ERP_LIVE_DISPOSAL' },
+    { label: 'Lịch sử đơn hàng', route: 'lich-su-don-hang', permission: 'ERP_LIVE_HISTORY' },
   ];
 }

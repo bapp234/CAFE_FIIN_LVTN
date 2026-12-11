@@ -158,6 +158,21 @@ export const routes: Routes = [
     loadChildren: () => import('./admin/staff.routes').then((m) => m.STAFF_ROUTES),
   },
   {
+    path: 'pos',
+    loadChildren: () => import('./pos/pos.routes').then((m) => m.POS_ROUTES),
+  },
+  {
+    path: 'kds',
+    redirectTo: 'pos/kds',
+    pathMatch: 'full',
+  },
+  {
+    path: 'supplier-quote/:token',
+    loadComponent: () =>
+      import('./pages/page_supplier_quote/supplier_quote').then((m) => m.PageSupplierQuote),
+    title: 'Phiếu Báo Giá Nhà Cung Cấp · Cà Phê Fiin',
+  },
+  {
     path: '**',
     redirectTo: ''
   }

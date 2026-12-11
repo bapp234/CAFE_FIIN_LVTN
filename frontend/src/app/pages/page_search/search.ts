@@ -26,13 +26,9 @@ import {
   WidgetProductModal,
   CustomizedItem,
 } from '../../widgets/widget_product_modal/modal';
-import {
-  MOCK_PRODUCTS,
-  PRODUCT_CATEGORIES,
-  ProductItem,
-} from '../../entities/entity_product/product';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
+import { CategoryItem, ProductItem } from '../../entities/entity_product/product';
 import { CustomerOrderService } from '../../services/customer_order_service';
-import { CustomerAuthService } from '../../services/customer_auth_service';
 
 @Component({
   selector: 'app-page-search',
@@ -42,6 +38,7 @@ import { CustomerAuthService } from '../../services/customer_auth_service';
     WidgetHeader,
     WidgetLandingFooter,
     WidgetProductModal,
+    MediaFrameComponent,
     LucideSearch,
     LucideX,
     LucidePlus,
@@ -60,7 +57,6 @@ export class PageSearch implements OnInit {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly orderService = inject(CustomerOrderService);
-  private readonly authService = inject(CustomerAuthService);
 
   readonly searchQuery = signal<string>('');
   readonly selectedCategory = signal<string>('all');
@@ -70,16 +66,16 @@ export class PageSearch implements OnInit {
   readonly selectedProductForModal = signal<ProductItem | null>(null);
   readonly toastMessage = signal<string | null>(null);
 
-  readonly allProducts = MOCK_PRODUCTS;
-  readonly categories = PRODUCT_CATEGORIES;
+  readonly allProducts = signal<ProductItem[]>([]);
+  readonly categories = signal<CategoryItem[]>([]);
 
-  // Danh sách món khớp với từ khóa tìm kiếm
   readonly matchingProducts = computed(() => {
     const q = this.searchQuery().trim().toLowerCase();
+    const list = this.allProducts();
     if (!q) {
-      return this.allProducts;
+      return list;
     }
-    return this.allProducts.filter(
+    return list.filter(
       (p) =>
         p.name.toLowerCase().includes(q) ||
         p.description.toLowerCase().includes(q) ||
@@ -88,14 +84,13 @@ export class PageSearch implements OnInit {
     );
   });
 
-  // Danh mục có món trong kết quả tìm kiếm để hiện tab lọc nhanh
   readonly activeCategoriesInResults = computed(() => {
     const list = this.matchingProducts();
     const map = new Map<string, number>();
     for (const p of list) {
       map.set(p.category, (map.get(p.category) || 0) + 1);
     }
-    return this.categories
+    return this.categories()
       .filter((c) => c.id === 'all' || (map.get(c.id) || 0) > 0)
       .map((c) => ({
         ...c,
@@ -103,7 +98,6 @@ export class PageSearch implements OnInit {
       }));
   });
 
-  // Kết quả cuối cùng sau khi lọc category, serving và sắp xếp
   readonly filteredResults = computed(() => {
     let list = [...this.matchingProducts()];
     const cat = this.selectedCategory();
@@ -133,9 +127,8 @@ export class PageSearch implements OnInit {
     return list;
   });
 
-  // Gợi ý món bán chạy nhất khi không có kết quả
   readonly popularRecommendations = computed(() => {
-    return this.allProducts.filter((p) => p.badge === 'BÁN CHẠY!').slice(0, 4);
+    return this.allProducts().filter((p) => p.badge === 'BÁN CHẠY!').slice(0, 4);
   });
 
   ngOnInit(): void {
@@ -146,6 +139,54 @@ export class PageSearch implements OnInit {
         this.searchQuery.set(q);
         this.selectedCategory.set('all');
       });
+
+    void this.loadMenu();
+  }
+
+  private async loadMenu(): Promise<void> {
+    try {
+      const menu = await this.orderService.getMenu();
+      const cats: CategoryItem[] = [
+        { id: 'all', name: 'Tất Cả Thực Đơn', icon: '✦' },
+        ...menu.categories.map((c) => ({
+          id: c.slug || String(c.categoryId),
+          name: c.categoryName,
+          icon: '•',
+        })),
+      ];
+      this.categories.set(cats);
+
+      const priceMap = new Map<number, number>();
+      for (const v of menu.variants) {
+        if (v.isDefault || !priceMap.has(v.productId)) {
+          priceMap.set(v.productId, v.price);
+        }
+      }
+
+      const prods: ProductItem[] = menu.products.map((p) => {
+        const lowerName = p.productName.toLowerCase();
+        const servingType: 'ice' | 'hot' | 'both' = lowerName.includes('nóng')
+          ? 'hot'
+          : lowerName.includes('đá') || lowerName.includes('freeze') || lowerName.includes('trà')
+            ? 'ice'
+            : 'both';
+        return {
+          id: String(p.productId),
+          name: p.productName,
+          brand: 'CÀ PHÊ FIIN',
+          price: priceMap.get(p.productId) ?? p.basePrice,
+          image: p.imageUrl || '',
+          badge: p.badgeText || (p.isFeatured ? 'BÁN CHẠY!' : undefined),
+          category: p.categorySlug || String(p.categoryId),
+          servingType,
+          description: p.description || '',
+        };
+      });
+      this.allProducts.set(prods);
+    } catch {
+      this.categories.set([]);
+      this.allProducts.set([]);
+    }
   }
 
   onSearchSubmit(newTerm: string): void {
@@ -210,11 +251,6 @@ export class PageSearch implements OnInit {
 
   navigateToHome(): void {
     this.router.navigate(['/home']);
-  }
-
-  private triggerToast(msg: string): void {
-    this.toastMessage.set(msg);
-    setTimeout(() => this.toastMessage.set(null), 2800);
   }
 
   formatPrice(price: number): string {

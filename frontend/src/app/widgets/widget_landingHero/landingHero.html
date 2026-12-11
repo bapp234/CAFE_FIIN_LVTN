@@ -1,9 +1,13 @@
 <section id="section-1" class="hero-section" aria-label="Không gian và cà phê phin truyền thống Cà Phê Fiin">
   <div class="hero-stage">
-    @if (heroImage(); as img) {
-    <img #heroImg [src]="img" [alt]="heroAlt()" class="hero-static-img" loading="eager" fetchpriority="high"
-      decoding="async" draggable="false" />
-    }
+    <div #heroImg class="hero-static-img">
+      <app-media-frame
+        [src]="heroImage()"
+        [alt]="heroAlt()"
+        loading="eager"
+        fetchpriority="high"
+      />
+    </div>
     <div class="hero-scrim" aria-hidden="true"></div>
   </div>
 

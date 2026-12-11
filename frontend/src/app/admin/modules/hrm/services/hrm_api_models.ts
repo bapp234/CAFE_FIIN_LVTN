@@ -310,8 +310,12 @@ export interface EmployeePermissionSettingItem {
   isUserActive: boolean;
   approvalLevel: number;
   approvalLevelName: string;
+  primaryRoleId?: number | null;
+  primaryRoleName?: string | null;
   roleNames?: string;
   roleIds?: string;
+  grantedOverrideCount: number;
+  revokedOverrideCount: number;
 }
 
 export interface RoleModalItem {
@@ -327,9 +331,59 @@ export interface PermissionItem {
   permissionCode: string;
   moduleCode: string;
   moduleName: string;
+  menuGroup: string;
   permissionName: string;
   description?: string;
   sortOrder: number;
+}
+
+export interface PermissionGroupItem {
+  roleId: number;
+  roleName: string;
+  displayName: string;
+  description: string;
+  isSystem: boolean;
+  hierarchyLevel: number;
+  memberCount: number;
+  permissionCount: number;
+  permissionIds?: string | null;
+}
+
+export interface SavePermissionGroupPayload {
+  roleId?: number | null;
+  displayName: string;
+  description?: string | null;
+  defaultHierarchyLevel: number;
+  permissionIds: number[];
+}
+
+export interface EmployeeOverrideItem {
+  permissionId: number;
+  permissionCode: string;
+  isGranted: boolean;
+}
+
+export interface EmployeeAccessHeader {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  position: string;
+  branchName: string;
+  userId?: number | null;
+  username?: string | null;
+  primaryRoleId?: number | null;
+}
+
+export interface EmployeeAccessDetail {
+  employee: EmployeeAccessHeader;
+  groups: PermissionGroupItem[];
+  overrides: EmployeeOverrideItem[];
+}
+
+export interface SaveEmployeeAccessPayload {
+  primaryRoleId: number;
+  grantPermissionIds: number[];
+  revokePermissionIds: number[];
 }
 
 export interface RolePermissionMapping {
@@ -419,19 +473,3 @@ export interface HrmDashboardSummary {
   monthlyStats: DashboardMonthlyStat[];
   attendanceSummary: DashboardAttendanceSummary;
 }
-
-export const FALLBACK_ROLES: RoleSummary[] = [
-  { roleId: 1, roleName: 'Admin', description: 'Quản trị viên toàn hệ thống', hierarchyLevel: 5, memberCount: 1, badgeColor: 'red' },
-  { roleId: 2, roleName: 'HRM', description: 'Chuyên viên Quản trị Nhân sự & Tiền lương', hierarchyLevel: 4, memberCount: 2, badgeColor: 'blue' },
-  { roleId: 3, roleName: 'Manager', description: 'Quản lý Cửa hàng Chi nhánh', hierarchyLevel: 3, memberCount: 3, badgeColor: 'amber' },
-  { roleId: 4, roleName: 'Cashier', description: 'Thu ngân bán hàng POS', hierarchyLevel: 2, memberCount: 4, badgeColor: 'emerald' },
-  { roleId: 5, roleName: 'Barista', description: 'Pha chế quầy bar', hierarchyLevel: 1, memberCount: 4, badgeColor: 'cyan' },
-];
-
-export const FALLBACK_CONTRACT_TYPES: ContractType[] = [
-  { contractTypeId: 1, contractCode: 'HD-HOC-VIEC', contractName: 'Hợp đồng Đào tạo / Học việc', standardHourlyRate: 20000, allowance: 200000, salaryPercentage: 80, durationMonths: 1, benefitsDescription: 'Hỗ trợ 1 ly cà phê/ca làm việc, tài liệu đào tạo barista chuyên nghiệp.', isActive: true },
-  { contractTypeId: 2, contractCode: 'HD-THU-VIEC', contractName: 'Hợp đồng Thử việc (2 tháng)', standardHourlyRate: 24000, allowance: 500000, salaryPercentage: 85, durationMonths: 2, benefitsDescription: 'Phụ cấp cơm trưa, hỗ trợ gửi xe, 1 ly cà phê/ca làm, cấp phát đồng phục miễn phí.', isActive: true },
-  { contractTypeId: 3, contractCode: 'HD-CHINH-THUC', contractName: 'Hợp đồng Lao động Chính thức (Full-time)', standardHourlyRate: 28000, allowance: 1000000, salaryPercentage: 100, durationMonths: 12, benefitsDescription: 'Tham gia đầy đủ BHXH/BHYT theo luật, phụ cấp cơm trưa 1.000.000đ/tháng, thưởng doanh số chi nhánh, thưởng lễ tết.', isActive: true },
-  { contractTypeId: 4, contractCode: 'HD-PART-TIME', contractName: 'Hợp đồng Bán thời gian (Part-time)', standardHourlyRate: 25000, allowance: 300000, salaryPercentage: 100, durationMonths: 6, benefitsDescription: 'Lịch làm việc linh hoạt theo ca học, hỗ trợ 1 ly cà phê/ca làm, thưởng chuyên cần hàng tháng.', isActive: true },
-  { contractTypeId: 5, contractCode: 'HD-QUAN-LY', contractName: 'Hợp đồng Quản lý Cửa hàng / Trưởng ca', standardHourlyRate: 38000, allowance: 1500000, salaryPercentage: 100, durationMonths: 24, benefitsDescription: 'Đầy đủ chế độ bảo hiểm, phụ cấp trách nhiệm quản lý 1.500.000đ, thưởng theo KPI tăng trưởng cửa hàng, xét tăng lương 6 tháng/lần.', isActive: true },
-];

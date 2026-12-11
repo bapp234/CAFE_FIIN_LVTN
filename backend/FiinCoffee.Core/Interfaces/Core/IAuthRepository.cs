@@ -14,4 +14,11 @@ public interface IAuthRepository
     Task<bool> ResetPasswordByTokenAsync(string tokenHash, string newPasswordHash);
     Task CreatePasswordChangeRequestAsync(int userId, string newPasswordHash, string token);
     Task<int> ConfirmPasswordChangeAsync(string token);
+
+    // Hybrid Internal Password Recovery (Hướng C)
+    Task<InternalRecoveryTargetRecord?> VerifyInternalRecoveryTargetAsync(string identifier, string? citizenIdLast6);
+    Task<int> CreateInternalRecoveryRequestAsync(int userId, string channel, string? tokenHash, string? reason, int expireMinutes = 15);
+    Task<List<PendingRecoveryRequestItemDto>> GetPendingRecoveryRequestsAsync(int? branchId);
+    Task<ResolveRecoveryResultRecord> ResolveRecoveryRequestAsync(int recoveryId, int approverUserId, bool isApprove, string? tokenHash, int expireMinutes = 15);
+    Task CompleteInternalRecoveryAsync(string tokenHash, string newPasswordHash);
 }

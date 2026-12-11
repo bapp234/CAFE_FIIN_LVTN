@@ -5,4 +5,5 @@ dist/
 
 [Bb]in/
 [Oo]bj/
-'ngraphify-out/
+pos-desktop/FiinCoffee.Pos/wwwroot/
+graphify-out/

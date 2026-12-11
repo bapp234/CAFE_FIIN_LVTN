@@ -24,11 +24,11 @@ export class CmsVault implements OnInit {
   readonly visibleTabs = computed<readonly AdminFolderTab[]>(() => {
     const draftCount = this.cmsService.myDraftCount();
     const baseTabs: AdminFolderTab[] = [
-      { label: 'Kho Media', route: 'media' },
-      { label: 'Kho bài viết', route: 'bai-viet' },
+      { label: 'Kho Media', route: 'media', permission: 'CMS_VAULT_MEDIA' },
+      { label: 'Kho bài viết', route: 'bai-viet', permission: 'CMS_VAULT_ARTICLES' },
     ];
     if (draftCount > 0) {
-      baseTabs.push({ label: `Kho lưu nháp (${draftCount})`, route: 'luu-nhap' });
+      baseTabs.push({ label: `Kho lưu nháp (${draftCount})`, route: 'luu-nhap', permission: 'CMS_VAULT_DRAFTS' });
     }
     return baseTabs;
   });

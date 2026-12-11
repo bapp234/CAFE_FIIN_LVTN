@@ -1,0 +1,4 @@
+<Solution>
+  <Project Path="FiinCoffee.Pos/FiinCoffee.Pos.csproj" />
+  <Project Path="FiinCoffee.Pos.Tests/FiinCoffee.Pos.Tests.csproj" />
+</Solution>

@@ -1,29 +1,79 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { LucideCheck, LucideDownload, LucidePlus, LucideRotateCcw, LucideUpload, LucideX } from '@lucide/angular';
+import {
+  LucideCheck,
+  LucideDownload,
+  LucidePackage,
+  LucidePlus,
+  LucideRotateCcw,
+  LucideTrash2,
+  LucideUpload,
+  LucideX,
+} from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
+import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
-export interface EditableIngredientRow {
-  ingredientId: number | null;
+export type InventoryItemType = 'GOODS' | 'MATERIAL';
+
+export interface CentralInventoryItem {
+  ingredientId: number;
   ingredientCode: string;
   ingredientName: string;
+  itemType: InventoryItemType;
   categoryGroup: string;
   unit: string;
   currentStock: number;
   reorderLevel: number;
   averageCost: number;
   isActive: boolean;
-  _localKey: string;
-  _isDirty: boolean;
-  _isNew: boolean;
+  status: 'in_stock' | 'low_stock' | 'out_of_stock';
 }
+
+export function getItemTypeLabel(itemType: string | undefined): string {
+  return (itemType || '').toUpperCase() === 'GOODS' ? 'Hàng bán & Kho' : 'Vật tư nội bộ';
+}
+
+export function getStockStatusLabel(status: string | undefined): string {
+  switch (status) {
+    case 'out_of_stock': return 'Hết hàng';
+    case 'low_stock': return 'Sắp hết';
+    default: return 'Đủ hàng';
+  }
+}
+
+const CENTRAL_STOCK_COLUMNS: GridColumn[] = [
+  { key: 'ingredientCode', label: 'MÃ KHO', type: 'code', width: '7.5rem', align: 'center', sortable: true, mono: true },
+  { key: 'ingredientName', label: 'TÊN HÀNG HÓA / VẬT TƯ', minWidth: '14rem', sortable: true, bold: true },
+  { key: 'itemTypeLabel', label: 'LOẠI HÀNG', width: '11.5rem', align: 'center', sortable: true, filterable: true },
+  { key: 'categoryGroup', label: 'NHÓM', width: '9.5rem', sortable: true, filterable: true },
+  { key: 'unit', label: 'ĐVT', width: '5.5rem', align: 'center', filterable: true },
+  { key: 'currentStock', label: 'TỒN KHO TỔNG', type: 'number', align: 'right', width: '8.5rem', sortable: true, bold: true },
+  { key: 'reorderLevel', label: 'CẢNH BÁO', type: 'number', align: 'right', width: '7rem', sortable: true },
+  { key: 'averageCost', label: 'GIÁ VỐN TB', type: 'currency', align: 'right', width: '8.5rem', sortable: true },
+  {
+    key: 'status',
+    label: 'TÌNH TRẠNG',
+    type: 'badge',
+    align: 'center',
+    width: '8rem',
+    filterable: true,
+    filterKey: 'statusLabel',
+    badgeMap: {
+      in_stock: { label: 'Đủ hàng', variant: 'success' },
+      low_stock: { label: 'Sắp hết', variant: 'warning' },
+      out_of_stock: { label: 'Hết hàng', variant: 'danger' },
+    },
+  },
+];
 
 @Component({
   selector: 'app-central-stock',
@@ -32,16 +82,21 @@ export interface EditableIngredientRow {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     FormsModule,
     LucideCheck,
     LucideDownload,
+    LucidePackage,
     LucidePlus,
     LucideRotateCcw,
+    LucideTrash2,
     LucideUpload,
     LucideX,
+    AdminSubHeaderComponent,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminSelectionBarComponent,
     AdminGridTableComponent,
   ],
 })
@@ -51,184 +106,316 @@ export class CentralStockTab implements OnInit {
   private readonly apiUrl = `${API_V1_URL}/erp/inventory`;
   private readonly excelUrl = `${API_V1_URL}/hrm/excel/export-standard`;
 
+  readonly gridTable = viewChild(AdminGridTableComponent);
+  readonly selectionBar = viewChild(AdminSelectionBarComponent);
+
+  readonly columns = CENTRAL_STOCK_COLUMNS;
   readonly searchQuery = signal('');
-  readonly groupFilter = signal('');
-  readonly rows = signal<EditableIngredientRow[]>([]);
+  readonly items = signal<CentralInventoryItem[]>([]);
+  readonly selectedIds = signal<number[]>([]);
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
+  readonly isDeleting = signal(false);
   readonly isExporting = signal(false);
 
-  readonly groupOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả nhóm vật tư' },
-    { value: 'Nguyên liệu', label: 'Nguyên liệu pha chế' },
-    { value: 'Bao bì', label: 'Ly / Nắp / Bao bì' },
-  ];
+  // ---- Modal Thêm / Sửa mã kho ----
+  readonly isModalOpen = signal(false);
+  readonly editingId = signal<number | null>(null);
+  readonly formCode = signal('');
+  readonly formName = signal('');
+  readonly formItemType = signal<InventoryItemType>('GOODS');
+  readonly formCategoryGroup = signal('Hàng bán thẳng');
+  readonly formUnit = signal('Cái');
+  readonly formCurrentStock = signal(0);
+  readonly formReorderLevel = signal(10);
+  readonly formAverageCost = signal(0);
+  readonly formIsActive = signal(true);
 
-  readonly columns: GridColumn[] = [
-    { key: 'ingredientCode', label: 'Mã VT', width: '115px', editable: true },
-    { key: 'ingredientName', label: 'Tên nguyên liệu / vật tư', minWidth: '210px', editable: true },
-    { key: 'categoryGroup', label: 'Nhóm', width: '130px', editable: true },
-    { key: 'unit', label: 'ĐVT', width: '85px', editable: true },
-    { key: 'currentStock', label: 'Tồn Kho Tổng', align: 'right', width: '120px', editable: true },
-    { key: 'reorderLevel', label: 'Cảnh báo', align: 'right', width: '105px', editable: true },
-    { key: 'averageCost', label: 'Giá vốn TB', align: 'right', width: '120px', editable: true },
-    { key: 'isActive', label: 'Đang dùng', align: 'center', width: '85px', editable: true },
-  ];
+  // ---- Modal Mở bán 1-1 & Kiểm kê kho ----
+  readonly categories = signal<{ categoryId: number; categoryName: string }[]>([]);
+  readonly retailTarget = signal<CentralInventoryItem | null>(null);
+  readonly retailName = signal('');
+  readonly retailCategoryId = signal<number | null>(null);
+  readonly retailSellPrice = signal(0);
 
-  readonly gridRows = computed(() => this.rows().map((item) => ({ ...item, _raw: item }) as GridRow));
-  readonly dirtyRows = computed(() => this.rows().filter((r) => r._isDirty));
-  readonly dirtyCount = computed(() => this.dirtyRows().length);
+  readonly adjustTarget = signal<CentralInventoryItem | null>(null);
+  readonly adjustActualStock = signal(0);
+  readonly adjustReason = signal('');
+
+  readonly singleSelected = computed<CentralInventoryItem | null>(() => {
+    const ids = this.selectedIds();
+    if (ids.length !== 1) return null;
+    return this.items().find((i) => i.ingredientId === ids[0]) ?? null;
+  });
+
+  readonly filteredItems = computed<CentralInventoryItem[]>(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    if (!q) return this.items();
+    return this.items().filter(
+      (i) =>
+        i.ingredientCode.toLowerCase().includes(q) ||
+        i.ingredientName.toLowerCase().includes(q) ||
+        i.categoryGroup.toLowerCase().includes(q) ||
+        i.unit.toLowerCase().includes(q),
+    );
+  });
+
+  readonly gridRows = computed<GridRow[]>(() =>
+    this.filteredItems().map((item) => ({
+      id: item.ingredientId,
+      ingredientId: item.ingredientId,
+      ingredientCode: item.ingredientCode,
+      ingredientName: item.ingredientName,
+      itemType: item.itemType,
+      itemTypeLabel: getItemTypeLabel(item.itemType),
+      categoryGroup: item.categoryGroup || '—',
+      unit: item.unit,
+      currentStock: item.currentStock,
+      reorderLevel: item.reorderLevel,
+      averageCost: item.averageCost,
+      isActive: item.isActive,
+      status: item.status,
+      statusLabel: getStockStatusLabel(item.status),
+      _raw: item,
+    })),
+  );
 
   ngOnInit(): void {
-    void this.refreshTab();
+    void this.loadData();
   }
 
-  getRaw(row: GridRow): EditableIngredientRow {
-    return row['_raw'] as EditableIngredientRow;
-  }
-
-  markDirty(item: EditableIngredientRow): void {
-    item._isDirty = true;
-    this.rows.update((list) => [...list]);
-  }
-
-  async refreshTab(): Promise<void> {
+  async loadData(): Promise<void> {
     this.isLoading.set(true);
     try {
       let params = new HttpParams();
       if (this.searchQuery().trim()) params = params.set('search', this.searchQuery().trim());
-      if (this.groupFilter()) params = params.set('group', this.groupFilter());
 
       const res = await firstValueFrom(
         this.http.get<{ data?: Record<string, unknown>[] }>(`${this.apiUrl}/central`, { params, withCredentials: true }),
       );
-      this.rows.set(
-        (res.data ?? []).map((r) => ({
-          ingredientId: Number(r['ingredientId']),
-          ingredientCode: String(r['ingredientCode'] ?? ''),
-          ingredientName: String(r['ingredientName'] ?? ''),
-          categoryGroup: String(r['categoryGroup'] ?? 'Nguyên liệu'),
-          unit: String(r['unit'] ?? ''),
-          currentStock: Number(r['currentStock'] ?? 0),
-          reorderLevel: Number(r['reorderLevel'] ?? 0),
-          averageCost: Number(r['averageCost'] ?? 0),
-          isActive: Boolean(r['isActive']),
-          _localKey: `db_${r['ingredientId']}`,
-          _isDirty: false,
-          _isNew: false,
-        })),
+      this.items.set(
+        (res.data ?? []).map((r) => {
+          const itemType = String(r['itemType'] ?? 'MATERIAL').toUpperCase() === 'GOODS' ? 'GOODS' : 'MATERIAL';
+          const stock = Number(r['currentStock'] ?? 0);
+          const reorder = Number(r['reorderLevel'] ?? 0);
+          const status = (r['status'] as CentralInventoryItem['status'])
+            ?? (stock <= 0 ? 'out_of_stock' : stock <= reorder ? 'low_stock' : 'in_stock');
+          return {
+            ingredientId: Number(r['ingredientId']),
+            ingredientCode: String(r['ingredientCode'] ?? ''),
+            ingredientName: String(r['ingredientName'] ?? ''),
+            itemType,
+            categoryGroup: String(r['categoryGroup'] ?? (itemType === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu')),
+            unit: String(r['unit'] ?? ''),
+            currentStock: stock,
+            reorderLevel: reorder,
+            averageCost: Number(r['averageCost'] ?? 0),
+            isActive: Boolean(r['isActive']),
+            status,
+          };
+        }),
       );
     } catch {
-      this.toast.error('Không thể tải tồn kho tổng.');
+      this.toast.error('Không thể tải dữ liệu kho tổng.');
     } finally {
       this.isLoading.set(false);
     }
   }
 
-  addNewRow(): void {
-    this.rows.update((list) => [
-      {
-        ingredientId: null,
-        ingredientCode: '',
-        ingredientName: '',
-        categoryGroup: 'Nguyên liệu',
-        unit: 'Kg',
-        currentStock: 0,
-        reorderLevel: 10,
-        averageCost: 0,
-        isActive: true,
-        _localKey: `new_${Date.now()}`,
-        _isDirty: true,
-        _isNew: true,
-      },
-      ...list,
-    ]);
+  onSearchChange(q: string): void {
+    this.searchQuery.set(q);
+    this.selectedIds.set([]);
   }
 
-  discardChanges(): void {
-    void this.refreshTab();
+  refreshTab(): void {
+    this.searchQuery.set('');
+    this.selectedIds.set([]);
+    this.selectionBar()?.close();
+    this.gridTable()?.clearAllFilters();
+    void this.loadData();
   }
 
-  async saveAllChanges(): Promise<void> {
-    const toSave = this.dirtyRows();
-    if (toSave.length === 0) return;
+  onRowClick(row: GridRow): void {
+    const id = Number(row['ingredientId'] || row['id']);
+    if (!id) return;
+    this.selectedIds.update((curr) => (curr.includes(id) ? curr.filter((x) => x !== id) : [...curr, id]));
+  }
+
+  selectAll(): void {
+    this.selectedIds.set(this.filteredItems().map((i) => i.ingredientId));
+  }
+
+  clearSelection(): void {
+    this.selectedIds.set([]);
+  }
+
+  openCreateModal(): void {
+    this.editingId.set(null);
+    this.formCode.set('');
+    this.formName.set('');
+    this.formItemType.set('MATERIAL');
+    this.formCategoryGroup.set('Vật tư nội bộ');
+    this.formUnit.set('Gram');
+    this.formCurrentStock.set(0);
+    this.formReorderLevel.set(10);
+    this.formAverageCost.set(0);
+    this.formIsActive.set(true);
+    this.isModalOpen.set(true);
+  }
+
+  openEditSelected(): void {
+    const ids = this.selectedIds();
+    if (ids.length !== 1) return;
+    const item = this.items().find((i) => i.ingredientId === ids[0]);
+    if (!item) return;
+
+    this.editingId.set(item.ingredientId);
+    this.formCode.set(item.ingredientCode);
+    this.formName.set(item.ingredientName);
+    this.formItemType.set(item.itemType);
+    this.formCategoryGroup.set(item.categoryGroup);
+    this.formUnit.set(item.unit);
+    this.formCurrentStock.set(item.currentStock);
+    this.formReorderLevel.set(item.reorderLevel);
+    this.formAverageCost.set(item.averageCost);
+    this.formIsActive.set(item.isActive);
+    this.isModalOpen.set(true);
+  }
+
+  onSelectItemType(type: InventoryItemType): void {
+    this.formItemType.set(type);
+    if (!this.editingId()) {
+      this.formCategoryGroup.set(type === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu');
+      this.formUnit.set(type === 'GOODS' ? 'Gói' : 'Gram');
+    }
+  }
+
+  closeModal(): void {
+    if (this.isSaving()) return;
+    this.isModalOpen.set(false);
+  }
+
+  async saveItem(): Promise<void> {
+    const code = this.formCode().trim().toUpperCase();
+    const name = this.formName().trim();
+    const unit = this.formUnit().trim();
+    if (!code || !name || !unit) {
+      this.toast.error('Vui lòng nhập đầy đủ Mã kho, Tên hàng và Đơn vị tính.');
+      return;
+    }
 
     this.isSaving.set(true);
     try {
-      await Promise.all(
-        toSave.map((item) =>
-          firstValueFrom(
-            this.http.post(
-              `${this.apiUrl}/ingredients`,
-              {
-                ingredientId: item.ingredientId,
-                ingredientCode: item.ingredientCode.trim().toUpperCase(),
-                ingredientName: item.ingredientName.trim(),
-                categoryGroup: item.categoryGroup,
-                unit: item.unit.trim(),
-                currentStock: Number(item.currentStock),
-                reorderLevel: Number(item.reorderLevel),
-                averageCost: Number(item.averageCost),
-                isActive: item.isActive,
-              },
-              { withCredentials: true },
-            ),
-          ),
+      await firstValueFrom(
+        this.http.post(
+          `${this.apiUrl}/ingredients`,
+          {
+            ingredientId: this.editingId(),
+            ingredientCode: code,
+            ingredientName: name,
+            itemType: this.formItemType(),
+            categoryGroup: this.formCategoryGroup().trim() || (this.formItemType() === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu'),
+            unit,
+            currentStock: Number(this.formCurrentStock()) || 0,
+            reorderLevel: Number(this.formReorderLevel()) || 0,
+            averageCost: Number(this.formAverageCost()) || 0,
+            isActive: this.formIsActive(),
+          },
+          { withCredentials: true },
         ),
       );
-      this.toast.success(`Đã lưu ${toSave.length} vật tư Kho Tổng.`);
-      await this.refreshTab();
-    } catch {
-      this.toast.error('Lưu vật tư thất bại.');
+      this.toast.success(this.editingId() ? 'Đã cập nhật mã kho.' : 'Đã thêm mã kho mới.');
+      this.isModalOpen.set(false);
+      this.selectedIds.set([]);
+      this.selectionBar()?.close();
+      await this.loadData();
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể lưu mã kho.');
     } finally {
       this.isSaving.set(false);
     }
   }
 
-  onImportCsv(event: Event): void {
+  async deleteSelected(): Promise<void> {
+    const ids = this.selectedIds();
+    if (ids.length === 0) return;
+
+    this.isDeleting.set(true);
+    try {
+      for (const id of ids) {
+        await firstValueFrom(this.http.delete(`${this.apiUrl}/ingredients/${id}`, { withCredentials: true }));
+      }
+      this.toast.success(`Đã xử lý xóa ${ids.length} mã kho.`);
+      this.selectedIds.set([]);
+      this.selectionBar()?.close();
+      await this.loadData();
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể xóa mã kho đang gắn vào sản phẩm.');
+      await this.loadData();
+    } finally {
+      this.isDeleting.set(false);
+    }
+  }
+
+  async onImportCsv(event: Event): Promise<void> {
     const input = event.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = () => {
-      const lines = String(reader.result ?? '').split(/\r?\n/).filter((l) => l.trim());
-      const imported: EditableIngredientRow[] = [];
+    const text = await file.text();
+    const lines = text.split(/\r?\n/).filter((l) => l.trim());
+    let importedCount = 0;
+
+    this.isSaving.set(true);
+    try {
       for (let i = 1; i < lines.length; i++) {
         const cols = lines[i].split(',').map((c) => c.replace(/^"|"$/g, '').trim());
         if (!cols[0] || !cols[1]) continue;
-        imported.push({
-          ingredientId: null,
-          ingredientCode: cols[0].toUpperCase(),
-          ingredientName: cols[1],
-          categoryGroup: cols[2] || 'Nguyên liệu',
-          unit: cols[3] || 'Kg',
-          currentStock: Number(cols[4]) || 0,
-          reorderLevel: Number(cols[5]) || 10,
-          averageCost: Number(cols[6]) || 0,
-          isActive: true,
-          _localKey: `imp_${Date.now()}_${i}`,
-          _isDirty: true,
-          _isNew: true,
-        });
+        const rawType = (cols[2] || 'MATERIAL').toUpperCase();
+        const itemType: InventoryItemType = rawType === 'GOODS' || rawType.includes('BÁN') ? 'GOODS' : 'MATERIAL';
+        await firstValueFrom(
+          this.http.post(
+            `${this.apiUrl}/ingredients`,
+            {
+              ingredientId: null,
+              ingredientCode: cols[0].toUpperCase(),
+              ingredientName: cols[1],
+              itemType,
+              categoryGroup: cols[3] || (itemType === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu'),
+              unit: cols[4] || 'Cái',
+              currentStock: Number(cols[5]) || 0,
+              reorderLevel: Number(cols[6]) || 10,
+              averageCost: Number(cols[7]) || 0,
+              isActive: true,
+            },
+            { withCredentials: true },
+          ),
+        );
+        importedCount++;
       }
-      if (imported.length > 0) {
-        this.rows.update((l) => [...imported, ...l]);
-        this.toast.success(`Đã nạp ${imported.length} vật tư từ CSV.`);
+      if (importedCount > 0) {
+        this.toast.success(`Đã nhập ${importedCount} mã kho từ CSV.`);
+        await this.loadData();
       }
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Lỗi khi nhập CSV kho tổng.');
+    } finally {
+      this.isSaving.set(false);
       input.value = '';
-    };
-    reader.readAsText(file, 'utf-8');
+    }
   }
 
+  // TODO [Middle Drill]: Thêm nút "Cảnh báo tồn thấp" (toggle signal onlyLowStock) để lọc nhanh các mã có status !== 'in_stock' ngay trên Kho tổng.
+
   async exportExcel(): Promise<void> {
-    const data = this.rows();
+    const data = this.filteredItems();
     if (data.length === 0) return;
     this.isExporting.set(true);
     try {
-      const headers = ['Mã VT', 'Tên vật tư', 'Nhóm', 'ĐVT', 'Tồn Kho Tổng', 'Cảnh báo', 'Giá vốn TB'];
+      const headers = ['Mã kho', 'Tên hàng / vật tư', 'Loại hàng', 'Nhóm', 'ĐVT', 'Tồn Kho Tổng', 'Cảnh báo', 'Giá vốn TB'];
       const exportRows = data.map((r) => ({
-        'Mã VT': r.ingredientCode,
-        'Tên vật tư': r.ingredientName,
+        'Mã kho': r.ingredientCode,
+        'Tên hàng / vật tư': r.ingredientName,
+        'Loại hàng': getItemTypeLabel(r.itemType),
         'Nhóm': r.categoryGroup,
         'ĐVT': r.unit,
         'Tồn Kho Tổng': r.currentStock,
@@ -241,8 +428,8 @@ export class CentralStockTab implements OnInit {
           {
             templateKey: 'ERP_Central_Inventory',
             sheetName: 'Kho Tổng',
-            reportTitle: 'BÁO CÁO TỒN KHO TỔNG & VẬT TƯ FIIN COFFEE',
-            summaryLabel: 'Tổng mã vật tư:',
+            reportTitle: 'BÁO CÁO TỒN KHO TỔNG & VẬT TƯ FIIN',
+            summaryLabel: 'Tổng mã kho:',
             fileName: `TonKhoTong_${new Date().toISOString().slice(0, 10)}.xlsx`,
             headers,
             rows: exportRows,
@@ -258,6 +445,86 @@ export class CentralStockTab implements OnInit {
       URL.revokeObjectURL(url);
     } finally {
       this.isExporting.set(false);
+    }
+  }
+
+  async openRetailModal(): Promise<void> {
+    const item = this.singleSelected();
+    if (!item) return;
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ data?: { categoryId: number; categoryName: string }[] }>(`${API_V1_URL}/erp/categories`, { withCredentials: true }),
+      );
+      this.categories.set(res.data ?? []);
+    } catch { /* ignore */ }
+    this.retailTarget.set(item);
+    this.retailName.set(item.ingredientName);
+    this.retailCategoryId.set(null);
+    this.retailSellPrice.set(Math.max(0, Math.round(item.averageCost * 1.5)));
+  }
+
+  async toggleRetail1to1(enable: boolean): Promise<void> {
+    const item = this.retailTarget() ?? this.singleSelected();
+    if (!item) return;
+    if (enable && Number(this.retailSellPrice()) <= 0) {
+      this.toast.error('Vui lòng nhập Giá bán lớn hơn 0.');
+      return;
+    }
+    this.isSaving.set(true);
+    try {
+      await firstValueFrom(
+        this.http.post(
+          `${this.apiUrl}/ingredients/${item.ingredientId}/toggle-retail`,
+          {
+            canBeSold: enable,
+            productName: enable ? this.retailName().trim() || item.ingredientName : null,
+            categoryId: enable ? this.retailCategoryId() : null,
+            sellPrice: enable ? Number(this.retailSellPrice()) : null,
+          },
+          { withCredentials: true },
+        ),
+      );
+      this.retailTarget.set(null);
+      this.toast.success(enable ? 'Đã mở bán 1-1: mặt hàng đã xuất hiện ở Danh sách sản phẩm!' : 'Đã ngừng bán 1-1 (vẫn giữ nguyên tồn trong Kho tổng).');
+      await this.loadData();
+    } catch (err: unknown) {
+      this.toast.error((err as { error?: { message?: string } })?.error?.message ?? 'Thao tác thất bại.');
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  openAdjustModal(): void {
+    const item = this.singleSelected();
+    if (!item) return;
+    this.adjustTarget.set(item);
+    this.adjustActualStock.set(item.currentStock);
+    this.adjustReason.set('');
+  }
+
+  async confirmAdjustStock(): Promise<void> {
+    const item = this.adjustTarget();
+    if (!item) return;
+    if (!this.adjustReason().trim()) {
+      this.toast.error('Vui lòng nhập lý do kiểm kê / điều chỉnh.');
+      return;
+    }
+    this.isSaving.set(true);
+    try {
+      await firstValueFrom(
+        this.http.post(
+          `${this.apiUrl}/ingredients/${item.ingredientId}/adjust`,
+          { actualStock: Number(this.adjustActualStock()), reason: this.adjustReason().trim() },
+          { withCredentials: true },
+        ),
+      );
+      this.adjustTarget.set(null);
+      this.toast.success('Đã cập nhật tồn kiểm kê và ghi sổ cái kho.');
+      await this.loadData();
+    } catch (err: unknown) {
+      this.toast.error((err as { error?: { message?: string } })?.error?.message ?? 'Kiểm kê thất bại.');
+    } finally {
+      this.isSaving.set(false);
     }
   }
 }

@@ -3,6 +3,8 @@
   @if (isCreateMode()) {
   <app-hrm-profile-create
     [isSubmitting]="isSubmitting()"
+    [branches]="branches()"
+    [contractTypes]="contractTypes()"
     (cancelled)="cancelCreate()"
     (submitted)="saveEmployee($event)"
   />
@@ -128,13 +130,6 @@
             <span>{{ isSubmitting() ? 'Đang lưu...' : 'Lưu' }}</span>
           </button>
           }
-
-          @if (canCreateEmployee()) {
-          <button type="button" class="btn-primary" (click)="openCreateMode()" [disabled]="isEditing()">
-            <svg lucidePlus class="btn-icon" aria-hidden="true"></svg>
-            <span>Thêm nhân viên mới</span>
-          </button>
-          }
         </div>
       </div>
     </header>
@@ -176,8 +171,8 @@
           <div class="header-right">
             @if (isEditing()) {
             <span class="badge-editing">Đang chỉnh sửa</span>
-            } @else if (canCreateEmployee()) {
-            <button type="button" class="btn-sec-edit" (click)="startEditingSection('info', $event)" title="Chỉnh sửa thông tin phần này">
+            } @else if (canEditPersonal()) {
+            <button type="button" class="btn-sec-edit" (click)="startEditingSection('info', $event)" title="Chỉnh sửa thông tin cá nhân">
               <svg lucidePencil class="btn-sec-edit-icon" aria-hidden="true"></svg>
               <span>Sửa thông tin</span>
             </button>
@@ -254,6 +249,7 @@
                 <option value="other">Khác</option>
               </select>
             </div>
+            @if (canEditManagement()) {
             <div class="edit-field">
               <label class="edit-label" for="edit-emp-status">Tình trạng hồ sơ</label>
               <select id="edit-emp-status" class="edit-select" formControlName="status">
@@ -269,12 +265,13 @@
             <div class="edit-field">
               <label class="edit-label" for="edit-emp-branchId">Chi nhánh làm việc</label>
               <select id="edit-emp-branchId" class="edit-select" formControlName="branchId">
-                <option [ngValue]="0">-- Giữ chi nhánh hiện tại --</option>
+                <option [ngValue]="0">-- Toàn hệ thống / Giữ nguyên --</option>
                 @for (b of branches(); track b.branchId) {
                   <option [ngValue]="b.branchId">{{ b.branchName }}</option>
                 }
               </select>
             </div>
+            }
           </div>
           }
         </div>
@@ -291,16 +288,15 @@
           <div class="header-right">
             @if (isEditing()) {
             <span class="badge-editing">Đang chỉnh sửa</span>
-            } @else if (canCreateEmployee()) {
-            <button type="button" class="btn-sec-edit" (click)="startEditingSection('bank', $event)" title="Chỉnh sửa thông tin phần này">
+            } @else if (canEditPersonal()) {
+            <button type="button" class="btn-sec-edit" (click)="startEditingSection('bank', $event)" title="Chỉnh sửa thông tin ngân hàng">
               <svg lucidePencil class="btn-sec-edit-icon" aria-hidden="true"></svg>
               <span>Sửa thông tin</span>
             </button>
             }
 
             @if (!openSections()['bank']) {
-            <span class="summary-hint">{{ emp.bankName || 'MB Bank' }} - {{ emp.bankAccountNumber || '1000987654'
-              }}</span>
+            <span class="summary-hint">{{ emp.bankName ? (emp.bankName + ' - ' + (emp.bankAccountNumber || '—')) : 'Chưa cập nhật' }}</span>
             <svg lucideChevronDown class="chevron-toggle" aria-hidden="true"></svg>
             } @else {
             <svg lucideChevronUp class="chevron-toggle" aria-hidden="true"></svg>
@@ -365,8 +361,8 @@
           <div class="header-right">
             @if (isEditing()) {
             <span class="badge-editing">Đang chỉnh sửa</span>
-            } @else if (canCreateEmployee()) {
-            <button type="button" class="btn-sec-edit" (click)="startEditingSection('contract', $event)" title="Chỉnh sửa thông tin phần này">
+            } @else if (canEditManagement()) {
+            <button type="button" class="btn-sec-edit" (click)="startEditingSection('contract', $event)" title="Chỉnh sửa hợp đồng và mức lương">
               <svg lucidePencil class="btn-sec-edit-icon" aria-hidden="true"></svg>
               <span>Sửa thông tin</span>
             </button>
@@ -465,15 +461,15 @@
           <div class="header-right">
             @if (isEditing()) {
             <span class="badge-editing">Đang chỉnh sửa</span>
-            } @else if (canCreateEmployee()) {
-            <button type="button" class="btn-sec-edit" (click)="startEditingSection('note', $event)" title="Chỉnh sửa thông tin phần này">
+            } @else if (canEditManagement()) {
+            <button type="button" class="btn-sec-edit" (click)="startEditingSection('note', $event)" title="Chỉnh sửa ghi chú chuyên môn">
               <svg lucidePencil class="btn-sec-edit-icon" aria-hidden="true"></svg>
               <span>Sửa thông tin</span>
             </button>
             }
 
             @if (!openSections()['note']) {
-            <span class="summary-hint truncate max-w-xs">{{ emp.note || 'Chứng chỉ Barista Specialty...' }}</span>
+            <span class="summary-hint truncate max-w-xs">{{ emp.note || 'Chưa có ghi chú' }}</span>
             <svg lucideChevronDown class="chevron-toggle" aria-hidden="true"></svg>
             } @else {
             <svg lucideChevronUp class="chevron-toggle" aria-hidden="true"></svg>
@@ -485,8 +481,7 @@
         <div class="section-content">
           @if (!isEditing()) {
           <div class="note-box">
-            <p>{{ emp.note || 'Chứng chỉ Barista Specialty, quản lý ca sáng tốt, khả năng đào tạo nhân sự mới đạt tiêu
-              chuẩn chất lượng đồ uống Fiin Coffee.' }}</p>
+            <p>{{ emp.note || 'Chưa có ghi chú chuyên môn.' }}</p>
           </div>
           } @else {
           <div class="edit-field" [formGroup]="editForm">

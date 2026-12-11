@@ -1,4 +1,5 @@
 using System.Data;
+using System.Text.Json;
 using Dapper;
 using FiinCoffee.Core.DTOs.ERP;
 using FiinCoffee.Core.Interfaces;
@@ -9,19 +10,62 @@ namespace FiinCoffee.Infrastructure.Repositories;
 public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFactory)
     : BaseRepository(connectionFactory), IErpOperationsRepository
 {
-    public async Task<IReadOnlyList<dynamic>> GetCentralInventoryAsync(string? search, string? group)
+    public async Task<IReadOnlyList<dynamic>> GetCentralInventoryAsync(string? search, string? group, string? itemType = null)
     {
         using var conn = CreateConnection();
         return (await conn.QueryAsync(
             "dbo.sp_ERP_GetCentralInventory",
-            new { Search = NormalizeSearch(search), Group = NormalizeSearch(group) },
+            new { Search = NormalizeSearch(search), Group = NormalizeSearch(group), ItemType = NormalizeSearch(itemType) },
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
     public async Task<int> SaveIngredientAsync(SaveIngredientRequest req)
     {
         using var conn = CreateConnection();
-        return await conn.QueryFirstOrDefaultAsync<int>("dbo.sp_ERP_SaveIngredient", req, commandType: CommandType.StoredProcedure);
+        return await conn.QueryFirstOrDefaultAsync<int>(
+            "dbo.sp_ERP_SaveIngredient",
+            new
+            {
+                req.IngredientId,
+                req.IngredientCode,
+                req.IngredientName,
+                ItemType = string.IsNullOrWhiteSpace(req.ItemType) ? "MATERIAL" : req.ItemType.Trim().ToUpperInvariant(),
+                req.CategoryGroup,
+                req.Unit,
+                req.CurrentStock,
+                req.ReorderLevel,
+                req.AverageCost,
+                req.IsActive,
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<bool> DeleteIngredientAsync(int ingredientId)
+    {
+        using var conn = CreateConnection();
+        var row = await conn.QueryFirstOrDefaultAsync<dynamic>(
+            "dbo.sp_ERP_DeleteIngredient",
+            new { IngredientId = ingredientId },
+            commandType: CommandType.StoredProcedure);
+        return row is not null && Convert.ToBoolean(row.SoftDeleted ?? false);
+    }
+
+    public async Task<dynamic> ToggleRetail1to1Async(int variantId, ToggleRetail1to1Request req)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_ToggleRetail1to1",
+            new { VariantId = variantId, req.CanBeSold, req.ProductName, req.CategoryId, req.SellPrice },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> AdjustCentralStockAsync(int variantId, AdjustCentralStockRequest req, int? userId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_AdjustCentralStock",
+            new { VariantId = variantId, req.ActualStock, req.Reason, CreatedBy = userId },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IReadOnlyList<dynamic>> GetTransfersAsync(int? branchId, string? status)
@@ -94,7 +138,8 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
     {
         using var conn = CreateConnection();
         return (await conn.QueryAsync(
-            @"SELECT pv.VariantId, p.ProductCode, p.ProductName, pv.SizeName
+            @"SELECT pv.VariantId, p.ProductId, p.ProductCode, p.ProductName, pv.SizeName, p.Unit,
+                     p.CanBeSold, p.CanBePurchased, p.TrackInventory, pv.AverageCost
               FROM dbo.ProductVariants pv
               JOIN dbo.Products p ON p.ProductId = pv.ProductId
               WHERE pv.IsActive = 1 AND p.IsActive = 1
@@ -134,6 +179,17 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
         await conn.ExecuteAsync("dbo.sp_ERP_SaveBranchDeliverySettings", req, commandType: CommandType.StoredProcedure);
     }
 
+    private static readonly JsonSerializerOptions CamelJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
+
+    public async Task<IReadOnlyList<dynamic>> GetTaxRatesAsync(DateTime? asOfDate = null)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetTaxRates",
+            new { AsOfDate = asOfDate },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
     public async Task<IReadOnlyList<dynamic>> GetSuppliersAsync(string? search)
     {
         using var conn = CreateConnection();
@@ -161,12 +217,188 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
+    public async Task<object?> GetPurchaseOrderDetailAsync(int poId)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_ERP_GetPurchaseOrderDetail",
+            new { PoId = poId },
+            commandType: CommandType.StoredProcedure);
+        var header = await multi.ReadFirstOrDefaultAsync();
+        if (header is null) return null;
+        var items = (await multi.ReadAsync()).AsList();
+        var payments = (await multi.ReadAsync()).AsList();
+        return new { header, items, payments };
+    }
+
     public async Task<int> SavePurchaseOrderAsync(SavePoRequest req, int? createdBy)
     {
         using var conn = CreateConnection();
+        var itemsJson = req.Items is { Count: > 0 } ? JsonSerializer.Serialize(req.Items, CamelJson) : null;
         return await conn.QueryFirstOrDefaultAsync<int>(
             "dbo.sp_ERP_SavePurchaseOrder",
-            new { req.PoId, req.PoCode, req.SupplierId, req.Status, req.PaymentStatus, req.TotalAmount, req.PaidAmount, req.Notes, CreatedBy = createdBy },
+            new
+            {
+                req.PoId,
+                req.PoCode,
+                req.SupplierId,
+                req.BranchId,
+                req.Status,
+                req.PaymentStatus,
+                req.TotalAmount,
+                req.PaidAmount,
+                req.Notes,
+                req.ExpectedDeliveryDate,
+                req.DebitAccount,
+                req.CreditAccount,
+                ItemsJson = itemsJson,
+                CreatedBy = createdBy
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> SendPurchaseRfqAsync(int poId, string quoteToken, int expireHours)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_SendPurchaseRfq",
+            new { PoId = poId, QuoteToken = quoteToken, ExpireHours = expireHours },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> ApprovePurchaseOrderAsync(int poId, ApprovePoRequest req)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_ApprovePurchaseOrder",
+            new { PoId = poId, req.Action, req.Notes },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> ReceivePurchaseOrderAsync(int poId, ReceivePoRequest req, int? userId)
+    {
+        using var conn = CreateConnection();
+        var itemsJson = req.Items is { Count: > 0 } ? JsonSerializer.Serialize(req.Items, CamelJson) : null;
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_ReceivePurchaseOrder",
+            new
+            {
+                PoId = poId,
+                req.DeliveryPersonName,
+                req.InvoiceSerial,
+                req.InvoiceNumber,
+                req.InvoiceDate,
+                req.InvoiceLookupCode,
+                req.DebitAccount,
+                req.CreditAccount,
+                ItemsJson = itemsJson,
+                ReceivedByUserId = userId
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> RecordSupplierPaymentAsync(int poId, RecordSupplierPaymentRequest req, int? userId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_RecordSupplierPayment",
+            new { PoId = poId, req.Amount, req.PaymentMethod, req.PaymentRefCode, req.Notes, CreatedBy = userId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<object> GetPublicSupplierQuoteAsync(string quoteToken)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_PUBLIC_GetSupplierQuoteByToken",
+            new { QuoteToken = quoteToken },
+            commandType: CommandType.StoredProcedure);
+        var header = await multi.ReadFirstAsync();
+        var items = (await multi.ReadAsync()).AsList();
+        var taxRates = (await multi.ReadAsync()).AsList();
+        return new { header, items, taxRates };
+    }
+
+    public async Task<dynamic> SubmitPublicSupplierQuoteAsync(string quoteToken, SubmitPublicQuoteRequest req)
+    {
+        using var conn = CreateConnection();
+        var itemsJson = JsonSerializer.Serialize(req.Items, CamelJson);
+        return await conn.QueryFirstAsync(
+            "dbo.sp_PUBLIC_SubmitSupplierQuote",
+            new
+            {
+                QuoteToken = quoteToken,
+                req.SupplierQuoteCode,
+                req.ExpectedDeliveryDate,
+                req.SupplierQuoteNote,
+                req.BankName,
+                req.BankAccountNo,
+                req.BankAccountHolder,
+                ItemsJson = itemsJson
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<object> GetSupplierPeriodicRulesAsync()
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_ERP_GetSupplierPeriodicRules",
+            commandType: CommandType.StoredProcedure);
+        var rules = (await multi.ReadAsync()).AsList();
+        var lowStockSuggestions = (await multi.ReadAsync()).AsList();
+        return new { rules, lowStockSuggestions };
+    }
+
+    public async Task<int> SaveSupplierPeriodicRuleAsync(SaveSupplierPeriodicRuleRequest req)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync<int>(
+            "dbo.sp_ERP_SaveSupplierPeriodicRule",
+            req,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task DeleteSupplierPeriodicRuleAsync(int ruleId)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync("DELETE FROM dbo.SupplierPeriodicRules WHERE RuleId = @RuleId", new { RuleId = ruleId });
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GeneratePeriodicRfqsAsync(DateTime? asOfDate, int? createdBy)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GeneratePeriodicRfqs",
+            new { AsOfDate = asOfDate, CreatedBy = createdBy },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetIncomingStockQueueAsync(string? status)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetIncomingStockQueue",
+            new { Status = NormalizeSearch(status) },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<dynamic> ClassifyAndStockIncomingItemAsync(int queueId, ClassifyIncomingItemRequest req, int? userId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_ClassifyAndStockIncomingItem",
+            new
+            {
+                QueueId = queueId,
+                req.AssignedKind,
+                req.TargetVariantId,
+                req.NewProductCode,
+                req.CategoryId,
+                req.SellPrice,
+                req.ReorderLevel,
+                ClassifiedBy = userId
+            },
             commandType: CommandType.StoredProcedure);
     }
 

@@ -9,7 +9,8 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class ErpProducts {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách món', route: 'Thuc-don-fiin' },
-    { label: 'Danh mục món', route: 'danh-sach-loai-mon' }
+    { label: 'Danh sách sản phẩm', route: 'Thuc-don-fiin', permission: 'ERP_PRODUCTS_LIST' },
+    { label: 'Danh mục sản phẩm', route: 'danh-sach-loai-mon', permission: 'ERP_PRODUCTS_CATEGORY' },
+    { label: 'Định mức vật tư', route: 'dinh-muc-vat-tu', permission: 'ERP_PRODUCTS_RECIPES' },
   ];
 } 

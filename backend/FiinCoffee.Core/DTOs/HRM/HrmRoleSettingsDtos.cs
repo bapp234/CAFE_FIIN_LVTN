@@ -118,8 +118,12 @@ public class EmployeePermissionSettingDto
     public bool IsUserActive { get; set; }
     public byte ApprovalLevel { get; set; }
     public string ApprovalLevelName { get; set; } = string.Empty;
+    public int? PrimaryRoleId { get; set; }
+    public string? PrimaryRoleName { get; set; }
     public string? RoleNames { get; set; }
     public string? RoleIds { get; set; }
+    public int GrantedOverrideCount { get; set; }
+    public int RevokedOverrideCount { get; set; }
 }
 
 public class UpdateEmployeeApprovalLevelRequest
@@ -149,6 +153,7 @@ public class PermissionItemDto
     public string PermissionCode { get; set; } = string.Empty;
     public string ModuleCode { get; set; } = string.Empty;
     public string ModuleName { get; set; } = string.Empty;
+    public string MenuGroup { get; set; } = string.Empty;
     public string PermissionName { get; set; } = string.Empty;
     public string? Description { get; set; }
     public int SortOrder { get; set; }
@@ -165,4 +170,59 @@ public class RolePermissionMatrixDto
 {
     public List<PermissionItemDto> Permissions { get; set; } = new();
     public List<RolePermissionMappingDto> Mappings { get; set; } = new();
+}
+
+public class PermissionGroupDto
+{
+    public int RoleId { get; set; }
+    public string RoleName { get; set; } = string.Empty;
+    public string DisplayName { get; set; } = string.Empty;
+    public string Description { get; set; } = string.Empty;
+    public bool IsSystem { get; set; }
+    public int HierarchyLevel { get; set; }
+    public int MemberCount { get; set; }
+    public int PermissionCount { get; set; }
+    public string? PermissionIds { get; set; }
+}
+
+public class SavePermissionGroupRequest
+{
+    public int? RoleId { get; set; }
+    public string DisplayName { get; set; } = string.Empty;
+    public string? Description { get; set; }
+    public byte DefaultHierarchyLevel { get; set; } = 2;
+    public List<int> PermissionIds { get; set; } = new();
+}
+
+public class EmployeeOverrideItemDto
+{
+    public int PermissionId { get; set; }
+    public string PermissionCode { get; set; } = string.Empty;
+    public bool IsGranted { get; set; }
+}
+
+public class EmployeeAccessHeaderDto
+{
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Position { get; set; } = string.Empty;
+    public string BranchName { get; set; } = string.Empty;
+    public int? UserId { get; set; }
+    public string? Username { get; set; }
+    public int? PrimaryRoleId { get; set; }
+}
+
+public class EmployeeAccessDetailDto
+{
+    public EmployeeAccessHeaderDto Employee { get; set; } = new();
+    public List<PermissionGroupDto> Groups { get; set; } = new();
+    public List<EmployeeOverrideItemDto> Overrides { get; set; } = new();
+}
+
+public class SaveEmployeeAccessRequest
+{
+    public int PrimaryRoleId { get; set; }
+    public List<int> GrantPermissionIds { get; set; } = new();
+    public List<int> RevokePermissionIds { get; set; } = new();
 }

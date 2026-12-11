@@ -32,6 +32,15 @@
   border-top: 1px solid rgba(107, 97, 87, 0.08);
 }
 
+.sidebar-empty-msg {
+  margin: 0;
+  padding: 1.25rem 1rem;
+  font-family: var(--font-ui);
+  font-size: 0.875rem;
+  color: var(--color-nau-xam);
+  text-align: center;
+}
+
 /*
  * Mở/đóng mượt: khung mở rộng từ 0 ra bề rộng thật, đẩy nội dung bên cạnh đi từ từ.
  * display chuyển cuối thời gian đóng (allow-discrete) nên hiệu ứng đóng không bị cắt.

@@ -1,31 +1,97 @@
 using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.RegularExpressions;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.ERP;
 using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 
 namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/erp")]
 [Authorize]
-public sealed class ErpOperationsController(IErpOperationsRepository repo) : ControllerBase
+public sealed class ErpOperationsController(IErpOperationsRepository repo, IConfiguration config) : ControllerBase
 {
     private int? CurrentUserId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
 
     [HttpGet("inventory/central")]
-    public async Task<IActionResult> GetCentralInventory([FromQuery] string? search = null, [FromQuery] string? group = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetCentralInventoryAsync(search, group)));
+    public async Task<IActionResult> GetCentralInventory(
+        [FromQuery] string? search = null,
+        [FromQuery] string? group = null,
+        [FromQuery] string? itemType = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetCentralInventoryAsync(search, group, itemType)));
 
     [HttpPost("inventory/ingredients")]
     public async Task<IActionResult> SaveIngredient([FromBody] SaveIngredientRequest req)
     {
         if (string.IsNullOrWhiteSpace(req.IngredientCode) || string.IsNullOrWhiteSpace(req.IngredientName))
-            return BadRequest(ApiResponse.Fail("Vui lòng nhập mã và tên vật tư."));
-        var id = await repo.SaveIngredientAsync(req);
-        return Ok(ApiResponse<object>.Ok(new { ingredientId = id }, "Lưu vật tư thành công."));
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập mã và tên hàng / vật tư."));
+        try
+        {
+            var id = await repo.SaveIngredientAsync(req);
+            return Ok(ApiResponse<object>.Ok(new { ingredientId = id }, "Lưu mã kho thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("inventory/ingredients/{ingredientId:int}")]
+    public async Task<IActionResult> DeleteIngredient(int ingredientId)
+    {
+        try
+        {
+            var softDeleted = await repo.DeleteIngredientAsync(ingredientId);
+            return Ok(ApiResponse<object>.Ok(
+                new { ingredientId, softDeleted },
+                softDeleted
+                    ? "Mã kho đã có lịch sử giao dịch nên đã chuyển sang Ngừng dùng."
+                    : "Đã xóa mã kho thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("inventory/ingredients/{variantId:int}/toggle-retail")]
+    public async Task<IActionResult> ToggleRetail1to1(int variantId, [FromBody] ToggleRetail1to1Request req)
+    {
+        try
+        {
+            var result = await repo.ToggleRetail1to1Async(variantId, req);
+            var msg = req.CanBeSold
+                ? "Đã mở bán 1-1: mặt hàng đã xuất hiện trên Danh sách sản phẩm."
+                : "Đã ngừng bán 1-1: mặt hàng vẫn được giữ nguyên trong Kho tổng.";
+            return Ok(ApiResponse<object>.Ok(result, msg));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("inventory/ingredients/{variantId:int}/adjust")]
+    public async Task<IActionResult> AdjustCentralStock(int variantId, [FromBody] AdjustCentralStockRequest req)
+    {
+        if (req.ActualStock < 0)
+            return BadRequest(ApiResponse.Fail("Tồn kho thực tế không được âm."));
+        if (string.IsNullOrWhiteSpace(req.Reason))
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập lý do kiểm kê / điều chỉnh tồn kho."));
+        try
+        {
+            var result = await repo.AdjustCentralStockAsync(variantId, req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(result, "Đã cập nhật tồn kho kiểm kê và ghi sổ cái kho."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("transfers")]
@@ -90,15 +156,29 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo) : Con
     [HttpPost("recipes")]
     public async Task<IActionResult> SaveRecipe([FromBody] SaveRecipeRequest req)
     {
-        var id = await repo.SaveRecipeAsync(req);
-        return Ok(ApiResponse<object>.Ok(new { recipeId = id }, "Lưu công thức món thành công."));
+        try
+        {
+            var id = await repo.SaveRecipeAsync(req);
+            return Ok(ApiResponse<object>.Ok(new { recipeId = id }, "Lưu định mức vật tư thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpDelete("recipes/{recipeId:int}")]
     public async Task<IActionResult> DeleteRecipe(int recipeId)
     {
-        await repo.DeleteRecipeAsync(recipeId);
-        return Ok(ApiResponse.Ok("Đã xóa công thức."));
+        try
+        {
+            await repo.DeleteRecipeAsync(recipeId);
+            return Ok(ApiResponse.Ok("Đã xóa định mức vật tư."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("branch/delivery-settings")]
@@ -112,33 +192,204 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo) : Con
         return Ok(ApiResponse.Ok("Đã lưu cấu hình giao hàng & phí ship."));
     }
 
+    [HttpGet("tax-rates")]
+    public async Task<IActionResult> GetTaxRates([FromQuery] DateTime? asOfDate = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetTaxRatesAsync(asOfDate)));
+
     [HttpGet("suppliers")]
     public async Task<IActionResult> GetSuppliers([FromQuery] string? search = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetSuppliersAsync(search)));
+                => Ok(ApiResponse<object>.Ok(await repo.GetSuppliersAsync(search)));
 
     [HttpPost("suppliers")]
     public async Task<IActionResult> SaveSupplier([FromBody] SaveSupplierRequest req)
     {
-        var id = await repo.SaveSupplierAsync(req);
-        return Ok(ApiResponse<object>.Ok(new { supplierId = id }, "Lưu nhà cung cấp thành công."));
+        if (string.IsNullOrWhiteSpace(req.SupplierCode) || string.IsNullOrWhiteSpace(req.SupplierName))
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập mã và tên nhà cung cấp."));
+
+        if (!string.IsNullOrWhiteSpace(req.TaxCode)
+            && !Regex.IsMatch(req.TaxCode.Trim(), @"^\d{10}(-\d{3})?$"))
+        {
+            return BadRequest(ApiResponse.Fail("Mã số thuế phải gồm 10 chữ số hoặc định dạng chi nhánh 10 số-3 số (VD: 0312345678-001)."));
+        }
+        
+        try
+        {
+            var id = await repo.SaveSupplierAsync(req);
+            return Ok(ApiResponse<object>.Ok(new { supplierId = id }, "Lưu nhà cung cấp thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpDelete("suppliers/{supplierId:int}")]
     public async Task<IActionResult> DeleteSupplier(int supplierId)
     {
-        await repo.DeleteSupplierAsync(supplierId);
-        return Ok(ApiResponse.Ok("Đã xóa nhà cung cấp."));
+        try
+        {
+            await repo.DeleteSupplierAsync(supplierId);
+            return Ok(ApiResponse.Ok("Đã xóa nhà cung cấp."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("purchase-orders")]
     public async Task<IActionResult> GetPurchaseOrders([FromQuery] string? search = null, [FromQuery] string? status = null)
         => Ok(ApiResponse<object>.Ok(await repo.GetPurchaseOrdersAsync(search, status)));
 
+    [HttpGet("purchase-orders/{poId:int}")]
+    public async Task<IActionResult> GetPurchaseOrderDetail(int poId)
+    {
+        var detail = await repo.GetPurchaseOrderDetailAsync(poId);
+        return detail is null
+            ? NotFound(ApiResponse.Fail("Không tìm thấy phiếu mua hàng."))
+            : Ok(ApiResponse<object>.Ok(detail));
+    }
+
     [HttpPost("purchase-orders")]
     public async Task<IActionResult> SavePurchaseOrder([FromBody] SavePoRequest req)
     {
-        var id = await repo.SavePurchaseOrderAsync(req, CurrentUserId);
-        return Ok(ApiResponse<object>.Ok(new { poId = id }, "Lưu phiếu nhập hàng thành công."));
+        try
+        {
+            var id = await repo.SavePurchaseOrderAsync(req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(new { poId = id }, "Lưu phiếu mua hàng thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("purchase-orders/{poId:int}/send-rfq")]
+    public async Task<IActionResult> SendPurchaseRfq(int poId, [FromBody] SendRfqRequest? req = null)
+    {
+        try
+        {
+            var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
+            var result = await repo.SendPurchaseRfqAsync(poId, token, req?.ExpireHours ?? 72);
+            var frontendBase = config.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault() ?? "http://localhost:4200";
+            var quoteUrl = $"{frontendBase.TrimEnd('/')}/supplier-quote/{token}";
+            return Ok(ApiResponse<object>.Ok(new
+            {
+                poId = (int)result.PoId,
+                poCode = (string)result.PoCode,
+                quoteToken = token,
+                quoteUrl,
+                expiresAt = result.QuoteTokenExpiresAt,
+                supplierName = (string)result.SupplierName,
+                supplierEmail = (string?)result.SupplierEmail,
+                emailSent = false
+            }, "Đã phát hành Magic Link báo giá cho Nhà cung cấp (hiệu lực 72 giờ)."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("purchase-orders/{poId:int}/approve")]
+    public async Task<IActionResult> ApprovePurchaseOrder(int poId, [FromBody] ApprovePoRequest? req = null)
+    {
+        try
+        {
+            var result = await repo.ApprovePurchaseOrderAsync(poId, req ?? new ApprovePoRequest());
+            var msg = string.Equals(req?.Action, "Cancel", StringComparison.OrdinalIgnoreCase)
+                ? "Đã hủy phiếu mua hàng."
+                : "Đã xác nhận đơn đặt hàng (PO) gửi Nhà cung cấp.";
+            return Ok(ApiResponse<object>.Ok(result, msg));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("purchase-orders/{poId:int}/receive")]
+    public async Task<IActionResult> ReceivePurchaseOrder(int poId, [FromBody] ReceivePoRequest req)
+    {
+        try
+        {
+            var result = await repo.ReceivePurchaseOrderAsync(poId, req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(result, "Đã kiểm nhận hàng (Mẫu 01-VT) và chuyển sang Bảng Chờ phân loại kho."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("purchase-orders/{poId:int}/payments")]
+    public async Task<IActionResult> RecordSupplierPayment(int poId, [FromBody] RecordSupplierPaymentRequest req)
+    {
+        if (req.Amount <= 0)
+            return BadRequest(ApiResponse.Fail("Số tiền thanh toán phải lớn hơn 0."));
+        if (req.PaymentMethod is not ("Cash" or "BankTransfer"))
+            return BadRequest(ApiResponse.Fail("Phương thức thanh toán chỉ hỗ trợ Tiền mặt (Cash) hoặc Chuyển khoản (BankTransfer)."));
+        if (req.PaymentMethod == "BankTransfer" && string.IsNullOrWhiteSpace(req.PaymentRefCode))
+            return BadRequest(ApiResponse.Fail("Thanh toán chuyển khoản bắt buộc nhập Số Ủy nhiệm chi / Mã giao dịch ngân hàng."));
+        try
+        {
+            var result = await repo.RecordSupplierPaymentAsync(poId, req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(result, "Đã ghi nhận thanh toán công nợ Nhà cung cấp."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("purchasing/periodic-rules")]
+    public async Task<IActionResult> GetSupplierPeriodicRules()
+        => Ok(ApiResponse<object>.Ok(await repo.GetSupplierPeriodicRulesAsync()));
+
+    [HttpPost("purchasing/periodic-rules")]
+    public async Task<IActionResult> SaveSupplierPeriodicRule([FromBody] SaveSupplierPeriodicRuleRequest req)
+    {
+        try
+        {
+            var id = await repo.SaveSupplierPeriodicRuleAsync(req);
+            return Ok(ApiResponse<object>.Ok(new { ruleId = id }, "Lưu lịch nhập định kỳ thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("purchasing/periodic-rules/{ruleId:int}")]
+    public async Task<IActionResult> DeleteSupplierPeriodicRule(int ruleId)
+    {
+        await repo.DeleteSupplierPeriodicRuleAsync(ruleId);
+        return Ok(ApiResponse.Ok("Đã xóa lịch nhập định kỳ."));
+    }
+
+    [HttpPost("purchasing/periodic-rules/generate-rfqs")]
+    public async Task<IActionResult> GeneratePeriodicRfqs([FromQuery] DateTime? asOfDate = null)
+    {
+        var created = await repo.GeneratePeriodicRfqsAsync(asOfDate, CurrentUserId);
+        return Ok(ApiResponse<object>.Ok(created, $"Đã sinh {created.Count} phiếu yêu cầu báo giá từ lịch định kỳ đến hạn."));
+    }
+
+    [HttpGet("purchasing/incoming-queue")]
+    public async Task<IActionResult> GetIncomingStockQueue([FromQuery] string? status = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetIncomingStockQueueAsync(status)));
+
+    [HttpPost("purchasing/incoming-queue/{queueId:int}/classify-and-stock")]
+    public async Task<IActionResult> ClassifyAndStockIncomingItem(int queueId, [FromBody] ClassifyIncomingItemRequest req)
+    {
+        try
+        {
+            var result = await repo.ClassifyAndStockIncomingItemAsync(queueId, req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(result, "Đã phân loại và nhập kho chính thức thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("live-orders")]

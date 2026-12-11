@@ -1,0 +1,210 @@
+<div class="lock-shell">
+  <!-- TOP SLIM BAR -->
+  <header class="lock-topbar">
+    <div class="brand-lockup">
+      <span class="brand-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M17 8h1a4 4 0 0 1 0 8h-1" />
+          <path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z" />
+          <line x1="6" y1="2" x2="6" y2="4" />
+          <line x1="10" y1="2" x2="10" y2="4" />
+          <line x1="14" y1="2" x2="14" y2="4" />
+        </svg>
+      </span>
+      <span class="brand-name">FIINCOFFEE POS</span>
+      <span class="terminal-tag">{{ terminalBadge() }}</span>
+    </div>
+
+    <div class="topbar-clock">
+      <span class="clock-date">{{ currentDate() }}</span>
+      <strong class="clock-time">{{ currentTime() }}</strong>
+    </div>
+  </header>
+
+  <!-- CENTERED SINGLE LOCK / ACTIVATE / OPEN-SHIFT CARD -->
+  <main class="lock-center">
+    @if (step() === 'checking') {
+      <section class="pin-card" aria-label="Kiểm tra trạng thái máy POS">
+        <div class="pin-card-head">
+          <div class="pin-title">Đang xác thực thiết bị POS...</div>
+        </div>
+      </section>
+    } @else if (step() === 'activate') {
+      <section class="pin-card open-shift-card" aria-label="Kích hoạt thiết bị POS">
+        <div class="shift-head">
+          <h1>Kích hoạt máy bán hàng</h1>
+          <p>Nhập mã kích hoạt 1 lần được cấp tại <strong>ERP · Thiết bị &amp; Kết nối POS</strong> để khóa máy vào đúng chi nhánh.</p>
+        </div>
+
+        <div class="note-box">
+          <label for="activationCodeInput" class="float-label">Mã kích hoạt thiết bị</label>
+          <input
+            id="activationCodeInput"
+            type="text"
+            class="note-input"
+            placeholder="VD: AB12-CD34"
+            [ngModel]="activationCode()"
+            (ngModelChange)="activationCode.set($event)"
+            (keyup.enter)="submitActivation()" />
+        </div>
+
+        <div class="note-box">
+          <label for="deviceLabelInput" class="float-label">Tên nhận diện thiết bị (Web / WPF)</label>
+          <input
+            id="deviceLabelInput"
+            type="text"
+            class="note-input"
+            placeholder="VD: Quầy 01 · Máy cảm ứng Windows"
+            [ngModel]="deviceLabel()"
+            (ngModelChange)="deviceLabel.set($event)"
+            (keyup.enter)="submitActivation()" />
+        </div>
+
+        @if (errorMessage(); as err) {
+          <div class="auth-error" role="alert">{{ err }}</div>
+        }
+
+        <button type="button" class="open-shift-cta" [disabled]="isSubmitting()" (click)="submitActivation()">
+          <span>{{ isSubmitting() ? 'ĐANG KÍCH HOẠT...' : 'KÍCH HOẠT THIẾT BỊ' }}</span>
+        </button>
+      </section>
+    } @else if (step() === 'pin') {
+      <section class="pin-card" aria-label="Nhập mã PIN mở khóa">
+        <div class="pin-card-head">
+          <div class="pin-title">Nhập mã PIN nhân viên</div>
+        </div>
+
+        <div class="pin-display" [class.shake]="shakePad()" aria-label="Ô nhập mã PIN">
+          @for (idx of pinSlots; track idx) {
+            <span class="pin-slot" [class.filled]="pinDigits().length > idx" [class.current]="pinDigits().length === idx">
+              @if (pinDigits().length > idx) {
+                <span class="pin-pip"></span>
+              }
+            </span>
+          }
+        </div>
+
+        @if (errorMessage(); as err) {
+          <div class="auth-error" role="alert">{{ err }}</div>
+        }
+
+        <div class="keypad-grid">
+          @for (k of keypadKeys; track k) {
+            <button type="button" class="key-btn" [disabled]="isSubmitting()" (click)="pressDigit(k)">{{ k }}</button>
+          }
+          <button type="button" class="key-btn key-muted" [disabled]="isSubmitting()" (click)="clearPin()">Xóa</button>
+          <button type="button" class="key-btn" [disabled]="isSubmitting()" (click)="pressDigit('0')">0</button>
+          <button type="button" class="key-btn key-muted" aria-label="Xóa 1 số" [disabled]="isSubmitting()" (click)="backspacePin()">⌫</button>
+        </div>
+      </section>
+    } @else {
+      <section class="pin-card open-shift-card" aria-label="Mở ca mới">
+        <button type="button" class="back-link" (click)="backToPin()">Quay lại nhập PIN</button>
+        <div class="shift-head">
+          <h1>Mở ca & Khai báo két tiền</h1>
+          <p>Thu ngân: <strong>{{ pos.activeStaff().fullName }}</strong></p>
+        </div>
+
+        <div class="float-box">
+          <label for="openingFloatInput" class="float-label">Tiền lẻ đầu ca trong két (VND)</label>
+          <div class="float-value">{{ pos.fmt(openingFloat()) }}</div>
+          <input
+            id="openingFloatInput"
+            type="number"
+            min="0"
+            step="50000"
+            class="float-input"
+            [ngModel]="openingFloat()"
+            (ngModelChange)="openingFloat.set(+$event || 0)" />
+        </div>
+
+        <div class="quick-float-row">
+          @for (amt of quickFloats; track amt) {
+            <button
+              type="button"
+              class="float-chip"
+              [class.active]="openingFloat() === amt"
+              (click)="setQuickFloat(amt)">
+              {{ pos.fmt(amt) }}
+            </button>
+          }
+        </div>
+
+        <div class="note-box">
+          <label for="handoverNoteInput" class="float-label">Ghi chú bàn giao ca (tùy chọn)</label>
+          <input
+            id="handoverNoteInput"
+            type="text"
+            class="note-input"
+            placeholder="Vd: Két đủ tiền lẻ 10k, 20k..."
+            [ngModel]="handoverNote()"
+            (ngModelChange)="handoverNote.set($event)" />
+        </div>
+
+        @if (errorMessage(); as err) {
+          <div class="auth-error" role="alert">{{ err }}</div>
+        }
+
+        <button type="button" class="open-shift-cta" (click)="confirmOpenShift()">
+          <span>MỞ CA & VÀO QUẦY BÁN</span>
+        </button>
+      </section>
+    }
+  </main>
+
+  <!-- BOTTOM HARDWARE & NETWORK SELF-CHECK BAR -->
+  <footer class="lock-footer">
+    <div class="conn-progress-track">
+      <div class="conn-progress-fill" [class.done]="allChecksReady()" [style.width.%]="checkProgress()"></div>
+    </div>
+
+    <div class="footer-bar">
+      <div class="conn-summary">
+        @if (allChecksReady()) {
+          <span class="status-dot ok"></span>
+          <span>Hệ thống trạm POS sẵn sàng</span>
+        } @else {
+          <span class="conn-spinner" aria-hidden="true"></span>
+          <span>Đang kiểm tra kết nối ({{ checkProgress() }}%)...</span>
+        }
+      </div>
+
+      <div class="conn-chips">
+        <button type="button" class="conn-chip" (click)="pos.toggleNetwork()">
+          <span>Mạng:</span>
+          @if (netCheck() === 'checking') {
+            <span class="st checking"><span class="mini-spin"></span> Đang dò</span>
+          } @else {
+            <span class="st" [class.ok]="pos.isOnline()" [class.warn]="!pos.isOnline()">
+              {{ pos.isOnline() ? 'Online' : 'Offline LAN' }}
+            </span>
+          }
+        </button>
+
+        <span class="conn-chip">
+          <span>KDS:</span>
+          @if (kdsCheck() === 'checking') {
+            <span class="st checking"><span class="mini-spin"></span> Đang nối</span>
+          } @else {
+            <span class="st ok">Sẵn sàng</span>
+          }
+        </span>
+
+        <span class="conn-chip">
+          <span>In K80:</span>
+          @if (printerCheck() === 'checking') {
+            <span class="st checking"><span class="mini-spin"></span> Đang dò</span>
+          } @else {
+            <span class="st ok">Sẵn sàng</span>
+          }
+        </span>
+
+        <button type="button" class="recheck-btn" (click)="runConnectionChecks()">Kiểm tra lại</button>
+        <button type="button" class="recheck-btn" (click)="updater.openModal()">
+          {{ updater.hasUpdate() ? 'Có bản mới · Cập nhật' : 'Cập nhật v' + updater.currentVersion() }}
+        </button>
+      </div>
+    </div>
+  </footer>
+  <app-pos-update-modal />
+</div>

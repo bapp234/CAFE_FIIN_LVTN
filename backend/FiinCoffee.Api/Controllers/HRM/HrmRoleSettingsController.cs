@@ -139,4 +139,85 @@ public class HrmRoleSettingsController : ControllerBase
         var success = await _roleSettingsRepo.AssignRolesToEmployeeAsync(employeeId, request.RoleIds);
         return Ok(new { success, message = "Đã cập nhật phân quyền nhân sự thành công!" });
     }
+
+    // =========================================================================
+    // NHÓM QUYỀN & QUYỀN RIÊNG OVERRIDE (RBAC + PER-USER OVERRIDE)
+    // =========================================================================
+
+    [HttpGet("permission-groups")]
+    public async Task<IActionResult> GetPermissionGroups()
+    {
+        var data = await _roleSettingsRepo.GetPermissionGroupsAsync();
+        return Ok(new { success = true, data });
+    }
+
+    [HttpPost("permission-groups")]
+    public async Task<IActionResult> CreatePermissionGroup([FromBody] SavePermissionGroupRequest request)
+    {
+        try
+        {
+            request.RoleId = null;
+            var roleId = await _roleSettingsRepo.SavePermissionGroupAsync(request);
+            return Ok(new { success = true, data = new { roleId }, message = "Đã tạo nhóm quyền thành công." });
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpPut("permission-groups/{roleId:int}")]
+    public async Task<IActionResult> UpdatePermissionGroup(int roleId, [FromBody] SavePermissionGroupRequest request)
+    {
+        try
+        {
+            request.RoleId = roleId;
+            await _roleSettingsRepo.SavePermissionGroupAsync(request);
+            return Ok(new { success = true, data = new { roleId }, message = "Đã lưu thay đổi nhóm quyền." });
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpDelete("permission-groups/{roleId:int}")]
+    public async Task<IActionResult> DeletePermissionGroup(int roleId)
+    {
+        try
+        {
+            var deleted = await _roleSettingsRepo.DeletePermissionGroupAsync(roleId);
+            return Ok(new { success = deleted, message = "Đã xóa nhóm quyền." });
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
+
+    [HttpGet("employees/{employeeId:int}/access")]
+    public async Task<IActionResult> GetEmployeeAccessDetail(int employeeId)
+    {
+        var detail = await _roleSettingsRepo.GetEmployeeAccessDetailAsync(employeeId);
+        if (detail == null)
+        {
+            return NotFound(new { success = false, message = "Không tìm thấy nhân sự." });
+        }
+        return Ok(new { success = true, data = detail });
+    }
+
+    [HttpPut("employees/{employeeId:int}/access")]
+    public async Task<IActionResult> SaveEmployeeAccess(int employeeId, [FromBody] SaveEmployeeAccessRequest request)
+    {
+        try
+        {
+            var updatedBy = User.Identity?.Name ?? "Admin";
+            var success = await _roleSettingsRepo.SaveEmployeeAccessAsync(employeeId, request, updatedBy);
+            return Ok(new { success, message = "Đã cập nhật nhóm quyền và quyền riêng của nhân sự." });
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(new { success = false, message = ex.Message });
+        }
+    }
 }

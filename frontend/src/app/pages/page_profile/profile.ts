@@ -31,6 +31,7 @@ import {
 } from '../../services/customer_order_service';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { API_ORIGIN, API_V1_URL } from '../../core/api_config';
 import {
   AddressDraft,
@@ -40,7 +41,6 @@ import {
   TIER_LABELS,
   VALID_PROFILE_TABS,
   WardOption,
-  buildFallbackCustomerProfile,
   canCancelOrderDirectly,
   canRequestOrderReturn,
   computeEstimatedDiscount,
@@ -58,6 +58,7 @@ import {
     ReactiveFormsModule,
     WidgetHeader,
     WidgetLandingFooter,
+    MediaFrameComponent,
     InputFloatingComponent,
     ButtonOrderComponent,
     ComboBoxMultiComponent,
@@ -90,7 +91,6 @@ export class PageProfile implements OnInit {
   readonly profile = signal<CustomerProfile | null>(null);
   readonly loading = signal(true);
   readonly saving = signal(false);
-  readonly isFallbackPreview = signal(false);
   readonly errorMsg = signal('');
   readonly successMsg = signal('');
 
@@ -101,10 +101,13 @@ export class PageProfile implements OnInit {
   readonly wallet = this.orderService.wallet;
   readonly myOrders = this.orderService.myOrders;
   readonly selectedOrderType = signal<'OnlineDelivery' | 'OnlinePickUp'>('OnlineDelivery');
+  readonly selectedPaymentMethod = signal<'VietQR' | 'Cash'>('VietQR');
   readonly selectedCustomerVoucherId = signal<number | null>(null);
   readonly placingOrder = signal(false);
   readonly redeemingVoucherId = signal<number | null>(null);
   readonly cancellingOrderId = signal<number | null>(null);
+  readonly payingOrder = signal<{ orderId: number; orderCode: string; totalAmount: number } | null>(null);
+  readonly confirmingPayment = signal(false);
 
   readonly availableCustomerVouchers = computed(() =>
     this.wallet().myVouchers.filter((v) => v.status === 'Available')
@@ -191,11 +194,11 @@ export class PageProfile implements OnInit {
     void this.loadProvinces();
 
     const timer = setInterval(() => {
-      if (this.activeTab() === 'orders' && !this.isFallbackPreview()) {
+      if (this.activeTab() === 'orders' && this.profile()) {
         void this.orderService.loadMyOrders();
         void this.refreshProfileSilent();
       }
-    }, 10000);
+    }, 4000);
     this.destroyRef.onDestroy(() => clearInterval(timer));
 
     const pwToken = this.route.snapshot.queryParamMap.get('pwToken');
@@ -208,7 +211,6 @@ export class PageProfile implements OnInit {
     try {
       const p = await this.authService.getProfile();
       this.profile.set(p);
-      this.isFallbackPreview.set(false);
     } catch {
       // ignore silent refresh errors
     }
@@ -293,11 +295,61 @@ export class PageProfile implements OnInit {
     this.selectedOrderType.set(value === 'OnlinePickUp' ? 'OnlinePickUp' : 'OnlineDelivery');
   }
 
+  onPaymentMethodChange(value: string | undefined): void {
+    this.selectedPaymentMethod.set(value === 'Cash' ? 'Cash' : 'VietQR');
+  }
+
+  getVietQrUrl(orderCode: string, amount: number): string {
+    const safeAmount = Math.max(0, Math.round(amount));
+    const addInfo = encodeURIComponent(`FIIN ${orderCode}`);
+    const accName = encodeURIComponent('CONG TY TNHH CA PHE FIIN SAI GON');
+    return `https://img.vietqr.io/image/MB-0318999888-compact2.png?amount=${safeAmount}&addInfo=${addInfo}&accountName=${accName}`;
+  }
+
+  openPaymentModal(order: { orderId: number; orderCode: string; totalAmount: number }): void {
+    this.errorMsg.set('');
+    this.payingOrder.set({
+      orderId: order.orderId,
+      orderCode: order.orderCode,
+      totalAmount: order.totalAmount,
+    });
+  }
+
+  closePaymentModal(): void {
+    if (this.confirmingPayment()) return;
+    this.payingOrder.set(null);
+  }
+
+  async confirmOnlinePayment(): Promise<void> {
+    const target = this.payingOrder();
+    if (!target) return;
+    this.confirmingPayment.set(true);
+    this.errorMsg.set('');
+    this.successMsg.set('');
+    try {
+      const refCode = `VQR-${target.orderCode}`;
+      const res = await this.orderService.payOrder(target.orderId, 'VietQR', refCode);
+      const cur = this.profile();
+      if (cur && res.loyaltyPoints >= 0) {
+        this.profile.set({ ...cur, loyaltyPoints: res.loyaltyPoints });
+      }
+      this.payingOrder.set(null);
+      this.activeTab.set('orders');
+      this.successMsg.set(
+        `Thanh toán VietQR thành công cho đơn ${target.orderCode} (${formatVnd(target.totalAmount)})! Đơn đã đồng bộ trạng thái "Đã trả Online" xuống quầy POS.`
+      );
+    } catch (err: unknown) {
+      this.errorMsg.set(extractHttpErrorMessage(err, 'Không thể xác nhận thanh toán. Vui lòng thử lại.'));
+    } finally {
+      this.confirmingPayment.set(false);
+    }
+  }
+
   setTab(tab: ProfileTab): void {
     this.activeTab.set(tab);
     this.errorMsg.set('');
     this.successMsg.set('');
-    if (!this.isFallbackPreview() && (tab === 'cart' || tab === 'orders' || tab === 'vouchers')) {
+    if (this.profile() && (tab === 'cart' || tab === 'orders' || tab === 'vouchers')) {
       void this.loadCustomerCommerceData();
     }
   }
@@ -305,20 +357,13 @@ export class PageProfile implements OnInit {
   async loadProfile(): Promise<void> {
     this.loading.set(true);
     this.errorMsg.set('');
-    this.isFallbackPreview.set(false);
     try {
       const data = await this.authService.getProfile();
       this.applyProfile(data);
       await this.loadCustomerCommerceData();
     } catch {
-      const sessionUser = this.authService.user();
-      if (sessionUser) {
-        this.isFallbackPreview.set(true);
-        this.applyProfile(buildFallbackCustomerProfile(sessionUser));
-        this.errorMsg.set('Không xác thực được hồ sơ máy chủ (401). Vui lòng đăng nhập lại tài khoản khách hàng để xem giỏ hàng và đơn hàng.');
-      } else {
-        this.errorMsg.set('Không thể tải thông tin hồ sơ khách hàng.');
-      }
+      this.profile.set(null);
+      this.errorMsg.set('Chưa có thông tin');
     } finally {
       this.loading.set(false);
     }
@@ -378,7 +423,6 @@ export class PageProfile implements OnInit {
       if (savedStreet) {
         this.profileForm.controls.defaultAddress.setValue(savedStreet);
       }
-      this.isFallbackPreview.set(false);
       this.successMsg.set('Đã cập nhật thông tin hồ sơ thành công.');
     } catch (err) {
       if (err instanceof CustomerAuthApiError) {
@@ -468,6 +512,10 @@ export class PageProfile implements OnInit {
     void this.router.navigateByUrl('/home');
   }
 
+  async refreshOrdersNow(): Promise<void> {
+    await Promise.all([this.orderService.loadMyOrders(), this.refreshProfileSilent()]);
+  }
+
   navigateToMenu(): void {
     void this.router.navigateByUrl('/san-pham');
   }
@@ -513,9 +561,20 @@ export class PageProfile implements OnInit {
       this.selectedCustomerVoucherId.set(null);
       await this.refreshProfileSilent();
       this.activeTab.set('orders');
-      this.successMsg.set(
-        `Đặt hàng thành công! Mã đơn ${result.orderCode} (${result.totalAmount.toLocaleString('vi-VN')}đ).`
-      );
+      if (this.selectedPaymentMethod() === 'VietQR' && result.totalAmount > 0) {
+        this.openPaymentModal({
+          orderId: result.orderId,
+          orderCode: result.orderCode,
+          totalAmount: result.totalAmount,
+        });
+        this.successMsg.set(
+          `Đã tạo đơn ${result.orderCode}. Vui lòng quét mã VietQR để hoàn tất thanh toán trực tuyến.`
+        );
+      } else {
+        this.successMsg.set(
+          `Đặt hàng thành công (Thanh toán khi nhận hàng)! Mã đơn ${result.orderCode} (${result.totalAmount.toLocaleString('vi-VN')}đ).`
+        );
+      }
     } catch (err: unknown) {
       this.errorMsg.set(extractHttpErrorMessage(err, 'Đặt hàng thất bại. Vui lòng thử lại.'));
     } finally {

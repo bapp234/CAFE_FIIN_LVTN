@@ -1,0 +1,135 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <div class="filter-pills">
+      <button type="button" class="pill-btn" [class.is-active]="statusFilter() === 'PendingClassification'" (click)="statusFilter.set('PendingClassification'); refreshTab()">Chờ phân loại</button>
+      <button type="button" class="pill-btn" [class.is-active]="statusFilter() === 'Stocked'" (click)="statusFilter.set('Stocked'); refreshTab()">Đã nhập kho</button>
+      <button type="button" class="pill-btn" [class.is-active]="statusFilter() === ''" (click)="statusFilter.set(''); refreshTab()">Tất cả</button>
+    </div>
+    <app-admin-button (clicked)="refreshTab()">
+      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    </app-admin-button>
+  </div>
+  <div class="stripe-right">
+    <span class="count-badge">Tổng dòng: <b>{{ rows().length }}</b></span>
+  </div>
+</div>
+
+<div class="queue-wrap">
+  <div class="queue-card">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Phiếu 01-VT / PO</th>
+          <th>Nhà cung cấp</th>
+          <th>Hàng hóa thực nhận</th>
+          <th class="r">SL thực nhập</th>
+          <th class="r">Đơn giá vốn<br /><small>(chưa VAT)</small></th>
+          <th>Phân loại &amp; TK</th>
+          <th>Trạng thái</th>
+          <th class="c">Thao tác</th>
+        </tr>
+      </thead>
+      <tbody>
+        @for (row of rows(); track row.queueId) {
+          <tr>
+            <td>
+              <b>{{ row.receiptCode || row.poCode }}</b>
+              @if (row.invoiceNumber) { <div class="sub-txt">HĐ: {{ row.invoiceNumber }}</div> }
+            </td>
+            <td>{{ row.supplierName }}</td>
+            <td>
+              <b>{{ row.itemName }}</b>
+              <div class="sub-txt">{{ row.targetProductCode ? 'Mã kho: ' + row.targetProductCode : 'Hàng mới (chưa có mã kho)' }}</div>
+            </td>
+            <td class="r"><b>{{ row.receivedQty | number:'1.0-2' }}</b> {{ row.unit }}</td>
+            <td class="r"><b>{{ row.netUnitCost | number:'1.0-0' }} đ</b></td>
+            <td>
+              <span class="kind-badge" [attr.data-kind]="row.assignedKind || 'NONE'">{{ kindLabel(row.assignedKind) }}</span>
+            </td>
+            <td>
+              <span class="st-badge" [class.is-done]="row.status === 'Stocked'">
+                {{ row.status === 'Stocked' ? 'Đã vào Kho tổng' : 'Chờ phân loại' }}
+              </span>
+            </td>
+            <td class="c">
+              @if (row.status === 'PendingClassification') {
+                <button type="button" class="classify-btn" (click)="openClassifyModal(row)">
+                  <svg lucidePackageCheck aria-hidden="true"></svg><span>Phân loại &amp; Nhập kho</span>
+                </button>
+              } @else {
+                <span class="sub-txt">Hoàn tất</span>
+              }
+            </td>
+          </tr>
+        } @empty {
+          <tr><td colspan="8" class="empty-cell">Không có dòng hàng nào đang chờ phân loại.</td></tr>
+        }
+      </tbody>
+    </table>
+  </div>
+</div>
+
+@if (activeRow(); as row) {
+  <div class="modal-backdrop" (click)="activeRow.set(null)">
+    <div class="modal-card" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Phân loại &amp; Nhập kho chính thức</h3>
+        <button type="button" class="close-btn" (click)="activeRow.set(null)"><svg lucideX aria-hidden="true"></svg></button>
+      </div>
+      <div class="modal-body">
+        <div class="item-summary">
+          <div><b>{{ row.itemName }}</b> ({{ row.receivedQty | number:'1.0-2' }} {{ row.unit }})</div>
+          <div>Giá vốn nhập kho (chưa VAT): <b>{{ row.netUnitCost | number:'1.0-0' }} đ / {{ row.unit }}</b></div>
+        </div>
+
+        <label class="f-label">Chọn mục đích sử dụng hàng vừa nhập *</label>
+        <div class="kind-radio-grid">
+          <button type="button" class="kind-choice" [class.is-selected]="fKind() === 'MATERIAL'" (click)="fKind.set('MATERIAL')">
+            <b>Nguyên liệu pha chế</b>
+            <small>TK 152 · Lưu Kho tổng · Dùng trong Định mức món</small>
+          </button>
+          <button type="button" class="kind-choice" [class.is-selected]="fKind() === 'SUPPLY'" (click)="fKind.set('SUPPLY')">
+            <b>Vật tư / Bao bì</b>
+            <small>TK 153 · Ly nhựa, ống hút, túi đựng nội bộ</small>
+          </button>
+          <button type="button" class="kind-choice" [class.is-selected]="fKind() === 'RETAIL_1_1'" (click)="fKind.set('RETAIL_1_1')">
+            <b>Hàng bán thẳng 1-1</b>
+            <small>TK 156 · Vào Kho tổng &amp; Mở bán ngay</small>
+          </button>
+        </div>
+
+        @if (!row.targetVariantId) {
+          <label class="f-label">Mã hàng kho (để trống để tự sinh)</label>
+          <input type="text" class="f-input" placeholder="VD: NL-CAFE-01, SP-BANH-01..." [ngModel]="fNewCode()" (ngModelChange)="fNewCode.set($event)" />
+        }
+
+        @if (fKind() === 'RETAIL_1_1') {
+          <div class="two-col">
+            <div>
+              <label class="f-label">Giá bán niêm yết (đ) *</label>
+              <input type="number" class="f-input" min="0" [ngModel]="fSellPrice()" (ngModelChange)="fSellPrice.set(+$event)" />
+            </div>
+            <div>
+              <label class="f-label">Danh mục sản phẩm</label>
+              <select class="f-input" [ngModel]="fCategoryId()" (ngModelChange)="fCategoryId.set($event ? +$event : null)">
+                <option [ngValue]="null">-- Chưa phân loại --</option>
+                @for (c of categories(); track c.categoryId) {
+                  <option [value]="c.categoryId">{{ c.categoryName }}</option>
+                }
+              </select>
+            </div>
+          </div>
+        }
+
+        <label class="f-label">Ngưỡng cảnh báo tồn tối thiểu</label>
+        <input type="number" class="f-input" min="0" [ngModel]="fReorderLevel()" (ngModelChange)="fReorderLevel.set(+$event)" />
+      </div>
+      <div class="modal-foot">
+        <app-admin-button (clicked)="activeRow.set(null)"><span>Hủy</span></app-admin-button>
+        <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="confirmClassifyAndStock()">
+          <svg lucideCheck aria-hidden="true"></svg><span>Duyệt &amp; Nhập Kho Tổng</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}

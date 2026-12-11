@@ -16,11 +16,13 @@ import {
 } from '@lucide/angular';
 import { CustomerOrderService, DbCartItemDto } from '../../services/customer_order_service';
 import { CustomerAuthService } from '../../services/customer_auth_service';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 @Component({
   selector: 'app-widget-cart-drawer',
   imports: [
     CommonModule,
+    MediaFrameComponent,
     LucideShoppingBag,
     LucideX,
     LucideCoffee,

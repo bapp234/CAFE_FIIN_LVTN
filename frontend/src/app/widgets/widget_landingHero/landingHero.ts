@@ -13,11 +13,12 @@ import {
 import { isPlatformBrowser } from '@angular/common';
 import gsap from 'gsap';
 import { resolveBackendUrl } from '../../core/api_config';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { PublicCmsSectionDto } from '../../services/cms_public_service';
 
 @Component({
   selector: 'app-widget-landing-hero',
-  imports: [],
+  imports: [MediaFrameComponent],
   templateUrl: './landingHero.html',
   styleUrl: './landingHero.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,12 +34,12 @@ export class WidgetLandingHero {
 
   readonly heroImage = computed<string>(() => {
     const sec = this.section();
-    const url = sec?.imageUrl || sec?.banners?.[0]?.imageUrl || '/assets/images/hero/slide-01-desktop.webp';
-    return resolveBackendUrl(url);
+    const url = (sec?.imageUrl || sec?.banners?.[0]?.imageUrl || '').trim();
+    return url ? resolveBackendUrl(url) : '';
   });
 
   readonly heroAlt = computed<string>(
-    () => this.section()?.title || 'Không gian và cà phê phin truyền thống Cà Phê Fiin',
+    () => this.section()?.title || '',
   );
 
   readonly marqueeItems = computed<string[]>(() => {
@@ -46,7 +47,7 @@ export class WidgetLandingHero {
     if (sub) {
       return sub.split('•').map((s) => s.trim()).filter(Boolean);
     }
-    return ['CÀ PHÊ PHIN TRUYỀN THỐNG', 'HƯƠNG VỊ SÀI GÒN XƯA', 'RANG XAY MỖI NGÀY', 'ĐẬM ĐÀ BẢN SẮC'];
+    return [];
   });
 
   constructor() {

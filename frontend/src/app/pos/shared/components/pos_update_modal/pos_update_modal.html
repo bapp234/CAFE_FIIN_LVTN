@@ -1,0 +1,128 @@
+@if (updater.showModal()) {
+  <div class="upd-backdrop" (click)="updater.closeModal()">
+    <section
+      class="upd-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="posUpdateModalTitle"
+      (click)="$event.stopPropagation()">
+      <header class="upd-head">
+        <div>
+          <h2 id="posUpdateModalTitle" class="upd-title">Cập nhật &amp; Kết nối POS Desktop</h2>
+          <p class="upd-sub">
+            Phiên bản hiện tại: <strong>v{{ updater.currentVersion() }}</strong>
+            · Nguồn: <span>{{ updater.repo() }}</span>
+          </p>
+        </div>
+        <button
+          type="button"
+          class="upd-close"
+          [disabled]="updater.status() === 'applying'"
+          (click)="updater.closeModal()"
+          aria-label="Đóng">
+          ✕
+        </button>
+      </header>
+
+      <div class="upd-body">
+        <!-- Khối 1: Kiểm tra & Tải cập nhật từ GitHub Releases -->
+        <div class="upd-card">
+          <div class="upd-card-head">
+            <span class="upd-card-label">Cập nhật tự động qua GitHub Releases</span>
+            <span
+              class="upd-pill"
+              [class.pill-ok]="updater.status() === 'up_to_date'"
+              [class.pill-new]="updater.status() === 'available'"
+              [class.pill-err]="updater.status() === 'error'">
+              @switch (updater.status()) {
+                @case ('checking') { Đang kiểm tra... }
+                @case ('up_to_date') { Mới nhất }
+                @case ('available') { Có bản mới v{{ updater.latestVersion() }} }
+                @case ('downloading') { Đang tải {{ updater.progressPercent() }}% }
+                @case ('applying') { Đang cài đặt &amp; khởi động lại... }
+                @case ('error') { Lỗi cập nhật }
+                @default { {{ updater.isDesktop() ? 'Sẵn sàng' : 'Chế độ Web' }} }
+              }
+            </span>
+          </div>
+
+          @if (updater.statusMessage()) {
+            <p class="upd-msg">{{ updater.statusMessage() }}</p>
+          }
+
+          @if (updater.status() === 'available') {
+            <div class="upd-release-box">
+              <div class="upd-release-meta">
+                <strong>{{ updater.releaseTag() || ('pos-v' + updater.latestVersion()) }}</strong>
+                @if (updater.downloadSizeBytes() > 0) {
+                  <span>{{ updater.formatBytes(updater.downloadSizeBytes()) }}</span>
+                }
+              </div>
+              @if (updater.releaseNotes()) {
+                <pre class="upd-notes">{{ updater.releaseNotes() }}</pre>
+              }
+            </div>
+          }
+
+          @if (updater.status() === 'downloading' || updater.status() === 'applying') {
+            <div class="upd-progress-track" role="progressbar" [attr.aria-valuenow]="updater.progressPercent()">
+              <div class="upd-progress-fill" [style.width.%]="updater.progressPercent()"></div>
+            </div>
+          }
+
+          <div class="upd-actions">
+            <button
+              type="button"
+              class="upd-btn upd-btn-secondary"
+              [disabled]="updater.isBusy()"
+              (click)="updater.checkForUpdates()">
+              Kiểm tra bản mới
+            </button>
+
+            @if (updater.status() === 'available') {
+              <button
+                type="button"
+                class="upd-btn upd-btn-primary"
+                [disabled]="updater.isBusy()"
+                (click)="updater.downloadAndInstallUpdate()">
+                Cập nhật ngay &amp; Khởi động lại
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- Khối 2: Cấu hình URL Backend API không cần build lại -->
+        <div class="upd-card">
+          <div class="upd-card-head">
+            <span class="upd-card-label">Địa chỉ máy chủ Backend API</span>
+          </div>
+          <p class="upd-hint">
+            Đổi sang IP LAN hoặc tên miền máy chủ bất kỳ lúc nào mà không cần đóng gói lại app POS.
+          </p>
+          <div class="upd-url-row">
+            <input
+              type="url"
+              class="upd-input"
+              placeholder="http://localhost:5107"
+              [ngModel]="backendUrlDraft()"
+              (ngModelChange)="backendUrlDraft.set($event)" />
+            <button
+              type="button"
+              class="upd-btn upd-btn-secondary"
+              (click)="updater.saveBackendUrl(backendUrlDraft())">
+              Lưu URL
+            </button>
+          </div>
+          @if (updater.backendSavedNotice()) {
+            <div class="upd-saved-row">
+              <span>{{ updater.backendSavedNotice() }}</span>
+              @if (updater.isDesktop()) {
+                <button type="button" class="upd-link-btn" (click)="reloadPosWindow()">Tải lại POS</button>
+              }
+            </div>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
+}

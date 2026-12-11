@@ -1,0 +1,113 @@
+@reference "../../../../../styles.css";
+
+.pos-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 55;
+  background-color: rgba(28, 21, 18, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.pos-modal {
+  width: 100%;
+  max-width: 440px;
+  background-color: var(--color-trang);
+  border: 2px solid var(--color-nau-dam);
+  border-radius: 3px;
+  overflow: hidden;
+  font-family: var(--font-ui);
+}
+
+.pos-modal-head {
+  padding: 12px 16px;
+  background-color: var(--color-nau-dam);
+  color: var(--color-be);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pos-modal-head h3 {
+  margin: 0;
+  font-size: 0.95rem;
+}
+
+.pos-close-btn {
+  background: transparent;
+  border: none;
+  color: var(--color-be);
+  cursor: pointer;
+}
+
+.pos-modal-body {
+  padding: 14px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pos-modal-foot {
+  padding: 10px 16px;
+  background-color: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.pos-field {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.pos-field label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-nau-xam);
+}
+
+.pos-input {
+  height: 36px;
+  padding: 0 10px;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 3px;
+  font-size: 0.85rem;
+}
+
+.pos-muted {
+  margin: 0;
+  font-size: 0.8rem;
+  color: var(--color-nau-xam);
+}
+
+.pos-danger {
+  color: var(--color-do);
+  font-weight: 600;
+}
+
+.pos-btn-secondary,
+.pos-btn-danger {
+  height: 38px;
+  padding: 0 14px;
+  border-radius: 3px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.pos-btn-secondary {
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+}
+
+.pos-btn-danger {
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  border: none;
+}

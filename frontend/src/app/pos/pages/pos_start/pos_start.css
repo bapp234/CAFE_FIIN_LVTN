@@ -1,0 +1,479 @@
+@reference "../../../../styles.css";
+
+.lock-shell {
+  height: 100dvh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-nau-dam);
+  color: var(--color-be);
+  font-family: var(--font-ui);
+  overflow: hidden;
+}
+
+/* ==================== TOP BAR ==================== */
+.lock-topbar {
+  padding: 14px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  border-bottom: 1px solid rgba(242, 232, 208, 0.12);
+  flex-shrink: 0;
+}
+
+.brand-lockup {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.brand-icon {
+  width: 34px;
+  height: 34px;
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.brand-name {
+  font-family: var(--font-heading);
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-trang);
+}
+
+.terminal-tag {
+  padding: 3px 8px;
+  border: 1px solid rgba(242, 232, 208, 0.24);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-vang-chanh);
+}
+
+.topbar-clock {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.clock-date {
+  font-size: 0.8rem;
+  color: rgba(242, 232, 208, 0.72);
+  text-transform: capitalize;
+}
+
+.clock-time {
+  font-family: var(--font-heading);
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: var(--color-trang);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== CENTERED PIN CARD ==================== */
+.lock-center {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+}
+
+.pin-card {
+  width: 100%;
+  max-width: 360px;
+  padding: 26px 26px 24px;
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  border-top: 4px solid var(--color-nau-dat);
+  box-shadow: 0 22px 48px rgba(0, 0, 0, 0.32);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.open-shift-card {
+  max-width: 440px;
+}
+
+.pin-card-head {
+  text-align: center;
+}
+
+.pin-title {
+  font-family: var(--font-heading);
+  font-size: 1.25rem;
+  font-weight: 800;
+  color: var(--color-nau-dam);
+  letter-spacing: 0.02em;
+}
+
+/* 4 SQUARE PIN SLOTS */
+.pin-display {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+}
+
+.pin-slot {
+  width: 50px;
+  height: 54px;
+  border: 1.5px solid var(--color-vien-co);
+  background-color: var(--color-be-card);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: border-color 0.12s ease, background-color 0.12s ease;
+}
+
+.pin-slot.current {
+  border-color: var(--color-nau-dat);
+  background-color: var(--color-trang);
+}
+
+.pin-slot.filled {
+  border-color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+}
+
+.pin-pip {
+  width: 12px;
+  height: 12px;
+  background-color: var(--color-nau-dam);
+}
+
+.pin-display.shake {
+  animation: pin-shake 0.34s ease;
+}
+
+@keyframes pin-shake {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-8px); }
+  50% { transform: translateX(8px); }
+  75% { transform: translateX(-6px); }
+}
+
+.auth-error {
+  text-align: center;
+  padding: 8px 10px;
+  background-color: rgba(155, 45, 32, 0.1);
+  color: var(--color-do);
+  border-left: 3px solid var(--color-do);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.keypad-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.key-btn {
+  height: 58px;
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-family: var(--font-heading);
+  font-size: 1.38rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+}
+
+.key-btn:hover {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-dat);
+}
+
+.key-btn:active {
+  transform: scale(0.97);
+}
+
+.key-muted {
+  font-family: var(--font-ui);
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-nau-xam);
+  background-color: var(--color-trang);
+}
+
+/* ==================== OPEN SHIFT STEP ==================== */
+.back-link {
+  align-self: flex-start;
+  padding: 0;
+  background: transparent;
+  border: none;
+  color: var(--color-nau-dat);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.shift-head h1 {
+  margin: 0 0 4px;
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 800;
+  color: var(--color-nau-dam);
+}
+
+.shift-head p {
+  margin: 0;
+  font-size: 0.84rem;
+  color: var(--color-nau-xam);
+}
+
+.float-box,
+.note-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.float-label {
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.float-value {
+  font-family: var(--font-heading);
+  font-size: 1.9rem;
+  font-weight: 800;
+  color: var(--color-do);
+  font-variant-numeric: tabular-nums;
+}
+
+.float-input,
+.note-input {
+  height: 42px;
+  padding: 0 12px;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-size: 0.88rem;
+  outline: none;
+}
+
+.float-input:focus,
+.note-input:focus {
+  background-color: var(--color-trang);
+  border-color: var(--color-nau-dat);
+}
+
+.float-input::-webkit-outer-spin-button,
+.float-input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.float-input {
+  -moz-appearance: textfield;
+}
+
+.quick-float-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.float-chip {
+  height: 36px;
+  padding: 0 11px;
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.float-chip.active {
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+  border-color: var(--color-nau-dat);
+}
+
+.open-shift-cta {
+  height: 48px;
+  padding: 0 18px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  border: none;
+  border-radius: 0;
+  font-size: 0.9rem;
+  font-weight: 800;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.open-shift-cta:hover {
+  background-color: var(--color-do-hover);
+}
+
+/* ==================== BOTTOM CONNECTION SELF-CHECK BAR ==================== */
+.lock-footer {
+  background-color: rgba(20, 14, 11, 0.55);
+  border-top: 1px solid rgba(242, 232, 208, 0.12);
+  flex-shrink: 0;
+}
+
+.conn-progress-track {
+  width: 100%;
+  height: 3px;
+  background-color: rgba(242, 232, 208, 0.12);
+  overflow: hidden;
+}
+
+.conn-progress-fill {
+  height: 100%;
+  background-color: var(--color-nau-dat);
+  transition: width 0.35s ease, background-color 0.25s ease;
+}
+
+.conn-progress-fill.done {
+  background-color: var(--color-xanh-nhat);
+}
+
+.footer-bar {
+  padding: 10px 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.conn-summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-trang);
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  background-color: var(--color-xanh-nhat);
+}
+
+.conn-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.conn-chip {
+  height: 28px;
+  padding: 0 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background-color: rgba(255, 253, 247, 0.06);
+  border: 1px solid rgba(242, 232, 208, 0.14);
+  color: rgba(242, 232, 208, 0.8);
+  font-size: 0.73rem;
+  font-family: inherit;
+}
+
+button.conn-chip {
+  cursor: pointer;
+}
+
+button.conn-chip:hover {
+  border-color: rgba(242, 232, 208, 0.32);
+}
+
+.st {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-weight: 700;
+}
+
+.st.checking {
+  color: var(--color-vang-chanh);
+}
+
+.st.ok {
+  color: var(--color-xanh-nhat);
+}
+
+.st.warn {
+  color: var(--color-nau-dat);
+}
+
+.recheck-btn {
+  height: 28px;
+  padding: 0 10px;
+  background-color: rgba(255, 253, 247, 0.1);
+  color: var(--color-be);
+  border: 1px solid rgba(242, 232, 208, 0.25);
+  border-radius: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.recheck-btn:hover {
+  background-color: rgba(255, 253, 247, 0.18);
+}
+
+.conn-spinner,
+.mini-spin {
+  display: inline-block;
+  border-radius: 50%;
+  border-style: solid;
+  border-color: rgba(242, 232, 208, 0.25);
+  border-top-color: var(--color-vang-chanh);
+  animation: connSpin 0.65s linear infinite;
+}
+
+.conn-spinner {
+  width: 12px;
+  height: 12px;
+  border-width: 2px;
+}
+
+.mini-spin {
+  width: 10px;
+  height: 10px;
+  border-width: 1.8px;
+}
+
+@keyframes connSpin {
+  to { transform: rotate(360deg); }
+}
+
+@media (max-width: 640px) {
+  .clock-date {
+    display: none;
+  }
+
+  .lock-topbar,
+  .footer-bar {
+    padding: 10px 14px;
+  }
+}

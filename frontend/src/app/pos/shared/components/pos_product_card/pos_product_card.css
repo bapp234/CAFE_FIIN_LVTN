@@ -1,0 +1,97 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: flex;
+}
+
+.product-card {
+  width: 100%;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  cursor: pointer;
+  transition: border-color 0.14s ease, transform 0.12s ease, box-shadow 0.14s ease;
+}
+
+.product-card:hover {
+  border-color: var(--color-nau-dam);
+  box-shadow: 0 6px 16px rgba(28, 21, 18, 0.1);
+  transform: translateY(-2px);
+}
+
+.product-card:active {
+  transform: translateY(0);
+}
+
+.product-card.sold-out {
+  opacity: 0.54;
+}
+
+.prod-visual {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  background-color: var(--color-be-card);
+  border-bottom: 1px solid rgba(107, 97, 87, 0.16);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  --art-size: 48px;
+}
+
+.prod-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.soldout-overlay {
+  position: absolute;
+  inset: 0;
+  background-color: rgba(28, 21, 18, 0.56);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.soldout-pill {
+  padding: 4px 10px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  border-radius: 99px;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.prod-body {
+  padding: 10px 11px 11px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 6px;
+  flex: 1;
+}
+
+.prod-name {
+  font-size: 0.88rem;
+  font-weight: 700;
+  line-height: 1.32;
+  color: var(--color-den);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  min-height: 2.64em;
+}
+
+.prod-price {
+  font-size: 0.98rem;
+  font-weight: 800;
+  color: var(--color-do);
+  letter-spacing: -0.01em;
+}

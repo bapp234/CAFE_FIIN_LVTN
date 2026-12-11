@@ -1,0 +1,212 @@
+<aside class="cart-pane" aria-label="Hóa đơn thu ngân">
+  @if (pos.activeOrder(); as order) {
+  <!-- TIER 1: 2-STRIP PRO BILL HEADER (KiotViet Multi-Order Tabs + Square/Loyverse Info Strip) -->
+  <header class="cart-header">
+    <!-- Strip 1: Parallel Draft Tabs -->
+    <div class="bill-tabs-bar" role="tablist" aria-label="Danh sách đơn nháp">
+      <div class="bill-tabs-scroll">
+        @for (tab of pos.counterDraftTabs(); track tab.clientOrderId; let i = $index) {
+        @let isActive = pos.activeOrderId() === tab.clientOrderId;
+        @let label = orderTabLabel(tab, i);
+        <div role="tab" tabindex="0" class="bill-tab" [class.active]="isActive"
+          [class.is-table]="tab.orderType === 'DineIn'" [attr.aria-selected]="isActive"
+          (click)="pos.selectActiveOrder(tab.clientOrderId)" (keydown.enter)="pos.selectActiveOrder(tab.clientOrderId)">
+          @if (renamingOrderId() === tab.clientOrderId && tab.orderType !== 'DineIn') {
+          <input type="text" class="tab-rename-input" [(ngModel)]="renameDraftText" (click)="$event.stopPropagation()"
+            (blur)="commitRenameTab(tab.clientOrderId)" (keydown.enter)="commitRenameTab(tab.clientOrderId)"
+            (keydown.escape)="renamingOrderId.set(null)" />
+          } @else {
+          <span class="tab-label" [title]="tab.orderType === 'DineIn' ? label : 'Nhấp đúp để đổi tên đơn'"
+            (dblclick)="tab.orderType !== 'DineIn' && startRenameTab($event, tab.clientOrderId, label)">
+            {{ label }}
+          </span>
+          }
+
+          @if (tab.orderType !== 'DineIn' && pos.counterDraftTabs().length > 1) {
+          <button type="button" class="tab-close-btn" title="Đóng đơn nháp" aria-label="Đóng đơn nháp"
+            (click)="closeTab($event, tab.clientOrderId)">
+            ×
+          </button>
+          }
+        </div>
+        }
+      </div>
+
+      <button type="button" class="tab-add-btn" title="Mở thêm đơn nháp song song (giữ đơn hiện tại)"
+        aria-label="Tạo thêm đơn nháp" (click)="pos.startTakeAwayOrder()">
+        +
+      </button>
+    </div>
+
+    <!-- Strip 2: Total Items + Clear Order (grouped close together) -->
+    <div class="bill-info-strip">
+      <span class="meta-count">Tổng món: <strong>{{ activeItemCount() }}</strong></span>
+      @if (config.enableFloorMap()) {
+      <button type="button" class="btn-assign-target" [class.assigned]="order.tableId !== null"
+        (click)="showAssignModal.set(true)">
+        {{ serviceTargetLabel() }}
+      </button>
+      }
+      @if (hasDraftItems()) {
+      <button type="button" class="btn-remove-solid" title="Xóa toàn bộ món nháp trong đơn này"
+        (click)="clearDraftCart()">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M3 6h18" />
+          <path d="M8 6V4h8v2" />
+          <path d="M19 6l-1 14H6L5 6" />
+        </svg>
+        <span>Xóa đơn</span>
+      </button>
+      }
+    </div>
+  </header>
+
+  <!-- TIER 2: EDITORIAL RECEIPT LINE ITEMS -->
+  <div class="cart-items">
+    @if (order.items.length === 0) {
+    <div class="empty-msg">
+      Chạm vào món bên trái để thêm vào đơn.
+    </div>
+    }
+    @for (item of order.items; track item.clientItemId) {
+    <div class="cart-row" [class.sent]="item.kdsStatus !== 'Draft' && item.kdsStatus !== 'Voided'"
+      [class.voided]="item.kdsStatus === 'Voided'">
+      <div class="item-main-row">
+        <!-- Left: Name + Qty on Top | Size + Price on Bottom | 1-line Ellipsis Note -->
+        <div class="item-left-col">
+          <div class="item-title-row">
+            <div class="item-title-line">
+              <span class="item-name" [title]="item.productName">{{ item.productName }}</span>
+              @if (item.kdsStatus !== 'Draft') {
+              <span class="kds-pill" [attr.data-status]="item.kdsStatus">{{ kdsLabel(item.kdsStatus) }}</span>
+              }
+            </div>
+
+            @if (item.kdsStatus !== 'Voided') {
+            @if (item.kdsStatus === 'Draft') {
+            <div class="qty-pill" role="group" aria-label="Điều chỉnh số lượng">
+              <button type="button" class="qty-step" aria-label="Giảm số lượng"
+                (click)="pos.updateDraftItemQty(item.clientItemId, -1)">−</button>
+              <span class="qty-num">{{ item.quantity }}</span>
+              <button type="button" class="qty-step" aria-label="Tăng số lượng"
+                (click)="pos.updateDraftItemQty(item.clientItemId, 1)">+</button>
+            </div>
+            } @else {
+            <span class="qty-locked">×{{ item.quantity }}</span>
+            }
+            }
+          </div>
+
+          <div class="item-price-inline">
+            <span class="item-size-tag">{{ item.sizeName }}</span>
+            <strong class="item-price">{{ pos.fmt(pos.calcLineTotal(item)) }}</strong>
+          </div>
+
+          @if (hasCustomModifiers(item)) {
+          <button type="button" class="item-note-preview" [class.expanded]="isNoteExpanded(item.clientItemId)"
+            [attr.aria-expanded]="isNoteExpanded(item.clientItemId)" title="Chạm để xem đầy đủ hoặc thu gọn ghi chú"
+            (click)="toggleNoteExpand(item.clientItemId)">
+            @if (modifierParts(item).length > 0) {
+            <span class="meta-mods">{{ modifierParts(item).join(' · ') }}</span>
+            }
+            @if (item.notes) {
+            @if (modifierParts(item).length > 0) { · }
+            <span class="meta-note">"{{ item.notes }}"</span>
+            }
+          </button>
+          }
+        </div>
+
+        <!-- Right: Ghi chú stacked on top of Gỡ món -->
+        @if (item.kdsStatus !== 'Voided') {
+        <div class="item-right-ops">
+          @if (item.kdsStatus === 'Draft') {
+          <button type="button" class="btn-note-solid" (click)="openExpandItem(item)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M12 20h9" />
+              <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+            </svg>
+            <span>Ghi chú</span>
+          </button>
+          }
+          <button type="button" class="btn-remove-solid" title="Xóa / Gỡ món khỏi đơn" (click)="onVoidClick(item)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M3 6h18" />
+              <path d="M8 6V4h8v2" />
+              <path d="M19 6l-1 14H6L5 6" />
+            </svg>
+            <span>Gỡ món</span>
+          </button>
+          @if (order.orderType === 'DineIn') {
+          <button type="button" class="btn-split-op" (click)="openSplit(item)">Tách</button>
+          }
+        </div>
+        }
+      </div>
+
+      @if (item.voidReason) {
+      <div class="void-note">Đã hủy: {{ item.voidReason }}</div>
+      }
+    </div>
+    }
+  </div>
+
+  <!-- TIER 3: CLEAN ACTION-ONLY FOOTER (Totals/VAT/Promo live in Payment Modal) -->
+  <footer class="cart-footer">
+    <div class="footer-action-bar">
+      <button type="button" class="btn-checkout" [disabled]="activeItemCount() === 0" (click)="openPayment()">
+        <span class="checkout-label">THANH TOÁN</span>
+      </button>
+    </div>
+  </footer>
+  } @else {
+  <div class="empty-cart">
+    <h3>Chưa chọn bàn / đơn hàng</h3>
+    <p>Chọn bàn ở <strong>Sơ đồ bàn</strong> hoặc tạo nhanh đơn mang về để bắt đầu bán.</p>
+    <div class="empty-actions">
+      <app-admin-button (clicked)="goToFloor()">Mở sơ đồ bàn</app-admin-button>
+      <app-admin-button bgColor="var(--color-nau-dat)" textColor="var(--color-trang)"
+        (clicked)="pos.startTakeAwayOrder()">
+        + Tạo đơn mang về
+      </app-admin-button>
+    </div>
+  </div>
+  }
+</aside>
+
+<!-- SPLIT ITEM MODAL -->
+<app-admin-modal [isOpen]="tableModalMode() === 'split'" mode="form" size="md" variant="primary"
+  [title]="tableModalTitle()" [subtitle]="tableModalSubtitle()" confirmText="Xác nhận tách" cancelText="Đóng"
+  (confirm)="confirmSplit()" (cancel)="tableModalMode.set(null)">
+  @if (splitTargetItem(); as sItem) {
+  <p class="split-desc">Tách <strong>{{ sItem.productName }}</strong> (hiện có {{ sItem.quantity }}) sang bill mới:</p>
+  <div class="split-row">
+    <span class="split-label">Số lượng cần tách</span>
+    <div class="slim-stepper">
+      <button type="button" class="step-btn" aria-label="Giảm số lượng tách"
+        (click)="splitQty = splitQty > 1 ? splitQty - 1 : 1">−</button>
+      <span class="qty-val">{{ splitQty }}</span>
+      <button type="button" class="step-btn" aria-label="Tăng số lượng tách"
+        (click)="splitQty = splitQty < sItem.quantity ? splitQty + 1 : sItem.quantity">+</button>
+    </div>
+  </div>
+  }
+</app-admin-modal>
+<app-admin-modal [isOpen]="showAssignModal()" mode="form" size="md" [hideFooter]="true" title="Gắn thẻ bàn"
+  (cancel)="showAssignModal.set(false)">
+  <div class="assign-section">
+    <p class="assign-title">Chọn thẻ bàn (cố định hoặc cắm bàn)</p>
+    <div class="assign-grid">
+      @for (t of pos.tables(); track t.tableId) {
+      <button type="button" class="assign-chip" [class.active]="pos.activeOrder()?.tableId === t.tableId"
+        (click)="assignTable(t.tableId)">{{ t.tableName }}</button>
+      }
+    </div>
+  </div>
+  <button type="button" class="assign-clear-btn" (click)="clearTableAssignment()">Tại quầy / Mang về (Bỏ gắn)</button>
+</app-admin-modal>
+<!-- SHARED MODALS -->
+<app-pos-modifier-modal [product]="modifierProduct()" [editingItem]="editingOrderItem()"
+  (closed)="closeModifierModal()" />
+<app-pos-pin-void-modal [item]="voidTargetItem()" (closed)="voidTargetItem.set(null)" />
+<app-pos-payment-modal [open]="showPaymentModal()" (closed)="showPaymentModal.set(false)" />

@@ -12,7 +12,13 @@
     <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
       <svg lucideDownload aria-hidden="true"></svg><span>Xuất Excel</span>
     </app-admin-button>
-    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="addNewRow()">
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      [disabled]="hasUnsavedNewRow() || isSaving()"
+      [title]="hasUnsavedNewRow() ? 'Vui lòng lưu hoặc hủy dòng NCC đang nhập trước khi thêm mới' : 'Thêm NCC mới'"
+      (clicked)="addNewRow()"
+    >
       <svg lucidePlus aria-hidden="true"></svg><span>Thêm NCC</span>
     </app-admin-button>
   </div>
@@ -33,8 +39,11 @@
     [cellTemplates]="{
       supplierCode: codeTpl,
       supplierName: nameTpl,
+      taxCode: taxTpl,
       contactPerson: contactTpl,
       phone: phoneTpl,
+      bankName: bankNameTpl,
+      bankAccountNo: bankNoTpl,
       address: addrTpl,
       currentDebt: debtTpl,
       isActive: activeTpl
@@ -60,6 +69,12 @@
     <input type="text" class="ghost-input is-name" placeholder="Tên nhà cung cấp..." [(ngModel)]="item.supplierName" (ngModelChange)="markDirty(item)" />
   </div>
 </ng-template>
+<ng-template #taxTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
+    <input type="text" class="ghost-input is-code" placeholder="0312345678" [(ngModel)]="item.taxCode" (ngModelChange)="markDirty(item)" />
+  </div>
+</ng-template>
 <ng-template #contactTpl let-row="row">
   @let item = getRaw(row);
   <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
@@ -72,6 +87,18 @@
     <input type="text" class="ghost-input" [(ngModel)]="item.phone" (ngModelChange)="markDirty(item)" />
   </div>
 </ng-template>
+<ng-template #bankNameTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
+    <input type="text" class="ghost-input" placeholder="Vietcombank..." [(ngModel)]="item.bankName" (ngModelChange)="markDirty(item)" />
+  </div>
+</ng-template>
+<ng-template #bankNoTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
+    <input type="text" class="ghost-input is-code" placeholder="Số TK..." [(ngModel)]="item.bankAccountNo" (ngModelChange)="markDirty(item)" />
+  </div>
+</ng-template>
 <ng-template #addrTpl let-row="row">
   @let item = getRaw(row);
   <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
@@ -80,9 +107,7 @@
 </ng-template>
 <ng-template #debtTpl let-row="row">
   @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <input type="number" class="ghost-input is-num" [(ngModel)]="item.currentDebt" (ngModelChange)="markDirty(item)" />
-  </div>
+  <span style="font-weight: 700; color: var(--color-do)">{{ item.currentDebt | number:'1.0-0' }} đ</span>
 </ng-template>
 <ng-template #activeTpl let-row="row">
   @let item = getRaw(row);

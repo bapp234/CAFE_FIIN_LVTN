@@ -1,8 +1,24 @@
+export interface FiinPosDesktopRuntime {
+  isDesktop: boolean;
+  apiOrigin?: string;
+  version?: string;
+  backendUrl?: string;
+  repo?: string;
+}
+
+function resolveDesktopRuntime(): FiinPosDesktopRuntime | undefined {
+  return (globalThis as { __FIIN_POS_DESKTOP__?: FiinPosDesktopRuntime }).__FIIN_POS_DESKTOP__;
+}
+
+const desktopRuntime = resolveDesktopRuntime();
+
 /**
- * Cấu hình endpoint Backend tập trung cho toàn bộ Frontend (Admin Portal & Customer Storefront).
- * Khi đổi port hoặc deploy domain thật, chỉ cần sửa duy nhất tại đây.
+ * Cấu hình endpoint Backend tập trung cho toàn bộ Frontend (Admin Portal, Customer Storefront & POS).
+ * - Khi chạy trong app POS Desktop (WPF WebView2), `apiOrigin` là chuỗi rỗng ('') để đi qua local proxy cùng origin
+ *   (giữ nguyên HttpOnly Cookie & tránh lỗi CORS/Mixed-Content).
+ * - Khi chạy Web Dev, mặc định trỏ tới http://localhost:5107.
  */
-export const API_ORIGIN = 'http://localhost:5107';
+export const API_ORIGIN = desktopRuntime?.apiOrigin !== undefined ? desktopRuntime.apiOrigin : 'http://localhost:5107';
 export const API_V1_URL = `${API_ORIGIN}/api/v1`;
 
 export function resolveBackendUrl(pathOrUrl: string | null | undefined): string {

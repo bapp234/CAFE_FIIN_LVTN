@@ -80,6 +80,8 @@
 .combo-panel {
     position: fixed;
     z-index: 1200;
+    display: flex;
+    flex-direction: column;
     width: max-content;
     max-width: min(22rem, calc(100vw - 1rem));
     background-color: var(--color-trang, #ffffff);
@@ -107,6 +109,8 @@
 }
 
 .combo-list {
+    flex: 1;
+    min-height: 0;
     max-height: 14rem;
     margin: 0;
     padding: 0.25rem 0;

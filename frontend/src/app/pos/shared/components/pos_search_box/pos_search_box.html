@@ -1,0 +1,23 @@
+<div class="pos-search-box">
+  <svg class="pos-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+    <circle cx="11" cy="11" r="7" />
+    <line x1="21" y1="21" x2="16.65" y2="16.65" />
+  </svg>
+  <input
+    #searchInput
+    type="text"
+    class="pos-search-input"
+    [placeholder]="placeholder()"
+    [attr.aria-label]="ariaLabel()"
+    (input)="onInput(searchInput.value)"
+    (keydown.enter)="onSearch(searchInput.value)" />
+  @if (currentValue()) {
+    <button
+      type="button"
+      class="pos-search-clear"
+      aria-label="Xóa từ khóa tìm kiếm"
+      (click)="clear(searchInput)">
+      ✕
+    </button>
+  }
+</div>

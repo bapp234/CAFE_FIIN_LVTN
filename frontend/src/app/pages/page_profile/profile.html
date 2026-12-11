@@ -19,10 +19,6 @@
         <p>Đang tải thông tin tài khoản...</p>
       </section>
       } @else if (profile(); as p) {
-      @if (isFallbackPreview()) {
-
-      }
-
       <div class="profile-grid">
         <!-- Sidebar bên trái -->
         <aside class="profile-card summary-card">
@@ -340,7 +336,7 @@
             <div class="cart-list">
               @for (item of cartItems(); track item.cartItemId) {
               <article class="cart-row-card">
-                <img [src]="item.imageUrl" [alt]="item.productName" class="cart-row-thumb" />
+                <app-media-frame [src]="item.imageUrl" [alt]="item.productName" class="cart-row-thumb" />
                 <div class="cart-row-info">
                   <h4 class="cart-row-title">{{ item.productName }} (Size {{ item.sizeName }})</h4>
                   <p class="cart-row-sub">
@@ -371,10 +367,19 @@
                 </div>
 
                 <div class="checkout-field">
+                  <label for="payment-method-select" class="checkout-label">Phương thức thanh toán</label>
+                  <select id="payment-method-select" class="checkout-select" [ngModel]="selectedPaymentMethod()"
+                    (ngModelChange)="onPaymentMethodChange($event)">
+                    <option value="VietQR">Chuyển khoản VietQR (Quét mã thanh toán ngay)</option>
+                    <option value="Cash">Tiền mặt khi nhận hàng / tại quầy (COD)</option>
+                  </select>
+                </div>
+
+                <div class="checkout-field checkout-field-full">
                   <label for="voucher-select" class="checkout-label">Áp dụng Voucher trong ví</label>
                   <select id="voucher-select" class="checkout-select" [ngModel]="selectedCustomerVoucherId()"
                     (ngModelChange)="selectedCustomerVoucherId.set($event ? +$event : null)">
-                    <option [ngValue]="null">-- Không dùng voucher --</option>
+                    <option [ngValue]="null">{{ availableCustomerVouchers().length === 0 ? 'Chưa có voucher' : 'Không dùng voucher' }}</option>
                     @for (cv of availableCustomerVouchers(); track cv.customerVoucherId) {
                     <option [ngValue]="cv.customerVoucherId">
                       {{ cv.voucherCode }} - {{ cv.voucherName }} (Tối thiểu {{ formatCurrency(cv.minOrderAmount) }})
@@ -404,7 +409,8 @@
               </div>
 
               <div class="form-actions">
-                <app-button-order type="button" [text]="placingOrder() ? 'Đang gửi đơn...' : 'Đặt hàng ngay'"
+                <app-button-order type="button"
+                  [text]="placingOrder() ? 'Đang gửi đơn...' : (selectedPaymentMethod() === 'VietQR' ? 'Đặt hàng & Thanh toán VietQR' : 'Đặt hàng (Thanh toán COD)')"
                   (click)="placeOrder()">
                 </app-button-order>
               </div>
@@ -421,10 +427,15 @@
                 <h2 class="section-heading">Đơn hàng của tôi</h2>
                 <p class="section-desc">Theo dõi trạng thái Lên món → Làm món → Giao món → Hoàn thành.</p>
               </div>
-              <button type="button" class="btn-outline" (click)="navigateToMenu()">
-                <svg lucidePlus class="btn-icon" aria-hidden="true"></svg>
-                <span>Đặt đơn mới</span>
-              </button>
+              <div class="order-actions">
+                <button type="button" class="btn-outline" (click)="refreshOrdersNow()">
+                  <span>Cập nhật trạng thái</span>
+                </button>
+                <button type="button" class="btn-outline" (click)="navigateToMenu()">
+                  <svg lucidePlus class="btn-icon" aria-hidden="true"></svg>
+                  <span>Đặt đơn mới</span>
+                </button>
+              </div>
             </div>
 
             @if (myOrders().length === 0) {
@@ -464,6 +475,12 @@
                   </div>
 
                   <div class="order-actions">
+                    @if (ord.paymentStatus !== 'Paid' && ord.orderStatus !== 'Cancelled' && ord.orderStatus !== 'Completed') {
+                    <button type="button" class="btn-pay-qr"
+                      (click)="openPaymentModal(ord)">
+                      Thanh toán VietQR
+                    </button>
+                    }
                     @if (canCancelDirectly(ord.orderStatus)) {
                     <button type="button" class="btn-danger-outline" [disabled]="cancellingOrderId() === ord.orderId"
                       (click)="cancelOrReturnOrder(ord)">
@@ -493,7 +510,7 @@
       } @else {
       <section class="profile-card">
         <p class="profile-alert profile-alert-error" role="alert">
-          {{ errorMsg() || 'Không tải được dữ liệu tài khoản.' }}
+          {{ errorMsg() || 'Chưa có thông tin' }}
         </p>
       </section>
       }
@@ -501,4 +518,59 @@
   </main>
 
   <app-widget-landing-footer></app-widget-landing-footer>
+
+  @if (payingOrder(); as payTarget) {
+  <div class="pay-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="pay-modal-title">
+    <div class="pay-modal-card">
+      <div class="pay-modal-head">
+        <div>
+          <p class="pay-modal-kicker">CỔNG THANH TOÁN TRỰC TUYẾN</p>
+          <h3 id="pay-modal-title" class="pay-modal-title">Chuyển khoản VietQR · {{ payTarget.orderCode }}</h3>
+        </div>
+        <button type="button" class="pay-modal-close" aria-label="Đóng" (click)="closePaymentModal()">✕</button>
+      </div>
+
+      <div class="pay-modal-body">
+        <div class="pay-qr-frame">
+          <img
+            [src]="getVietQrUrl(payTarget.orderCode, payTarget.totalAmount)"
+            [alt]="'Mã VietQR đơn hàng ' + payTarget.orderCode"
+            class="pay-qr-img" />
+        </div>
+
+        <div class="pay-bank-info">
+          <div class="pay-info-row">
+            <span>Ngân hàng</span>
+            <strong>MB Bank (Ngân hàng Quân Đội)</strong>
+          </div>
+          <div class="pay-info-row">
+            <span>Số tài khoản</span>
+            <strong>0318999888</strong>
+          </div>
+          <div class="pay-info-row">
+            <span>Chủ tài khoản</span>
+            <strong>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</strong>
+          </div>
+          <div class="pay-info-row">
+            <span>Nội dung chuyển khoản</span>
+            <strong>FIIN {{ payTarget.orderCode }}</strong>
+          </div>
+          <div class="pay-info-row pay-info-amount">
+            <span>Số tiền cần thanh toán</span>
+            <strong>{{ formatCurrency(payTarget.totalAmount) }}</strong>
+          </div>
+        </div>
+      </div>
+
+      <div class="pay-modal-foot">
+        <button type="button" class="btn-outline" [disabled]="confirmingPayment()" (click)="closePaymentModal()">
+          Để sau (Thanh toán COD)
+        </button>
+        <button type="button" class="btn-pay-confirm" [disabled]="confirmingPayment()" (click)="confirmOnlinePayment()">
+          {{ confirmingPayment() ? 'Đang xác nhận...' : 'Xác nhận đã chuyển khoản' }}
+        </button>
+      </div>
+    </div>
+  </div>
+  }
 </div>

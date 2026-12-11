@@ -42,6 +42,34 @@ export interface AuthLoginError {
   expectedPortal?: AdminPortal;
 }
 
+export interface InternalRecoveryRequestResult {
+  submitted: boolean;
+}
+
+export interface PendingRecoveryItem {
+  recoveryId: number;
+  userId: number;
+  username: string;
+  fullName: string;
+  email?: string | null;
+  employeeCode?: string | null;
+  branchId?: number | null;
+  branchName: string;
+  channel: string;
+  status: 'PendingApproval' | 'TokenIssued' | string;
+  reason?: string | null;
+  expiresAt?: string | null;
+  createdAt: string;
+}
+
+export interface ApproveRecoveryResult {
+  recoveryId: number;
+  email?: string | null;
+  sentViaSmtp: boolean;
+  devResetLink?: string | null;
+  expireMinutes: number;
+}
+
 @Injectable({ providedIn: 'root' })
 export class AdminAuthService {
   private readonly http = inject(HttpClient);
@@ -114,6 +142,48 @@ export class AdminAuthService {
           return throwError(() => new Error(msg));
         })
       );
+  }
+
+  requestInternalRecovery(payload: {
+    identifier: string;
+    citizenIdLast6?: string;
+    preferredChannel?: 'auto' | 'manager';
+    reason?: string;
+  }): Observable<ApiResponse<InternalRecoveryRequestResult>> {
+    return this.http.post<ApiResponse<InternalRecoveryRequestResult>>(
+      `${this.baseUrl}/internal-recovery/request`,
+      payload
+    );
+  }
+
+  completeInternalRecovery(tokenOrCode: string, newPassword: string): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(`${this.baseUrl}/internal-recovery/complete`, {
+      tokenOrCode,
+      newPassword,
+    });
+  }
+
+  getPendingRecoveries(): Observable<ApiResponse<PendingRecoveryItem[]>> {
+    return this.http.get<ApiResponse<PendingRecoveryItem[]>>(
+      `${this.baseUrl}/internal-recovery/pending`,
+      { withCredentials: true }
+    );
+  }
+
+  approveRecovery(recoveryId: number): Observable<ApiResponse<ApproveRecoveryResult>> {
+    return this.http.post<ApiResponse<ApproveRecoveryResult>>(
+      `${this.baseUrl}/internal-recovery/${recoveryId}/approve`,
+      {},
+      { withCredentials: true }
+    );
+  }
+
+  rejectRecovery(recoveryId: number): Observable<ApiResponse<unknown>> {
+    return this.http.post<ApiResponse<unknown>>(
+      `${this.baseUrl}/internal-recovery/${recoveryId}/reject`,
+      {},
+      { withCredentials: true }
+    );
   }
 
   private mapDtoToUser(dto: AuthUserApiDto): AdminUser {

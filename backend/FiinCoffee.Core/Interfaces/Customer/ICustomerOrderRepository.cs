@@ -10,6 +10,7 @@ public interface ICustomerOrderRepository
     Task<object> GetVoucherWalletAsync(int userId);
     Task<int> RedeemVoucherAsync(int userId, int voucherId);
     Task<dynamic?> PlaceOrderAsync(int userId, string orderType, int? customerVoucherId, int? branchId);
+    Task<dynamic?> PayOrderAsync(int userId, int orderId, string paymentMethod, string? referenceCode);
     Task<IReadOnlyList<dynamic>> GetMyOrdersAsync(int userId);
     Task CancelOrReturnOrderAsync(int userId, int orderId, string reason);
 }

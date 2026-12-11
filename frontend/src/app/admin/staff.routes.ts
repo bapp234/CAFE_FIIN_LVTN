@@ -1,6 +1,5 @@
 import { Routes } from '@angular/router';
 import {
-  adminGuestGuard,
   adminPermissionGuard,
   staffAuthGuard,
   staffHomeGuard,
@@ -15,10 +14,8 @@ import { AdminForbidden } from './pages/admin_forbidden/admin_forbidden';
 export const STAFF_ROUTES: Routes = [
   {
     path: 'login',
-    loadComponent: () => import('./pages/admin_login/admin_login').then((m) => m.AdminLogin),
-    canActivate: [adminGuestGuard],
-    data: { portal: 'staff' },
-    title: 'Đăng nhập Nhân viên · Cà Phê Fiin',
+    redirectTo: '/admin/login',
+    pathMatch: 'full',
   },
   {
     path: '',

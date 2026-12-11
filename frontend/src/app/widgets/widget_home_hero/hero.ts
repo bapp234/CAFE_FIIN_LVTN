@@ -14,6 +14,7 @@ import {
 import { RouterLink } from '@angular/router';
 import { LucideArrowRight, LucideChevronLeft, LucideChevronRight } from '@lucide/angular';
 import gsap from 'gsap';
+import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 export interface HeroSlideItem {
     title: string;
@@ -38,7 +39,7 @@ const CLEAR = 'transform,opacity,visibility';
 
 @Component({
     selector: 'app-widget-home-hero',
-    imports: [RouterLink, LucideChevronLeft, LucideChevronRight, LucideArrowRight],
+    imports: [RouterLink, LucideChevronLeft, LucideChevronRight, LucideArrowRight, MediaFrameComponent],
     templateUrl: './hero.html',
     styleUrl: './hero.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

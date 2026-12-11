@@ -11,7 +11,7 @@ import {
   output,
   signal,
 } from '@angular/core';
-import { LucideInbox } from '@lucide/angular';
+import { LucideInbox, LucideListFilter } from '@lucide/angular';
 import {
   GridActionsContext,
   GridAlign,
@@ -19,6 +19,7 @@ import {
   GridBadgeVariant,
   GridCellType,
   GridColumn,
+  GridColumnFilters,
   GridDataset,
   GridRow,
   GridSort,
@@ -31,6 +32,7 @@ import {
   ViewRow,
   aggregateGridColumn,
   buildGridCell,
+  getGridFilterValue,
   inferGridColumns,
   isGridEmpty,
   parseCssSizeToPx,
@@ -47,6 +49,7 @@ export type {
   GridSummaryKind,
   GridBadge,
   GridColumn,
+  GridColumnFilters,
   GridDataset,
   GridSort,
   GridActionsContext,
@@ -64,7 +67,7 @@ export type {
   styleUrl: './admin_grid_table.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [NgTemplateOutlet, LucideInbox],
+  imports: [NgTemplateOutlet, LucideInbox, LucideListFilter],
 })
 export class AdminGridTableComponent {
   private readonly destroyRef = inject(DestroyRef);
@@ -124,12 +127,18 @@ export class AdminGridTableComponent {
   /** true: bảng tự sắp xếp trên dữ liệu đang có. false: chỉ phát sự kiện, page tự gọi lại API. */
   readonly clientSort = input(false);
 
+  // ---- lọc theo cột ----
+  /** true: bảng tự lọc trên dữ liệu đang có (mặc định). false: chỉ phát sự kiện filterChange. */
+  readonly clientFilter = input(true);
+  readonly activeFilters = input<GridColumnFilters>({});
+
   /** Cho phép click vào ô có cờ editable để chọn dòng (chỉ bỏ qua input/select/button/textarea). */
   readonly allowEditableRowClick = input(false);
 
   readonly rowClick = output<GridRow>();
   readonly rowDblClick = output<GridRow>();
   readonly sortChange = output<GridSort>();
+  readonly filterChange = output<GridColumnFilters>();
   readonly scrolledToBottom = output<void>();
 
   readonly actionsTpl = contentChild<TemplateRef<GridActionsContext>>('actions');
@@ -139,6 +148,10 @@ export class AdminGridTableComponent {
   readonly cellTemplates = input<Record<string, TemplateRef<any>>>({});
 
   private readonly localSort = signal<GridSort | null>(null);
+  private readonly localFilters = signal<GridColumnFilters>({});
+  readonly openFilterColKey = signal<string | null>(null);
+  readonly filterPopoverPos = signal<{ top: number; left: number }>({ top: 0, left: 0 });
+  readonly filterSearchText = signal('');
 
   // ---- Trạng thái kéo giãn cột & dòng (Excel resize) ----
   readonly colWidths = signal<Record<string, number>>({});
@@ -397,15 +410,64 @@ export class AdminGridTableComponent {
   }
 
   // =========================================================================
-  // DÒNG
+  // DÒNG & LỌC CỘT
   // =========================================================================
+  readonly effectiveFilters = computed<GridColumnFilters>(() =>
+    this.clientFilter() ? this.localFilters() : this.activeFilters(),
+  );
+
+  readonly openFilterCol = computed<ResolvedColumn | null>(() => {
+    const key = this.openFilterColKey();
+    if (!key) return null;
+    return this.resolvedColumns().find((c) => c.key === key) ?? null;
+  });
+
+  readonly openFilterAllOptions = computed<string[]>(() => {
+    const col = this.openFilterCol();
+    if (!col) return [];
+    if (col.filterOptions?.length) return col.filterOptions;
+    const distinct = new Set<string>();
+    for (const row of this.rows()) {
+      distinct.add(getGridFilterValue(row, col));
+    }
+    return [...distinct].sort((a, b) => a.localeCompare(b, 'vi', { numeric: true }));
+  });
+
+  readonly openFilterOptions = computed<string[]>(() => {
+    const all = this.openFilterAllOptions();
+    const q = this.filterSearchText().trim().toLowerCase();
+    if (!q) return all;
+    return all.filter((opt) => opt.toLowerCase().includes(q));
+  });
+
+  private readonly filteredRows = computed<GridRow[]>(() => {
+    const rows = this.rows();
+    if (!this.clientFilter()) return rows;
+    const filters = this.localFilters();
+    const entries = Object.entries(filters).filter(([, vals]) => vals.length > 0);
+    if (entries.length === 0) return rows;
+
+    const colMap = new Map<string, ResolvedColumn>();
+    for (const col of this.resolvedColumns()) {
+      colMap.set(col.filterKey ?? col.key, col);
+    }
+
+    return rows.filter((row) =>
+      entries.every(([filterKey, selectedVals]) => {
+        const col = colMap.get(filterKey);
+        if (!col) return true;
+        return selectedVals.includes(getGridFilterValue(row, col));
+      }),
+    );
+  });
+
   readonly activeSort = computed<GridSort | null>(() => {
     if (this.clientSort()) return this.localSort();
     return this.sortBy() ? { key: this.sortBy(), order: this.sortOrder() } : null;
   });
 
   private readonly sortedRows = computed<GridRow[]>(() => {
-    const rows = this.rows();
+    const rows = this.filteredRows();
     const sort = this.clientSort() ? this.localSort() : null;
     if (!sort) return rows;
     const dir = sort.order === 'asc' ? 1 : -1;
@@ -445,6 +507,9 @@ export class AdminGridTableComponent {
   });
 
   onViewportScroll(event: Event): void {
+    if (this.openFilterColKey() !== null) {
+      this.closeFilterMenu();
+    }
     const el = event.target as HTMLElement;
     if (!el || this.loading() || this.loadingMore() || !this.hasMore()) return;
 
@@ -500,7 +565,7 @@ export class AdminGridTableComponent {
     const lead = (this.showIndex() ? 1 : 0) + (first < 0 ? cols.length : first);
     if (first < 0) return { labelSpan: this.colSpan(), cells: [] };
 
-    const rows = this.rows();
+    const rows = this.filteredRows();
     const cells = cols.slice(first).map((c) => ({
       text: c.summary ? aggregateGridColumn(rows, c) : '',
       align: c.align,
@@ -520,6 +585,87 @@ export class AdminGridTableComponent {
     const next: GridSort = { key, order };
     if (this.clientSort()) this.localSort.set(next);
     this.sortChange.emit(next);
+  }
+
+  toggleFilterMenu(event: MouseEvent, col: ResolvedColumn): void {
+    event.stopPropagation();
+    if (!col.filterable) return;
+    if (this.openFilterColKey() === col.key) {
+      this.closeFilterMenu();
+      return;
+    }
+
+    const trigger = event.currentTarget as HTMLElement | null;
+    if (trigger) {
+      const rect = trigger.getBoundingClientRect();
+      const popoverWidth = 224;
+      const maxLeft = Math.max(8, window.innerWidth - popoverWidth - 12);
+      const left = Math.min(Math.max(8, rect.left - 160), maxLeft);
+      const top = Math.min(rect.bottom + 6, window.innerHeight - 260);
+      this.filterPopoverPos.set({ top: Math.max(8, top), left });
+    }
+    this.filterSearchText.set('');
+    this.openFilterColKey.set(col.key);
+  }
+
+  closeFilterMenu(): void {
+    this.openFilterColKey.set(null);
+    this.filterSearchText.set('');
+  }
+
+  isColumnFiltered(col: ResolvedColumn): boolean {
+    const key = col.filterKey ?? col.key;
+    return (this.effectiveFilters()[key]?.length ?? 0) > 0;
+  }
+
+  isFilterOptionSelected(col: ResolvedColumn, value: string): boolean {
+    const key = col.filterKey ?? col.key;
+    return (this.effectiveFilters()[key] ?? []).includes(value);
+  }
+
+  toggleFilterValue(col: ResolvedColumn, value: string): void {
+    const key = col.filterKey ?? col.key;
+    const currentMap = { ...this.effectiveFilters() };
+    const existing = currentMap[key] ?? [];
+    const nextVals = existing.includes(value)
+      ? existing.filter((v) => v !== value)
+      : [...existing, value];
+
+    if (nextVals.length === 0) {
+      delete currentMap[key];
+    } else {
+      currentMap[key] = nextVals;
+    }
+
+    if (this.clientFilter()) {
+      this.localFilters.set(currentMap);
+    }
+    this.filterChange.emit(currentMap);
+  }
+
+  clearColumnFilter(col: ResolvedColumn): void {
+    const key = col.filterKey ?? col.key;
+    const currentMap = { ...this.effectiveFilters() };
+    if (!(key in currentMap)) return;
+    delete currentMap[key];
+    if (this.clientFilter()) {
+      this.localFilters.set(currentMap);
+    }
+    this.filterChange.emit(currentMap);
+  }
+
+  clearAllFilters(): void {
+    this.closeFilterMenu();
+    if (Object.keys(this.effectiveFilters()).length === 0) return;
+    if (this.clientFilter()) {
+      this.localFilters.set({});
+    }
+    this.filterChange.emit({});
+  }
+
+  onFilterSearchInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    this.filterSearchText.set(input.value);
   }
 
   sortIcon(col: ResolvedColumn): string {

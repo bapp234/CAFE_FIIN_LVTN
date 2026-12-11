@@ -18,6 +18,8 @@ export type AdminIconKey =
   | 'voucher'
   | 'star'
   | 'staff'
+  | 'shield'
+  | 'user-profile'
   | 'shift'
   | 'timekeeping'
   | 'payroll'
@@ -31,11 +33,11 @@ export interface AdminMenuItem {
   /** Đường dẫn tương đối trong module, ví dụ 'bai-viet' -> /admin/cms/bai-viet */
   path: string;
   icon: AdminIconKey;
-  /** Yêu cầu đúng 1 mã quyền trong dbo.Permissions (Admin luôn có toàn quyền) */
+  /** Yêu cầu đúng 1 mã quyền trong dbo.Permissions */
   permission?: string;
   /** Yêu cầu có ít nhất 1 trong các mã quyền */
   anyPermissions?: readonly string[];
-  /** Cấp phả hệ tối thiểu (1..5) để thấy mục menu này */
+  /** Cấp phả hệ tối thiểu (nếu cần) */
   minLevel?: number;
 }
 
@@ -57,11 +59,11 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     icon: 'mod-cms',
     accent: 'var(--color-do)',
     menu: [
-      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'CMS_MANAGE' },
-      { label: 'Bài viết', path: 'bai-viet', icon: 'article', permission: 'CMS_MANAGE' },
-      { label: 'Trang & Section', path: 'trang-va-section', icon: 'folder-tree', permission: 'CMS_MANAGE' },
-      { label: 'Sản phẩm hiển thị', path: 'san-pham', icon: 'product', permission: 'CMS_MANAGE' },
-      { label: 'Kho', path: 'kho', icon: 'folder-tree', permission: 'CMS_MANAGE' },
+      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'CMS_DASHBOARD' },
+      { label: 'Bài viết', path: 'bai-viet', icon: 'article', anyPermissions: ['CMS_ARTICLES_KANBAN', 'CMS_ARTICLES_CATEGORY'] },
+      { label: 'Trang & Section', path: 'trang-va-section', icon: 'folder-tree', permission: 'CMS_PAGES' },
+      { label: 'Sản phẩm hiển thị', path: 'san-pham', icon: 'product', permission: 'CMS_PRODUCTS' },
+      { label: 'Kho', path: 'kho', icon: 'folder-tree', anyPermissions: ['CMS_VAULT_MEDIA', 'CMS_VAULT_ARTICLES', 'CMS_VAULT_DRAFTS'] },
     ],
   },
   {
@@ -71,11 +73,16 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     icon: 'mod-crm',
     accent: 'var(--color-xanh-duong)',
     menu: [
-      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', anyPermissions: ['CRM_MANAGE', 'CRM_VOUCHER'] },
-      { label: 'Khách hàng', path: 'khach-hang', icon: 'customers', permission: 'CRM_MANAGE' },
-      { label: 'Đơn hàng', path: 'don-hang', icon: 'orders', permission: 'CRM_MANAGE' },
-      { label: 'Voucher', path: 'voucher', icon: 'voucher', permission: 'CRM_VOUCHER' },
-      { label: 'Đánh giá', path: 'danh-gia', icon: 'star', permission: 'CRM_MANAGE' },
+      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'CRM_DASHBOARD' },
+      {
+        label: 'Khách hàng',
+        path: 'khach-hang',
+        icon: 'customers',
+        anyPermissions: ['CRM_CUSTOMERS_LIST', 'CRM_CUSTOMERS_POINTS', 'CRM_CUSTOMERS_VOUCHERS', 'CRM_CUSTOMERS_AUDIT'],
+      },
+      { label: 'Đơn hàng', path: 'don-hang', icon: 'orders', anyPermissions: ['CRM_ORDERS_LIST', 'CRM_ORDERS_CARTS'] },
+      { label: 'Voucher', path: 'voucher', icon: 'voucher', anyPermissions: ['CRM_VOUCHER_LOYALTY', 'CRM_VOUCHER_LIST'] },
+      { label: 'Đánh giá', path: 'danh-gia', icon: 'star', permission: 'CRM_REVIEWS' },
     ],
   },
   {
@@ -85,20 +92,35 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     icon: 'mod-hrm',
     accent: 'var(--color-xanh-dam)',
     menu: [
+      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'HRM_DASHBOARD' },
+      { label: 'Danh sách nhân viên', path: 'nhan-vien', icon: 'staff', anyPermissions: ['HRM_EMP_LIST', 'HRM_EMP_UNPROVISIONED'] },
+      { label: 'Phân quyền', path: 'phan-quyen', icon: 'shield', anyPermissions: ['HRM_RBAC_GROUPS', 'HRM_RBAC_ASSIGN', 'HRM_RBAC_RECOVERY'] },
+      { label: 'Hồ sơ nhân viên', path: 'ho-so-nhan-vien', icon: 'user-profile', permission: 'HRM_PROFILE' },
       {
-        label: 'Tổng quan',
-        path: 'tong-quan',
-        icon: 'dashboard',
-        anyPermissions: ['HRM_EMPLOYEE', 'HRM_SCHEDULE', 'HRM_ATTENDANCE', 'PAYROLL_MANAGE'],
-        minLevel: 3,
+        label: 'Hợp đồng',
+        path: 'hop-dong',
+        icon: 'article',
+        anyPermissions: ['HRM_CONTRACT_CURRENT', 'HRM_CONTRACT_EXPIRING', 'HRM_CONTRACT_HISTORY', 'HRM_CONTRACT_SETTINGS'],
       },
-      { label: 'Danh sách nhân viên', path: 'nhan-vien', icon: 'staff', permission: 'HRM_EMPLOYEE', minLevel: 3 },
-      { label: 'Hồ sơ nhân viên', path: 'ho-so-nhan-vien', icon: 'article', anyPermissions: ['HRM_SELF', 'HRM_EMPLOYEE'] },
-      { label: 'Hợp đồng', path: 'hop-dong', icon: 'article', permission: 'HRM_CONTRACT' },
-      { label: 'Ca làm', path: 'ca-lam', icon: 'shift', anyPermissions: ['HRM_SCHEDULE', 'HRM_SHIFT_REGISTER'] },
-      { label: 'Chấm công', path: 'cham-cong', icon: 'timekeeping', anyPermissions: ['HRM_ATTENDANCE', 'HRM_SELF'] },
-      { label: 'Đơn từ', path: 'don-tu', icon: 'article', anyPermissions: ['HRM_LEAVE_REQUEST', 'HRM_ATTENDANCE', 'HRM_SCHEDULE'] },
-      { label: 'Lương', path: 'luong', icon: 'payroll', permission: 'PAYROLL_MANAGE' },
+      { label: 'Ca làm', path: 'ca-lam', icon: 'shift', anyPermissions: ['HRM_SHIFT_SCHEDULE', 'HRM_SHIFT_TEMPLATES'] },
+      {
+        label: 'Chấm công',
+        path: 'cham-cong',
+        icon: 'timekeeping',
+        anyPermissions: ['HRM_ATT_MONTHLY', 'HRM_ATT_PERSONAL', 'HRM_ATT_LEAVE', 'HRM_ATT_SETTINGS'],
+      },
+      {
+        label: 'Đơn từ',
+        path: 'don-tu',
+        icon: 'article',
+        anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE'],
+      },
+      {
+        label: 'Lương',
+        path: 'luong',
+        icon: 'payroll',
+        anyPermissions: ['HRM_PAYROLL_PAYOUT', 'HRM_PAYROLL_SALARY', 'HRM_PAYROLL_ADVANCE', 'HRM_PAYROLL_SETTINGS'],
+      },
     ],
   },
   {
@@ -108,18 +130,34 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
     icon: 'mod-erp',
     accent: 'var(--color-nau-dat)',
     menu: [
+      { label: 'Tổng quan', path: 'tong-quan', icon: 'dashboard', permission: 'ERP_DASHBOARD' },
       {
-        label: 'Tổng quan',
-        path: 'tong-quan',
-        icon: 'dashboard',
-        anyPermissions: ['ERP_INVENTORY', 'ERP_CATALOG', 'ERP_PURCHASE', 'REPORT_VIEW'],
+        label: 'Sản phẩm',
+        path: 'thuc-don',
+        icon: 'product',
+        anyPermissions: ['ERP_PRODUCTS_LIST', 'ERP_PRODUCTS_CATEGORY', 'ERP_PRODUCTS_RECIPES'],
       },
-      { label: 'Thực đơn & Món', path: 'thuc-don', icon: 'product', permission: 'ERP_CATALOG' },
-      { label: 'Kho tổng', path: 'kho', icon: 'warehouse', permission: 'ERP_INVENTORY' },
-      { label: 'Chi nhánh', path: 'chi-nhanh', icon: 'supplier', permission: 'ERP_INVENTORY' },
-      { label: 'Nhập hàng & NCC', path: 'nhap-hang-ncc', icon: 'purchase', permission: 'ERP_PURCHASE' },
-      { label: 'Giám sát đơn & Trả món', path: 'giam-sat-don', icon: 'orders', permission: 'ERP_INVENTORY' },
-      { label: 'Báo cáo doanh thu', path: 'bao-cao-doanh-thu', icon: 'report', permission: 'REPORT_VIEW' },
+      { label: 'Kho tổng', path: 'kho', icon: 'warehouse', anyPermissions: ['ERP_INV_STOCK', 'ERP_INV_APPROVALS', 'ERP_INV_LEDGER'] },
+      {
+        label: 'Chi nhánh',
+        path: 'chi-nhanh',
+        icon: 'supplier',
+        anyPermissions: ['ERP_BRANCH_STOCK', 'ERP_BRANCH_REQUESTS', 'ERP_BRANCH_DELIVERY'],
+      },
+      { label: 'Nhập hàng & NCC', path: 'nhap-hang-ncc', icon: 'purchase', anyPermissions: ['ERP_PURCHASE_PO', 'ERP_PURCHASE_SUPPLIERS'] },
+      {
+        label: 'Giám sát đơn & Trả món',
+        path: 'giam-sat-don',
+        icon: 'orders',
+        anyPermissions: ['ERP_LIVE_ORDERS', 'ERP_LIVE_DISPOSAL', 'ERP_LIVE_HISTORY'],
+      },
+      {
+        label: 'Thiết bị & Kết nối POS',
+        path: 'thiet-bi-pos',
+        icon: 'folder-tree',
+        anyPermissions: ['ERP_POS_TERMINALS', 'ERP_POS_CONFIG', 'ERP_POS_PINS'],
+      },
+      { label: 'Báo cáo doanh thu', path: 'bao-cao-doanh-thu', icon: 'report', permission: 'ERP_REPORTS' },
     ],
   },
 ];
@@ -131,10 +169,10 @@ export const STAFF_PORTAL_MODULE: AdminModule = {
   icon: 'mod-hrm',
   accent: 'var(--color-xanh-dam)',
   menu: [
-    { label: 'Hồ sơ cá nhân', path: 'ho-so-nhan-vien', icon: 'article', anyPermissions: ['HRM_SELF', 'HRM_EMPLOYEE'] },
-    { label: 'Ca làm', path: 'ca-lam', icon: 'shift', anyPermissions: ['HRM_SCHEDULE', 'HRM_SHIFT_REGISTER'] },
-    { label: 'Chấm công', path: 'cham-cong', icon: 'timekeeping', anyPermissions: ['HRM_ATTENDANCE', 'HRM_SELF'] },
-    { label: 'Đơn từ', path: 'don-tu', icon: 'article', anyPermissions: ['HRM_LEAVE_REQUEST', 'HRM_ATTENDANCE', 'HRM_SCHEDULE'] },
+    { label: 'Hồ sơ cá nhân', path: 'ho-so-nhan-vien', icon: 'user-profile', permission: 'HRM_PROFILE' },
+    { label: 'Ca làm', path: 'ca-lam', icon: 'shift', anyPermissions: ['HRM_SHIFT_SCHEDULE', 'HRM_SHIFT_TEMPLATES'] },
+    { label: 'Chấm công', path: 'cham-cong', icon: 'timekeeping', anyPermissions: ['HRM_ATT_MONTHLY', 'HRM_ATT_PERSONAL'] },
+    { label: 'Đơn từ', path: 'don-tu', icon: 'article', anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE'] },
   ],
 };
 

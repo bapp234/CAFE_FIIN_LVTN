@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -9,7 +9,7 @@ import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingF
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import {
   WidgetHomeSidebar,
-  DEFAULT_CATEGORY_TREE,
+  buildCategoryTreeFromDb,
 } from '../../widgets/widget_home_sidebar/sidebar';
 import { WidgetHomeHero, HeroSlideItem } from '../../widgets/widget_home_hero/hero';
 import { WidgetHomeVouchers } from '../../widgets/widget_home_vouchers/vouchers';
@@ -85,7 +85,7 @@ export class PageHome implements OnInit {
   readonly showHomeSlider = signal<boolean>(true);
   readonly showPairingBanner = signal<boolean>(true);
   readonly showFooter = signal<boolean>(true);
-  readonly pairingHeroImage = signal<string>('/assets/images/newsletter/fiin-newsletter.png');
+  readonly pairingHeroImage = signal<string>('');
   readonly customHomeSections = signal<PublicCmsSectionDto[]>([]);
 
   readonly isSidebarOpen = signal<boolean>(true);
@@ -94,44 +94,16 @@ export class PageHome implements OnInit {
   readonly selectedProduct = signal<Product | null>(null);
   readonly toastMessage = signal<string | null>(null);
 
-  readonly categories: Category[] = DEFAULT_CATEGORY_TREE;
-
-  readonly vouchers = signal<Voucher[]>([
-    { code: 'BIGORDER20%', discount: 'GIẢM 20%', condition: 'Giảm 20% cho hóa đơn từ 8 triệu' },
-    { code: 'BIGORDER15%', discount: 'GIẢM 15%', condition: 'Giảm 15% cho hóa đơn từ 5 triệu' },
-    { code: 'BIGORDER10%', discount: 'GIẢM 10%', condition: 'Giảm 10% cho hóa đơn từ 2.5 triệu' },
-    { code: 'BIGORDER5%', discount: 'GIẢM 5%', condition: 'Giảm 5% cho hóa đơn từ 1 triệu' },
-  ]);
-
-  readonly phinProducts: Product[] = [
-    { id: 'p1', name: 'Phin Sữa Đá', brand: 'CÀ PHÊ FIIN', price: 29000, image: '/assets/images/hero/slide-01-desktop.webp', badge: 'BÁN CHẠY!', category: 'ca-phe' },
-    { id: 'p2', name: 'Phin Đen Đá', brand: 'CÀ PHÊ FIIN', price: 29000, image: '/assets/images/hero/slide-02-desktop.webp', badge: 'BÁN CHẠY!', category: 'ca-phe' },
-    { id: 'p3', name: 'Bạc Xỉu Đá', brand: 'CÀ PHÊ FIIN', price: 29000, image: '/assets/images/hero/slide-03-desktop.webp', badge: 'THỬ NGAY!', category: 'ca-phe' },
-    { id: 'p4', name: 'Phin Sữa Nóng', brand: 'CÀ PHÊ FIIN', price: 29000, image: '/assets/images/hero/slide-01-desktop.webp', category: 'ca-phe' },
-    { id: 'p5', name: 'Phin Đen Nóng', brand: 'CÀ PHÊ FIIN', price: 29000, image: '/assets/images/hero/slide-02-desktop.webp', category: 'ca-phe' },
-  ];
-
-  readonly memoryBanner = {
-    badge: 'Mới',
-    sub: 'BÁNH MÌ QUE',
-    title: 'CHẤM',
-    desc: 'SỮA ĐẶC, PHIN SỮA NÓNG, BẠC XỈU NÓNG',
-    image: '/assets/images/newsletter/fiin-newsletter.png',
-  };
-
-  readonly pastryProducts: Product[] = [
-    { id: 'm1', name: 'Bánh Mì Que Chấm Sữa', brand: 'HIGHLANDS COFFEE', price: 14000, image: '/assets/images/newsletter/fiin-newsletter.png', badge: 'MỚI', category: 'banh-mi-que' },
-    { id: 'm2', name: 'Bánh Mì Que Pate Truyền Thống', brand: 'HIGHLANDS COFFEE', price: 19000, image: '/assets/images/hero/slide-03-desktop.webp', badge: 'BÁN CHẠY!', category: 'banh-mi-que' },
-  ];
-
-  readonly heroSlides = signal<HeroSlideItem[]>([
-    { title: 'MỘT CHẤT PHIN TỪ 1999', subtitle: 'PHIN SỮA ĐÁ', desc: 'Hương vị cà phê đậm đà kết hợp cùng sữa đặc béo ngậy truyền thống.', image: '/assets/images/hero/slide-01-desktop.webp' },
-    { title: 'HƯƠNG VỊ VỢT XƯA', subtitle: 'BẠC XỈU BA TẦNG', desc: 'Nét tinh tế giao thoa giữa văn hoá cà phê Sài Gòn và phong cách hiện đại.', image: '/assets/images/hero/slide-02-desktop.webp', link: '/uu-dai' },
-    { title: 'ĐẬM ĐÀ NGUYÊN BẢN', subtitle: 'PHIN ĐEN ĐÁ', desc: 'Nguyên chất vị đắng mộc mạc của hạt Robusta & Arabica chọn lọc.', image: '/assets/images/hero/slide-03-desktop.webp' },
-  ]);
+  readonly categories = signal<Category[]>([]);
+  readonly vouchers = signal<Voucher[]>([]);
+  readonly phinProducts = signal<Product[]>([]);
+  readonly pastryProducts = signal<Product[]>([]);
+  readonly heroSlides = signal<HeroSlideItem[]>([]);
 
   ngOnInit(): void {
     void this.loadDynamicHomeSections();
+    void this.loadMenuData();
+    void this.loadVouchers();
     void loadAndApplyPageOverrides(this.http, 'HOME');
 
     initCmsPreviewBridge({
@@ -146,9 +118,9 @@ export class PageHome implements OnInit {
         this.showHomeSlider.set(home.some((s) => s.placementCode === 'HOME_SLIDER'));
         const pairingSec = home.find((s) => s.placementCode === 'HOME_PAIRING_BANNER');
         this.showPairingBanner.set(!!pairingSec);
-        if (pairingSec?.imageUrl) {
-          this.pairingHeroImage.set(resolveBackendUrl(pairingSec.imageUrl));
-        }
+        this.pairingHeroImage.set(
+          pairingSec?.imageUrl ? resolveBackendUrl(pairingSec.imageUrl) : '',
+        );
         this.customHomeSections.set(
           home.filter(
             (s) => s.placementCode !== 'HOME_SLIDER' && s.placementCode !== 'HOME_PAIRING_BANNER',
@@ -161,6 +133,66 @@ export class PageHome implements OnInit {
     });
   }
 
+  private async loadMenuData(): Promise<void> {
+    try {
+      const menu = await this.orderService.getMenu();
+      this.categories.set(buildCategoryTreeFromDb(menu.categories));
+
+      const variantsMap = new Map<number, number>();
+      for (const v of menu.variants) {
+        if (v.isDefault || !variantsMap.has(v.productId)) {
+          variantsMap.set(v.productId, v.price);
+        }
+      }
+
+      const mapped: Product[] = menu.products.map((p) => ({
+        id: String(p.productId),
+        name: p.productName,
+        brand: 'CÀ PHÊ FIIN',
+        price: variantsMap.get(p.productId) ?? p.basePrice,
+        image: p.imageUrl || '',
+        badge: p.badgeText || (p.isFeatured ? 'BÁN CHẠY!' : undefined),
+        category: p.categorySlug || String(p.categoryId),
+      }));
+
+      const pastries = mapped.filter((p) => {
+        const key = `${p.category} ${p.name}`.toLowerCase();
+        return key.includes('banh') || key.includes('bánh');
+      });
+      const drinks = mapped.filter((p) => !pastries.some((x) => x.id === p.id));
+
+      this.phinProducts.set(drinks.slice(0, 8));
+      this.pastryProducts.set(pastries.slice(0, 4));
+    } catch {
+      this.categories.set([]);
+      this.phinProducts.set([]);
+      this.pastryProducts.set([]);
+    }
+  }
+
+  private async loadVouchers(): Promise<void> {
+    try {
+      const user = await this.authService.ensureLoaded();
+      if (!user) {
+        this.vouchers.set([]);
+        return;
+      }
+      const wallet = await this.orderService.loadVoucherWallet();
+      const mapped: Voucher[] = wallet.availableVouchers.map((v) => ({
+        code: v.voucherCode,
+        discount:
+          v.discountType === 'Percentage'
+            ? `GIẢM ${v.discountValue}%`
+            : `GIẢM ${v.discountValue.toLocaleString('vi-VN')}đ`,
+        condition:
+          v.description || `Đơn tối thiểu ${v.minOrderAmount.toLocaleString('vi-VN')}đ`,
+      }));
+      this.vouchers.set(mapped);
+    } catch {
+      this.vouchers.set([]);
+    }
+  }
+
   private async loadDynamicHomeSections(): Promise<void> {
     try {
       const [homeRes, globalRes] = await Promise.all([
@@ -168,9 +200,8 @@ export class PageHome implements OnInit {
         firstValueFrom(this.cmsPublicService.getPageSections('GLOBAL')),
       ]);
 
-      if (homeRes.success && homeRes.data) {
+      if (homeRes.success && Array.isArray(homeRes.data)) {
         const list = homeRes.data;
-        this.homeSectionsLoaded.set(true);
 
         const sliderSec = list.find((s) => s.placementCode === 'HOME_SLIDER');
         this.showHomeSlider.set(!!sliderSec);
@@ -180,18 +211,18 @@ export class PageHome implements OnInit {
               title: b.title,
               subtitle: b.subtitle || '',
               desc: b.description || '',
-              image: resolveBackendUrl(b.imageUrl || '/assets/images/hero/slide-01-desktop.webp'),
+              image: b.imageUrl ? resolveBackendUrl(b.imageUrl) : '',
               link: b.targetUrl || undefined,
             })),
           );
+        } else {
+          this.heroSlides.set([]);
         }
 
         const pairingSec = list.find((s) => s.placementCode === 'HOME_PAIRING_BANNER');
         this.showPairingBanner.set(!!pairingSec);
-        const pairingImg = pairingSec?.banners?.[0]?.imageUrl || pairingSec?.imageUrl;
-        if (pairingImg) {
-          this.pairingHeroImage.set(resolveBackendUrl(pairingImg));
-        }
+        const pairingImg = pairingSec?.banners?.[0]?.imageUrl || pairingSec?.imageUrl || '';
+        this.pairingHeroImage.set(pairingImg ? resolveBackendUrl(pairingImg) : '');
 
         this.customHomeSections.set(
           list.filter(
@@ -200,29 +231,45 @@ export class PageHome implements OnInit {
               s.placementCode !== 'HOME_PAIRING_BANNER',
           ),
         );
+      } else {
+        this.heroSlides.set([]);
+        this.pairingHeroImage.set('');
+        this.customHomeSections.set([]);
       }
 
-      if (globalRes.success && globalRes.data) {
+      if (globalRes.success && Array.isArray(globalRes.data)) {
         this.showFooter.set(globalRes.data.some((s) => s.placementCode === 'GLOBAL_FOOTER'));
       }
     } catch {
-      // Giữ cấu hình mặc định nếu API chưa sẵn sàng
+      this.heroSlides.set([]);
+      this.pairingHeroImage.set('');
+      this.customHomeSections.set([]);
+    } finally {
+      this.homeSectionsLoaded.set(true);
     }
   }
 
   toggleSidebar(): void { this.isSidebarOpen.update((v) => !v); }
-  nextSlide(): void { this.currentSlide.update((i) => (i + 1) % this.heroSlides().length); }
-  prevSlide(): void { this.currentSlide.update((i) => (i - 1 + this.heroSlides().length) % this.heroSlides().length); }
+
+  nextSlide(): void {
+    const len = this.heroSlides().length;
+    if (len === 0) return;
+    this.currentSlide.update((i) => (i + 1) % len);
+  }
+
+  prevSlide(): void {
+    const len = this.heroSlides().length;
+    if (len === 0) return;
+    this.currentSlide.update((i) => (i - 1 + len) % len);
+  }
+
   goToSlide(index: number): void { this.currentSlide.set(index); }
 
   onHeroSlideClick(index: number): void {
-    const heroProductMap: Record<number, Product> = {
-      0: this.phinProducts[0], // Phin Sữa Đá
-      1: this.phinProducts[2], // Bạc Xỉu Đá
-      2: this.phinProducts[1], // Phin Đen Đá
-    };
-    const product = heroProductMap[index] ?? this.phinProducts[0];
-    this.openProductModal(product);
+    const product = this.phinProducts()[index] ?? this.phinProducts()[0];
+    if (product) {
+      this.openProductModal(product);
+    }
   }
 
   copyVoucher(code: string): void {

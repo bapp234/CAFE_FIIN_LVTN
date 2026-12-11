@@ -30,6 +30,15 @@
   gap: 2.5rem;
 }
 
+.detail-empty-msg {
+  margin: 0;
+  padding: 2.5rem 1rem;
+  text-align: center;
+  font-family: var(--font-body);
+  font-size: 0.95rem;
+  color: var(--color-nau-xam);
+}
+
 /* =========================================
    1. BREADCRUMB
    ========================================= */
@@ -463,3 +472,17 @@
   box-shadow: 0 6px 16px rgba(239, 68, 68, 0.3);
 }
 
+
+.note-input-field {
+  width: 100%;
+  padding: 0.55rem 0.75rem;
+  border: 1px solid var(--color-vien-co, #d8ceba);
+  border-radius: 4px;
+  background: var(--color-trang, #ffffff);
+  color: var(--color-den, #1d1814);
+  font-size: 0.875rem;
+}
+.note-input-field:focus {
+  outline: none;
+  border-color: var(--color-do, #9b1c1c);
+}

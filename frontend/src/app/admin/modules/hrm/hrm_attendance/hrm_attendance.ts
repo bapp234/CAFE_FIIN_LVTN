@@ -10,9 +10,9 @@ import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/compo
 })
 export class HrmAttendance {
   readonly tabs: readonly AdminFolderTab[] = [
-    { label: 'Danh sách công tổng hợp theo tháng', route: 'tong-hop-thang' },
-    { label: 'Danh sách công tháng cá nhân', route: 'cong-ca-nhan' },
-    { label: 'Danh sách phép năm nhân viên', route: 'phep-nam' },
-    { label: 'Thiết lập tăng ca - nghỉ phép', route: 'thiet-lap' },
+    { label: 'Danh sách công tổng hợp theo tháng', route: 'tong-hop-thang', permission: 'HRM_ATT_MONTHLY' },
+    { label: 'Danh sách công tháng cá nhân', route: 'cong-ca-nhan', permission: 'HRM_ATT_PERSONAL' },
+    { label: 'Danh sách phép năm nhân viên', route: 'phep-nam', permission: 'HRM_ATT_LEAVE' },
+    { label: 'Thiết lập tăng ca - nghỉ phép', route: 'thiet-lap', permission: 'HRM_ATT_SETTINGS' },
   ];
 }

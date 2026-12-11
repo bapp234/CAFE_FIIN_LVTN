@@ -1,0 +1,159 @@
+<section class="online-page">
+  <header class="online-toolbar">
+    <div class="sub-tabs" role="tablist" aria-label="Trạng thái đơn Online">
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'Pending'"
+        [attr.aria-selected]="activeTab() === 'Pending'" (click)="activeTab.set('Pending')">
+        <span>Chờ duyệt</span>
+        <span class="tab-count">{{ counts().Pending }}</span>
+      </button>
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'Approved'"
+        [attr.aria-selected]="activeTab() === 'Approved'" (click)="activeTab.set('Approved')">
+        <span>Đang pha (KDS)</span>
+        <span class="tab-count">{{ counts().Approved }}</span>
+      </button>
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'Completed'"
+        [attr.aria-selected]="activeTab() === 'Completed'" (click)="activeTab.set('Completed')">
+        <span>Hoàn tất</span>
+        <span class="tab-count">{{ counts().Completed }}</span>
+      </button>
+      <button type="button" role="tab" class="sub-tab" [class.active]="activeTab() === 'Rejected'"
+        [attr.aria-selected]="activeTab() === 'Rejected'" (click)="activeTab.set('Rejected')">
+        <span>Từ chối</span>
+        <span class="tab-count">{{ counts().Rejected }}</span>
+      </button>
+    </div>
+
+    <div class="search-wrap">
+      <svg class="search-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <circle cx="11" cy="11" r="8" />
+        <path d="m21 21-4.3-4.3" />
+      </svg>
+      <input
+        type="search"
+        class="online-search"
+        [ngModel]="searchQuery()"
+        (ngModelChange)="searchQuery.set($event)"
+        placeholder="Tìm mã đơn, tên, SĐT khách..."
+        aria-label="Tìm đơn online" />
+      <button type="button" class="btn-primary" style="margin-left: 8px; padding: 6px 12px" (click)="refreshOnlineOrders()">
+        Làm mới đơn Web
+      </button>
+    </div>
+  </header>
+
+  @if (!pos.isOnline()) {
+    <div class="offline-banner">
+      Đang ở chế độ <strong>Offline LAN</strong> — Tạm khóa duyệt Đơn Online cho tới khi có Internet trở lại.
+    </div>
+  }
+
+  <div class="online-scroll">
+    @if (filteredOrders().length === 0) {
+      <div class="online-empty">
+        <div class="empty-title">
+          @if (searchQuery().trim()) {
+            Không tìm thấy đơn Online phù hợp
+          } @else if (activeTab() === 'Pending') {
+            Không có đơn Online nào chờ duyệt
+          } @else if (activeTab() === 'Approved') {
+            Chưa có đơn Online nào đang pha chế
+          } @else if (activeTab() === 'Completed') {
+            Chưa có đơn Online nào hoàn tất
+          } @else {
+            Chưa có đơn Online nào bị từ chối
+          }
+        </div>
+        <p class="empty-sub">Đơn đặt từ Website hoặc Mang về đặt trước sẽ tự động đổ về đây.</p>
+      </div>
+    } @else {
+      <div class="online-list">
+        @for (o of filteredOrders(); track o.orderId) {
+          <article class="online-card" [class.approved]="o.status === 'Approved'" [class.rejected]="o.status === 'Rejected'">
+            <div class="online-head">
+              <div>
+                <div class="card-title">
+                  <strong>#{{ o.orderCode }}</strong>
+                  <span class="channel-tag">{{ o.channel }}</span>
+                </div>
+                <div class="customer-line">
+                  <span class="cust-name">{{ o.customerName }}</span>
+                  <span>·</span>
+                  <span>{{ o.customerPhone }}</span>
+                  <span>·</span>
+                  <span>{{ o.createdAt }}</span>
+                </div>
+              </div>
+
+              <span class="pay-badge" [class.is-paid]="o.paymentStatus === 'Paid'">
+                {{ o.paymentStatus === 'Paid' ? 'Đã trả Online' : 'Thu hộ COD' }}
+              </span>
+            </div>
+
+            <div class="online-items">
+              @for (line of o.itemsSummary; track line) {
+                <div class="online-item-row">{{ line }}</div>
+              }
+            </div>
+
+            @if (o.status === 'Rejected' && o.rejectReason) {
+              <div class="reject-note">Lý do từ chối: {{ o.rejectReason }}</div>
+            }
+
+            <div class="online-foot">
+              <div class="total-block">
+                <span class="total-label">Tổng đơn</span>
+                <strong class="online-total">{{ pos.fmt(o.totalAmount) }}</strong>
+              </div>
+
+              <div class="card-actions">
+                @if (o.status === 'Pending') {
+                  <button type="button" class="btn-outline-danger" [disabled]="!pos.isOnline()"
+                    (click)="openRejectModal(o)">
+                    Từ chối
+                  </button>
+                  <button type="button" class="btn-primary" [disabled]="!pos.isOnline()"
+                    (click)="pos.approveOnlineOrder(o.orderId)">
+                    Duyệt & Đẩy KDS
+                  </button>
+                } @else if (o.status === 'Approved') {
+                  <button type="button" class="btn-primary" [disabled]="!pos.isOnline()"
+                    (click)="pos.completeOnlineOrderPayment(o.orderId)">
+                    {{ o.paymentStatus === 'Paid' ? 'Hoàn tất giao món' : 'Xác nhận thu tiền & Hoàn tất' }}
+                  </button>
+                  <a routerLink="/pos/kds" class="kds-link">Xem ở KDS</a>
+                } @else if (o.status === 'Completed') {
+                  <span class="pay-badge is-paid">Đã hoàn tất · Đã ghi nhận doanh thu</span>
+                } @else {
+                  <span class="rejected-tag">Đã từ chối</span>
+                }
+              </div>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+@if (rejectTarget(); as target) {
+  <div class="modal-backdrop" (click)="rejectTarget.set(null)">
+    <div class="modal-box" (click)="$event.stopPropagation()">
+      <div class="modal-head">
+        <h3>Từ chối đơn Online · #{{ target.orderCode }}</h3>
+        <button type="button" class="close-btn" aria-label="Đóng" (click)="rejectTarget.set(null)">✕</button>
+      </div>
+      <div class="modal-body">
+        <input type="text" class="reason-input" [(ngModel)]="rejectReason" placeholder="Nhập lý do từ chối..." />
+        <div class="quick-reasons">
+          @for (r of ['Hết món / Hết nguyên liệu', 'Quán đang quá tải', 'Khách gọi điện báo hủy']; track r) {
+            <button type="button" class="reason-chip" (click)="rejectReason = r">{{ r }}</button>
+          }
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-cancel" (click)="rejectTarget.set(null)">Đóng</button>
+          <button type="button" class="btn-danger-solid" (click)="confirmReject()">Xác nhận từ chối</button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

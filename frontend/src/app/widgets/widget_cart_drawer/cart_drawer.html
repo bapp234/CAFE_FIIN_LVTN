@@ -39,7 +39,7 @@
       } @else {
       @for (item of cartItems(); track item.cartItemId) {
       <div class="cart-item-card">
-        <img [src]="item.imageUrl" [alt]="item.productName" class="cart-item-thumb" loading="lazy" />
+        <app-media-frame [src]="item.imageUrl" [alt]="item.productName" class="cart-item-thumb" />
         <div class="cart-item-info">
           <div class="cart-item-top">
             <h4 class="cart-item-name">{{ item.productName }}</h4>
