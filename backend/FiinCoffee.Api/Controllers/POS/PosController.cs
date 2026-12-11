@@ -126,7 +126,7 @@ public sealed partial class PosController(
         Response.Cookies.Append(DeviceCookieName, rawDeviceToken, new CookieOptions
         {
             HttpOnly = true,
-            SameSite = SameSiteMode.Lax,
+            SameSite = Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
             Secure = Request.IsHttps,
             Expires = DateTimeOffset.UtcNow.AddDays(365),
             Path = "/"

@@ -5,6 +5,7 @@ using FiinCoffee.Core.Common;
 using FiinCoffee.Core.Interfaces;
 using FiinCoffee.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.OpenApi;
 using FiinCoffee.Api.Middleware;
 
@@ -34,9 +35,20 @@ builder.Services.AddSwaggerGen(options =>
     });
 });
 
-// 3. Cấu hình CORS cho phép Angular Client với Cookie Credentials
-var allowedOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>()
-    ?? ["http://localhost:4200"];
+// 3. Cấu hình CORS cho phép Angular Client (Local Dev, Admin Portal & Storefront trên Cloudflare Pages) với Cookie Credentials
+var configuredOrigins = builder.Configuration.GetSection("Cors:AllowedOrigins").Get<string[]>() ?? [];
+var csvOrigins = (builder.Configuration["Cors:AllowedOriginsCsv"] ?? string.Empty)
+    .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+var allowedOrigins = configuredOrigins
+    .Concat(csvOrigins)
+    .Select(o => o.TrimEnd('/'))
+    .Where(o => !string.IsNullOrWhiteSpace(o))
+    .Distinct(StringComparer.OrdinalIgnoreCase)
+    .ToArray();
+if (allowedOrigins.Length == 0)
+{
+    allowedOrigins = ["http://localhost:4200"];
+}
 
 builder.Services.AddCors(options =>
 {
@@ -49,14 +61,28 @@ builder.Services.AddCors(options =>
     });
 });
 
+// Hỗ trợ Azure App Service / Reverse Proxy chuyển tiếp HTTPS (X-Forwarded-Proto)
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    options.KnownIPNetworks.Clear();
+    options.KnownProxies.Clear();
+});
+
+// Production tách domain (Cloudflare Pages *.pages.dev -> Azure *.azurewebsites.net) bắt buộc SameSite=None + Secure
+var useCrossSiteCookies = builder.Configuration.GetValue<bool?>("Auth:CrossSiteCookies")
+    ?? !builder.Environment.IsDevelopment();
+var cookieSameSite = useCrossSiteCookies ? SameSiteMode.None : SameSiteMode.Lax;
+var cookieSecurePolicy = useCrossSiteCookies ? CookieSecurePolicy.Always : CookieSecurePolicy.SameAsRequest;
+
 // 4. Cấu hình xác thực phiên HttpOnly Cookie (Tách riêng Admin/Staff và Customer)
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(options =>
     {
         options.Cookie.Name = "fiin_auth_session";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SameSite = cookieSameSite;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
         options.ExpireTimeSpan = TimeSpan.FromHours(12);
         options.SlidingExpiration = true;
 
@@ -120,8 +146,8 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     {
         options.Cookie.Name = "fiin_customer_session";
         options.Cookie.HttpOnly = true;
-        options.Cookie.SameSite = SameSiteMode.Lax;
-        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.Cookie.SameSite = cookieSameSite;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
         options.ExpireTimeSpan = TimeSpan.FromHours(12);
         options.SlidingExpiration = true;
 
@@ -177,7 +203,10 @@ builder.Services.AddScoped<IEmailSender, SmtpEmailSender>();
 var app = builder.Build();
 
 // 6. Cấu hình HTTP Pipeline
-if (app.Environment.IsDevelopment())
+app.UseForwardedHeaders();
+
+var enableSwagger = app.Environment.IsDevelopment() || builder.Configuration.GetValue<bool>("Swagger:Enabled");
+if (enableSwagger)
 {
     app.UseSwagger();
     app.UseSwaggerUI(c =>
@@ -186,7 +215,7 @@ if (app.Environment.IsDevelopment())
         c.RoutePrefix = "swagger";
     });
 }
-else
+if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
 }
@@ -196,6 +225,14 @@ app.UseCors("AllowAngularClient");
 
 app.UseAuthentication();
 app.UseAuthorization();
+
+app.MapGet("/api/v1/health", () => Results.Ok(new
+{
+    status = "ok",
+    service = "FiinCoffee.Api",
+    environment = app.Environment.EnvironmentName,
+    utcTime = DateTime.UtcNow,
+})).AllowAnonymous();
 
 app.MapControllers();
 

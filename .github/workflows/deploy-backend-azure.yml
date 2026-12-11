@@ -1,0 +1,116 @@
+name: Backend API CI/CD (Azure App Service)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-azure.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'backend/**'
+      - '.github/workflows/deploy-backend-azure.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: backend-azure-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci-verify:
+    name: Quality Gates & Publish Backend (.NET 10)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Architecture & Security Guard
+        shell: bash
+        run: |
+          if grep -rnE "EntityFrameworkCore|IMemoryCache" backend/ --include="*.cs" --include="*.csproj"; then
+            echo "::error::Phát hiện vi phạm kiến trúc (EntityFrameworkCore hoặc IMemoryCache không được phép dùng trong dự án)."
+            exit 1
+          fi
+          if grep -nE '"AppPassword"\s*:\s*"[^"]+' backend/FiinCoffee.Api/appsettings.json; then
+            echo "::error::Không được commit AppPassword thật trong appsettings.json. Hãy lưu trong Azure App Settings / GitHub Secrets."
+            exit 1
+          fi
+          echo "Architecture & Security Guard passed."
+
+      - name: Setup .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore & Build Backend (Release)
+        run: |
+          dotnet restore backend/FiinCoffee.slnx
+          dotnet build backend/FiinCoffee.slnx -c Release --no-restore
+
+      - name: Publish Backend API
+        run: |
+          dotnet publish backend/FiinCoffee.Api/FiinCoffee.Api.csproj `
+            -c Release `
+            --no-build `
+            -o publish_api
+        shell: pwsh
+
+      - name: Upload Backend Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiincoffee-backend-api
+          path: publish_api
+          retention-days: 14
+
+  deploy-azure:
+    name: Deploy to Azure App Service & Health Check
+    needs: ci-verify
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      HAS_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
+      WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+
+    steps:
+      - name: Skip notice when Azure secrets not configured yet
+        if: env.HAS_PROFILE != 'true' || env.WEBAPP_NAME == ''
+        run: |
+          echo "::notice::Chưa cấu hình Secret AZURE_WEBAPP_PUBLISH_PROFILE hoặc Variable AZURE_WEBAPP_NAME — bỏ qua bước deploy Azure (CI build đã xanh)."
+
+      - name: Download Backend Artifact
+        if: env.HAS_PROFILE == 'true' && env.WEBAPP_NAME != ''
+        uses: actions/download-artifact@v4
+        with:
+          name: fiincoffee-backend-api
+          path: publish_api
+
+      - name: Deploy package to Azure App Service
+        if: env.HAS_PROFILE == 'true' && env.WEBAPP_NAME != ''
+        uses: azure/webapps-deploy@v3
+        with:
+          app-name: ${{ vars.AZURE_WEBAPP_NAME }}
+          publish-profile: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE }}
+          package: publish_api
+
+      - name: Post-Deploy Health Check (/api/v1/health)
+        if: env.HAS_PROFILE == 'true' && env.WEBAPP_NAME != ''
+        shell: bash
+        run: |
+          URL="https://${WEBAPP_NAME}.azurewebsites.net/api/v1/health"
+          echo "Checking health endpoint: $URL"
+          for i in {1..12}; do
+            STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" "$URL" || echo "000")
+            if [ "$STATUS" = "200" ]; then
+              echo "Health check OK (HTTP 200):"
+              cat /tmp/health.json
+              exit 0
+            fi
+            echo "Attempt $i returned HTTP $STATUS, waiting 5s..."
+            sleep 5
+          done
+          echo "::error::Health check failed after 60s (last status $STATUS)."
+          exit 1

@@ -1,0 +1,118 @@
+name: Customer Storefront CI/CD (Cloudflare Pages)
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'frontend/src/app/pages/**'
+      - 'frontend/src/app/widgets/**'
+      - 'frontend/src/app/components/**'
+      - 'frontend/src/app/services/**'
+      - 'frontend/src/app/core/**'
+      - 'frontend/src/main.storefront.ts'
+      - 'frontend/src/app/storefront.app.ts'
+      - 'frontend/src/index.html'
+      - 'frontend/src/styles.css'
+      - 'frontend/public/**'
+      - 'frontend/angular.json'
+      - 'frontend/package.json'
+      - '.github/workflows/deploy-storefront-cloudflare.yml'
+  pull_request:
+    branches:
+      - main
+    paths:
+      - 'frontend/src/app/pages/**'
+      - 'frontend/src/app/widgets/**'
+      - 'frontend/src/app/components/**'
+      - 'frontend/src/app/services/**'
+      - 'frontend/src/app/core/**'
+      - 'frontend/src/main.storefront.ts'
+      - 'frontend/src/app/storefront.app.ts'
+      - 'frontend/angular.json'
+      - 'frontend/package.json'
+      - '.github/workflows/deploy-storefront-cloudflare.yml'
+  workflow_dispatch:
+
+concurrency:
+  group: storefront-cf-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  ci-build-storefront:
+    name: Build Standalone Customer Storefront (fiincoffee-storefront)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: 'npm'
+          cache-dependency-path: 'frontend/package-lock.json'
+
+      - name: Install Frontend dependencies
+        working-directory: frontend
+        shell: bash
+        run: |
+          npm ci --no-audit --no-fund || npm install --no-audit --no-fund
+
+      - name: Build Storefront (fiincoffee-storefront)
+        working-directory: frontend
+        run: npm run build:storefront
+
+      - name: Inject Production API_ORIGIN & Cloudflare SPA _redirects
+        shell: bash
+        env:
+          BACKEND_API_URL: ${{ vars.BACKEND_API_URL }}
+        run: |
+          OUT_DIR="frontend/dist/storefront/browser"
+          test -f "$OUT_DIR/index.html"
+          if [ -n "$BACKEND_API_URL" ]; then
+            CLEAN_URL="${BACKEND_API_URL%/}"
+            printf 'window.__FIIN_APP_CONFIG__ = { apiOrigin: "%s" };\n' "$CLEAN_URL" > "$OUT_DIR/app-config.js"
+            echo "Injected apiOrigin=$CLEAN_URL into app-config.js"
+          else
+            echo "::notice::Variable BACKEND_API_URL chưa đặt — giữ nguyên app-config.js mặc định."
+          fi
+          printf '/* /index.html 200\n' > "$OUT_DIR/_redirects"
+
+      - name: Upload Storefront Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: fiincoffee-storefront-dist
+          path: frontend/dist/storefront/browser
+          retention-days: 14
+
+  deploy-cloudflare-storefront:
+    name: Deploy Storefront to Cloudflare Pages
+    needs: ci-build-storefront
+    if: github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-latest
+    env:
+      HAS_CF_CREDS: ${{ secrets.CLOUDFLARE_API_TOKEN != '' && secrets.CLOUDFLARE_ACCOUNT_ID != '' }}
+      PROJECT_NAME: ${{ vars.CF_STOREFRONT_PROJECT_NAME || 'fiincoffee-storefront' }}
+
+    steps:
+      - name: Skip notice when Cloudflare secrets not configured yet
+        if: env.HAS_CF_CREDS != 'true'
+        run: |
+          echo "::notice::Chưa cấu hình Secret CLOUDFLARE_API_TOKEN / CLOUDFLARE_ACCOUNT_ID — bỏ qua bước deploy Cloudflare Pages (CI build đã xanh)."
+
+      - name: Download Storefront Artifact
+        if: env.HAS_CF_CREDS == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: fiincoffee-storefront-dist
+          path: dist-storefront
+
+      - name: Publish to Cloudflare Pages
+        if: env.HAS_CF_CREDS == 'true'
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist-storefront --project-name=${{ vars.CF_STOREFRONT_PROJECT_NAME || 'fiincoffee-storefront' }} --branch=main

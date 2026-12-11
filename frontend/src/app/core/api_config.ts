@@ -6,19 +6,31 @@ export interface FiinPosDesktopRuntime {
   repo?: string;
 }
 
-function resolveDesktopRuntime(): FiinPosDesktopRuntime | undefined {
-  return (globalThis as { __FIIN_POS_DESKTOP__?: FiinPosDesktopRuntime }).__FIIN_POS_DESKTOP__;
+export interface FiinAppRuntimeConfig {
+  apiOrigin?: string;
 }
 
-const desktopRuntime = resolveDesktopRuntime();
+function resolveApiOrigin(): string {
+  const g = globalThis as {
+    __FIIN_POS_DESKTOP__?: FiinPosDesktopRuntime;
+    __FIIN_APP_CONFIG__?: FiinAppRuntimeConfig;
+  };
+  if (g.__FIIN_POS_DESKTOP__?.apiOrigin !== undefined) {
+    return g.__FIIN_POS_DESKTOP__.apiOrigin.replace(/\/+$/, '');
+  }
+  if (typeof g.__FIIN_APP_CONFIG__?.apiOrigin === 'string') {
+    return g.__FIIN_APP_CONFIG__.apiOrigin.trim().replace(/\/+$/, '');
+  }
+  return 'http://localhost:5107';
+}
 
 /**
  * Cấu hình endpoint Backend tập trung cho toàn bộ Frontend (Admin Portal, Customer Storefront & POS).
- * - Khi chạy trong app POS Desktop (WPF WebView2), `apiOrigin` là chuỗi rỗng ('') để đi qua local proxy cùng origin
- *   (giữ nguyên HttpOnly Cookie & tránh lỗi CORS/Mixed-Content).
- * - Khi chạy Web Dev, mặc định trỏ tới http://localhost:5107.
+ * - POS Desktop (WPF WebView2): `apiOrigin` = '' (đi qua local proxy cùng origin).
+ * - Cloudflare Pages (Admin / Storefront): đọc từ `app-config.js` do GitHub Actions tiêm lúc deploy.
+ * - Local Dev: mặc định trỏ tới http://localhost:5107.
  */
-export const API_ORIGIN = desktopRuntime?.apiOrigin !== undefined ? desktopRuntime.apiOrigin : 'http://localhost:5107';
+export const API_ORIGIN = resolveApiOrigin();
 export const API_V1_URL = `${API_ORIGIN}/api/v1`;
 
 export function resolveBackendUrl(pathOrUrl: string | null | undefined): string {

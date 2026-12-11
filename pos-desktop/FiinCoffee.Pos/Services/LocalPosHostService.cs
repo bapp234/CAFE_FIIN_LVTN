@@ -221,8 +221,10 @@ public sealed class LocalPosHostService : IDisposable
             {
                 foreach (var cookie in header.Value)
                 {
-                    // Local host chạy trên http://127.0.0.1 nên gỡ cờ Secure để Cookie vẫn được lưu khi Backend là HTTPS
+                    // Local host chạy trên http://127.0.0.1 (cùng origin) nên gỡ cờ Secure và chuyển SameSite=None -> Lax
+                    // để Edge WebView2 luôn lưu được Cookie khi kết nối Backend HTTPS (Azure App Service).
                     var normalizedCookie = Regex.Replace(cookie, @";\s*Secure\b", "", RegexOptions.IgnoreCase);
+                    normalizedCookie = Regex.Replace(normalizedCookie, @"SameSite\s*=\s*None", "SameSite=Lax", RegexOptions.IgnoreCase);
                     res.Headers.Add("Set-Cookie", normalizedCookie);
                 }
                 continue;

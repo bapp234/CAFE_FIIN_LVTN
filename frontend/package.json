@@ -6,6 +6,8 @@
     "start": "ng serve coffee-shop-web",
     "build": "ng build coffee-shop-web",
     "build:pos": "ng build fiincoffee-pos",
+    "build:admin": "ng build fiincoffee-admin",
+    "build:storefront": "ng build fiincoffee-storefront",
     "watch": "ng build coffee-shop-web --watch --configuration development",
     "test": "ng test coffee-shop-web",
     "test:ci": "ng test coffee-shop-web --watch=false",
