@@ -109,6 +109,15 @@ jobs:
           name: fiincoffee-storefront-dist
           path: dist-storefront
 
+      - name: Ensure Cloudflare Pages project exists
+        if: env.HAS_CF_CREDS == 'true'
+        continue-on-error: true
+        uses: cloudflare/wrangler-action@v3
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages project create ${{ vars.CF_STOREFRONT_PROJECT_NAME || 'fiincoffee-storefront' }} --production-branch=main
+
       - name: Publish to Cloudflare Pages
         if: env.HAS_CF_CREDS == 'true'
         uses: cloudflare/wrangler-action@v3
