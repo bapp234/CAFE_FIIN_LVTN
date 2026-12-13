@@ -2,6 +2,7 @@ using ClosedXML.Excel;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.ERP;
 using FiinCoffee.Core.Interfaces;
+using FiinCoffee.Core.Interfaces.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -187,26 +188,17 @@ public sealed class ErpProductsController(IErpProductsRepository repo) : Control
         string? ImageUrl);
 
     [HttpPost("products/upload-image")]
-    public async Task<IActionResult> UploadProductImage(IFormFile file, [FromServices] IWebHostEnvironment env)
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadProductImage(
+        IFormFile file,
+        [FromServices] IMediaStorageService mediaStorage,
+        CancellationToken cancellationToken = default)
     {
         if (file == null || file.Length == 0)
             return BadRequest(ApiResponse.Fail("Vui lòng chọn file ảnh."));
 
-        var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-        if (ext is not (".png" or ".jpg" or ".jpeg" or ".webp"))
-            return BadRequest(ApiResponse.Fail("Chỉ hỗ trợ ảnh .png, .jpg, .jpeg, .webp."));
-
-        var monDir = Path.GetFullPath(Path.Combine(env.ContentRootPath, "..", "..", "frontend", "public", "mon"));
-        Directory.CreateDirectory(monDir);
-
-        var fileName = $"{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid().ToString("N")[..6]}{ext}";
-        var fullPath = Path.Combine(monDir, fileName);
-
-        await using (var stream = System.IO.File.Create(fullPath))
-        {
-            await file.CopyToAsync(stream);
-        }
-
-        return Ok(ApiResponse<object>.Ok(new { imageUrl = $"/mon/{fileName}" }, "Tải ảnh lên thành công."));
+        await using var stream = file.OpenReadStream();
+        var imageUrl = await mediaStorage.SaveImageAsync(stream, file.FileName, "products", cancellationToken);
+        return Ok(ApiResponse<object>.Ok(new { imageUrl }, "Tải ảnh lên thành công."));
     }
 }

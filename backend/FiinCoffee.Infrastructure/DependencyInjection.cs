@@ -8,6 +8,7 @@ using FiinCoffee.Infrastructure.Repositories.CMS;
 using FiinCoffee.Infrastructure.Security;
 using FiinCoffee.Infrastructure.Storage;
 using FiinCoffee.Infrastructure.Word;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace FiinCoffee.Infrastructure;
@@ -34,7 +35,14 @@ public static class DependencyInjection
         services.AddScoped<IPayrollRepository, PayrollRepository>();
         services.AddScoped<IApprovalRepository, ApprovalRepository>();
         services.AddScoped<IHrmRoleSettingsRepository, HrmRoleSettingsRepository>();
-        services.AddScoped<IMediaStorageService, LocalMediaStorageService>();
+        services.AddScoped<IMediaStorageService>(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            var blobConn = config["Storage:AzureBlobConnectionString"];
+            return !string.IsNullOrWhiteSpace(blobConn)
+                ? new AzureBlobMediaStorageService(config)
+                : new LocalMediaStorageService();
+        });
         services.AddScoped<ICmsPublicRepository, CmsPublicRepository>();
         services.AddScoped<ICmsAdminRepository, CmsAdminRepository>();
         services.AddScoped<IErpProductsRepository, ErpProductsRepository>();
