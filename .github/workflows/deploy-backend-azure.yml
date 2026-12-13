@@ -74,6 +74,7 @@ jobs:
     env:
       HAS_PROFILE: ${{ secrets.AZURE_WEBAPP_PUBLISH_PROFILE != '' }}
       WEBAPP_NAME: ${{ vars.AZURE_WEBAPP_NAME }}
+      BACKEND_API_URL: ${{ vars.BACKEND_API_URL }}
 
     steps:
       - name: Skip notice when Azure secrets not configured yet
@@ -100,7 +101,11 @@ jobs:
         if: env.HAS_PROFILE == 'true' && env.WEBAPP_NAME != ''
         shell: bash
         run: |
-          URL="https://${WEBAPP_NAME}.azurewebsites.net/api/v1/health"
+          BASE_URL="${BACKEND_API_URL%/}"
+          if [ -z "$BASE_URL" ]; then
+            BASE_URL="https://${WEBAPP_NAME}.azurewebsites.net"
+          fi
+          URL="${BASE_URL}/api/v1/health"
           echo "Checking health endpoint: $URL"
           for i in {1..12}; do
             STATUS=$(curl -s -o /tmp/health.json -w "%{http_code}" "$URL" || echo "000")
