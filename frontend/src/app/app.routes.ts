@@ -1,7 +1,6 @@
 import { inject } from '@angular/core';
 import { CanActivateFn, Router, Routes } from '@angular/router';
 import { CustomerAuthService } from './services/customer_auth_service';
-import { PageLanding } from './pages/page_landing/landing';
 import { PageHome } from './pages/page_home/home';
 import { PagePolicy } from './pages/page_policy/policy';
 import { PageMembership } from './pages/page_membership/membership';
@@ -25,8 +24,20 @@ const customerAuthGuard: CanActivateFn = async (_route, state) => {
 export const routes: Routes = [
   {
     path: '',
-    component: PageLanding,
-    title: 'Cà Phê Sài Gòn - Hương Vị Truyền Thống'
+    loadComponent: () =>
+      import('./pages/page_landing_v2/landingV2').then((m) => m.PageLandingV2),
+    title: 'Cà Phê Fiin · Tri Ân 10 Năm (2016 – 2026)'
+  },
+  {
+    path: 'landing-v2',
+    redirectTo: '',
+    pathMatch: 'full'
+  },
+  {
+    path: 'landing-cms',
+    loadComponent: () =>
+      import('./pages/page_landing/landing').then((m) => m.PageLanding),
+    title: 'Cà Phê Fiin · Bản CMS Preview'
   },
   {
     path: 'home',

@@ -2,26 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
-  ElementRef,
   OnInit,
   computed,
   inject,
   signal,
-  viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ActivatedRoute, Router, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import {
   LucideCheck,
-  LucideChevronDown,
-  LucideChevronLeft,
-  LucideChevronRight,
   LucideChevronUp,
   LucidePhone,
   LucidePlus,
   LucideRotateCcw,
-  LucideSearch,
-  LucideX,
 } from '@lucide/angular';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
@@ -51,21 +44,15 @@ function isVariantSoldOut(v: MenuVariantDto): boolean {
 @Component({
   selector: 'app-page-products',
   imports: [
-    RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
     WidgetProductModal,
     MediaFrameComponent,
     LucidePlus,
-    LucideChevronDown,
     LucideChevronUp,
-    LucideChevronLeft,
-    LucideChevronRight,
     LucidePhone,
     LucideCheck,
     LucideRotateCcw,
-    LucideSearch,
-    LucideX,
   ],
   templateUrl: './products.html',
   styleUrls: ['./products.css', './products.grid.css'],
@@ -77,8 +64,6 @@ export class PageProducts implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   private readonly authService = inject(CustomerAuthService);
   private readonly orderService = inject(CustomerOrderService);
-
-  readonly categoryTrackRef = viewChild<ElementRef<HTMLElement>>('categoryTrack');
 
   // Filter & Sort Signals (100% chạy từ dữ liệu DB thật)
   readonly selectedCategory = signal<string>('all');
@@ -93,8 +78,11 @@ export class PageProducts implements OnInit {
 
   // UI Signals
   readonly isLoading = signal<boolean>(true);
+  readonly isSwitching = signal<boolean>(false);
+  readonly switchTick = signal<number>(0);
   readonly selectedProductForModal = signal<ProductItem | null>(null);
   readonly toastMessage = signal<string | null>(null);
+  private switchTimer: ReturnType<typeof setTimeout> | null = null;
 
   readonly categories = signal<CategoryItem[]>([{ id: 'all', name: 'Tất cả' }]);
   readonly allProducts = signal<ProductItem[]>([]);
@@ -148,6 +136,12 @@ export class PageProducts implements OnInit {
   });
 
   async ngOnInit(): Promise<void> {
+    this.destroyRef.onDestroy(() => {
+      if (this.switchTimer) {
+        clearTimeout(this.switchTimer);
+        this.switchTimer = null;
+      }
+    });
     this.isLoading.set(true);
     try {
       const menu = await this.orderService.getMenu();
@@ -197,7 +191,7 @@ export class PageProducts implements OnInit {
       this.route.queryParamMap
         .pipe(takeUntilDestroyed(this.destroyRef))
         .subscribe((params) => {
-          const qCat = params.get('category');
+          const qCat = params.get('category') || params.get('cat');
           if (qCat && this.categories().some((c) => c.id === qCat)) {
             this.selectedCategory.set(qCat);
           }
@@ -219,32 +213,31 @@ export class PageProducts implements OnInit {
     }
   }
 
-  scrollCategories(direction: 'left' | 'right'): void {
-    const track = this.categoryTrackRef()?.nativeElement;
-    if (!track) return;
-    track.scrollBy({ left: direction === 'left' ? -240 : 240, behavior: 'smooth' });
-  }
-
   onCategorySelect(catId: string): void {
+    const changed = this.selectedCategory() !== catId;
     this.selectedCategory.set(catId);
-  }
-
-  onSearchInput(event: Event): void {
-    this.searchQuery.set((event.target as HTMLInputElement).value);
-  }
-
-  clearSearch(): void {
-    this.searchQuery.set('');
-  }
-
-  onSortSelect(event: Event): void {
-    this.selectedSort.set((event.target as HTMLSelectElement).value as SortOption);
+    this.triggerCatalogRefresh(changed);
   }
 
   resetAllFilters(): void {
     this.selectedCategory.set('all');
     this.searchQuery.set('');
     this.selectedSort.set('newest');
+    this.triggerCatalogRefresh(true);
+  }
+
+  private triggerCatalogRefresh(animate = true): void {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!animate) return;
+    if (this.switchTimer) {
+      clearTimeout(this.switchTimer);
+    }
+    this.isSwitching.set(true);
+    this.switchTick.update((n) => n + 1);
+    this.switchTimer = setTimeout(() => {
+      this.isSwitching.set(false);
+      this.switchTimer = null;
+    }, 170);
   }
 
   goToDetail(product: ProductItem): void {

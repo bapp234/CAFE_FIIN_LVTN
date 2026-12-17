@@ -10,7 +10,7 @@ namespace FiinCoffee.Api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
-[Authorize]
+[Authorize(AuthenticationSchemes = "CustomerCookie")]
 public class CustomerController : ControllerBase
 {
     private readonly ICustomerRepository _customerRepository;

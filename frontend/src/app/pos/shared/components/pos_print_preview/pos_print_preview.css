@@ -96,6 +96,22 @@
   border-top: 3px solid var(--color-nau-dat);
 }
 
+/* 58mm Compact Thermal Receipt Paper */
+.receipt-paper.paper-k58 {
+  max-width: 232px;
+  padding: 14px 10px 18px;
+  font-size: 0.7rem;
+}
+
+.receipt-paper.paper-k58 .rcpt-logo {
+  font-size: 0.86rem;
+}
+
+.receipt-paper.paper-k58 .rcpt-table-head,
+.receipt-paper.paper-k58 .rcpt-item-main {
+  grid-template-columns: 1fr 22px 62px;
+}
+
 /* Subtle serrated tear edge at bottom of thermal paper */
 .receipt-paper::after {
   content: '';

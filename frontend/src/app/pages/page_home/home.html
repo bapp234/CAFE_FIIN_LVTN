@@ -24,20 +24,42 @@
 
       <!-- Khu vực nội dung bên dưới (Vouchers, Kệ sản phẩm... luôn trải rộng 100%) -->
       <main class="order-content-area">
-        <!-- Widget Dải Voucher -->
-        <app-widget-home-vouchers [vouchers]="vouchers()" (copyVoucher)="copyVoucher($event)" />
+        <!-- Widget Dải Voucher (Quản trị qua CMS HOME_VOUCHERS + đồng bộ ví thành viên) -->
+        @if (showVouchers()) {
+          <div data-section-key="HOME_VOUCHERS">
+            <app-widget-home-vouchers [vouchers]="vouchers()" (copyVoucher)="copyVoucher($event)" />
+          </div>
+        }
 
-        <!-- Widget Kệ 1: Một Chất Phin Từ 1999 -->
-        <app-widget-home-shelf [sectionId]="'ca-phe'" [title]="'MỘT CHẤT PHIN TỪ 1999'" [products]="phinProducts()"
-          (selectProduct)="openProductModal($event)" />
+        <!-- Widget Kệ 1: Cà Phê Phin Từ 2016 (CMS HOME_SHELF_COFFEE) -->
+        @if (showCoffeeShelf()) {
+          <app-widget-home-shelf [sectionId]="'ca-phe'" data-section-key="HOME_SHELF_COFFEE"
+            [title]="coffeeShelfTitle()" [products]="phinProducts()"
+            (selectProduct)="openProductModal($event)" />
+        }
 
-        <!-- Widget Kệ 2: Vị Ký Ức (Kèm Banner Điểm Tâm) -->
+        <!-- Widget Kệ 2: Góc Điểm Tâm Sài Gòn (CMS HOME_PAIRING_BANNER) -->
         @if (showPairingBanner()) {
           <app-widget-home-pairing [sectionId]="'banh-mi-que'"
             data-section-key="HOME_PAIRING_BANNER"
+            [title]="pairingTitle()" [subtitle]="pairingSubtitle()"
             [heroImage]="pairingHeroImage()" [foodItems]="pastryProducts()"
             [drinkOptions]="phinProducts().slice(0, 3)" (selectSingleProduct)="openProductModal($event)"
             (addComboToCart)="onPairingComboAdded($event)" />
+        }
+
+        <!-- Widget Kệ 3: Trà Sữa & Trà Trái Cây (CMS HOME_SHELF_TEA) -->
+        @if (showTeaShelf() && teaProducts().length > 0) {
+          <app-widget-home-shelf [sectionId]="'tra-trai-cay'" data-section-key="HOME_SHELF_TEA"
+            [title]="teaShelfTitle()" [products]="teaProducts()"
+            (selectProduct)="openProductModal($event)" />
+        }
+
+        <!-- Widget Kệ 4: Combo Bữa Sáng & Tiết Kiệm (CMS HOME_SHELF_COMBO) -->
+        @if (showComboShelf() && comboProducts().length > 0) {
+          <app-widget-home-shelf [sectionId]="'combo-uu-dai'" data-section-key="HOME_SHELF_COMBO"
+            [title]="comboShelfTitle()" [products]="comboProducts()"
+            (selectProduct)="openProductModal($event)" />
         }
 
         <!-- Các Section động thêm mới từ Admin (BANNER, SLIDER, RICH_TEXT, MARQUEE) -->

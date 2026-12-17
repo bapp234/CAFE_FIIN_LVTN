@@ -6,7 +6,7 @@
   inset: 0;
   background-color: rgba(28, 21, 18, 0.65);
   backdrop-filter: blur(2px);
-  z-index: 110;
+  z-index: 1100;
   animation: modalFadeIn 0.16s ease;
 }
 
@@ -17,7 +17,7 @@
   align-items: center;
   justify-content: center;
   padding: 1rem;
-  z-index: 111;
+  z-index: 1101;
   pointer-events: none;
 }
 

@@ -37,6 +37,11 @@ export const PROFILE_GENDER_OPTIONS: ComboBoxOption[] = [
   { value: 'Khác', label: 'Khác' },
 ];
 
+export function isPercentDiscount(discountType: string | null | undefined): boolean {
+  const norm = (discountType || '').trim().toLowerCase();
+  return norm === 'percent' || norm === 'percentage';
+}
+
 export function computeEstimatedDiscount(
   customerVoucherId: number | null,
   subtotal: number,
@@ -51,11 +56,28 @@ export function computeEstimatedDiscount(
   if (!customerVoucherId || subtotal <= 0) return 0;
   const v = vouchers.find((item) => item.customerVoucherId === customerVoucherId);
   if (!v || subtotal < v.minOrderAmount) return 0;
-  if (v.discountType === 'Percentage') {
+  if (isPercentDiscount(v.discountType)) {
     const raw = Math.round((subtotal * v.discountValue) / 100);
     return v.maxDiscountAmount ? Math.min(raw, v.maxDiscountAmount) : raw;
   }
   return Math.min(v.discountValue, subtotal);
+}
+
+export function getOrderStepIndex(status: string): number {
+  switch (status) {
+    case 'Pending':
+    case 'Confirmed':
+      return 1;
+    case 'Processing':
+    case 'Ready':
+      return 2;
+    case 'Delivering':
+      return 3;
+    case 'Completed':
+      return 4;
+    default:
+      return 0;
+  }
 }
 
 export function getOrderStatusLabel(status: string): string {
@@ -89,6 +111,16 @@ export function canCancelOrderDirectly(status: string): boolean {
 
 export function canRequestOrderReturn(status: string): boolean {
   return status === 'Processing' || status === 'Ready' || status === 'Delivering';
+}
+
+export function formatVoucherShort(discountType: string | null | undefined, value: number): string {
+  if (isPercentDiscount(discountType)) {
+    return `-${Math.round(value)}%`;
+  }
+  if (value >= 1000 && value % 1000 === 0) {
+    return `-${value / 1000}K`;
+  }
+  return `-${formatVnd(value)}`;
 }
 
 export function formatVnd(amount: number): string {

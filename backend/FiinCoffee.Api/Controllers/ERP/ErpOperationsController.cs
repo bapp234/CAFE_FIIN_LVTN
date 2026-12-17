@@ -1,9 +1,14 @@
+using System.Globalization;
+using System.Net;
 using System.Security.Claims;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
+using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.ERP;
 using FiinCoffee.Core.Interfaces;
+using FiinCoffee.Core.Interfaces.Common;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Configuration;
@@ -13,7 +18,11 @@ namespace FiinCoffee.Api.Controllers;
 [ApiController]
 [Route("api/v1/erp")]
 [Authorize]
-public sealed class ErpOperationsController(IErpOperationsRepository repo, IConfiguration config) : ControllerBase
+public sealed class ErpOperationsController(
+    IErpOperationsRepository repo,
+    IConfiguration config,
+    IEmailSender emailSender,
+    IMediaStorageService mediaStorage) : ControllerBase
 {
     private int? CurrentUserId =>
         int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
@@ -98,11 +107,27 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     public async Task<IActionResult> GetTransfers([FromQuery] int? branchId = null, [FromQuery] string? status = null)
         => Ok(ApiResponse<object>.Ok(await repo.GetTransfersAsync(branchId, status)));
 
+    [HttpGet("transfers/{transferId:int}")]
+    public async Task<IActionResult> GetTransferDetail(int transferId)
+    {
+        var detail = await repo.GetTransferDetailAsync(transferId);
+        return detail is null
+            ? NotFound(ApiResponse.Fail("Không tìm thấy phiếu điều chuyển nội bộ."))
+            : Ok(ApiResponse<object>.Ok(detail));
+    }
+
     [HttpPost("transfers/{transferId:int}/approve")]
     public async Task<IActionResult> ApproveTransfer(int transferId)
     {
-        await repo.ApproveTransferAsync(transferId, CurrentUserId);
-        return Ok(ApiResponse.Ok("Đã duyệt xuất kho."));
+        try
+        {
+            await repo.ApproveTransferAsync(transferId, CurrentUserId);
+            return Ok(ApiResponse.Ok("Đã duyệt xuất kho."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpPost("transfers/{transferId:int}/reject")]
@@ -110,6 +135,107 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     {
         await repo.RejectTransferAsync(transferId);
         return Ok(ApiResponse.Ok("Đã từ chối phiếu xin."));
+    }
+
+    [HttpPost("transfers/{transferId:int}/receive")]
+    public async Task<IActionResult> ConfirmTransferReceived(int transferId)
+    {
+        try
+        {
+            await repo.ConfirmTransferReceivedAsync(transferId, CurrentUserId);
+            return Ok(ApiResponse.Ok("Đã xác nhận nhận hàng vào kho chi nhánh."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("branches")]
+    public async Task<IActionResult> GetBranches([FromQuery] string? search = null, [FromQuery] bool? isActive = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetBranchesAsync(search, isActive)));
+
+    [HttpPost("branches")]
+    public async Task<IActionResult> SaveBranch([FromBody] SaveBranchRequest req)
+    {
+        try
+        {
+            var id = await repo.SaveBranchAsync(req);
+            return Ok(ApiResponse<object>.Ok(new { branchId = id }, req.BranchId > 0 ? "Đã cập nhật chi nhánh." : "Đã tạo chi nhánh mới."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("branches/{branchId:int}")]
+    public async Task<IActionResult> DeleteBranch(int branchId)
+    {
+        try
+        {
+            await repo.DeleteBranchAsync(branchId);
+            return Ok(ApiResponse.Ok("Đã xóa chi nhánh."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("branch/inventory")]
+    public async Task<IActionResult> GetBranchInventory([FromQuery] int branchId, [FromQuery] string? search = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetBranchInventoryAsync(branchId, search)));
+
+    [HttpPut("branch/inventory/reorder")]
+    public async Task<IActionResult> SaveBranchReorderLevel([FromBody] SaveBranchReorderRequest req)
+    {
+        try
+        {
+            await repo.SaveBranchReorderLevelAsync(req);
+            return Ok(ApiResponse.Ok("Đã cập nhật ngưỡng cảnh báo tồn kho chi nhánh."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("branch/transfer-requests")]
+    public async Task<IActionResult> CreateBranchTransferRequest([FromBody] CreateBranchTransferRequestDto req)
+    {
+        try
+        {
+            var res = await repo.CreateBranchTransferRequestAsync(req, CurrentUserId);
+            return Ok(ApiResponse<object>.Ok(res, "Đã gửi phiếu đề nghị cấp hàng lên Kho tổng."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpGet("branch/settings")]
+    public async Task<IActionResult> GetBranchSettings([FromQuery] int branchId)
+    {
+        var data = await repo.GetBranchSettingsAsync(branchId);
+        return data is null
+            ? NotFound(ApiResponse.Fail("Không tìm thấy thiết lập chi nhánh."))
+            : Ok(ApiResponse<object>.Ok(data));
+    }
+
+    [HttpPost("branch/settings")]
+    public async Task<IActionResult> SaveBranchSettings([FromBody] SaveBranchSettingsRequest req)
+    {
+        try
+        {
+            await repo.SaveBranchSettingsAsync(req);
+            return Ok(ApiResponse.Ok("Đã lưu thiết lập chi nhánh."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     [HttpGet("periodic-rules")]
@@ -126,24 +252,6 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     [HttpGet("inventory/transactions")]
     public async Task<IActionResult> GetInventoryTransactions([FromQuery] int? branchId = null, [FromQuery] string? txType = null)
         => Ok(ApiResponse<object>.Ok(await repo.GetInventoryTransactionsAsync(branchId, txType)));
-
-    [HttpGet("branch/inventory")]
-    public async Task<IActionResult> GetBranchInventory([FromQuery] int branchId, [FromQuery] string? search = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetBranchInventoryAsync(branchId, search)));
-
-    [HttpPost("branch/transfer-requests")]
-    public async Task<IActionResult> CreateExtraTransferRequest([FromBody] CreateExtraRequestDto req)
-    {
-        var id = await repo.CreateExtraTransferRequestAsync(req, CurrentUserId);
-        return Ok(ApiResponse<object>.Ok(new { transferId = id }, "Đã gửi đơn xin nhập kho."));
-    }
-
-    [HttpPost("transfers/{transferId:int}/receive")]
-    public async Task<IActionResult> ConfirmTransferReceived(int transferId)
-    {
-        await repo.ConfirmTransferReceivedAsync(transferId, CurrentUserId);
-        return Ok(ApiResponse.Ok("Đã xác nhận nhập hàng vào kho chi nhánh."));
-    }
 
     [HttpGet("variants")]
     public async Task<IActionResult> GetVariants()
@@ -179,17 +287,6 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
         {
             return BadRequest(ApiResponse.Fail(ex.Message));
         }
-    }
-
-    [HttpGet("branch/delivery-settings")]
-    public async Task<IActionResult> GetBranchDeliverySettings([FromQuery] int? branchId = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetBranchDeliverySettingsAsync(branchId)));
-
-    [HttpPost("branch/delivery-settings")]
-    public async Task<IActionResult> SaveBranchDeliverySettings([FromBody] SaveDeliverySettingsRequest req)
-    {
-        await repo.SaveBranchDeliverySettingsAsync(req);
-        return Ok(ApiResponse.Ok("Đã lưu cấu hình giao hàng & phí ship."));
     }
 
     [HttpGet("tax-rates")]
@@ -237,6 +334,45 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
         }
     }
 
+    [HttpGet("suppliers/{supplierId:int}/items")]
+    public async Task<IActionResult> GetSupplierItems(int supplierId, [FromQuery] bool includeInactive = true)
+    {
+        if (supplierId <= 0)
+            return BadRequest(ApiResponse.Fail("Mã nhà cung cấp không hợp lệ."));
+        return Ok(ApiResponse<object>.Ok(await repo.GetSupplierItemsAsync(supplierId, includeInactive)));
+    }
+
+    [HttpPost("suppliers/{supplierId:int}/items")]
+    public async Task<IActionResult> SaveSupplierItem(int supplierId, [FromBody] SaveSupplierItemRequest req)
+    {
+        if (supplierId <= 0)
+            return BadRequest(ApiResponse.Fail("Mã nhà cung cấp không hợp lệ."));
+
+        var itemName = req.ItemName?.Trim() ?? string.Empty;
+        var unit = req.Unit?.Trim() ?? string.Empty;
+        var notes = string.IsNullOrWhiteSpace(req.Notes) ? null : req.Notes.Trim();
+
+        if (string.IsNullOrEmpty(itemName) || string.IsNullOrEmpty(unit))
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập đầy đủ Tên mặt hàng và ĐVT."));
+        if (itemName.Length > 200)
+            return BadRequest(ApiResponse.Fail("Tên mặt hàng không được vượt quá 200 ký tự."));
+        if (unit.Length > 50)
+            return BadRequest(ApiResponse.Fail("Đơn vị tính không được vượt quá 50 ký tự."));
+        if (notes is { Length: > 500 })
+            return BadRequest(ApiResponse.Fail("Ghi chú không được vượt quá 500 ký tự."));
+
+        var normalized = req with { ItemName = itemName, Unit = unit, Notes = notes };
+        try
+        {
+            var id = await repo.SaveSupplierItemAsync(supplierId, normalized);
+            return Ok(ApiResponse<object>.Ok(new { supplierItemId = id }, "Lưu mặt hàng nhà cung cấp thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpGet("purchase-orders")]
     public async Task<IActionResult> GetPurchaseOrders([FromQuery] string? search = null, [FromQuery] string? status = null)
         => Ok(ApiResponse<object>.Ok(await repo.GetPurchaseOrdersAsync(search, status)));
@@ -269,21 +405,122 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     {
         try
         {
+            var expireHours = req?.ExpireHours ?? 72;
             var token = Convert.ToHexString(RandomNumberGenerator.GetBytes(32)).ToLowerInvariant();
-            var result = await repo.SendPurchaseRfqAsync(poId, token, req?.ExpireHours ?? 72);
-            var frontendBase = config.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault() ?? "http://localhost:4200";
-            var quoteUrl = $"{frontendBase.TrimEnd('/')}/supplier-quote/{token}";
+            var result = await repo.SendPurchaseRfqAsync(poId, token, expireHours);
+            var frontendBase = !string.IsNullOrWhiteSpace(emailSender.FrontendBaseUrl)
+                ? emailSender.FrontendBaseUrl
+                : (config.GetSection("Cors:AllowedOrigins").Get<string[]>()?.FirstOrDefault() ?? "http://localhost:4200").TrimEnd('/');
+            var quoteUrl = $"{frontendBase}/supplier-quote/{token}";
+
+            var poCode = (string)result.PoCode;
+            var supplierName = (string)result.SupplierName;
+            var supplierEmail = ((string?)result.SupplierEmail)?.Trim();
+            var emailSent = false;
+            string? emailNote = null;
+
+            if (!string.IsNullOrWhiteSpace(supplierEmail))
+            {
+                try
+                {
+                    var detailObj = await repo.GetPurchaseOrderDetailAsync(poId);
+                    var (headerDict, itemRows) = ExtractPoDetail(detailObj);
+                    var expectedDateText = FormatEmailDate(GetDictVal(headerDict, "ExpectedDeliveryDate"));
+                    var requestNotes = GetDictString(headerDict, "Notes");
+
+                    var rowsHtml = new StringBuilder();
+                    var stt = 1;
+                    foreach (var row in itemRows)
+                    {
+                        var itemName = WebUtility.HtmlEncode(GetDictString(row, "ItemName"));
+                        var unit = WebUtility.HtmlEncode(GetDictString(row, "Unit"));
+                        var qty = FormatEmailNumber(GetDictDecimal(row, "OrderedQty"));
+                        rowsHtml.Append($@"
+    <tr>
+      <td style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: center;"">{stt++}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 7px 8px; font-weight: 600;"">{itemName}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: center;"">{unit}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: right; font-weight: 700;"">{qty}</td>
+    </tr>");
+                    }
+
+                    var itemsTableHtml = rowsHtml.Length > 0
+                        ? $@"
+  <table style=""width: 100%; border-collapse: collapse; margin: 14px 0; background: #FFFDF7; font-size: 13px;"">
+    <thead>
+      <tr style=""background: #F2E8D0; color: #1C1512;"">
+        <th style=""border: 1px solid #D8CEBA; padding: 7px 8px; width: 42px;"">STT</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: left;"">Tên hàng hóa / vật tư</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 7px 8px; width: 70px;"">ĐVT</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 7px 8px; width: 90px; text-align: right;"">Số lượng</th>
+      </tr>
+    </thead>
+    <tbody>{rowsHtml}
+    </tbody>
+  </table>"
+                        : "";
+
+                    var extraMeta = new StringBuilder();
+                    if (!string.IsNullOrWhiteSpace(expectedDateText))
+                        extraMeta.Append($"<p style=\"margin: 0 0 6px; font-size: 13px;\">• Ngày mong muốn nhận: <strong>{WebUtility.HtmlEncode(expectedDateText)}</strong></p>");
+                    if (!string.IsNullOrWhiteSpace(requestNotes))
+                        extraMeta.Append($"<p style=\"margin: 0 0 6px; font-size: 13px;\">• Ghi chú: <em>{WebUtility.HtmlEncode(requestNotes)}</em></p>");
+
+                    var safeSupplier = WebUtility.HtmlEncode(supplierName);
+                    var safePoCode = WebUtility.HtmlEncode(poCode);
+                    var safeUrl = WebUtility.HtmlEncode(quoteUrl);
+                    var subject = $"[Cà Phê Fiin] Yêu cầu báo giá phiếu {poCode}";
+                    var htmlBody = $@"
+<div style=""font-family: Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #FAF4E4; border: 1px solid #D8CEBA; padding: 24px; color: #231F1C;"">
+  <h2 style=""margin: 0 0 10px; color: #9B2D20;"">CÀ PHÊ FIIN · YÊU CẦU BÁO GIÁ</h2>
+  <p style=""margin: 0 0 10px;"">Kính gửi <strong>{safeSupplier}</strong>,</p>
+  <p style=""margin: 0 0 12px; line-height: 1.5;"">
+    Cà Phê Fiin gửi đến quý đối tác phiếu yêu cầu báo giá mã <strong>{safePoCode}</strong> với danh mục hàng hóa như sau:
+  </p>
+  {itemsTableHtml}
+  {extraMeta}
+  <p style=""margin: 18px 0;"">
+    <a href=""{safeUrl}"" style=""display: inline-block; background: #9B2D20; color: #FFFDF7; text-decoration: none; padding: 12px 22px; font-weight: bold; border-radius: 3px;"">
+      Mở Phiếu Báo Giá Online (Hiệu lực {expireHours} giờ)
+    </a>
+  </p>
+  <p style=""font-size: 12px; color: #6B6157; word-break: break-all; margin: 0;"">
+    Hoặc sao chép đường dẫn: <a href=""{safeUrl}"" style=""color: #2F5D58;"">{safeUrl}</a>
+  </p>
+</div>";
+                    emailSent = await emailSender.SendAsync(supplierEmail, subject, htmlBody);
+                    if (!emailSent)
+                    {
+                        emailNote = "Chưa cấu hình SMTP AppPassword trong appsettings.json nên chỉ tạo liên kết.";
+                    }
+                }
+                catch (Exception mailEx)
+                {
+                    emailSent = false;
+                    emailNote = $"Gửi Gmail thất bại: {mailEx.Message}";
+                }
+            }
+            else
+            {
+                emailNote = "Nhà cung cấp chưa có Email nên chỉ tạo liên kết báo giá.";
+            }
+
+            var message = emailSent
+                ? $"Đã gửi Gmail báo giá tới {supplierEmail} (liên kết hiệu lực {expireHours} giờ)."
+                : $"Đã phát hành liên kết báo giá {expireHours} giờ. {emailNote}";
+
             return Ok(ApiResponse<object>.Ok(new
             {
                 poId = (int)result.PoId,
-                poCode = (string)result.PoCode,
+                poCode,
                 quoteToken = token,
                 quoteUrl,
                 expiresAt = result.QuoteTokenExpiresAt,
-                supplierName = (string)result.SupplierName,
-                supplierEmail = (string?)result.SupplierEmail,
-                emailSent = false
-            }, "Đã phát hành Magic Link báo giá cho Nhà cung cấp (hiệu lực 72 giờ)."));
+                supplierName,
+                supplierEmail,
+                emailSent,
+                emailNote
+            }, message));
         }
         catch (Exception ex) when (ex.GetType().Name == "SqlException")
         {
@@ -296,17 +533,170 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     {
         try
         {
-            var result = await repo.ApprovePurchaseOrderAsync(poId, req ?? new ApprovePoRequest());
-            var msg = string.Equals(req?.Action, "Cancel", StringComparison.OrdinalIgnoreCase)
-                ? "Đã hủy phiếu mua hàng."
-                : "Đã xác nhận đơn đặt hàng (PO) gửi Nhà cung cấp.";
-            return Ok(ApiResponse<object>.Ok(result, msg));
+            var actionReq = req ?? new ApprovePoRequest();
+            var result = await repo.ApprovePurchaseOrderAsync(poId, actionReq);
+            var isCancel = string.Equals(actionReq.Action, "Cancel", StringComparison.OrdinalIgnoreCase);
+
+            var emailSent = false;
+            string? supplierEmail = null;
+
+            try
+            {
+                var detailObj = await repo.GetPurchaseOrderDetailAsync(poId);
+                var (headerDict, itemRows) = ExtractPoDetail(detailObj);
+                supplierEmail = GetDictString(headerDict, "SupplierEmail").Trim();
+                if (!string.IsNullOrWhiteSpace(supplierEmail))
+                {
+                    var poCode = GetDictString(headerDict, "PoCode");
+                    var supplierName = GetDictString(headerDict, "SupplierName");
+                    var expectedDate = FormatEmailDate(GetDictVal(headerDict, "ExpectedDeliveryDate"));
+                    var totalAmount = GetDictDecimal(headerDict, "TotalAmount");
+                    var subTotal = GetDictDecimal(headerDict, "SubTotal");
+                    var taxAmount = GetDictDecimal(headerDict, "TaxAmount");
+                    var safeSupplier = WebUtility.HtmlEncode(supplierName);
+                    var safePoCode = WebUtility.HtmlEncode(poCode);
+
+                    if (isCancel)
+                    {
+                        var reasonHtml = !string.IsNullOrWhiteSpace(actionReq.Notes)
+                            ? $"<p style=\"margin: 0 0 10px;\">Ghi chú: <em>{WebUtility.HtmlEncode(actionReq.Notes)}</em></p>"
+                            : "";
+                        var cancelHtml = $@"
+<div style=""font-family: Arial, sans-serif; max-width: 620px; margin: 0 auto; background: #FAF4E4; border: 1px solid #D8CEBA; padding: 24px; color: #231F1C;"">
+  <h2 style=""margin: 0 0 10px; color: #9B2D20;"">CÀ PHÊ FIIN · THÔNG BÁO HỦY PHIẾU MUA HÀNG</h2>
+  <p style=""margin: 0 0 10px;"">Kính gửi <strong>{safeSupplier}</strong>,</p>
+  <p style=""margin: 0 0 10px; line-height: 1.5;"">
+    Cà Phê Fiin xin thông báo hủy phiếu mua hàng mã <strong>{safePoCode}</strong>. Rất mong tiếp tục hợp tác cùng quý đối tác trong các đợt nhập hàng tiếp theo.
+  </p>
+  {reasonHtml}
+</div>";
+                        emailSent = await emailSender.SendAsync(supplierEmail, $"[Cà Phê Fiin] Thông báo hủy phiếu {poCode}", cancelHtml);
+                    }
+                    else
+                    {
+                        var rowsHtml = new StringBuilder();
+                        var stt = 1;
+                        foreach (var row in itemRows)
+                        {
+                            var itemName = WebUtility.HtmlEncode(GetDictString(row, "ItemName"));
+                            var unit = WebUtility.HtmlEncode(GetDictString(row, "Unit"));
+                            var qty = FormatEmailNumber(GetDictDecimal(row, "OrderedQty"));
+                            var unitPrice = FormatEmailMoney(GetDictDecimal(row, "UnitPrice"));
+                            var vat = FormatEmailNumber(GetDictDecimal(row, "VatRateSnapshot"));
+                            var lineTotal = FormatEmailMoney(GetDictDecimal(row, "LineTotal"));
+                            rowsHtml.Append($@"
+    <tr>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: center;"">{stt++}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; font-weight: 600;"">{itemName}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: center;"">{unit}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">{qty}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">{unitPrice}</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: center;"">{vat}%</td>
+      <td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right; font-weight: 700;"">{lineTotal}</td>
+    </tr>");
+                        }
+
+                        var approveHtml = $@"
+<div style=""font-family: Arial, sans-serif; max-width: 680px; margin: 0 auto; background: #FAF4E4; border: 1px solid #D8CEBA; padding: 24px; color: #231F1C;"">
+  <h2 style=""margin: 0 0 10px; color: #2F5D58;"">CÀ PHÊ FIIN · XÁC NHẬN ĐẶT HÀNG</h2>
+  <p style=""margin: 0 0 10px;"">Kính gửi <strong>{safeSupplier}</strong>,</p>
+  <p style=""margin: 0 0 12px; line-height: 1.5;"">
+    Cà Phê Fiin xác nhận đặt hàng theo báo giá đã duyệt cho phiếu <strong>{safePoCode}</strong>. Kính nhờ quý đối tác chuẩn bị giao hàng đúng tiến độ kèm Hóa đơn điện tử GTGT.
+  </p>
+  <table style=""width: 100%; border-collapse: collapse; margin: 14px 0; background: #FFFDF7; font-size: 12.5px;"">
+    <thead>
+      <tr style=""background: #F2E8D0; color: #1C1512;"">
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px;"">STT</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: left;"">Hàng hóa / vật tư</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px;"">ĐVT</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">SL</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">Đơn giá</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px;"">VAT</th>
+        <th style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">Thành tiền</th>
+      </tr>
+    </thead>
+    <tbody>{rowsHtml}</tbody>
+    <tfoot>
+      <tr><td colspan=""6"" style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">Cộng tiền hàng:</td><td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right; font-weight: 700;"">{FormatEmailMoney(subTotal)} đ</td></tr>
+      <tr><td colspan=""6"" style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right;"">Thuế GTGT:</td><td style=""border: 1px solid #D8CEBA; padding: 6px 8px; text-align: right; font-weight: 700;"">{FormatEmailMoney(taxAmount)} đ</td></tr>
+      <tr style=""background: #F2E8D0;""><td colspan=""6"" style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: right; font-weight: 700;"">TỔNG CỘNG THANH TOÁN:</td><td style=""border: 1px solid #D8CEBA; padding: 7px 8px; text-align: right; font-weight: 700; color: #9B2D20;"">{FormatEmailMoney(totalAmount)} đ</td></tr>
+    </tfoot>
+  </table>
+  <p style=""margin: 0 0 6px; font-size: 13px;"">• Địa điểm giao hàng: <strong>Kho tổng Cà Phê Fiin — 128 Nguyễn Du, P. Bến Thành, Q.1, TP.HCM</strong></p>
+  {(string.IsNullOrWhiteSpace(expectedDate) ? "" : $"<p style=\"margin: 0 0 6px; font-size: 13px;\">• Ngày giao dự kiến: <strong>{WebUtility.HtmlEncode(expectedDate)}</strong></p>")}
+  <p style=""margin: 10px 0 0; font-size: 12px; color: #6B6157;"">Thông tin xuất HĐĐT: CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN · MST: 0318999888.</p>
+</div>";
+                        emailSent = await emailSender.SendAsync(supplierEmail, $"[Cà Phê Fiin] Xác nhận Đặt hàng — Phiếu {poCode}", approveHtml);
+                    }
+                }
+            }
+            catch
+            {
+                emailSent = false;
+            }
+
+            var msg = isCancel
+                ? (emailSent ? $"Đã hủy phiếu và gửi thông báo tới {supplierEmail}." : "Đã hủy phiếu mua hàng.")
+                : (emailSent ? $"Đã xác nhận Đặt hàng & gửi Gmail chốt đơn tới {supplierEmail}!" : "Đã xác nhận Đặt hàng gửi Nhà cung cấp.");
+
+            return Ok(ApiResponse<object>.Ok(new { result, emailSent, supplierEmail }, msg));
         }
         catch (Exception ex) when (ex.GetType().Name == "SqlException")
         {
             return BadRequest(ApiResponse.Fail(ex.Message));
         }
     }
+
+    private static (IDictionary<string, object>? Header, List<IDictionary<string, object>> Items) ExtractPoDetail(object? detailObj)
+    {
+        if (detailObj is null) return (null, []);
+        var t = detailObj.GetType();
+        var header = t.GetProperty("header")?.GetValue(detailObj) as IDictionary<string, object>;
+        var rawItems = t.GetProperty("items")?.GetValue(detailObj) as System.Collections.IEnumerable;
+        var items = new List<IDictionary<string, object>>();
+        if (rawItems is not null)
+        {
+            foreach (var it in rawItems)
+            {
+                if (it is IDictionary<string, object> dict) items.Add(dict);
+            }
+        }
+        return (header, items);
+    }
+
+    private static object? GetDictVal(IDictionary<string, object>? dict, string key)
+    {
+        if (dict is null) return null;
+        if (dict.TryGetValue(key, out var v)) return v;
+        foreach (var kv in dict)
+        {
+            if (string.Equals(kv.Key, key, StringComparison.OrdinalIgnoreCase)) return kv.Value;
+        }
+        return null;
+    }
+
+    private static string GetDictString(IDictionary<string, object>? dict, string key)
+        => Convert.ToString(GetDictVal(dict, key)) ?? string.Empty;
+
+    private static decimal GetDictDecimal(IDictionary<string, object>? dict, string key)
+    {
+        var v = GetDictVal(dict, key);
+        if (v is null || v is DBNull) return 0m;
+        return decimal.TryParse(Convert.ToString(v, CultureInfo.InvariantCulture), NumberStyles.Any, CultureInfo.InvariantCulture, out var d) ? d : 0m;
+    }
+
+    private static string FormatEmailDate(object? val)
+    {
+        if (val is DateTime dt) return dt.ToString("dd/MM/yyyy");
+        var s = Convert.ToString(val);
+        return DateTime.TryParse(s, out var parsed) ? parsed.ToString("dd/MM/yyyy") : string.Empty;
+    }
+
+    private static string FormatEmailNumber(decimal val)
+        => val % 1 == 0 ? val.ToString("N0", new CultureInfo("vi-VN")) : val.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private static string FormatEmailMoney(decimal val)
+        => Math.Round(val, 0).ToString("N0", new CultureInfo("vi-VN"));
 
     [HttpPost("purchase-orders/{poId:int}/receive")]
     public async Task<IActionResult> ReceivePurchaseOrder(int poId, [FromBody] ReceivePoRequest req)
@@ -322,6 +712,28 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
         }
     }
 
+    [HttpPost("purchase-orders/payment-proof")]
+    [RequestSizeLimit(10 * 1024 * 1024)]
+    public async Task<IActionResult> UploadPaymentProof(IFormFile? file, CancellationToken cancellationToken)
+    {
+        if (file is null || file.Length == 0)
+            return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp ảnh hoặc PDF chứng từ chuyển khoản."));
+
+        if (file.Length > 10 * 1024 * 1024)
+            return BadRequest(ApiResponse.Fail("Kích thước chứng từ tối đa là 10 MB."));
+
+        try
+        {
+            await using var stream = file.OpenReadStream();
+            var url = await mediaStorage.SaveImageAsync(stream, file.FileName, "payments", cancellationToken);
+            return Ok(ApiResponse<object>.Ok(new { url, fileName = file.FileName }, "Đã tải lên chứng từ thanh toán."));
+        }
+        catch (ArgumentException ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpPost("purchase-orders/{poId:int}/payments")]
     public async Task<IActionResult> RecordSupplierPayment(int poId, [FromBody] RecordSupplierPaymentRequest req)
     {
@@ -329,8 +741,6 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
             return BadRequest(ApiResponse.Fail("Số tiền thanh toán phải lớn hơn 0."));
         if (req.PaymentMethod is not ("Cash" or "BankTransfer"))
             return BadRequest(ApiResponse.Fail("Phương thức thanh toán chỉ hỗ trợ Tiền mặt (Cash) hoặc Chuyển khoản (BankTransfer)."));
-        if (req.PaymentMethod == "BankTransfer" && string.IsNullOrWhiteSpace(req.PaymentRefCode))
-            return BadRequest(ApiResponse.Fail("Thanh toán chuyển khoản bắt buộc nhập Số Ủy nhiệm chi / Mã giao dịch ngân hàng."));
         try
         {
             var result = await repo.RecordSupplierPaymentAsync(poId, req, CurrentUserId);
@@ -340,38 +750,6 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
         {
             return BadRequest(ApiResponse.Fail(ex.Message));
         }
-    }
-
-    [HttpGet("purchasing/periodic-rules")]
-    public async Task<IActionResult> GetSupplierPeriodicRules()
-        => Ok(ApiResponse<object>.Ok(await repo.GetSupplierPeriodicRulesAsync()));
-
-    [HttpPost("purchasing/periodic-rules")]
-    public async Task<IActionResult> SaveSupplierPeriodicRule([FromBody] SaveSupplierPeriodicRuleRequest req)
-    {
-        try
-        {
-            var id = await repo.SaveSupplierPeriodicRuleAsync(req);
-            return Ok(ApiResponse<object>.Ok(new { ruleId = id }, "Lưu lịch nhập định kỳ thành công."));
-        }
-        catch (Exception ex) when (ex.GetType().Name == "SqlException")
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
-    }
-
-    [HttpDelete("purchasing/periodic-rules/{ruleId:int}")]
-    public async Task<IActionResult> DeleteSupplierPeriodicRule(int ruleId)
-    {
-        await repo.DeleteSupplierPeriodicRuleAsync(ruleId);
-        return Ok(ApiResponse.Ok("Đã xóa lịch nhập định kỳ."));
-    }
-
-    [HttpPost("purchasing/periodic-rules/generate-rfqs")]
-    public async Task<IActionResult> GeneratePeriodicRfqs([FromQuery] DateTime? asOfDate = null)
-    {
-        var created = await repo.GeneratePeriodicRfqsAsync(asOfDate, CurrentUserId);
-        return Ok(ApiResponse<object>.Ok(created, $"Đã sinh {created.Count} phiếu yêu cầu báo giá từ lịch định kỳ đến hạn."));
     }
 
     [HttpGet("purchasing/incoming-queue")]
@@ -424,12 +802,44 @@ public sealed class ErpOperationsController(IErpOperationsRepository repo, IConf
     }
 
     [HttpGet("reports/revenue")]
-    public async Task<IActionResult> GetRevenueReport([FromQuery] int? year = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetRevenueReportAsync(year)));
+    public async Task<IActionResult> GetRevenueReport(
+        [FromQuery] int? year = null,
+        [FromQuery] int? branchId = null,
+        [FromQuery] string? channel = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int? cursorYm = null,
+        [FromQuery] int pageSize = 12)
+        => Ok(ApiResponse<object>.Ok(await repo.GetRevenueReportAsync(year, branchId, channel, fromDate, toDate, cursorYm, pageSize)));
+
+    [HttpGet("reports/profit")]
+    public async Task<IActionResult> GetProfitLossReport(
+        [FromQuery] int? year = null,
+        [FromQuery] int? branchId = null,
+        [FromQuery] string? channel = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null,
+        [FromQuery] int? cursorYm = null,
+        [FromQuery] int pageSize = 12)
+        => Ok(ApiResponse<object>.Ok(await repo.GetProfitLossReportAsync(year, branchId, channel, fromDate, toDate, cursorYm, pageSize)));
 
     [HttpGet("reports/products")]
-    public async Task<IActionResult> GetProductRevenueReport([FromQuery] int? year = null)
-        => Ok(ApiResponse<object>.Ok(await repo.GetProductRevenueReportAsync(year)));
+    public async Task<IActionResult> GetProductRevenueReport(
+        [FromQuery] int? year = null,
+        [FromQuery] int? branchId = null,
+        [FromQuery] string? channel = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetProductRevenueReportAsync(year, branchId, channel, fromDate, toDate)));
+
+    [HttpGet("reports/branches")]
+    public async Task<IActionResult> GetBranchRevenueReport(
+        [FromQuery] int? year = null,
+        [FromQuery] int? branchId = null,
+        [FromQuery] string? channel = null,
+        [FromQuery] DateTime? fromDate = null,
+        [FromQuery] DateTime? toDate = null)
+        => Ok(ApiResponse<object>.Ok(await repo.GetBranchRevenueReportAsync(year, branchId, channel, fromDate, toDate)));
 
     public sealed record AdvanceOrderDto(string NextStatus);
 }

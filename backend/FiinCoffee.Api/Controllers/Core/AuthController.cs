@@ -164,16 +164,35 @@ public partial class AuthController : ControllerBase
     /// Lấy thông tin phiên đăng nhập hiện tại từ HttpOnly Cookie (truy vấn lại quyền mới nhất từ CSDL)
     /// </summary>
     [HttpGet("me")]
-    public async Task<IActionResult> Me()
+    [AllowAnonymous]
+    public async Task<IActionResult> Me([FromQuery] string? portal = null)
     {
-        var staffAuth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
-        var customerAuth = await HttpContext.AuthenticateAsync("CustomerCookie");
+        var requestedPortal = (portal ?? string.Empty).Trim().ToLowerInvariant();
+        AuthenticateResult? staffAuth = null;
+        AuthenticateResult? customerAuth = null;
 
-        var activePrincipal = staffAuth.Succeeded
-            ? staffAuth.Principal
-            : (customerAuth.Succeeded ? customerAuth.Principal : null);
+        if (requestedPortal == "customer")
+        {
+            customerAuth = await HttpContext.AuthenticateAsync("CustomerCookie");
+        }
+        else if (requestedPortal == "admin")
+        {
+            staffAuth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        }
+        else
+        {
+            staffAuth = await HttpContext.AuthenticateAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+            customerAuth = await HttpContext.AuthenticateAsync("CustomerCookie");
+        }
 
-        var isCustomerScheme = !staffAuth.Succeeded && customerAuth.Succeeded;
+        var staffOk = staffAuth?.Succeeded == true;
+        var customerOk = customerAuth?.Succeeded == true;
+
+        var activePrincipal = staffOk
+            ? staffAuth!.Principal
+            : (customerOk ? customerAuth!.Principal : null);
+
+        var isCustomerScheme = !staffOk && customerOk;
 
         if (activePrincipal == null)
         {
@@ -211,9 +230,9 @@ public partial class AuthController : ControllerBase
             }
         }
 
-        var portal = isCustomerScheme ? "customer" : "admin";
+        var resolvedPortal = isCustomerScheme ? "customer" : "admin";
 
-        var userDto = MapToDto(record, portal, record.ActiveSessionToken ?? string.Empty);
+        var userDto = MapToDto(record, resolvedPortal, record.ActiveSessionToken ?? string.Empty);
         return Ok(ApiResponse<AuthUserDto>.Ok(userDto, "Lấy thông tin phiên đăng nhập thành công."));
     }
 

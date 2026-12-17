@@ -100,7 +100,6 @@ export class CategorysListTab implements OnInit {
   ];
 
   readonly columns: GridColumn[] = [
-    { key: 'categoryId', label: 'Mã DM', type: 'code', width: '90px' },
     { key: 'categoryName', label: 'Tên danh mục đồ uống / bánh', minWidth: '220px', editable: true },
     { key: 'displayOrder', label: 'Thứ tự', align: 'right', width: '100px', editable: true },
     { key: 'productCount', label: 'Số món', type: 'number', align: 'center', width: '100px' },
@@ -352,9 +351,8 @@ export class CategorysListTab implements OnInit {
 
     this.isExporting.set(true);
     try {
-      const headers = ['Mã DM', 'Tên danh mục', 'Thứ tự', 'Số món', 'Hiển thị'];
+      const headers = ['Tên danh mục', 'Thứ tự', 'Số món', 'Hiển thị'];
       const exportRows = data.map((r) => ({
-        'Mã DM': r.categoryId ?? '',
         'Tên danh mục': r.categoryName,
         'Thứ tự': r.displayOrder,
         'Số món': r.productCount,

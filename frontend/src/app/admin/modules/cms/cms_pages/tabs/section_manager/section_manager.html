@@ -1,92 +1,147 @@
-<app-admin-sub-header variant="stripe" ariaLabel="Chỉnh sửa trực tiếp giao diện trang web">
+<app-admin-sub-header variant="card" ariaLabel="Quản lý trang Website CMS">
   <div start class="stripe-left">
-    <app-admin-combo-box
-      [options]="pageOptions()"
-      [value]="pageFilter()"
-      width="14.5rem"
-      ariaLabel="Chọn trang"
-      (valueChange)="onPageChanged($event)"
-    />
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm tên trang, đường dẫn..."
+        ariaLabel="Tìm kiếm trang Website"
+        (searched)="searchQuery.set($event)"
+      />
+    </div>
 
     <app-admin-button
-      [title]="isInspectMode() ? 'Đang bật cây bút: bấm chữ để viết lại, bấm ảnh để đổi ảnh (bấm để tắt)' : 'Bật cây bút sửa chữ và ảnh trực tiếp trên Web'"
-      [bgColor]="isInspectMode() ? 'var(--color-do)' : 'var(--color-trang)'"
-      [textColor]="isInspectMode() ? 'var(--color-trang)' : 'var(--color-nau-dam)'"
-      (clicked)="toggleInspectMode()"
+      title="Tải lại danh sách trang"
+      [disabled]="isLoading()"
+      (clicked)="loadOverrideStats()"
     >
-      <svg lucidePenTool aria-hidden="true"></svg>
-      <span>{{ isInspectMode() ? 'Đang sửa trên Web' : 'Cây bút sửa Web' }}</span>
+      <svg lucideRotateCcw aria-hidden="true"></svg>
+      <span>{{ isLoading() ? 'Đang tải...' : 'Làm mới' }}</span>
     </app-admin-button>
   </div>
 
   <div end class="stripe-right">
-    @if (hasUnsavedChanges()) {
-      <app-admin-button
-        title="Hủy thay đổi nháp, quay về bản đang chạy"
-        [disabled]="isSaving()"
-        (clicked)="discardDraftChanges()"
-      >
-        <svg lucideUndo2 aria-hidden="true"></svg>
-        <span>Hoàn tác</span>
-      </app-admin-button>
-
-      <app-admin-button
-        title="Lưu và cập nhật toàn bộ thay đổi ra Website thật"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        [disabled]="isSaving()"
-        (clicked)="saveAllDraftChanges()"
-      >
-        <svg lucideSave aria-hidden="true"></svg>
-        <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu thay đổi (' + dirtyCount() + ')' }}</span>
-      </app-admin-button>
-    }
-
-    <div class="view-mode-switch">
-      <button
-        type="button"
-        class="vm-btn"
-        [class.is-active]="previewViewport() === 'desktop'"
-        title="Khung Desktop"
-        (click)="previewViewport.set('desktop')"
-      >
-        <svg lucideMonitor aria-hidden="true"></svg>
-      </button>
-      <button
-        type="button"
-        class="vm-btn"
-        [class.is-active]="previewViewport() === 'mobile'"
-        title="Khung Mobile"
-        (click)="previewViewport.set('mobile')"
-      >
-        <svg lucideSmartphone aria-hidden="true"></svg>
-      </button>
-    </div>
-
-    <app-admin-button title="Mở trang web ở tab mới" (clicked)="openPublicPage(livePreviewPath())">
-      <svg lucideExternalLink aria-hidden="true"></svg>
+    <app-admin-button
+      title="Mở trang chủ và bật sẵn trình sửa trực tiếp"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openOdooLiveEdit('/')"
+    >
+      <svg lucidePenTool aria-hidden="true"></svg>
+      <span>Mở Trang Chủ & Sửa Ngay</span>
     </app-admin-button>
   </div>
 </app-admin-sub-header>
 
-<section class="full-preview-workspace" aria-label="Khung xem trước toàn màn hình">
-  <div class="preview-stage is-live-mode">
-    <div class="live-frame-shell" [class.is-mobile]="previewViewport() === 'mobile'">
-      <iframe
-        #previewFrame
-        class="live-preview-iframe"
-        [src]="liveIframeUrl()"
-        title="Xem trước giao diện Website Fiin Coffee"
-        (load)="onLiveIframeLoad()"
-      ></iframe>
-    </div>
-  </div>
-</section>
+<div class="pages-grid-container">
+  <app-admin-grid-table
+    ariaLabel="Bảng danh sách trang Website CMS"
+    [columns]="columns"
+    [rows]="gridRows()"
+    rowKey="_code"
+    [loading]="isLoading()"
+    [clientSort]="true"
+    [clientFilter]="true"
+    [showIndex]="true"
+    indexLabel="STT"
+    [frozenCount]="2"
+    actionsLabel="Thao tác"
+    actionsWidth="15.5rem"
+    [stickyActions]="true"
+    loadingText="Đang tải danh sách trang Website..."
+    emptyTitle="Không tìm thấy trang phù hợp"
+    emptyDescription="Thử xóa từ khóa tìm kiếm hoặc bấm Làm mới."
+    (rowDblClick)="onRowDblClick($event)"
+  >
+    <ng-template #actions let-row>
+      <div class="row-actions">
+        <app-admin-button
+          title="Mở trang thật để sửa chữ, nút, liên kết và hình ảnh"
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          (clicked)="openOdooLiveEdit(row['_path'])"
+        >
+          <svg lucidePenTool aria-hidden="true"></svg>
+          <span>Sửa</span>
+        </app-admin-button>
 
-<app-cms-media-picker-modal
-  [isOpen]="isMediaPickerOpen()"
-  defaultFolder="all"
-  [selectedUrl]="pickingImageKey() ? (draftOverrides()[pickingImageKey()] || '') : ''"
-  (picked)="onMediaPicked($event)"
-  (closed)="isMediaPickerOpen.set(false); pickingImageKey.set('')"
-/>
+        <app-admin-button
+          title="Xem trang ở chế độ khách"
+          (clicked)="openLivePreview(row['_path'])"
+        >
+          <svg lucideEye aria-hidden="true"></svg>
+          <span>Xem</span>
+        </app-admin-button>
+
+        @if (row['overrideCount'] > 0) {
+          <app-admin-button
+            title="Xem & khôi phục các mục đã tùy chỉnh"
+            (clicked)="openDetailDrawer(row['_code'])"
+          >
+            <svg lucideList aria-hidden="true"></svg>
+            <span>Chi tiết</span>
+          </app-admin-button>
+        }
+      </div>
+    </ng-template>
+  </app-admin-grid-table>
+</div>
+
+<!-- NGĂN KÉO XEM & KHÔI PHỤC CÁC MỤC ĐÃ SỬA CỦA TRANG -->
+<app-admin-drawer
+  [isOpen]="!!activeDetailPage()"
+  [title]="activeDetailPage()?.name || 'Chi tiết tùy chỉnh'"
+  [subtitle]="activeDetailPage()?.pageCode || ''"
+  width="30rem"
+  (close)="closeDetailDrawer()"
+>
+  @if (activeDetailPage(); as page) {
+    <div class="drawer-override-wrap">
+      <div class="drawer-toolbar">
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          (clicked)="openOdooLiveEdit(page.path)"
+        >
+          <svg lucidePenTool aria-hidden="true"></svg>
+          <span>Sửa trực tiếp</span>
+        </app-admin-button>
+
+        @if (activeDetailRows().length > 0) {
+          <app-admin-button
+            [disabled]="busyPageCode() === page.pageCode"
+            (clicked)="resetPageOverrides(page.pageCode, page.name)"
+          >
+            <svg lucideRotateCcw aria-hidden="true"></svg>
+            <span>
+              {{ confirmResetCode() === page.pageCode ? 'Xác nhận đặt lại gốc' : 'Đặt lại toàn bộ' }}
+            </span>
+          </app-admin-button>
+        }
+      </div>
+
+      @if (activeDetailRows().length === 0) {
+        <p class="drawer-empty">Trang này hiện đang sử dụng 100% nội dung nguyên bản.</p>
+      } @else {
+        <div class="drawer-override-list">
+          @for (row of activeDetailRows(); track row.key) {
+            <div class="drawer-override-item">
+              <div class="override-item-top">
+                <code class="override-key" [title]="row.key">{{ row.key }}</code>
+                <span class="override-types">{{ row.types.join(' · ') }}</span>
+                <button
+                  type="button"
+                  class="override-del-btn"
+                  [disabled]="busyPageCode() === page.pageCode"
+                  (click)="deleteSingleOverrideKey(page.pageCode, row.key)"
+                  title="Khôi phục gốc mục này"
+                >
+                  <svg lucideTrash2 aria-hidden="true"></svg>
+                </button>
+              </div>
+              <div class="override-val">{{ row.valuePreview }}</div>
+            </div>
+          }
+        </div>
+      }
+    </div>
+  }
+</app-admin-drawer>

@@ -8,23 +8,7 @@
       />
     </div>
 
-    <app-admin-combo-box
-      [options]="sortOptions"
-      [value]="sortOrder()"
-      width="9.5rem"
-      (valueChange)="sortOrder.set($event); refreshTab()"
-      ariaLabel="Sắp xếp theo thời gian"
-    />
-
-    <app-admin-combo-box
-      [options]="statusOptions"
-      [value]="statusFilter()"
-      width="11.5rem"
-      (valueChange)="statusFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo trạng thái voucher"
-    />
-
-    <app-admin-button title="Tải lại lịch sử Voucher" (clicked)="refreshTab()">
+    <app-admin-button title="Xóa bộ lọc cột và tải lại lịch sử Voucher" (clicked)="resetFiltersAndRefresh()">
       <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -47,5 +31,11 @@
     [showIndex]="true"
     indexLabel="STT"
     [frozenCount]="3"
+    [clientFilter]="false"
+    [activeFilters]="activeTableFilters()"
+    sortBy="redeemedAt"
+    [sortOrder]="activeSortOrder()"
+    (filterChange)="onTableFilterChange($event)"
+    (sortChange)="onTableSortChange($event)"
   />
 </div>

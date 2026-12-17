@@ -139,19 +139,25 @@ export function buildInlineContractChangePayload(
   };
 }
 
-export function buildTerminateContractPayload(raw: ContractItem, autoApproveIfAllowed: boolean) {
-  const todayStr = new Date().toISOString().slice(0, 10);
+export function buildTerminateContractPayload(
+  raw: ContractItem,
+  autoApproveIfAllowed: boolean,
+  terminationDate?: string,
+  reason?: string,
+) {
+  const effectiveDate = terminationDate?.trim() || new Date().toISOString().slice(0, 10);
+  const effectiveReason = reason?.trim() || `Thanh lý hợp đồng ${raw.contractCode}`;
   return {
     employeeId: raw.employeeId,
     contractTypeId: raw.contractTypeId,
     position: raw.position,
     hourlyRate: raw.hourlyRate,
     allowance: raw.allowance,
-    startDate: todayStr,
-    endDate: todayStr,
+    startDate: effectiveDate,
+    endDate: effectiveDate,
     actionType: 'terminate' as const,
     targetContractId: raw.contractId,
-    note: `Thanh lý hợp đồng ${raw.contractCode}`,
+    note: effectiveReason,
     autoApproveIfAllowed,
   };
 }

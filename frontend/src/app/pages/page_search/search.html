@@ -1,320 +1,350 @@
 <div class="search-page-wrapper">
-  <!-- 1. HEADER CHÍNH DÙNG CHUNG -->
-  <app-widget-header
-    [isSidebarOpen]="false"
-    (toggleSidebar)="navigateToHome()"
-  ></app-widget-header>
+  <!-- 1. HEADER CHÍNH DÙNG CHUNG (ĐÃ CÓ Ô TÌM KIẾM GỢI Ý TRỰC TIẾP) -->
+  <app-widget-header [isSidebarOpen]="false" (toggleSidebar)="navigateToHome()"></app-widget-header>
 
-  <!-- 2. HERO TÌM KIẾM & BREADCRUMB -->
-  <header class="search-hero-banner">
-    <div class="search-container">
-      <nav class="search-breadcrumb" aria-label="Đường dẫn trang">
-        <ol class="breadcrumb-list">
-          <li class="breadcrumb-item">
-            <a routerLink="/" class="breadcrumb-link">Trang chủ</a>
-          </li>
-          <li class="breadcrumb-separator" aria-hidden="true">/</li>
-          <li class="breadcrumb-item">
-            <a routerLink="/san-pham" class="breadcrumb-link">Thực đơn</a>
-          </li>
-          <li class="breadcrumb-separator" aria-hidden="true">/</li>
-          <li class="breadcrumb-item breadcrumb-current" aria-current="page">
-            Tìm kiếm món
-          </li>
-        </ol>
-      </nav>
-
-      <div class="search-hero-content">
-        <div class="hero-badge-wrap">
-          <span class="vintage-stamp">TRA CỨU THỰC ĐƠN • CÀ PHÊ FIIN</span>
-        </div>
-
-        <h1 class="search-hero-title">
-          @if (searchQuery()) {
-            Kết quả tìm kiếm cho: <span class="highlight-query">"{{ searchQuery() }}"</span>
-          } @else {
-            Tìm Kiếm Món Ngon Cà Phê Fiin
-          }
-        </h1>
-
-        <!-- Thanh tìm kiếm trực tiếp trên trang -->
-        <div class="page-search-bar-wrap">
-          <div class="search-input-box">
-            <svg lucideSearch class="search-box-icon"></svg>
-            <input
-              #pageSearchInput
-              type="text"
-              class="page-search-input"
-              placeholder="Nhập tên món, hương vị hoặc nguyên liệu cần tìm..."
-              [value]="searchQuery()"
-              (keydown.enter)="onSearchSubmit(pageSearchInput.value)"
-              aria-label="Nhập từ khóa tìm kiếm"
-            />
-            @if (searchQuery()) {
-              <button
-                type="button"
-                class="btn-clear-query"
-                (click)="clearSearch()"
-                aria-label="Xóa từ khóa tìm kiếm"
-              >
-                <svg lucideX class="clear-icon"></svg>
-              </button>
-            }
-            <button
-              type="button"
-              class="btn-submit-search"
-              (click)="onSearchSubmit(pageSearchInput.value)"
-            >
-              <span>Tìm Kiếm</span>
-            </button>
-          </div>
-
-          <!-- Gợi ý từ khóa phổ biến -->
-          <div class="search-keywords-bar">
-            <span class="kw-label">Gợi ý tìm nhanh:</span>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Phin Sữa Đá')">
-              Phin Sữa Đá
-            </button>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Bạc Xỉu')">
-              Bạc Xỉu
-            </button>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Bánh Mì Que')">
-              Bánh Mì Que
-            </button>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Trà Sen')">
-              Trà Sen Vàng
-            </button>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Freeze')">
-              Freeze Đá Xay
-            </button>
-            <button type="button" class="kw-pill" (click)="onSearchSubmit('Cà Phê Trứng')">
-              Cà Phê Trứng
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-  </header>
-
-  <!-- 3. KHU VỰC KẾT QUẢ TÌM KIẾM -->
+  <!-- 2. KHU VỰC KẾT QUẢ TÌM KIẾM GỌN SẠCH -->
   <main class="search-main-content">
     <div class="search-container">
+      <!-- Thanh 4 tab phân loại gọn 1 hàng -->
+      <div class="scope-bar">
+        <nav class="scope-tabs" role="tablist" aria-label="Nhóm kết quả tìm kiếm">
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'all'"
+            [attr.aria-selected]="activeScope() === 'all'"
+            (click)="setScope('all')"
+          >
+            <span>Tất cả</span>
+            <span class="scope-count">{{ totalMatches() }}</span>
+          </button>
 
-      <!-- THANH ĐIỀU HƯỚNG BỘ LỌC KẾT QUẢ -->
-      <section class="results-toolbar-card">
-        <!-- Hàng 1: Tabs danh mục có trong kết quả -->
-        <div class="category-tabs-scroll">
-          @for (cat of activeCategoriesInResults(); track cat.id) {
-            <button
-              type="button"
-              class="cat-tab-btn"
-              [class.is-active]="selectedCategory() === cat.id"
-              (click)="setCategory(cat.id)"
-            >
-              <span class="cat-tab-icon">{{ cat.icon }}</span>
-              <span class="cat-tab-name">{{ cat.name }}</span>
-              <span class="cat-tab-count">({{ cat.count }})</span>
-            </button>
-          }
-        </div>
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'products'"
+            [attr.aria-selected]="activeScope() === 'products'"
+            (click)="setScope('products')"
+          >
+            <svg lucideCoffee class="ico-xs" aria-hidden="true"></svg>
+            <span>Thực đơn</span>
+            <span class="scope-count">{{ matchingProducts().length }}</span>
+          </button>
 
-        <!-- Hàng 2: Bộ lọc phụ & Sắp xếp -->
-        <div class="sub-filters-row">
-          <div class="serving-filters-group">
-            <span class="filter-lead-label">Đặc tính:</span>
-            <button
-              type="button"
-              class="serving-filter-btn"
-              [class.is-active]="selectedServing() === 'all'"
-              (click)="setServing('all')"
-            >
-              Tất cả
-            </button>
-            <button
-              type="button"
-              class="serving-filter-btn"
-              [class.is-active]="selectedServing() === 'ice'"
-              (click)="setServing('ice')"
-            >
-              🧊 Đá Lạnh
-            </button>
-            <button
-              type="button"
-              class="serving-filter-btn"
-              [class.is-active]="selectedServing() === 'hot'"
-              (click)="setServing('hot')"
-            >
-              ♨️ Nóng Ấm
-            </button>
-            <button
-              type="button"
-              class="serving-filter-btn"
-              [class.is-active]="selectedServing() === 'banchay'"
-              (click)="setServing('banchay')"
-            >
-              🔥 Bán Chạy
-            </button>
-          </div>
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'articles'"
+            [attr.aria-selected]="activeScope() === 'articles'"
+            (click)="setScope('articles')"
+          >
+            <svg lucideFileText class="ico-xs" aria-hidden="true"></svg>
+            <span>Tin tức</span>
+            <span class="scope-count">{{ matchingArticles().length }}</span>
+          </button>
 
-          <div class="sort-and-count-group">
-            <span class="count-badge">
-              Hiển thị <strong>{{ filteredResults().length }}</strong> món
-            </span>
+          <button
+            type="button"
+            role="tab"
+            class="scope-tab"
+            [class.is-active]="activeScope() === 'vouchers'"
+            [attr.aria-selected]="activeScope() === 'vouchers'"
+            (click)="setScope('vouchers')"
+          >
+            <svg lucideTicket class="ico-xs" aria-hidden="true"></svg>
+            <span>Ưu đãi</span>
+            <span class="scope-count">{{ matchingVouchers().length }}</span>
+          </button>
+        </nav>
 
-            <div class="sort-box">
-              <label for="search-sort-select" class="sort-label">Sắp xếp:</label>
-              <div class="select-wrapper">
-                <select
-                  id="search-sort-select"
-                  class="sort-select"
-                  (change)="onSortSelect($event)"
-                >
-                  <option value="featured">Nổi Bật Nhất</option>
-                  <option value="price-asc">Giá: Thấp đến Cao</option>
-                  <option value="price-desc">Giá: Cao đến Thấp</option>
-                  <option value="name-asc">Tên A &rarr; Z</option>
-                </select>
-                <svg lucideChevronDown class="select-arrow"></svg>
-              </div>
+        @if ((activeScope() === 'all' || activeScope() === 'products') && matchingProducts().length > 1) {
+          <div class="sort-control">
+            <label for="search-sort" class="sort-lbl">Sắp xếp món:</label>
+            <div class="sort-select-wrap">
+              <select
+                id="search-sort"
+                class="sort-select"
+                [value]="selectedSort()"
+                (change)="onSortSelect($event)"
+              >
+                <option value="featured">Nổi bật nhất</option>
+                <option value="price-asc">Giá thấp đến cao</option>
+                <option value="price-desc">Giá cao đến thấp</option>
+                <option value="name-asc">Tên A → Z</option>
+              </select>
+              <svg lucideChevronDown class="sort-chevron" aria-hidden="true"></svg>
             </div>
           </div>
-        </div>
-      </section>
+        }
+      </div>
 
-      <!-- LƯỚI SẢN PHẨM PHÙ HỢP -->
-      @if (filteredResults().length > 0) {
-        <section class="search-results-grid">
-          @for (product of filteredResults(); track product.id) {
-            <article class="search-product-card">
-              <!-- Thumbnail -->
-              <div class="card-thumb-wrap">
-                <app-media-frame
-                  [src]="product.image"
-                  [alt]="product.name"
-                  class="card-thumb-img"
-                />
-                @if (product.badge) {
-                  <span
-                    class="card-badge-flag"
-                    [class.badge-banchay]="product.badge === 'BÁN CHẠY!'"
-                    [class.badge-moi]="product.badge === 'MỚI' || product.badge === 'THỬ NGAY!'"
-                  >
-                    {{ product.badge }}
-                  </span>
+      <!-- TRẠNG THÁI ĐANG TẢI (SKELETON MẪU 2) -->
+      @if (isLoading()) {
+        <section class="search-skeleton-grid" aria-busy="true" aria-label="Đang tải kết quả tìm kiếm">
+          @for (i of [1, 2, 3, 4, 5, 6, 7, 8]; track i) {
+            <div class="sk-card">
+              <div class="sk-bone sk-img"></div>
+              <div class="sk-body">
+                <div class="sk-bone sk-tag"></div>
+                <div class="sk-bone sk-title"></div>
+                <div class="sk-bone sk-bone--soft sk-price"></div>
+              </div>
+            </div>
+          }
+        </section>
+      } @else if (
+        (activeScope() === 'all' && totalMatches() === 0) ||
+        (activeScope() === 'products' && matchingProducts().length === 0) ||
+        (activeScope() === 'articles' && matchingArticles().length === 0) ||
+        (activeScope() === 'vouchers' && matchingVouchers().length === 0)
+      ) {
+        <!-- TRẠNG THÁI KHÔNG CÓ THÔNG TIN -->
+        <section class="empty-result-sheet">
+          <div class="empty-head">
+            <div class="empty-icon-box" aria-hidden="true">
+              <svg lucideSearch class="ico-lg"></svg>
+            </div>
+            <h1 class="empty-title">
+              @if (searchQuery()) {
+                Không có thông tin cho "{{ searchQuery() }}"
+              } @else {
+                Không có thông tin
+              }
+            </h1>
+            <p class="empty-desc">
+              Không tìm thấy kết quả phù hợp trong Thực đơn, Tin tức và Ưu đãi. Bạn có thể thử từ khóa khác trên thanh tìm kiếm.
+            </p>
+            <div class="empty-actions">
+              @if (searchQuery() || activeScope() !== 'all') {
+                <button type="button" class="btn-empty-primary" (click)="clearSearch()">
+                  <svg lucideRotateCcw class="ico-xs" aria-hidden="true"></svg>
+                  <span>Xem tất cả nội dung</span>
+                </button>
+              }
+              <a routerLink="/san-pham" class="btn-empty-outline">
+                <span>Mở toàn bộ thực đơn</span>
+                <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+              </a>
+            </div>
+          </div>
+
+          @if (popularRecommendations().length > 0) {
+            <div class="empty-recommend-block">
+              <div class="group-header">
+                <h2 class="group-title">Món được yêu thích tại Cà Phê Fiin</h2>
+                <a routerLink="/san-pham" class="group-more-link">
+                  <span>Xem thực đơn</span>
+                  <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+                </a>
+              </div>
+
+              <div class="products-grid">
+                @for (prod of popularRecommendations(); track prod.id) {
+                  <article class="product-card" (click)="openProduct(prod.id)">
+                    <div class="product-thumb-box">
+                      <app-media-frame [src]="prod.image" [alt]="prod.name" class="product-thumb-img" />
+                      @if (prod.badge) {
+                        <span class="product-badge">{{ prod.badge }}</span>
+                      }
+                    </div>
+                    <div class="product-body">
+                      <span class="product-cat">{{ prod.categoryName }}</span>
+                      <h3 class="product-name">{{ prod.name }}</h3>
+                      <div class="product-foot">
+                        <strong class="product-price">{{ formatPrice(prod.price) }}</strong>
+                        <button
+                          type="button"
+                          class="btn-choose-item"
+                          (click)="$event.stopPropagation(); openProduct(prod.id)"
+                          [attr.aria-label]="'Chọn món ' + prod.name"
+                        >
+                          <svg lucidePlus class="ico-xs" aria-hidden="true"></svg>
+                          <span>Chọn món</span>
+                        </button>
+                      </div>
+                    </div>
+                  </article>
                 }
-                <span class="card-serving-tag">
-                  {{ product.servingType === 'ice' ? '🧊 Đá' : product.servingType === 'hot' ? '♨️ Nóng' : '🧊 / ♨️' }}
-                </span>
               </div>
-
-              <!-- Nội dung -->
-              <div class="card-body-wrap">
-                <span class="card-brand-text">{{ product.brand }}</span>
-                <h2 class="card-product-title">{{ product.name }}</h2>
-                <p class="card-product-desc">{{ product.description }}</p>
-
-                <div class="card-price-action-row">
-                  <span class="card-price-val">{{ formatPrice(product.price) }}</span>
-                  <button
-                    type="button"
-                    class="btn-select-item"
-                    (click)="openProductModal(product)"
-                    [attr.aria-label]="'Chọn món ' + product.name"
-                  >
-                    <svg lucidePlus class="btn-plus-icon"></svg>
-                    <span>Chọn món</span>
-                  </button>
-                </div>
-              </div>
-            </article>
+            </div>
           }
         </section>
       } @else {
-        <!-- TRẠNG THÁI KHÔNG TÌM THẤY KẾT QUẢ -->
-        <section class="search-empty-state-card">
-          <p class="empty-guide-text">Chưa có dữ liệu</p>
-
-          @if (searchQuery() || selectedCategory() !== 'all' || selectedServing() !== 'all') {
-          <div class="empty-action-buttons">
-            <button type="button" class="btn-reset-search" (click)="resetFilters()">
-              <svg lucideRotateCcw class="btn-icon"></svg>
-              <span>Đặt lại tìm kiếm</span>
-            </button>
-          </div>
-          }
-
-          <!-- GỢI Ý MÓN BÁN CHẠY (CHỈ HIỆN KHI CÓ DỮ LIỆU TỪ DATABASE) -->
-          @if (popularRecommendations().length > 0) {
-          <div class="empty-popular-section">
-            <div class="popular-header">
-              <span class="popular-badge">GỢI Ý TÂM GIAO</span>
-              <h3 class="popular-title">Các Món Được Yêu Thích Nhất</h3>
-            </div>
-
-            <div class="popular-cards-grid">
-              @for (pop of popularRecommendations(); track pop.id) {
-                <div class="mini-product-card">
-                  <app-media-frame [src]="pop.image" [alt]="pop.name" class="mini-thumb" />
-                  <div class="mini-info">
-                    <h4 class="mini-name">{{ pop.name }}</h4>
-                    <span class="mini-price">{{ formatPrice(pop.price) }}</span>
-                  </div>
-                  <button
-                    type="button"
-                    class="btn-mini-add"
-                    (click)="openProductModal(pop)"
-                    [attr.aria-label]="'Chọn ' + pop.name"
-                  >
-                    <svg lucidePlus class="mini-plus-icon"></svg>
-                  </button>
-                </div>
+        <!-- NHÓM 1: THỰC ĐƠN & COMBO -->
+        @if ((activeScope() === 'all' || activeScope() === 'products') && displayedProducts().length > 0) {
+          <section class="result-group">
+            <div class="group-header">
+              <div class="group-title-wrap">
+                <svg lucideCoffee class="ico-sm group-ico" aria-hidden="true"></svg>
+                <h2 class="group-title">Thực đơn &amp; Combo ({{ matchingProducts().length }})</h2>
+              </div>
+              @if (activeScope() === 'all' && matchingProducts().length > displayedProducts().length) {
+                <button type="button" class="group-more-link" (click)="setScope('products')">
+                  <span>Xem tất cả {{ matchingProducts().length }} món</span>
+                  <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+                </button>
               }
             </div>
-          </div>
-          }
-        </section>
-      }
 
+            <div class="products-grid">
+              @for (prod of displayedProducts(); track prod.id) {
+                <article class="product-card" (click)="openProduct(prod.id)">
+                  <div class="product-thumb-box">
+                    <app-media-frame [src]="prod.image" [alt]="prod.name" class="product-thumb-img" />
+                    @if (prod.badge) {
+                      <span class="product-badge">{{ prod.badge }}</span>
+                    }
+                  </div>
+                  <div class="product-body">
+                    <span class="product-cat">{{ prod.categoryName }}</span>
+                    <h3 class="product-name">{{ prod.name }}</h3>
+                    @if (prod.description) {
+                      <p class="product-desc">{{ prod.description }}</p>
+                    }
+                    <div class="product-foot">
+                      <strong class="product-price">{{ formatPrice(prod.price) }}</strong>
+                      <button
+                        type="button"
+                        class="btn-choose-item"
+                        (click)="$event.stopPropagation(); openProduct(prod.id)"
+                        [attr.aria-label]="'Chọn món ' + prod.name"
+                      >
+                        <svg lucidePlus class="ico-xs" aria-hidden="true"></svg>
+                        <span>Chọn món</span>
+                      </button>
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- NHÓM 2: TIN TỨC & CHUYỆN PHIẾM CMS -->
+        @if ((activeScope() === 'all' || activeScope() === 'articles') && displayedArticles().length > 0) {
+          <section class="result-group">
+            <div class="group-header">
+              <div class="group-title-wrap">
+                <svg lucideFileText class="ico-sm group-ico" aria-hidden="true"></svg>
+                <h2 class="group-title">Tin tức &amp; Chuyện phiếm ({{ matchingArticles().length }})</h2>
+              </div>
+              @if (activeScope() === 'all' && matchingArticles().length > displayedArticles().length) {
+                <button type="button" class="group-more-link" (click)="setScope('articles')">
+                  <span>Xem tất cả {{ matchingArticles().length }} bài viết</span>
+                  <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+                </button>
+              }
+            </div>
+
+            <div class="articles-grid">
+              @for (art of displayedArticles(); track art.id) {
+                <article class="article-card" (click)="openArticle(art.slug)">
+                  <div class="article-thumb-box">
+                    <app-media-frame [src]="art.thumbnail" [alt]="art.title" class="article-thumb-img" />
+                  </div>
+                  <div class="article-body">
+                    <div class="article-meta">
+                      <span class="article-cat-pill">{{ art.categoryName }}</span>
+                      <span class="article-time">
+                        <svg lucideClock class="ico-xs" aria-hidden="true"></svg>
+                        <span>{{ art.dateLabel }} · {{ art.readTimeLabel }}</span>
+                      </span>
+                    </div>
+                    <h3 class="article-title">{{ art.title }}</h3>
+                    @if (art.summary) {
+                      <p class="article-summary">{{ art.summary }}</p>
+                    }
+                    <button
+                      type="button"
+                      class="article-read-link"
+                      (click)="$event.stopPropagation(); openArticle(art.slug)"
+                    >
+                      <span>Đọc bài viết</span>
+                      <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+                    </button>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+
+        <!-- NHÓM 3: ƯU ĐÃI & MÃ VOUCHER -->
+        @if ((activeScope() === 'all' || activeScope() === 'vouchers') && displayedVouchers().length > 0) {
+          <section class="result-group">
+            <div class="group-header">
+              <div class="group-title-wrap">
+                <svg lucideTicket class="ico-sm group-ico" aria-hidden="true"></svg>
+                <h2 class="group-title">Ưu đãi &amp; Mã Voucher ({{ matchingVouchers().length }})</h2>
+              </div>
+              <a routerLink="/uu-dai" class="group-more-link">
+                <span>Mở kho ưu đãi thành viên</span>
+                <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+              </a>
+            </div>
+
+            <div class="vouchers-grid">
+              @for (v of displayedVouchers(); track v.id) {
+                <article class="search-voucher-card" [class.is-free]="v.isFree">
+                  <div class="sv-stub">
+                    <span class="sv-tag">{{ v.isFree ? 'MIỄN PHÍ' : v.pointsCost + ' ĐIỂM' }}</span>
+                    <strong class="sv-val">{{ v.discountShort }}</strong>
+                    <span class="sv-min">{{ v.minOrderLabel }}</span>
+                  </div>
+                  <div class="sv-body">
+                    <div class="sv-top">
+                      <code class="sv-code">{{ v.code }}</code>
+                      <span class="sv-expiry">
+                        <svg lucideClock class="ico-xs" aria-hidden="true"></svg>
+                        <span>{{ v.expiryLabel }}</span>
+                      </span>
+                    </div>
+                    <h3 class="sv-title">{{ v.title }}</h3>
+                    <p class="sv-desc">{{ v.description }}</p>
+                    <div class="sv-foot">
+                      @if (v.isFree) {
+                        <button
+                          type="button"
+                          class="btn-copy-voucher"
+                          [class.is-copied]="copiedCode() === v.code"
+                          (click)="copyVoucherCode(v.code)"
+                        >
+                          @if (copiedCode() === v.code) {
+                            <svg lucideCheck class="ico-xs" aria-hidden="true"></svg>
+                            <span>Đã sao chép</span>
+                          } @else {
+                            <svg lucideCopy class="ico-xs" aria-hidden="true"></svg>
+                            <span>Sao chép mã</span>
+                          }
+                        </button>
+                      } @else {
+                        <a routerLink="/uu-dai" class="btn-redeem-link">
+                          <span>Đổi tại Kho ưu đãi</span>
+                          <svg lucideArrowRight class="ico-xs" aria-hidden="true"></svg>
+                        </a>
+                      }
+                    </div>
+                  </div>
+                </article>
+              }
+            </div>
+          </section>
+        }
+      }
     </div>
   </main>
 
-  <!-- 4. MODAL TÙY CHỌN MÓN (SIZE, ĐƯỜNG, ĐÁ) -->
-  @if (selectedProductForModal(); as prod) {
-    <app-widget-product-modal
-      [product]="prod"
-      (closeModal)="closeProductModal()"
-      (addToCart)="onProductCustomized($event)"
-    ></app-widget-product-modal>
-  }
-
-  <!-- 5. NÚT NỔI TÁC VỤ (FAB) -->
-  <div class="search-floating-group">
-    <button
-      type="button"
-      class="fab-btn fab-top"
-      (click)="scrollToTop()"
-      aria-label="Cuộn lên đầu trang"
-    >
-      <svg lucideChevronUp class="fab-icon"></svg>
-    </button>
-    <a
-      href="tel:19001755"
-      class="fab-btn fab-call"
-      aria-label="Gọi hotline hỗ trợ 1900 1755"
-    >
-      <svg lucidePhone class="fab-icon"></svg>
-    </a>
-  </div>
-
-  <!-- 7. THÔNG BÁO TOAST -->
+  <!-- TOAST THÔNG BÁO -->
   @if (toastMessage(); as msg) {
-    <div class="search-toast-box" role="status" aria-live="polite">
-      <svg lucideCheck class="toast-check-icon"></svg>
+    <div class="search-toast" role="status" aria-live="polite">
+      <svg lucideCheck class="ico-sm" aria-hidden="true"></svg>
       <span>{{ msg }}</span>
     </div>
   }
 
-  <!-- 8. FOOTER CHÍNH -->
+  <!-- FOOTER CHUNG -->
   <app-widget-landing-footer></app-widget-landing-footer>
 </div>
-

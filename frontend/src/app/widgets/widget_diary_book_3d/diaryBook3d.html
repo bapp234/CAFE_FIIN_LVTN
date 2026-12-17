@@ -1,0 +1,66 @@
+@if (isWebGlEnabled()) {
+  <div #stageHost class="diary-3d-stage">
+    <canvas
+      #bookCanvas
+      class="diary-3d-canvas"
+      role="img"
+      [attr.aria-label]="'Cuốn sổ 3D ' + book().heading + ' - ' + currentPage().pageNo"
+    ></canvas>
+
+    @if (interactiveOnly()) {
+      <button
+        type="button"
+        class="diary-3d-side-btn diary-3d-side-prev"
+        [disabled]="!canGoPrev()"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="prevPage()"
+        aria-label="Lật trang trước"
+      >
+        <svg lucideChevronLeft [size]="18" aria-hidden="true"></svg>
+      </button>
+
+      <button
+        type="button"
+        class="diary-3d-side-btn diary-3d-side-next"
+        [disabled]="!canGoNext()"
+        (pointerdown)="$event.stopPropagation()"
+        (click)="nextPage()"
+        aria-label="Lật trang tiếp theo"
+      >
+        <svg lucideChevronRight [size]="18" aria-hidden="true"></svg>
+      </button>
+    }
+  </div>
+} @else {
+  <article class="diary-mobile-card">
+    <div class="diary-mobile-meta">
+      <span class="diary-mobile-pageno">{{ currentPage().pageNo }}</span>
+      <span class="diary-mobile-stamp">{{ currentPage().stampText }}</span>
+    </div>
+
+    @if (resolvedMobileImage()) {
+      <figure class="diary-mobile-figure">
+        <div class="diary-mobile-art">
+          <img
+            class="diary-mobile-img"
+            [src]="resolvedMobileImage()"
+            [alt]="currentPage().title"
+            width="240"
+            height="240"
+            loading="lazy"
+          />
+        </div>
+        @if (currentPage().handwrittenNote) {
+          <figcaption class="diary-mobile-caption">
+            “{{ currentPage().handwrittenNote }}”
+          </figcaption>
+        }
+      </figure>
+    }
+
+    <strong class="diary-mobile-year">{{ currentPage().year }}</strong>
+    <h3 class="diary-mobile-title">{{ currentPage().title }}</h3>
+    <p class="diary-mobile-detail">{{ currentPage().detail }}</p>
+    <div class="diary-mobile-foot">{{ currentPage().highlight }}</div>
+  </article>
+}

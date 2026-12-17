@@ -10,19 +10,22 @@
       />
       <app-admin-combo-box
         class="combo-month"
-        [options]="monthOptions"
+        [options]="monthOptions()"
         [value]="selectedMonthString()"
         (valueChange)="onMonthChange($event)"
         ariaLabel="Chọn tháng báo cáo"
       />
-      <app-admin-combo-box
-        class="combo-year"
-        [options]="yearOptions"
-        [value]="selectedYear()"
-        (valueChange)="onYearChange($event)"
+      <app-admin-year-picker
+        [value]="selectedYearNumber()"
+        [allowAll]="false"
         ariaLabel="Chọn năm báo cáo"
+        (valueChange)="onYearPickerChange($event)"
       />
-      <app-admin-button title="Làm mới dữ liệu ERP" (clicked)="loadData()">
+      <app-admin-button
+        title="Làm mới và đặt lại bộ lọc về kỳ hiện tại"
+        [disabled]="isLoading()"
+        (clicked)="resetFilters()"
+      >
         <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
         <span>Làm mới dữ liệu</span>
       </app-admin-button>

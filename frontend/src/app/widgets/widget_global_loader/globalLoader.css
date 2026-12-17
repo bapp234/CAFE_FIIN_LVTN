@@ -1,0 +1,484 @@
+@reference "../../../styles.css";
+
+/* ==========================================================================
+   THANH TIẾN ĐỘ MẢNH 2.5PX KHI CHUYỂN TRANG NỘI BỘ (KHÔNG CHẮN MÀN HÌNH)
+   ========================================================================== */
+.gl-topbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  z-index: 9998;
+  background-color: rgba(28, 21, 18, 0.12);
+  pointer-events: none;
+}
+
+.gl-topbar-fill {
+  height: 100%;
+  background-color: var(--color-do);
+  transition: width 120ms linear;
+}
+
+.gl-topbar-admin .gl-topbar-fill {
+  background-color: var(--color-xanh-dam);
+}
+
+/* ==========================================================================
+   MÀN CHE PRELOAD TOÀN MÀN HÌNH + VÉN MÀN GPU 60FPS
+   ========================================================================== */
+.gl-curtain {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  font-family: var(--font-ui);
+  transition: transform 500ms cubic-bezier(0.76, 0, 0.24, 1), opacity 380ms ease;
+  will-change: transform, opacity;
+}
+
+.gl-curtain.is-revealing {
+  transform: translateY(-102%);
+  opacity: 0.94;
+  pointer-events: none;
+}
+
+/* ── MẪU 1: LANDING PAGE (PHIN NHÔM NHỎ GIỌT · NỀN XANH RÊU SÀI GÒN) ── */
+.gl-variant-landing {
+  background-color: var(--color-xanh-dam);
+  color: var(--color-be-card);
+  background-image:
+    linear-gradient(to right, rgba(242, 232, 208, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(242, 232, 208, 0.1) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.gl-landing-frame {
+  position: absolute;
+  inset: 1.25rem;
+  border: 1px solid rgba(242, 232, 208, 0.28);
+  pointer-events: none;
+}
+
+.gl-corner {
+  position: absolute;
+  width: 20px;
+  height: 20px;
+  border-color: var(--color-vang-chanh);
+  border-style: solid;
+  border-width: 0;
+}
+
+.gl-corner-tl { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; }
+.gl-corner-tr { top: -1px; right: -1px; border-top-width: 2px; border-right-width: 2px; }
+.gl-corner-bl { bottom: -1px; left: -1px; border-bottom-width: 2px; border-left-width: 2px; }
+.gl-corner-br { bottom: -1px; right: -1px; border-bottom-width: 2px; border-right-width: 2px; }
+
+.gl-landing-kicker {
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.24em;
+  color: var(--color-vang-chanh);
+  margin-bottom: 0.75rem;
+  text-align: center;
+}
+
+.gl-phin-svg {
+  width: 112px;
+  height: 124px;
+}
+
+.gl-svg-cream { fill: var(--color-be); }
+.gl-svg-gold { fill: var(--color-vang-chanh); }
+.gl-svg-coffee { fill: var(--color-nau-dam); }
+.gl-svg-outline {
+  fill: none;
+  stroke: var(--color-be-card);
+  stroke-width: 2.2;
+}
+
+.gl-steam {
+  fill: none;
+  stroke: var(--color-be);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.gl-steam-1 { animation: glSteamRise 2.1s ease-out infinite; }
+.gl-steam-2 { animation: glSteamRise 2.1s ease-out 0.7s infinite; }
+
+.gl-drop {
+  fill: var(--color-vang-chanh);
+  animation: glDripDrop 1.05s cubic-bezier(0.55, 0.05, 0.68, 0.53) infinite;
+  transform-origin: center top;
+}
+
+@keyframes glDripDrop {
+  0% { transform: translateY(0) scaleY(0.7); opacity: 0; }
+  20% { opacity: 1; transform: translateY(3px) scaleY(1.1); }
+  85% { opacity: 1; transform: translateY(25px) scaleY(1.25); }
+  100% { transform: translateY(30px) scaleY(0.5); opacity: 0; }
+}
+
+@keyframes glSteamRise {
+  0% { transform: translateY(4px); opacity: 0; }
+  45% { opacity: 0.68; }
+  100% { transform: translateY(-10px); opacity: 0; }
+}
+
+.gl-landing-progress {
+  width: min(100%, 300px);
+  margin-top: 0.75rem;
+}
+
+.gl-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.78rem;
+  margin-bottom: 0.45rem;
+}
+
+.gl-landing-msg { color: var(--color-be); }
+.gl-landing-pct {
+  font-family: var(--font-heading);
+  font-weight: 700;
+  color: var(--color-vang-chanh);
+}
+
+/* ── THANH TIẾN ĐỘ DÙNG CHUNG ── */
+.gl-edge-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background-color: rgba(107, 97, 87, 0.18);
+}
+
+.gl-edge-fill {
+  height: 100%;
+  transition: width 90ms linear;
+}
+
+.gl-edge-red { background-color: var(--color-do); }
+.gl-edge-teal { background-color: var(--color-xanh-dam); }
+
+.gl-track {
+  width: 100%;
+  height: 6px;
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.gl-track-dark { background-color: rgba(28, 21, 18, 0.45); }
+.gl-track-cream { background-color: var(--color-be); }
+
+.gl-fill {
+  height: 100%;
+  transition: width 90ms linear;
+}
+
+.gl-fill-gold { background-color: var(--color-vang-chanh); }
+.gl-fill-teal { background-color: var(--color-xanh-dam); }
+
+/* ── MẪU 2: TRANG ĐẶT HÀNG / THỰC ĐƠN (SÁNG, NHANH, TEM ĐỎ FIIN) ── */
+.gl-variant-store {
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  background-image:
+    linear-gradient(to right, rgba(107, 97, 87, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(107, 97, 87, 0.1) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+.gl-store-card {
+  width: min(100%, 340px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.35rem 1.45rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  box-shadow: 5px 5px 0 var(--color-xanh-dam);
+}
+
+.gl-store-head {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.gl-store-stamp {
+  width: 44px;
+  height: 44px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid var(--color-do);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  color: var(--color-do);
+}
+
+.gl-store-titles {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.gl-store-titles strong {
+  font-family: var(--font-heading);
+  font-size: 0.95rem;
+  color: var(--color-den);
+}
+
+.gl-store-titles span {
+  font-size: 0.78rem;
+  color: var(--color-nau-xam);
+}
+
+.gl-store-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: var(--color-nau-xam);
+}
+
+.gl-store-foot strong {
+  font-family: var(--font-heading);
+  color: var(--color-do);
+}
+
+/* ── MẪU 3: CỔNG QUẢN TRỊ ADMIN (4 PHÂN HỆ CMS · CRM · HRM · ERP) ── */
+.gl-variant-admin {
+  background-color: var(--color-be);
+  color: var(--color-den);
+}
+
+.gl-admin-card {
+  width: min(100%, 350px);
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 1.35rem 1.4rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+}
+
+.gl-admin-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-bottom: 0.7rem;
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.gl-admin-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.gl-admin-badge {
+  padding: 0.18rem 0.48rem;
+  background-color: var(--color-nau-dam);
+  color: var(--color-be-card);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.gl-admin-brand strong {
+  font-size: 0.86rem;
+  color: var(--color-nau-dam);
+}
+
+.gl-admin-pct {
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+.gl-admin-modules {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.45rem;
+}
+
+.gl-mod-chip {
+  padding: 0.45rem 0.25rem;
+  text-align: center;
+  font-size: 0.74rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  background-color: var(--color-be-card);
+  color: var(--color-nau-xam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease;
+}
+
+.gl-mod-chip.is-lit { color: var(--color-trang); }
+.gl-mod-chip.is-lit[data-tone='cms'] { background-color: var(--color-do); border-color: var(--color-do); }
+.gl-mod-chip.is-lit[data-tone='crm'] { background-color: var(--color-xanh-duong); border-color: var(--color-xanh-duong); }
+.gl-mod-chip.is-lit[data-tone='hrm'] { background-color: var(--color-xanh-dam); border-color: var(--color-xanh-dam); }
+.gl-mod-chip.is-lit[data-tone='erp'] { background-color: var(--color-nau-dat); border-color: var(--color-nau-dat); }
+
+.gl-admin-msg {
+  font-size: 0.78rem;
+  color: var(--color-nau-xam);
+}
+
+/* ── MẪU 6: IN PHIẾU QUẦY BAR (POS / TÀI KHOẢN & ĐƠN HÀNG) ── */
+.gl-variant-ticket {
+  background-color: var(--color-xanh-dam);
+  color: var(--color-den);
+}
+
+.gl-ticket-shell {
+  width: min(100%, 310px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.gl-printer-slot {
+  width: 100%;
+  height: 14px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-nau-dam);
+  border: 1px solid rgba(242, 232, 208, 0.3);
+  border-radius: var(--radius-sm);
+}
+
+.gl-printer-mouth {
+  width: 90%;
+  height: 4px;
+  background-color: var(--color-den);
+}
+
+.gl-ticket-clip {
+  width: 90%;
+  overflow: hidden;
+  margin-top: -3px;
+}
+
+.gl-ticket-paper {
+  padding: 1rem 1.05rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-nau-dam);
+  border-top: 0;
+  transition: transform 150ms ease-out;
+}
+
+.gl-ticket-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.15rem;
+  padding-bottom: 0.65rem;
+  margin-bottom: 0.65rem;
+  border-bottom: 1px dashed var(--color-nau-xam);
+}
+
+.gl-ticket-head strong {
+  font-family: var(--font-heading);
+  font-size: 0.8rem;
+  letter-spacing: 0.08em;
+  color: var(--color-nau-dam);
+}
+
+.gl-ticket-head span {
+  font-size: 0.7rem;
+  color: var(--color-nau-xam);
+}
+
+.gl-ticket-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+  font-size: 0.76rem;
+}
+
+.gl-ticket-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.gl-ticket-step strong {
+  color: var(--color-nau-nhat);
+  font-weight: 500;
+}
+
+.gl-ticket-step strong.is-ok {
+  color: var(--color-xanh-dam);
+  font-weight: 700;
+}
+
+.gl-ticket-total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 0.75rem;
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--color-nau-xam);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.gl-ticket-total span { color: var(--color-xanh-dam); }
+.gl-ticket-total strong { color: var(--color-do); }
+
+.gl-ticket-barcode {
+  margin-top: 0.6rem;
+  height: 20px;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 2px;
+}
+
+.gl-bar-line {
+  display: inline-block;
+  height: 100%;
+  background-color: var(--color-be);
+  transition: background-color 140ms ease;
+}
+
+.gl-bar-line.is-lit { background-color: var(--color-nau-dam); }
+.gl-bar-line.w-1 { width: 2px; }
+.gl-bar-line.w-2 { width: 4px; }
+.gl-bar-line.w-3 { width: 6px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .gl-curtain,
+  .gl-drop,
+  .gl-steam-1,
+  .gl-steam-2,
+  .gl-ticket-paper {
+    animation: none;
+    transition: none;
+  }
+}

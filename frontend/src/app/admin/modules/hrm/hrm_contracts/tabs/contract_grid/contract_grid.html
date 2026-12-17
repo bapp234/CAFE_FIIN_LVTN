@@ -160,7 +160,7 @@
               <svg lucideUndo2 aria-hidden="true"></svg>
             </button>
           } @else {
-            <button type="button" class="act-btn is-reject" title="Thanh lý hợp đồng" (click)="terminateRow(row)">
+            <button type="button" class="act-btn is-reject" title="Thanh lý hợp đồng & Thôi việc" (click)="openTerminateDrawer(row)">
               <svg lucideFileWarning aria-hidden="true"></svg>
             </button>
           }
@@ -236,6 +236,50 @@
     <button type="button" class="btn-cancel" [disabled]="isSubmitting()" (click)="isCreateDrawerOpen.set(false)">Hủy</button>
     <button type="button" class="btn-submit" [disabled]="isSubmitting()" (click)="submitCreateDrawer()">
       {{ isSubmitting() ? 'Đang xử lý...' : (isDirectApprover() ? 'Xác nhận áp dụng' : 'Gửi cấp trên duyệt') }}
+    </button>
+  </div>
+</app-admin-drawer>
+
+<!-- DRAWER THANH LÝ HỢP ĐỒNG & THÔI VIỆC -->
+<app-admin-drawer
+  [isOpen]="isTerminateDrawerOpen()"
+  [title]="isDirectApprover() ? 'Thanh lý hợp đồng & Thôi việc' : 'Đề xuất thanh lý hợp đồng'"
+  [subtitle]="isDirectApprover() ? 'Quyết định thanh lý có hiệu lực ngay và tự động đồng bộ hồ sơ, tài khoản và lịch ca.' : 'Đề xuất thanh lý sẽ được gửi lên cấp HRM/Admin phê duyệt.'"
+  width="32rem"
+  (close)="isTerminateDrawerOpen.set(false)"
+>
+  @if (terminateTarget(); as target) {
+    <div class="drawer-form">
+      <div class="terminate-meta-box">
+        <div><span>Nhân sự:</span> <b>{{ target.fullName }} ({{ target.employeeCode }})</b></div>
+        <div><span>Hợp đồng:</span> <b>{{ target.contractCode }}</b> — {{ target.contractName }}</div>
+        <div><span>Chức vụ:</span> {{ target.position }}</div>
+      </div>
+
+      <div class="terminate-warning-box">
+        Khi thanh lý có hiệu lực, hệ thống sẽ tự động: đóng hợp đồng hiện hành, sinh biên bản <b>HD-THANH-LY</b>, chuyển nhân sự sang <b>Nghỉ việc</b>, <b>khóa tài khoản đăng nhập</b> và <b>hủy các ca làm sau ngày thanh lý</b>.
+      </div>
+
+      <app-admin-form-field label="Ngày thanh lý / Nghỉ việc" htmlFor="ct-term-date" [required]="true">
+        <input id="ct-term-date" type="date" [ngModel]="terminateDate()" (ngModelChange)="terminateDate.set($event)" />
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Lý do thanh lý hợp đồng" htmlFor="ct-term-reason" [required]="true">
+        <textarea
+          id="ct-term-reason"
+          rows="3"
+          placeholder="Nhập lý do thôi việc / thỏa thuận thanh lý hợp đồng..."
+          [ngModel]="terminateReason()"
+          (ngModelChange)="terminateReason.set($event)"
+        ></textarea>
+      </app-admin-form-field>
+    </div>
+  }
+
+  <div footer class="drawer-footer-actions">
+    <button type="button" class="btn-cancel" [disabled]="isSubmitting()" (click)="isTerminateDrawerOpen.set(false)">Hủy</button>
+    <button type="button" class="btn-submit is-danger" [disabled]="isSubmitting()" (click)="submitTerminateDrawer()">
+      {{ isSubmitting() ? 'Đang xử lý...' : (isDirectApprover() ? 'Xác nhận thanh lý' : 'Gửi duyệt thanh lý') }}
     </button>
   </div>
 </app-admin-drawer>

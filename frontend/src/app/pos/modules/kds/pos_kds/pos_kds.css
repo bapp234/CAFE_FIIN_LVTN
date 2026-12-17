@@ -74,6 +74,32 @@
   background-color: rgba(255, 253, 247, 0.24);
 }
 
+.kds-toolbar-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.kds-sim-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  height: 34px;
+  padding: 0 12px;
+  background-color: rgba(47, 93, 88, 0.12);
+  border: 1px solid rgba(47, 93, 88, 0.35);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+.sim-dot {
+  width: 7px;
+  height: 7px;
+  background-color: var(--color-xanh-dam);
+}
+
 .kds-meta-pill {
   display: inline-flex;
   align-items: center;
@@ -187,6 +213,26 @@
   gap: 5px;
   flex-wrap: wrap;
   justify-content: flex-end;
+}
+
+.kds-elapsed-badge {
+  padding: 3px 7px;
+  font-size: 0.68rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  background-color: rgba(255, 253, 247, 0.22);
+  color: var(--color-trang);
+}
+
+.kds-elapsed-badge[data-level='warn'] {
+  background-color: var(--color-vang-chanh);
+  color: var(--color-nau-dam);
+}
+
+.kds-elapsed-badge[data-level='late'] {
+  background-color: var(--color-do);
+  color: var(--color-trang);
 }
 
 .kds-type-badge,
@@ -350,4 +396,34 @@
 .kds-foot-pay {
   background-color: var(--color-do);
   color: var(--color-trang);
+}
+
+.kds-ready-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.kds-ready-status {
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+.kds-undo-btn {
+  height: 34px;
+  padding: 0 12px;
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: 0;
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.kds-undo-btn:hover {
+  border-color: var(--color-nau-dat);
 }

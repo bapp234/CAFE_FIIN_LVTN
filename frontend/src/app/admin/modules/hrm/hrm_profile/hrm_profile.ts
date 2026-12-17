@@ -102,11 +102,11 @@ export class HrmProfile {
     note: true,
   });
 
-  // Quyền xem/chuyển đổi hồ sơ nhân viên khác (chỉ khi có quyền HRM_EMPLOYEE và cấp >= 3)
+  // Quyền xem/chuyển đổi hồ sơ nhân viên khác (chỉ khi có quyền HRM_EMP_LIST và cấp >= 3)
   readonly canViewOthers = computed(() => {
     const user = this.adminSession.user();
     if (!user) return false;
-    return this.adminSession.hasPermission('HRM_EMPLOYEE') && this.currentUserLevel() >= 3;
+    return this.adminSession.hasAnyPermission(['HRM_EMP_LIST', 'HRM_EMPLOYEE']) && this.currentUserLevel() >= 3;
   });
 
   // Quyền tạo nhân viên mới: Phải từ cấp 3 trở lên và có quyền HRM_EMPLOYEE

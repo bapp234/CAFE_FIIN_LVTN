@@ -1,0 +1,188 @@
+<!-- THANH TIẾN ĐỘ MẢNH 2.5PX KHI CHUYỂN TRANG TRONG CÙNG PHÂN VÙNG -->
+@if (loader.topBarVisible()) {
+  <div
+    class="gl-topbar"
+    [class.gl-topbar-admin]="loader.variant() === 'admin'"
+    role="progressbar"
+    aria-label="Đang tải trang"
+    [attr.aria-valuenow]="loader.topBarProgress()"
+    aria-valuemin="0"
+    aria-valuemax="100"
+  >
+    <div class="gl-topbar-fill" [style.width.%]="loader.topBarProgress()"></div>
+  </div>
+}
+
+<!-- MÀN CHE PRELOAD TOÀN MÀN HÌNH (4 BIẾN THỂ: MẪU 1 · 2 · 3 · 6) -->
+@if (loader.overlayVisible()) {
+  <div
+    class="gl-curtain"
+    [class.is-revealing]="loader.isRevealing()"
+    [class.gl-variant-landing]="loader.variant() === 'landing'"
+    [class.gl-variant-store]="loader.variant() === 'store'"
+    [class.gl-variant-admin]="loader.variant() === 'admin'"
+    [class.gl-variant-ticket]="loader.variant() === 'ticket'"
+    role="status"
+    aria-live="polite"
+  >
+    @switch (loader.variant()) {
+      <!-- MẪU 1: LANDING PAGE — PHIN NHÔM NHỎ GIỌT + VÉN MÀN XANH RÊU SÀI GÒN -->
+      @case ('landing') {
+        <div class="gl-landing-frame" aria-hidden="true">
+          <span class="gl-corner gl-corner-tl"></span>
+          <span class="gl-corner gl-corner-tr"></span>
+          <span class="gl-corner gl-corner-bl"></span>
+          <span class="gl-corner gl-corner-br"></span>
+        </div>
+
+        <div class="gl-landing-kicker">CÀ PHÊ FIIN · SÀI GÒN 2016 — 2026</div>
+
+        <svg viewBox="0 0 120 132" class="gl-phin-svg" aria-hidden="true">
+          <path class="gl-steam gl-steam-1" d="M48 16 Q44 10 48 4" />
+          <path class="gl-steam gl-steam-2" d="M62 14 Q66 8 62 2" />
+          <rect x="34" y="20" width="52" height="5" rx="1" class="gl-svg-cream" />
+          <rect x="55" y="15" width="10" height="5" rx="1" class="gl-svg-gold" />
+          <path d="M39 25 L43 52 L77 52 L81 25 Z" class="gl-svg-outline" />
+          <rect x="30" y="52" width="60" height="4" rx="1" class="gl-svg-cream" />
+          <ellipse class="gl-drop" cx="60" cy="60" rx="2.6" ry="4" />
+          <defs>
+            <clipPath id="glPhinCupClip">
+              <path d="M40 72 L45 120 L75 120 L80 72 Z" />
+            </clipPath>
+          </defs>
+          <g clip-path="url(#glPhinCupClip)">
+            <rect x="38" y="109" width="44" height="13" class="gl-svg-cream" />
+            <rect
+              x="38"
+              [attr.y]="phinFillY()"
+              width="44"
+              [attr.height]="phinFillHeight()"
+              class="gl-svg-coffee"
+            />
+          </g>
+          <path d="M40 72 L45 120 L75 120 L80 72 Z" class="gl-svg-outline" />
+        </svg>
+
+        <div class="gl-landing-progress">
+          <div class="gl-progress-meta">
+            <span class="gl-landing-msg">{{ loader.statusMessage() }}</span>
+            <span class="gl-landing-pct">{{ roundedProgress() }}%</span>
+          </div>
+          <div class="gl-track gl-track-dark">
+            <div class="gl-fill gl-fill-gold" [style.width.%]="roundedProgress()"></div>
+          </div>
+        </div>
+      }
+
+      <!-- MẪU 2: TRANG ĐẶT HÀNG / THỰC ĐƠN — TEM ĐỎ FIIN SÁNG & NHANH -->
+      @case ('store') {
+        <div class="gl-edge-bar">
+          <div class="gl-edge-fill gl-edge-red" [style.width.%]="roundedProgress()"></div>
+        </div>
+
+        <div class="gl-store-card">
+          <div class="gl-store-head">
+            <div class="gl-store-stamp">FIIN</div>
+            <div class="gl-store-titles">
+              <strong>Cà Phê Fiin · Thực Đơn</strong>
+              <span>{{ loader.statusMessage() }}</span>
+            </div>
+          </div>
+
+          <div class="gl-track gl-track-cream">
+            <div class="gl-fill gl-fill-teal" [style.width.%]="roundedProgress()"></div>
+          </div>
+
+          <div class="gl-store-foot">
+            <span>Giao nóng trong 20 phút</span>
+            <strong>{{ roundedProgress() }}%</strong>
+          </div>
+        </div>
+      }
+
+      <!-- MẪU 3: CỔNG QUẢN TRỊ ADMIN — 4 PHÂN HỆ CMS · CRM · HRM · ERP -->
+      @case ('admin') {
+        <div class="gl-edge-bar">
+          <div class="gl-edge-fill gl-edge-teal" [style.width.%]="roundedProgress()"></div>
+        </div>
+
+        <div class="gl-admin-card">
+          <div class="gl-admin-head">
+            <div class="gl-admin-brand">
+              <span class="gl-admin-badge">FIIN</span>
+              <strong>Cổng Quản Trị Nội Bộ</strong>
+            </div>
+            <span class="gl-admin-pct">{{ roundedProgress() }}%</span>
+          </div>
+
+          <div class="gl-admin-modules">
+            @for (mod of adminModules; track mod.key) {
+              <div
+                class="gl-mod-chip"
+                [class.is-lit]="roundedProgress() >= mod.threshold"
+                [attr.data-tone]="mod.tone"
+              >
+                {{ mod.key }}
+              </div>
+            }
+          </div>
+
+          <div class="gl-track gl-track-cream">
+            <div class="gl-fill gl-fill-teal" [style.width.%]="roundedProgress()"></div>
+          </div>
+
+          <div class="gl-admin-msg">{{ loader.statusMessage() }}</div>
+        </div>
+      }
+
+      <!-- MẪU 6: IN PHIẾU QUẦY BAR (POS / TÀI KHOẢN & ĐẶT ĐƠN) -->
+      @case ('ticket') {
+        <div class="gl-ticket-shell">
+          <div class="gl-printer-slot" aria-hidden="true">
+            <div class="gl-printer-mouth"></div>
+          </div>
+
+          <div class="gl-ticket-clip">
+            <div
+              class="gl-ticket-paper"
+              [style.transform]="'translateY(' + ticketSlidePercent() + '%)'"
+            >
+              <div class="gl-ticket-head">
+                <strong>CÀ PHÊ FIIN · QUẦY PHA</strong>
+                <span>PHIẾU KHỞI TẠO HỆ THỐNG</span>
+              </div>
+
+              <ul class="gl-ticket-steps">
+                @for (step of loader.ticketSteps(); track step.label) {
+                  <li class="gl-ticket-step">
+                    <span>{{ step.label }}</span>
+                    <strong [class.is-ok]="step.done">
+                      {{ step.done ? '[ OK ]' : '[ ... ]' }}
+                    </strong>
+                  </li>
+                }
+              </ul>
+
+              <div class="gl-ticket-total">
+                <span>TIẾN ĐỘ</span>
+                <strong>{{ roundedProgress() }}%</strong>
+              </div>
+
+              <div class="gl-ticket-barcode" aria-hidden="true">
+                @for (w of barcodeWidths; track $index) {
+                  <span
+                    class="gl-bar-line"
+                    [class.is-lit]="$index < litBarcodeCount()"
+                    [class.w-1]="w === 1"
+                    [class.w-2]="w === 2"
+                    [class.w-3]="w === 3"
+                  ></span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      }
+    }
+  </div>
+}

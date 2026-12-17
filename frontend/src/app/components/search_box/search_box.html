@@ -3,10 +3,29 @@
     #searchInput
     type="text"
     class="search-input"
+    autocomplete="off"
+    [value]="query()"
     [placeholder]="placeholder()"
     [attr.aria-label]="ariaLabel()"
+    [attr.aria-expanded]="showDropdown()"
+    (focus)="onFocus()"
+    (input)="onInput(searchInput.value)"
     (keydown.enter)="onSearch(searchInput.value)"
+    (keydown.escape)="closeDropdown()"
   />
+
+  @if (trimmedQuery().length > 0) {
+    <button
+      type="button"
+      class="search-clear-btn"
+      aria-label="Xóa từ khóa"
+      (mousedown)="$event.preventDefault()"
+      (click)="clearInput()"
+    >
+      <svg lucideX class="search-clear-icon"></svg>
+    </button>
+  }
+
   <button
     type="button"
     class="search-btn"
@@ -15,4 +34,95 @@
   >
     <svg lucideSearch class="search-icon"></svg>
   </button>
+
+  @if (showDropdown()) {
+    <div class="search-suggest-panel" role="listbox" aria-label="Gợi ý tìm kiếm">
+      @if (siteSearch.isLoading() && !siteSearch.isLoaded()) {
+        <div class="suggest-empty-row">Đang tìm kiếm...</div>
+      } @else if (results().total === 0) {
+        <div class="suggest-empty-row">Không có thông tin</div>
+      } @else {
+        @if (previewProducts().length > 0) {
+          <div class="suggest-group">
+            <div class="suggest-group-head">
+              <svg lucideCoffee class="suggest-head-ico" aria-hidden="true"></svg>
+              <span>Thực đơn ({{ results().products.length }})</span>
+            </div>
+            @for (prod of previewProducts(); track prod.id) {
+              <button
+                type="button"
+                class="suggest-item suggest-item--product"
+                (mousedown)="$event.preventDefault()"
+                (click)="selectProduct(prod.id)"
+              >
+                <app-media-frame [src]="prod.image" [alt]="prod.name" class="suggest-thumb" />
+                <div class="suggest-item-info">
+                  <strong class="suggest-item-title">{{ prod.name }}</strong>
+                  <span class="suggest-item-sub">{{ prod.categoryName }}</span>
+                </div>
+                <span class="suggest-item-price">{{ siteSearch.formatPrice(prod.price) }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        @if (previewArticles().length > 0) {
+          <div class="suggest-group">
+            <div class="suggest-group-head">
+              <svg lucideFileText class="suggest-head-ico" aria-hidden="true"></svg>
+              <span>Tin tức ({{ results().articles.length }})</span>
+            </div>
+            @for (art of previewArticles(); track art.id) {
+              <button
+                type="button"
+                class="suggest-item"
+                (mousedown)="$event.preventDefault()"
+                (click)="selectArticle(art.slug)"
+              >
+                <div class="suggest-item-info">
+                  <strong class="suggest-item-title">{{ art.title }}</strong>
+                  <span class="suggest-item-sub">{{ art.categoryName }} · {{ art.dateLabel }}</span>
+                </div>
+                <svg lucideArrowRight class="suggest-arrow" aria-hidden="true"></svg>
+              </button>
+            }
+          </div>
+        }
+
+        @if (previewVouchers().length > 0) {
+          <div class="suggest-group">
+            <div class="suggest-group-head">
+              <svg lucideTicket class="suggest-head-ico" aria-hidden="true"></svg>
+              <span>Ưu đãi ({{ results().vouchers.length }})</span>
+            </div>
+            @for (v of previewVouchers(); track v.id) {
+              <button
+                type="button"
+                class="suggest-item"
+                (mousedown)="$event.preventDefault()"
+                (click)="selectVoucher()"
+              >
+                <code class="suggest-voucher-code">{{ v.code }}</code>
+                <div class="suggest-item-info">
+                  <strong class="suggest-item-title">{{ v.title }}</strong>
+                  <span class="suggest-item-sub">{{ v.minOrderLabel }}</span>
+                </div>
+                <span class="suggest-item-price">{{ v.discountShort }}</span>
+              </button>
+            }
+          </div>
+        }
+
+        <button
+          type="button"
+          class="suggest-view-all"
+          (mousedown)="$event.preventDefault()"
+          (click)="onSearch(trimmedQuery())"
+        >
+          <span>Xem tất cả {{ results().total }} kết quả cho "{{ trimmedQuery() }}"</span>
+          <svg lucideArrowRight class="suggest-arrow" aria-hidden="true"></svg>
+        </button>
+      }
+    </div>
+  }
 </div>

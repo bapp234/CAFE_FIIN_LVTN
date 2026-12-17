@@ -27,7 +27,7 @@ export const STAFF_ROUTES: Routes = [
       {
         path: 'ho-so-nhan-vien',
         canActivate: [adminPermissionGuard],
-        data: { anyPermissions: ['HRM_SELF', 'HRM_EMPLOYEE'] },
+        data: { anyPermissions: ['HRM_PROFILE', 'HRM_EMP_LIST', 'HRM_SELF', 'HRM_EMPLOYEE'] },
         loadComponent: () => import('./modules/hrm/hrm_profile/hrm_profile').then((m) => m.HrmProfile),
         title: 'Hồ sơ cá nhân · Cổng Nhân viên · Cà Phê Fiin',
       },

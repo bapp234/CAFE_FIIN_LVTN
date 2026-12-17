@@ -5,43 +5,89 @@
   ariaLabel="Báo cáo doanh thu ERP"
   (tabSelect)="setTab($any($event))"
 >
-  <div class="sub-header-stripe">
-    <div class="stripe-left">
-      <app-admin-combo-box [options]="yearOptions" [value]="selectedYear()" width="8rem" (valueChange)="selectedYear.set($event); loadData()" ariaLabel="Chọn năm" />
-      <app-admin-button title="Làm mới" (clicked)="loadData()">
-        <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
-      </app-admin-button>
-    </div>
-    <div class="stripe-right">
-      <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
-        <svg lucideDownload aria-hidden="true"></svg><span>Xuất Excel</span>
-      </app-admin-button>
-    </div>
-  </div>
+  <app-admin-sub-header variant="stripe" ariaLabel="Thanh lọc báo cáo doanh thu">
+    <div start class="stripe-left">
+      <app-admin-year-picker
+        [value]="selectedYear()"
+        [allowAll]="true"
+        ariaLabel="Chọn năm báo cáo doanh thu"
+        (valueChange)="onYearChange($event)"
+      />
 
-  <div class="employee-grid-container">
-    @if (activeTab() === 'products') {
+      @if (activeTab() === 'pnl') {
+        <div class="combo-branch-wrap">
+          <app-admin-combo-box
+            placeholder="Tất cả chi nhánh"
+            ariaLabel="Lọc theo chi nhánh"
+            [options]="branchOptions()"
+            [value]="selectedBranchId()"
+            (valueChange)="onBranchChange($event)"
+          />
+        </div>
+      }
+
+      <app-admin-button title="Làm mới và xóa bộ lọc" [disabled]="isLoading()" (clicked)="resetFilters()">
+        <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+        <span>Làm mới</span>
+      </app-admin-button>
+    </div>
+
+    <div end class="stripe-right">
+      <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
+        <svg lucideDownload aria-hidden="true"></svg>
+        <span>Xuất Excel</span>
+      </app-admin-button>
+    </div>
+  </app-admin-sub-header>
+
+  <div class="report-grid-wrap">
+    @if (activeTab() === 'pnl') {
       <app-admin-grid-table
-        ariaLabel="Báo cáo doanh thu theo món"
-        [columns]="productColumns"
-        [rows]="productRows()"
-        rowKey="productCode"
+        ariaLabel="Báo cáo doanh thu và lợi nhuận theo tháng"
+        [columns]="pnlColumns"
+        [rows]="pnlRows()"
+        rowKey="monthLabel"
         [loading]="isLoading()"
+        [loadingMore]="loadingMore()"
+        [hasMore]="hasMore()"
         [showIndex]="true"
         indexLabel="STT"
-        [frozenCount]="3"
+        [frozenCount]="2"
+        [clientSort]="true"
+        (scrolledToBottom)="loadMore()"
+        emptyTitle="Chưa có dữ liệu doanh thu"
+        emptyDescription="Không phát sinh đơn hàng hoàn tất trong kỳ đã chọn."
       />
     } @else {
       <app-admin-grid-table
-        ariaLabel="Báo cáo doanh thu bán hàng"
-        [columns]="revenueColumns"
-        [rows]="revenueRows()"
-        rowKey="month"
+        ariaLabel="Báo cáo so sánh giữa các chi nhánh"
+        [columns]="branchColumns"
+        [rows]="branchRows()"
+        rowKey="branchId"
         [loading]="isLoading()"
         [showIndex]="true"
         indexLabel="STT"
         [frozenCount]="3"
+        [clientSort]="true"
+        [cellTemplates]="{ roleLabel: roleTpl, sharePercent: shareTpl }"
+        emptyTitle="Chưa có dữ liệu chi nhánh"
+        emptyDescription="Không phát sinh doanh thu chi nhánh trong kỳ đã chọn."
       />
     }
   </div>
 </app-admin-folder-shell>
+
+<ng-template #roleTpl let-row="row">
+  <span class="role-pill" [class.is-main]="row['isMainBranch']">
+    {{ row['roleLabel'] }}
+  </span>
+</ng-template>
+
+<ng-template #shareTpl let-row="row">
+  <div class="share-cell">
+    <div class="share-track">
+      <div class="share-fill" [style.width.%]="row['sharePercent'] || 0"></div>
+    </div>
+    <span class="share-text">{{ row['sharePercent'] ?? 0 }}%</span>
+  </div>
+</ng-template>

@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
@@ -20,40 +20,18 @@ import { WidgetCmsDynamicSection } from '../../widgets/widget_cms_dynamic_sectio
 import { CustomerOrderService } from '../../services/customer_order_service';
 import { CustomerAuthService } from '../../services/customer_auth_service';
 import { CmsPublicService, PublicCmsSectionDto } from '../../services/cms_public_service';
+import type { CartItem, Category, Product, Voucher } from './home_models';
 
-export interface Product {
-  id: string;
-  name: string;
-  brand: string;
-  price: number;
-  image: string;
-  badge?: 'BÁN CHẠY!' | 'THỬ NGAY!' | 'MỚI' | 'GIÁ MỚI' | '-50%' | string;
-  category: string;
-}
+export type { CartItem, Category, Product, Voucher } from './home_models';
 
-export interface Voucher {
-  code: string;
-  discount: string;
-  condition: string;
-  copied?: boolean;
-}
-
-export interface Category {
-  id: string;
-  name: string;
-  icon: string;
-  children?: Category[];
-}
-
-export interface CartItem {
-  product: Product;
-  size: 'S' | 'M' | 'L';
-  sugar: string;
-  ice: string;
-  quantity: number;
-  unitPrice: number;
-  totalPrice: number;
-}
+const BUILT_IN_HOME_CODES = new Set([
+  'HOME_SLIDER',
+  'HOME_VOUCHERS',
+  'HOME_SHELF_COFFEE',
+  'HOME_PAIRING_BANNER',
+  'HOME_SHELF_TEA',
+  'HOME_SHELF_COMBO',
+]);
 
 @Component({
   selector: 'app-page-home',
@@ -83,7 +61,18 @@ export class PageHome implements OnInit {
 
   readonly homeSectionsLoaded = signal<boolean>(false);
   readonly showHomeSlider = signal<boolean>(true);
+  readonly showVouchers = signal<boolean>(true);
+  readonly showCoffeeShelf = signal<boolean>(true);
+  readonly coffeeShelfTitle = signal<string>('MỘT CHẤT PHIN TỪ 2016');
   readonly showPairingBanner = signal<boolean>(true);
+  readonly pairingTitle = signal<string>('GÓC ĐIỂM TÂM SÀI GÒN');
+  readonly pairingSubtitle = signal<string>(
+    'Ghép bất kỳ 1 ly nước lẻ + 1 bánh ngọt — Tự động giảm ngay 10.000đ trong giỏ hàng',
+  );
+  readonly showTeaShelf = signal<boolean>(true);
+  readonly teaShelfTitle = signal<string>('TRÀ SỮA & TRÀ TRÁI CÂY TƯƠI MÁT');
+  readonly showComboShelf = signal<boolean>(true);
+  readonly comboShelfTitle = signal<string>('COMBO BỮA SÁNG & TIẾT KIỆM');
   readonly showFooter = signal<boolean>(true);
   readonly pairingHeroImage = signal<string>('');
   readonly customHomeSections = signal<PublicCmsSectionDto[]>([]);
@@ -95,9 +84,29 @@ export class PageHome implements OnInit {
   readonly toastMessage = signal<string | null>(null);
 
   readonly categories = signal<Category[]>([]);
-  readonly vouchers = signal<Voucher[]>([]);
+  private readonly cmsVouchers = signal<Voucher[]>([]);
+  private readonly walletVouchers = signal<Voucher[]>([]);
+  private readonly copiedVoucherCode = signal<string | null>(null);
+  private readonly defaultVariantByProductId = new Map<number, number>();
+
+  readonly vouchers = computed<Voucher[]>(() => {
+    const copiedCode = this.copiedVoucherCode();
+    const seen = new Set<string>();
+    const merged: Voucher[] = [];
+
+    for (const item of [...this.walletVouchers(), ...this.cmsVouchers()]) {
+      const key = item.code.trim().toUpperCase();
+      if (!key || seen.has(key)) continue;
+      seen.add(key);
+      merged.push({ ...item, copied: copiedCode === item.code });
+    }
+    return merged;
+  });
+
   readonly phinProducts = signal<Product[]>([]);
   readonly pastryProducts = signal<Product[]>([]);
+  readonly teaProducts = signal<Product[]>([]);
+  readonly comboProducts = signal<Product[]>([]);
   readonly heroSlides = signal<HeroSlideItem[]>([]);
 
   ngOnInit(): void {
@@ -115,17 +124,7 @@ export class PageHome implements OnInit {
         const home = (all as PublicCmsSectionDto[])
           .filter((s) => s.pageGroup === 'HOME' && s.isVisible)
           .sort((a, b) => a.displayOrder - b.displayOrder);
-        this.showHomeSlider.set(home.some((s) => s.placementCode === 'HOME_SLIDER'));
-        const pairingSec = home.find((s) => s.placementCode === 'HOME_PAIRING_BANNER');
-        this.showPairingBanner.set(!!pairingSec);
-        this.pairingHeroImage.set(
-          pairingSec?.imageUrl ? resolveBackendUrl(pairingSec.imageUrl) : '',
-        );
-        this.customHomeSections.set(
-          home.filter(
-            (s) => s.placementCode !== 'HOME_SLIDER' && s.placementCode !== 'HOME_PAIRING_BANNER',
-          ),
-        );
+        this.applyHomeSections(home);
         this.showFooter.set(
           (all as PublicCmsSectionDto[]).some((s) => s.placementCode === 'GLOBAL_FOOTER' && s.isVisible),
         );
@@ -138,35 +137,52 @@ export class PageHome implements OnInit {
       const menu = await this.orderService.getMenu();
       this.categories.set(buildCategoryTreeFromDb(menu.categories));
 
-      const variantsMap = new Map<number, number>();
+      const variantsPriceMap = new Map<number, number>();
+      this.defaultVariantByProductId.clear();
       for (const v of menu.variants) {
-        if (v.isDefault || !variantsMap.has(v.productId)) {
-          variantsMap.set(v.productId, v.price);
+        if (v.isDefault || !variantsPriceMap.has(v.productId)) {
+          variantsPriceMap.set(v.productId, v.price);
+          this.defaultVariantByProductId.set(v.productId, v.variantId);
         }
       }
 
-      const mapped: Product[] = menu.products.map((p) => ({
+      const toCard = (p: (typeof menu.products)[number]): Product => ({
         id: String(p.productId),
         name: p.productName,
         brand: 'CÀ PHÊ FIIN',
-        price: variantsMap.get(p.productId) ?? p.basePrice,
-        image: p.imageUrl || '',
+        price: variantsPriceMap.get(p.productId) ?? p.basePrice,
+        image: p.imageUrl ? resolveBackendUrl(p.imageUrl) : '',
         badge: p.badgeText || (p.isFeatured ? 'BÁN CHẠY!' : undefined),
         category: p.categorySlug || String(p.categoryId),
-      }));
-
-      const pastries = mapped.filter((p) => {
-        const key = `${p.category} ${p.name}`.toLowerCase();
-        return key.includes('banh') || key.includes('bánh');
       });
-      const drinks = mapped.filter((p) => !pastries.some((x) => x.id === p.id));
 
-      this.phinProducts.set(drinks.slice(0, 8));
+      const isCombo = (p: (typeof menu.products)[number]) =>
+        (p.productType || '').toUpperCase() === 'COMBO' || p.categoryId === 6;
+
+      const isPastry = (p: (typeof menu.products)[number]) => {
+        if (isCombo(p)) return false;
+        if (p.categoryId === 5) return true;
+        const key = `${p.categorySlug} ${p.productName}`.toLowerCase();
+        return key.includes('banh') || key.includes('bánh');
+      };
+
+      const coffees = menu.products.filter((p) => !isCombo(p) && p.categoryId === 1).map(toCard);
+      const teas = menu.products
+        .filter((p) => !isCombo(p) && (p.categoryId === 2 || p.categoryId === 3))
+        .map(toCard);
+      const pastries = menu.products.filter(isPastry).map(toCard);
+      const combos = menu.products.filter(isCombo).map(toCard);
+
+      this.phinProducts.set(coffees.slice(0, 8));
       this.pastryProducts.set(pastries.slice(0, 4));
+      this.teaProducts.set(teas.slice(0, 8));
+      this.comboProducts.set(combos.slice(0, 4));
     } catch {
       this.categories.set([]);
       this.phinProducts.set([]);
       this.pastryProducts.set([]);
+      this.teaProducts.set([]);
+      this.comboProducts.set([]);
     }
   }
 
@@ -174,23 +190,90 @@ export class PageHome implements OnInit {
     try {
       const user = await this.authService.ensureLoaded();
       if (!user) {
-        this.vouchers.set([]);
+        this.walletVouchers.set([]);
         return;
       }
       const wallet = await this.orderService.loadVoucherWallet();
-      const mapped: Voucher[] = wallet.availableVouchers.map((v) => ({
-        code: v.voucherCode,
-        discount:
-          v.discountType === 'Percentage'
+      const mapped: Voucher[] = wallet.availableVouchers.map((v) => {
+        const isPercent = (v.discountType || '').toLowerCase().startsWith('percent');
+        return {
+          code: v.voucherCode,
+          discount: isPercent
             ? `GIẢM ${v.discountValue}%`
             : `GIẢM ${v.discountValue.toLocaleString('vi-VN')}đ`,
-        condition:
-          v.description || `Đơn tối thiểu ${v.minOrderAmount.toLocaleString('vi-VN')}đ`,
-      }));
-      this.vouchers.set(mapped);
+          condition:
+            v.description || `Đơn tối thiểu ${v.minOrderAmount.toLocaleString('vi-VN')}đ`,
+        };
+      });
+      this.walletVouchers.set(mapped);
     } catch {
-      this.vouchers.set([]);
+      this.walletVouchers.set([]);
     }
+  }
+
+  private applyHomeSections(list: PublicCmsSectionDto[]): void {
+    const sliderSec = list.find((s) => s.placementCode === 'HOME_SLIDER');
+    this.showHomeSlider.set(!!sliderSec);
+    if (sliderSec?.banners?.length) {
+      this.heroSlides.set(
+        sliderSec.banners.map((b) => ({
+          title: b.title,
+          subtitle: b.subtitle || '',
+          desc: b.description || '',
+          image: b.imageUrl ? resolveBackendUrl(b.imageUrl) : '',
+          link: b.targetUrl || undefined,
+        })),
+      );
+    } else {
+      this.heroSlides.set([]);
+    }
+
+    const voucherSec = list.find((s) => s.placementCode === 'HOME_VOUCHERS');
+    this.showVouchers.set(!!voucherSec);
+    if (voucherSec?.banners?.length) {
+      this.cmsVouchers.set(
+        voucherSec.banners.map((b) => ({
+          code: (b.contentText || b.title || '').trim(),
+          discount: (b.subtitle || 'ƯU ĐÃI').trim(),
+          condition: (b.description || voucherSec.subtitle || 'Áp dụng tại Cà Phê Fiin').trim(),
+        })),
+      );
+    } else {
+      this.cmsVouchers.set([]);
+    }
+
+    const coffeeSec = list.find((s) => s.placementCode === 'HOME_SHELF_COFFEE');
+    this.showCoffeeShelf.set(!!coffeeSec);
+    if (coffeeSec?.title?.trim()) {
+      this.coffeeShelfTitle.set(coffeeSec.title.trim());
+    }
+
+    const pairingSec = list.find((s) => s.placementCode === 'HOME_PAIRING_BANNER');
+    this.showPairingBanner.set(!!pairingSec);
+    if (pairingSec?.title?.trim()) {
+      this.pairingTitle.set(pairingSec.title.trim());
+    }
+    if (pairingSec?.subtitle?.trim()) {
+      this.pairingSubtitle.set(pairingSec.subtitle.trim());
+    }
+    const pairingImg = pairingSec?.banners?.[0]?.imageUrl || pairingSec?.imageUrl || '';
+    this.pairingHeroImage.set(pairingImg ? resolveBackendUrl(pairingImg) : '');
+
+    const teaSec = list.find((s) => s.placementCode === 'HOME_SHELF_TEA');
+    this.showTeaShelf.set(!!teaSec);
+    if (teaSec?.title?.trim()) {
+      this.teaShelfTitle.set(teaSec.title.trim());
+    }
+
+    const comboSec = list.find((s) => s.placementCode === 'HOME_SHELF_COMBO');
+    this.showComboShelf.set(!!comboSec);
+    if (comboSec?.title?.trim()) {
+      this.comboShelfTitle.set(comboSec.title.trim());
+    }
+
+    this.customHomeSections.set(
+      list.filter((s) => !BUILT_IN_HOME_CODES.has(s.placementCode)),
+    );
   }
 
   private async loadDynamicHomeSections(): Promise<void> {
@@ -201,38 +284,10 @@ export class PageHome implements OnInit {
       ]);
 
       if (homeRes.success && Array.isArray(homeRes.data)) {
-        const list = homeRes.data;
-
-        const sliderSec = list.find((s) => s.placementCode === 'HOME_SLIDER');
-        this.showHomeSlider.set(!!sliderSec);
-        if (sliderSec?.banners?.length) {
-          this.heroSlides.set(
-            sliderSec.banners.map((b) => ({
-              title: b.title,
-              subtitle: b.subtitle || '',
-              desc: b.description || '',
-              image: b.imageUrl ? resolveBackendUrl(b.imageUrl) : '',
-              link: b.targetUrl || undefined,
-            })),
-          );
-        } else {
-          this.heroSlides.set([]);
-        }
-
-        const pairingSec = list.find((s) => s.placementCode === 'HOME_PAIRING_BANNER');
-        this.showPairingBanner.set(!!pairingSec);
-        const pairingImg = pairingSec?.banners?.[0]?.imageUrl || pairingSec?.imageUrl || '';
-        this.pairingHeroImage.set(pairingImg ? resolveBackendUrl(pairingImg) : '');
-
-        this.customHomeSections.set(
-          list.filter(
-            (s) =>
-              s.placementCode !== 'HOME_SLIDER' &&
-              s.placementCode !== 'HOME_PAIRING_BANNER',
-          ),
-        );
+        this.applyHomeSections(homeRes.data);
       } else {
         this.heroSlides.set([]);
+        this.cmsVouchers.set([]);
         this.pairingHeroImage.set('');
         this.customHomeSections.set([]);
       }
@@ -242,6 +297,7 @@ export class PageHome implements OnInit {
       }
     } catch {
       this.heroSlides.set([]);
+      this.cmsVouchers.set([]);
       this.pairingHeroImage.set('');
       this.customHomeSections.set([]);
     } finally {
@@ -266,6 +322,11 @@ export class PageHome implements OnInit {
   goToSlide(index: number): void { this.currentSlide.set(index); }
 
   onHeroSlideClick(index: number): void {
+    const slide = this.heroSlides()[index];
+    if (slide?.link?.startsWith('/')) {
+      void this.router.navigateByUrl(slide.link);
+      return;
+    }
     const product = this.phinProducts()[index] ?? this.phinProducts()[0];
     if (product) {
       this.openProductModal(product);
@@ -274,10 +335,12 @@ export class PageHome implements OnInit {
 
   copyVoucher(code: string): void {
     navigator.clipboard?.writeText(code);
-    this.vouchers.update((list) => list.map((v) => (v.code === code ? { ...v, copied: true } : v)));
+    this.copiedVoucherCode.set(code);
     this.triggerToast(`Đã sao chép mã: ${code}`);
     setTimeout(() => {
-      this.vouchers.update((list) => list.map((v) => (v.code === code ? { ...v, copied: false } : v)));
+      if (this.copiedVoucherCode() === code) {
+        this.copiedVoucherCode.set(null);
+      }
     }, 2500);
   }
 
@@ -302,8 +365,21 @@ export class PageHome implements OnInit {
     return price.toLocaleString('vi-VN') + 'đ';
   }
 
-  onPairingComboAdded(combo: PairingComboSelection): void {
-    this.router.navigate(['/san-pham']);
+  async onPairingComboAdded(combo: PairingComboSelection): Promise<void> {
+    const foodVariantId = this.defaultVariantByProductId.get(Number(combo.food.id));
+    const drinkVariantId = this.defaultVariantByProductId.get(Number(combo.drink.id));
+    if (foodVariantId && drinkVariantId) {
+      try {
+        await this.orderService.addToCart(drinkVariantId, 1, 'Ghép Điểm Tâm Sài Gòn (-10.000đ)');
+        await this.orderService.addToCart(foodVariantId, 1, 'Ghép Điểm Tâm Sài Gòn (-10.000đ)');
+        this.orderService.openCart();
+        this.triggerToast(`Đã thêm ${combo.drink.name} + ${combo.food.name} (giảm 10.000đ)`);
+        return;
+      } catch {
+        // Khách chưa đăng nhập hoặc hết phiên -> chuyển sang trang Thực đơn
+      }
+    }
+    void this.router.navigate(['/san-pham']);
     this.triggerToast(`Combo ${combo.food.name} + ${combo.drink.name} có sẵn trên Thực đơn!`);
   }
 }

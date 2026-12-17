@@ -1,0 +1,91 @@
+<div class="yp-wrap" [class.is-open]="isOpen()">
+  <div class="yp-field">
+    @if (prefix()) {
+      <span class="yp-prefix">{{ prefix() }}</span>
+    }
+    <input
+      type="text"
+      inputmode="numeric"
+      maxlength="4"
+      class="yp-input"
+      [attr.aria-label]="ariaLabel()"
+      [placeholder]="placeholder()"
+      [value]="inputText()"
+      (input)="onInput($any($event.target).value)"
+      (blur)="commitInput()"
+      (keydown)="onInputKeydown($event)"
+    />
+  </div>
+  <button
+    type="button"
+    class="yp-trigger"
+    title="Mở lịch chọn năm (0001 – 9999)"
+    aria-label="Mở lịch chọn năm"
+    [attr.aria-expanded]="isOpen()"
+    (click)="togglePopup()"
+  >
+    <svg lucideCalendarDays class="yp-icon" aria-hidden="true"></svg>
+  </button>
+
+  @if (isOpen()) {
+    <div class="yp-popup" role="dialog" aria-label="Bảng chọn năm">
+      <div class="yp-pop-head">
+        <button
+          type="button"
+          class="yp-nav-btn"
+          [disabled]="zoomMode() === 'millennium'"
+          aria-label="Khoảng trước"
+          (click)="stepRange(-1)"
+        >
+          <svg lucideChevronLeft class="yp-nav-icon" aria-hidden="true"></svg>
+        </button>
+
+        <button
+          type="button"
+          class="yp-title-btn"
+          [disabled]="zoomMode() === 'millennium'"
+          title="Bấm để mở rộng khoảng năm"
+          (click)="zoomOut()"
+        >
+          {{ popupTitle() }}
+        </button>
+
+        <button
+          type="button"
+          class="yp-nav-btn"
+          [disabled]="zoomMode() === 'millennium'"
+          aria-label="Khoảng sau"
+          (click)="stepRange(1)"
+        >
+          <svg lucideChevronRight class="yp-nav-icon" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="yp-grid">
+        @for (cell of cells(); track cell.label) {
+          <button
+            type="button"
+            class="yp-cell"
+            [class.is-out]="cell.isOut"
+            [class.is-current]="cell.isCurrent"
+            [class.is-selected]="cell.isSelected"
+            (click)="onCellClick(cell)"
+          >
+            {{ cell.label }}
+          </button>
+        }
+      </div>
+
+      <div class="yp-pop-foot">
+        @if (allowAll()) {
+          <button type="button" class="yp-foot-btn" (click)="selectYear(null)">
+            Tất cả năm
+          </button>
+        }
+        <button type="button" class="yp-foot-btn is-today" (click)="selectYear(currentYear)">
+          Năm nay ({{ currentYear }})
+        </button>
+      </div>
+    </div>
+  }
+</div>

@@ -1,4 +1,88 @@
 @reference "../../../../../styles.css";
-.sub-header-stripe { flex-shrink: 0; background-color: var(--color-be-card); border-bottom: 1px solid var(--color-vien-co); padding: 0.5rem 1.5rem; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; overflow: visible; gap: 0.5rem; }
-.stripe-left, .stripe-right { display: flex; align-items: center; gap: 0.5rem; }
-.employee-grid-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.combo-branch-wrap {
+  width: auto;
+  min-width: 12rem;
+  max-width: 100%;
+}
+
+.spin-icon {
+  animation: rep-spin 0.9s linear infinite;
+}
+
+@keyframes rep-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.report-grid-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.role-pill.is-main {
+  border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  background: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+  color: var(--color-do);
+}
+
+.share-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+.share-track {
+  flex: 1;
+  height: 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-be);
+  overflow: hidden;
+}
+
+.share-fill {
+  height: 100%;
+  background: var(--color-xanh-dam);
+}
+
+.share-text {
+  min-width: 2.8rem;
+  text-align: right;
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--color-den);
+}

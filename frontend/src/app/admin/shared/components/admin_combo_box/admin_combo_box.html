@@ -3,15 +3,15 @@
         [attr.aria-expanded]="isOpen()" [attr.aria-controls]="isOpen() ? listId : null"
         [attr.aria-activedescendant]="activeDescendant()" [attr.aria-label]="ariaLabel() || null"
         [disabled]="disabled()" (click)="toggle()">
-        <span class="combo-value" [class.is-placeholder]="!selected() && !(allowCustom() && value())">
-            {{ selected()?.label ?? (allowCustom() && value() ? value() : placeholder()) }}
+        <span class="combo-value" [class.is-placeholder]="!selected() && !((allowCustom() || allowAdd()) && value())">
+            {{ selected()?.label ?? ((allowCustom() || allowAdd()) && value() ? value() : placeholder()) }}
         </span>
         <svg lucideChevronDown class="combo-caret" aria-hidden="true"></svg>
     </button>
 
     @if (isOpen()) {
-    <div class="combo-panel" [style]="panelStyle()">
-        @if (searchable()) {
+    <div class="combo-panel" [style]="panelStyle()" (click)="$event.stopPropagation()">
+        @if (showSearch()) {
         <input #searchInput type="text" class="combo-search" autocomplete="off" [placeholder]="searchPlaceholder()"
             [value]="query()" [attr.aria-controls]="listId" [attr.aria-activedescendant]="activeDescendant()"
             [attr.aria-label]="searchPlaceholder()" (input)="onQueryInput($event)" />
@@ -31,6 +31,29 @@
             <li class="combo-empty" role="presentation">{{ emptyText() }}</li>
             }
         </ul>
+
+        @if (allowAdd()) {
+        <div class="combo-add-footer">
+            @if (!isAddingNew()) {
+            <button type="button" class="combo-add-trigger" (click)="startAddNew($event)">
+                <svg lucidePlus class="combo-add-icon" aria-hidden="true"></svg>
+                <span>{{ addLabel() }}</span>
+            </button>
+            } @else {
+            <div class="combo-add-form">
+                <input #addInput type="text" class="combo-add-input" autocomplete="off"
+                    [placeholder]="addPlaceholder()" [value]="newOptionText()" (input)="onNewOptionInput($event)" />
+                <button type="button" class="combo-add-confirm" title="Thêm" [disabled]="!newOptionText().trim()"
+                    (click)="submitAddNew($event)">
+                    <svg lucideCheck class="combo-add-icon" aria-hidden="true"></svg>
+                </button>
+                <button type="button" class="combo-add-cancel" title="Hủy" (click)="cancelAddNew($event)">
+                    <svg lucideX class="combo-add-icon" aria-hidden="true"></svg>
+                </button>
+            </div>
+            }
+        </div>
+        }
     </div>
     }
 </div>

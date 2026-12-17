@@ -19,6 +19,16 @@ public sealed class CustomerOrderRepository(IDbConnectionFactory connectionFacto
         return new { categories, products, variants, toppings };
     }
 
+    public async Task<object> GetPublicMembershipOverviewAsync()
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync("dbo.sp_PUBLIC_GetMembershipOverview", commandType: CommandType.StoredProcedure);
+        var vouchers = (await multi.ReadAsync()).ToList();
+        var rules = (await multi.ReadAsync()).ToList();
+        var stats = await multi.ReadFirstOrDefaultAsync();
+        return new { vouchers, rules, stats };
+    }
+
     public async Task<IReadOnlyList<dynamic>> GetCartAsync(int userId)
     {
         using var conn = CreateConnection();

@@ -1,18 +1,10 @@
 @reference "../../../../../../../styles.css";
 
 :host {
-  margin: -1.25rem -1rem -3rem;
   display: flex;
   flex-direction: column;
-  height: calc(100dvh - var(--topbar-h, 5rem));
-  overflow: hidden;
+  gap: 0.75rem;
   font-family: var(--font-ui);
-}
-
-@media (min-width: 1024px) {
-  :host {
-    margin: -2rem -2rem -3rem;
-  }
 }
 
 .stripe-left,
@@ -23,85 +15,118 @@
   gap: 0.5rem;
 }
 
-.view-mode-switch {
-  display: inline-flex;
-  align-items: center;
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm, 2px);
-  background-color: var(--color-trang);
-  overflow: hidden;
+.sub-search-wrap {
+  width: 17rem;
+  max-width: 100%;
 }
 
-.vm-btn {
+.pages-grid-container {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-actions {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
-  height: 2rem;
-  padding: 0 0.6rem;
-  border: none;
-  background: transparent;
-  font-size: 0.75rem;
-  font-weight: 600;
+  justify-content: center;
+  gap: 0.35rem;
+}
+
+/* Drawer chi tiết tùy chỉnh */
+.drawer-override-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.drawer-toolbar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.drawer-empty {
+  margin: 0;
+  padding: 1rem;
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
   color: var(--color-nau-xam);
-  cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  font-size: 0.82rem;
+}
+
+.drawer-override-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.drawer-override-item {
+  padding: 0.65rem 0.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.override-item-top {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.override-key {
+  font-size: 0.72rem;
+  color: var(--color-nau-xam);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  flex: 1;
+  min-width: 0;
+}
+
+.override-types {
+  padding: 0.1rem 0.4rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-be);
+  color: var(--color-nau-dam);
+  font-size: 0.68rem;
+  font-weight: 700;
   white-space: nowrap;
 }
 
-.vm-btn svg {
+.override-del-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 26px;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.override-del-btn:hover:not(:disabled) {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}
+
+.override-del-btn svg {
   width: 0.85rem;
   height: 0.85rem;
 }
 
-.vm-btn:hover:not(.is-active) {
-  background-color: var(--color-be);
-  color: var(--color-nau-dam);
-}
-
-.vm-btn.is-active {
-  background-color: var(--color-nau-dam);
-  color: var(--color-trang);
-}
-
-.full-preview-workspace {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  background-color: var(--color-be);
-}
-
-.preview-stage.is-live-mode {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  justify-content: center;
-  align-items: stretch;
-  padding: 0;
-  overflow: hidden;
-}
-
-.live-frame-shell {
-  width: 100%;
-  height: 100%;
-  background-color: var(--color-trang);
-  border: none;
-  overflow: hidden;
-  transition: max-width 0.2s ease;
-}
-
-.live-frame-shell.is-mobile {
-  max-width: 24.5rem;
-  margin: 0.75rem auto;
-  height: calc(100% - 1.5rem);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-md, 4px);
-  box-shadow: 0 4px 16px rgba(43, 30, 22, 0.08);
-}
-
-.live-preview-iframe {
-  width: 100%;
-  height: 100%;
-  border: none;
-  display: block;
+.override-val {
+  font-size: 0.8rem;
+  color: var(--color-den);
+  word-break: break-word;
 }

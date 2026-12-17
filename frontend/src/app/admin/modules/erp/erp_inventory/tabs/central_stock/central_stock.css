@@ -59,6 +59,12 @@
   color: var(--color-xanh-dam);
 }
 
+.inv-type-pill.is-supply {
+  border-color: color-mix(in srgb, var(--color-xanh-duong) 35%, transparent);
+  background: color-mix(in srgb, var(--color-xanh-duong) 10%, var(--color-trang));
+  color: var(--color-xanh-duong);
+}
+
 /* ---- MODAL ---- */
 .inv-modal-backdrop {
   position: fixed;
@@ -141,7 +147,7 @@
 
 .inv-type-switch {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.5rem;
 }
 
@@ -219,6 +225,37 @@
 
 .inv-input.is-num {
   text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.inv-readonly-strip {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.7rem;
+  padding: 0.6rem 0.8rem;
+  background: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.inv-ro-item {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.inv-ro-lbl {
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+  color: var(--color-nau-xam);
+}
+
+.inv-ro-val {
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--color-den);
   font-variant-numeric: tabular-nums;
 }
 

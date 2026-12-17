@@ -1,0 +1,848 @@
+<div #pageRoot class="v2-deck-shell">
+  <!-- HEADER TÁI SỬ DỤNG CHÍNH THỨC CỦA DỰ ÁN -->
+  <app-widget-landing-header></app-widget-landing-header>
+
+  <!-- THANH CHỈ SỐ SLIDE TINH GỌN SÁT MÉP PHẢI (HIỆN TÊN CHƯƠNG KHI HOVER/FOCUS) -->
+  <aside class="v2-slide-rail" aria-label="Điều hướng 6 slide thuyết trình">
+    <span class="v2-rail-counter" aria-live="polite">
+      0{{ activeSlideIndex() + 1 }}/0{{ slideRail.length }}
+    </span>
+
+    <div class="v2-rail-dots">
+      @for (item of slideRail; track item.anchorId) {
+        <button
+          type="button"
+          class="v2-rail-btn"
+          [class.is-active]="activeSlideIndex() === item.index"
+          [attr.aria-label]="'Tới slide ' + item.number + ': ' + item.label"
+          [attr.aria-current]="activeSlideIndex() === item.index ? 'step' : null"
+          (click)="goToSlide(item.index)"
+        >
+          <span class="v2-rail-tooltip">
+            <strong>{{ item.number }}</strong>
+            <span>{{ item.label }}</span>
+          </span>
+          <span class="v2-rail-pip" aria-hidden="true"></span>
+        </button>
+      }
+    </div>
+  </aside>
+
+  <!-- THANH TIẾN ĐỘ TOÀN BÀI THUYẾT TRÌNH SÁT ĐÁY MÀN HÌNH -->
+  <div class="v2-global-progress" aria-hidden="true">
+    <div class="v2-global-progress-fill"></div>
+  </div>
+
+  <!-- SÂN KHẤU ĐƠN 100SVH — CẢ 6 SLIDE XẾP CHỒNG & CHUYỂN CẢNH TRÊN CÙNG 1 KHUNG -->
+  <main class="v2-cinema-pin-wrapper">
+    <div class="v2-cinema-stage">
+      <!-- ==================================================================
+           SLIDE 01 · HERO CẮT DÁN SÀI GÒN (CHUẨN BỐ CỤC Catdan.dc.html · MÀU & FONT styles.css)
+           ================================================================== -->
+      <section
+        id="section-1"
+        data-section-key="SLIDE_HERO"
+        class="v2-slide-panel v2-panel-1 v2-slide-cover"
+        [class.is-current-slide]="activeSlideIndex() === 0"
+        [class.is-panel-hidden]="!isSlideVisible(0)"
+        aria-labelledby="v2-cover-title"
+      >
+        <!-- Nền tối mảnh sau Header cố định -->
+        <div class="v2-cover-header-band" aria-hidden="true"></div>
+
+        <!-- Chấm lưới toàn nền (SVG thuần khớp 22x22px của mẫu) -->
+        <svg class="v2-cover-dot-grid" aria-hidden="true" width="100%" height="100%">
+          <defs>
+            <pattern id="fiinDotGrid" width="22" height="22" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="2" fill="currentColor" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#fiinDotGrid)" />
+        </svg>
+
+        <!-- Khung Artboard tỉ lệ gốc 1440 x 718 co giãn sắc nét bằng cqw vừa khít 100svh -->
+        <div class="v2-catdan-artboard">
+          <h1 id="v2-cover-title" class="v2-catdan-h1" aria-label="Mười năm một chất phin">
+            <span class="v2-cd-item v2-cd-muoi">MƯỜI</span>
+            <span class="v2-cd-item v2-cd-nam">NĂM</span>
+            <span class="v2-cd-item v2-cd-motchat">một chất</span>
+            <span class="v2-cd-item v2-cd-phin">PHIN!</span>
+          </h1>
+
+          <div class="v2-cd-item v2-cd-pink-card" aria-hidden="true"></div>
+
+          <img
+            class="v2-cd-item v2-cd-phin-img"
+            [src]="heroMedia.coverIllustration"
+            alt="Minh họa phin nhôm nhỏ giọt xuống ly cà phê sữa"
+            width="392"
+            height="522"
+          />
+
+          <div class="v2-cd-item v2-cd-tape-top" aria-hidden="true"></div>
+
+          <svg
+            class="v2-cd-item v2-cd-stamp"
+            role="img"
+            aria-label="Tem Sài Gòn, phin nhôm, 2016"
+            viewBox="0 0 196 196"
+          >
+            <circle cx="98" cy="98" r="96" class="v2-cd-stamp-bg" />
+            <defs>
+              <path
+                id="fiinStampRing"
+                d="M98 98m-72 0a72 72 0 1 1 144 0a72 72 0 1 1 -144 0"
+              />
+            </defs>
+            <text class="v2-cd-stamp-ring-text">
+              <textPath href="#fiinStampRing" textLength="448">
+                SÀI GÒN ✦ PHIN NHÔM ✦ 2016 ✦
+              </textPath>
+            </text>
+            <text x="98" y="118" text-anchor="middle" class="v2-cd-stamp-num">10</text>
+          </svg>
+
+          <aside class="v2-cd-item v2-cd-ticket" aria-label="Phiếu gọi món kỷ niệm 10 năm">
+            <div class="v2-cd-ticket-head">PHIẾU GỌI MÓN</div>
+            <div>1 phin rang mộc</div>
+            <div>10 năm Sài Gòn</div>
+            <div>0 vội vàng</div>
+            <div class="v2-cd-ticket-foot">hẹn ghé lại nha!</div>
+          </aside>
+
+          <div class="v2-cd-item v2-cd-tape-ticket" aria-hidden="true"></div>
+
+          <div class="v2-cd-item v2-cd-note">
+            ngồi xuống đã,<br />phin đang nhỏ giọt…
+          </div>
+
+          <svg
+            class="v2-cd-item v2-cd-arrow"
+            aria-hidden="true"
+            viewBox="0 0 130 90"
+            fill="none"
+          >
+            <path d="M10 8C20 55 60 72 112 58M92 42L114 58L94 76" />
+          </svg>
+
+          <p class="v2-cd-item v2-cd-desc">
+            Cà phê phin rang mộc giữa lòng Sài Gòn — chậm rãi qua từng giọt từ năm
+            {{ heroMedia.establishedYear }}.
+          </p>
+
+          <button
+            type="button"
+            class="v2-cd-item v2-cd-btn"
+            (click)="goToSlide(1)"
+          >
+            Khám phá hành trình 10 năm ↓
+          </button>
+
+          <a class="v2-cd-item v2-cd-menu-link" routerLink="/san-pham">
+            xem thực đơn ↗
+          </a>
+        </div>
+
+        <!-- Dải băng nghiêng -1deg chạy sát đáy màn hình đúng mẫu Catdan.dc.html -->
+        <div class="v2-cd-ribbon" aria-hidden="true">
+          <div class="v2-cd-ribbon-track">
+            <span>CÀ PHÊ PHIN RANG MỘC ✦ CHẬM RÃI TỪNG GIỌT ✦ SÀI GÒN TỪ 2016 ✦</span>
+            <span>CÀ PHÊ PHIN RANG MỘC ✦ CHẬM RÃI TỪNG GIỌT ✦ SÀI GÒN TỪ 2016 ✦</span>
+            <span>CÀ PHÊ PHIN RANG MỘC ✦ CHẬM RÃI TỪNG GIỌT ✦ SÀI GÒN TỪ 2016 ✦</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SLIDE 02 · CUỐN NHẬT KÝ 3D TRÊN BÀN GỖ SÀI GÒN (5 TRANG: 2016 → 2026)
+           ================================================================== -->
+      <section
+        id="about-title"
+        data-section-key="SLIDE_DIARY"
+        class="v2-slide-panel v2-panel-2 v2-slide-diary"
+        [class.is-current-slide]="activeSlideIndex() === 1"
+        [class.is-panel-hidden]="!isSlideVisible(1)"
+        aria-labelledby="v2-diary-title"
+      >
+        <div class="v2-diary-bg-layer" aria-hidden="true">
+          <div class="v2-diary-bg-grid"></div>
+          <div class="v2-diary-bg-frame">
+            <span class="v2-diary-corner v2-diary-corner-tl"></span>
+            <span class="v2-diary-corner v2-diary-corner-tr"></span>
+            <span class="v2-diary-corner v2-diary-corner-bl"></span>
+            <span class="v2-diary-corner v2-diary-corner-br"></span>
+          </div>
+          <span class="v2-diary-watermark">FIIN · 10 NĂM</span>
+          <span class="v2-diary-margin-stamp v2-diary-margin-left">LƯU TRỮ · SÀI GÒN 2016 — 2026</span>
+          <span class="v2-diary-margin-stamp v2-diary-margin-right">ẤN PHẨM PHIN MỘC · BẢN KỶ NIỆM</span>
+          <svg class="v2-diary-seal" viewBox="0 0 140 140" width="140" height="140">
+            <circle cx="70" cy="70" r="62" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="5 4" />
+            <circle cx="70" cy="70" r="46" fill="none" stroke="currentColor" stroke-width="1" />
+            <text x="70" y="66" text-anchor="middle" font-size="11" font-weight="700" letter-spacing="2" fill="currentColor">FIIN SÀI GÒN</text>
+            <text x="70" y="83" text-anchor="middle" font-size="10" font-weight="600" letter-spacing="1.5" fill="currentColor">2016 — 2026</text>
+          </svg>
+        </div>
+
+        <div class="v2-container v2-diary-shell">
+          <div class="v2-diary-header">
+            <h2 id="v2-diary-title" class="v2-diary-heading">{{ diaryBook().heading }}</h2>
+          </div>
+
+          <!-- SÂN KHẤU CUỐN SỔ 3D THREE.JS (DESKTOP & TABLET >= 768PX, MOBILE FALLBACK) -->
+          <div class="v2-book-3d-shell">
+            @defer (on viewport) {
+              <app-widget-diary-book-3d
+                [book]="diaryBook()"
+                [activePageIndex]="activeMilestoneIndex()"
+                backdropColor="#F2E8D0"
+                (pageChange)="onDiaryBookPageChange($event)"
+              />
+            } @placeholder {
+              <div class="v2-book-placeholder">Đang mở cuốn sổ...</div>
+            }
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SLIDE 03 · TIN TỨC MỚI & NỔI BẬT TỪ CMS (CÓ CỜ HIỂN THỊ CMS)
+           ================================================================== -->
+      <section
+        id="journal-title"
+        data-section-key="LANDING_FEATURED_NEWS"
+        class="v2-slide-panel v2-panel-3 v2-slide-roastery"
+        [class.is-current-slide]="activeSlideIndex() === 2"
+        [class.is-panel-hidden]="!isSlideVisible(2)"
+        aria-labelledby="v2-news-slide-title"
+      >
+        <div class="v2-roastery-backdrop" aria-hidden="true">
+          <img
+            class="v2-roastery-bg-media"
+            [src]="heroMedia.roasteryBackdrop"
+            alt=""
+            width="1920"
+            height="1080"
+            loading="lazy"
+          />
+          <div class="v2-roastery-scrim"></div>
+        </div>
+
+        <div class="v2-container v2-news-shell">
+          <div class="v2-news-head">
+            <div class="v2-news-head-copy">
+              <span class="v2-eyebrow v2-eyebrow-light">03 / BẢN TIN &amp; TẠP CHÍ FIIN</span>
+              <h2 id="v2-news-slide-title" class="v2-slide-title v2-title-light">
+                {{ newsSectionTitle() }}
+              </h2>
+              <p class="v2-news-lead">{{ newsSectionSubtitle() }}</p>
+            </div>
+
+            <div class="v2-news-head-actions">
+              @if (newsSectionVisible()) {
+                <div class="v2-news-filter-group" role="tablist" aria-label="Lọc tin tức từ CMS">
+                  <button
+                    type="button"
+                    role="tab"
+                    class="v2-news-filter-btn"
+                    [class.is-active]="newsFilter() === 'MIXED'"
+                    [attr.aria-selected]="newsFilter() === 'MIXED'"
+                    (click)="setNewsFilter('MIXED')"
+                  >
+                    Tất cả
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="v2-news-filter-btn"
+                    [class.is-active]="newsFilter() === 'FEATURED'"
+                    [attr.aria-selected]="newsFilter() === 'FEATURED'"
+                    (click)="setNewsFilter('FEATURED')"
+                  >
+                    Nổi bật
+                  </button>
+                  <button
+                    type="button"
+                    role="tab"
+                    class="v2-news-filter-btn"
+                    [class.is-active]="newsFilter() === 'LATEST'"
+                    [attr.aria-selected]="newsFilter() === 'LATEST'"
+                    (click)="setNewsFilter('LATEST')"
+                  >
+                    Mới nhất
+                  </button>
+                </div>
+              }
+
+              <a class="v2-news-all-link" [routerLink]="newsSectionCtaLink()">
+                <span>{{ newsSectionCtaLabel() }}</span>
+                <svg lucideArrowUpRight [size]="15" aria-hidden="true"></svg>
+              </a>
+            </div>
+          </div>
+
+          @if (!newsSectionVisible()) {
+            <div class="v2-news-empty-box">
+              <p>Khối Tin tức nổi bật đang được tắt hiển thị từ CMS (cờ <strong>LANDING_FEATURED_NEWS</strong>).</p>
+              <a class="v2-news-all-link" routerLink="/tin-tuc">
+                <span>Mở trang Tin tức</span>
+                <svg lucideArrowUpRight [size]="15" aria-hidden="true"></svg>
+              </a>
+            </div>
+          } @else if (newsLoading()) {
+            <div class="v2-news-empty-box">
+              <p>Đang tải bản tin mới và nổi bật từ CMS...</p>
+            </div>
+          } @else if (leadNewsItem(); as lead) {
+            <div class="v2-news-grid">
+              <!-- BÀI TIÊU ĐIỂM LỚN BÊN TRÁI -->
+              <article class="v2-news-lead-card">
+                <a
+                  class="v2-news-lead-media"
+                  routerLink="/tin-tuc"
+                  [queryParams]="{ slug: lead.slug }"
+                  [attr.aria-label]="'Đọc bài viết ' + lead.title"
+                >
+                  @if (lead.thumbnailUrl) {
+                    <img
+                      class="v2-news-thumb-img"
+                      [src]="lead.thumbnailUrl"
+                      [alt]="lead.title"
+                      width="640"
+                      height="380"
+                      loading="lazy"
+                    />
+                  }
+                </a>
+
+                <div class="v2-news-lead-body">
+                  <div class="v2-news-meta">
+                    @if (lead.isFeatured) {
+                      <span class="v2-news-flag v2-news-flag-featured">NỔI BẬT</span>
+                    } @else {
+                      <span class="v2-news-flag v2-news-flag-latest">MỚI NHẤT</span>
+                    }
+                    <span class="v2-news-cat">{{ lead.categoryName }}</span>
+                    <span class="v2-news-date">{{ lead.dateLabel }} · {{ lead.readTimeMinutes }} phút đọc</span>
+                  </div>
+
+                  <h3 class="v2-news-lead-title">
+                    <a routerLink="/tin-tuc" [queryParams]="{ slug: lead.slug }">
+                      {{ lead.title }}
+                    </a>
+                  </h3>
+
+                  @if (lead.summary) {
+                    <p class="v2-news-lead-summary">{{ lead.summary }}</p>
+                  }
+
+                  <a
+                    class="v2-news-read-more"
+                    routerLink="/tin-tuc"
+                    [queryParams]="{ slug: lead.slug }"
+                  >
+                    <span>Đọc bài viết</span>
+                    <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
+                  </a>
+                </div>
+              </article>
+
+              <!-- 3 BÀI MỚI & NỔI BẬT KẾ TIẾP BÊN PHẢI -->
+              <div class="v2-news-side-list">
+                @for (art of sideNewsItems(); track art.articleId) {
+                  <article class="v2-news-side-card">
+                    <a
+                      class="v2-news-side-thumb"
+                      routerLink="/tin-tuc"
+                      [queryParams]="{ slug: art.slug }"
+                      [attr.aria-label]="'Đọc bài viết ' + art.title"
+                    >
+                      @if (art.thumbnailUrl) {
+                        <img
+                          class="v2-news-thumb-img"
+                          [src]="art.thumbnailUrl"
+                          [alt]="art.title"
+                          width="120"
+                          height="120"
+                          loading="lazy"
+                        />
+                      }
+                    </a>
+
+                    <div class="v2-news-side-body">
+                      <div class="v2-news-meta">
+                        @if (art.isFeatured) {
+                          <span class="v2-news-flag v2-news-flag-featured">NỔI BẬT</span>
+                        } @else {
+                          <span class="v2-news-flag v2-news-flag-latest">MỚI NHẤT</span>
+                        }
+                        <span class="v2-news-cat">{{ art.categoryName }}</span>
+                        <span class="v2-news-date">{{ art.dateLabel }}</span>
+                      </div>
+
+                      <h3 class="v2-news-side-title">
+                        <a routerLink="/tin-tuc" [queryParams]="{ slug: art.slug }">
+                          {{ art.title }}
+                        </a>
+                      </h3>
+
+                      @if (art.summary) {
+                        <p class="v2-news-side-summary">{{ art.summary }}</p>
+                      }
+                    </div>
+                  </article>
+                }
+              </div>
+            </div>
+          } @else {
+            <div class="v2-news-empty-box">
+              <p>Chưa có bài viết đã xuất bản phù hợp với bộ lọc hiện tại.</p>
+            </div>
+          }
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SLIDE 04 · 6 LY PHIN CỦA MỘT THẬP KỶ (LẬT NGANG + HIỆU ỨNG TRƯNG BÀY)
+           ================================================================== -->
+      <section
+        id="signature-title"
+        data-section-key="SLIDE_DECADE"
+        class="v2-slide-panel v2-panel-4 v2-slide-decade"
+        [class.is-current-slide]="activeSlideIndex() === 3"
+        [class.is-panel-hidden]="!isSlideVisible(3)"
+        aria-labelledby="v2-decade-title"
+      >
+        <div class="v2-decade-bg-layer" aria-hidden="true">
+          <div class="v2-decade-bg-lines"></div>
+          <span class="v2-decade-watermark">THẬP KỶ · 2016 — 2026</span>
+        </div>
+
+        <div class="v2-container v2-decade-wrap">
+          <div class="v2-decade-head">
+            <div class="v2-decade-head-title">
+              <span class="v2-eyebrow">04 / BỘ SƯU TẬP THẬP KỶ</span>
+              <h2 id="v2-decade-title" class="v2-slide-title v2-decade-title">
+                SÁU LY PHIN THẬP KỶ
+              </h2>
+            </div>
+
+            <div class="v2-filter-group" role="tablist" aria-label="Lọc nhóm món thập kỷ">
+              <button
+                type="button"
+                role="tab"
+                class="v2-filter-btn"
+                [class.is-active]="activeFilter() === 'ALL'"
+                [attr.aria-selected]="activeFilter() === 'ALL'"
+                (click)="setFilter('ALL')"
+              >
+                Tất cả
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="v2-filter-btn"
+                [class.is-active]="activeFilter() === 'PHIN'"
+                [attr.aria-selected]="activeFilter() === 'PHIN'"
+                (click)="setFilter('PHIN')"
+              >
+                Phin Truyền Thống
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="v2-filter-btn"
+                [class.is-active]="activeFilter() === 'DAC_SAN'"
+                [attr.aria-selected]="activeFilter() === 'DAC_SAN'"
+                (click)="setFilter('DAC_SAN')"
+              >
+                Đặc Sản
+              </button>
+              <button
+                type="button"
+                role="tab"
+                class="v2-filter-btn"
+                [class.is-active]="activeFilter() === 'SANG_TAO'"
+                [attr.aria-selected]="activeFilter() === 'SANG_TAO'"
+                (click)="setFilter('SANG_TAO')"
+              >
+                Sáng Tạo
+              </button>
+            </div>
+          </div>
+
+          <div class="v2-decade-viewport">
+            <div class="v2-decade-track">
+              @for (item of allSignatures; track item.id; let i = $index) {
+                <article
+                  class="v2-decade-card"
+                  [class.is-dimmed]="!isSignatureHighlighted(item.tag)"
+                  [class.is-highlighted]="activeFilter() !== 'ALL' && isSignatureHighlighted(item.tag)"
+                >
+                  <div class="v2-decade-card-top">
+                    <div class="v2-decade-index-group">
+                      <span class="v2-decade-no">№ 0{{ i + 1 }}</span>
+                      <span class="v2-decade-year">{{ item.launchYear }}</span>
+                    </div>
+                    <span class="v2-decade-badge">{{ item.badge }}</span>
+                  </div>
+
+                  <div class="v2-decade-art">
+                    <span class="v2-decade-coaster" aria-hidden="true"></span>
+                    <span class="v2-decade-cup-shadow" aria-hidden="true"></span>
+                    <img
+                      class="v2-decade-cup-img"
+                      [src]="item.image"
+                      [alt]="item.name"
+                      width="240"
+                      height="240"
+                      loading="lazy"
+                    />
+                  </div>
+
+                  <h3 class="v2-decade-name">{{ item.name }}</h3>
+                  <p class="v2-decade-sub">{{ item.subtitle }}</p>
+
+                  <ul class="v2-tasting-list" aria-label="Ghi chú hương vị">
+                    @for (note of item.tastingNotes; track note) {
+                      <li class="v2-tasting-chip">{{ note }}</li>
+                    }
+                  </ul>
+
+                  <div class="v2-decade-foot">
+                    <strong class="v2-decade-price">{{ formatVnd(item.price) }}</strong>
+                    <a class="v2-decade-link" routerLink="/san-pham">
+                      <span>Đặt ly này</span>
+                      <svg class="v2-decade-link-icon" lucideArrowUpRight [size]="15" aria-hidden="true"></svg>
+                    </a>
+                  </div>
+                </article>
+              }
+            </div>
+          </div>
+
+          <div class="v2-decade-rail-bar" aria-hidden="true">
+            <span class="v2-decade-rail-label">2016</span>
+            <div class="v2-decade-rail-track">
+              <div class="v2-decade-rail-fill"></div>
+            </div>
+            <span class="v2-decade-rail-label">2026</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SLIDE 05 · GHÉP BỮA SÁNG TỰ CHỌN THẬT — GIẢM NGAY 10.000Đ / CẶP
+           ================================================================== -->
+      <section
+        id="newsletter-title"
+        data-section-key="SLIDE_RECEIPT"
+        class="v2-slide-panel v2-panel-5 v2-slide-receipt"
+        [class.is-current-slide]="activeSlideIndex() === 4"
+        [class.is-panel-hidden]="!isSlideVisible(4)"
+        aria-labelledby="v2-receipt-title"
+      >
+        <div class="v2-receipt-bg-layer" aria-hidden="true">
+          <div class="v2-receipt-bg-grid"></div>
+          <div class="v2-receipt-bg-frame"></div>
+          <span class="v2-receipt-watermark">ĐIỂM TÂM · SÀI GÒN</span>
+        </div>
+
+        <div class="v2-container v2-receipt-grid">
+          <div class="v2-receipt-builder">
+            <span class="v2-eyebrow v2-eyebrow-light">05 / ƯU ĐÃI GHÉP CẶP THỰC ĐƠN THẬT</span>
+            <h2 id="v2-receipt-title" class="v2-slide-title v2-title-light">
+              GHÉP BỮA SÁNG SÀI GÒN — <span class="v2-accent-gold">GIẢM 10.000Đ</span>
+            </h2>
+            <p class="v2-receipt-lead">
+              Chọn 1 món nước lẻ và 1 bánh ngọt bất kỳ từ thực đơn đang bán. Hệ thống tự động trừ
+              10.000đ cho mỗi cặp ngay trong giỏ hàng và khi chốt đơn.
+            </p>
+
+            <div class="v2-picker-block">
+              <div class="v2-picker-header-row">
+                <h3 class="v2-picker-heading">
+                  <svg lucideCoffee [size]="15" aria-hidden="true"></svg>
+                  <span>1. Chọn món nước</span>
+                </h3>
+
+                @if (comboDrinkCategories().length > 1) {
+                  <div class="v2-mini-cat-tabs" role="tablist" aria-label="Nhóm đồ uống">
+                    @for (cat of comboDrinkCategories(); track cat.categoryId) {
+                      <button
+                        type="button"
+                        role="tab"
+                        class="v2-mini-cat-btn"
+                        [class.is-active]="activeComboDrinkCatId() === cat.categoryId"
+                        (click)="selectComboDrinkCategory(cat.categoryId)"
+                      >
+                        {{ cat.label }}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+
+              <div class="v2-picker-grid">
+                @for (drink of visibleComboDrinks(); track drink.id) {
+                  <button
+                    type="button"
+                    class="v2-picker-card"
+                    [class.is-selected]="selectedDrink().id === drink.id"
+                    (click)="selectDrink(drink.id)"
+                  >
+                    <span class="v2-picker-thumb">
+                      <img
+                        class="v2-picker-cup-img"
+                        [src]="drink.image"
+                        [alt]="drink.name"
+                        width="64"
+                        height="64"
+                        loading="lazy"
+                      />
+                    </span>
+                    <span class="v2-picker-text">
+                      <strong>{{ drink.name }}</strong>
+                      <em class="v2-picker-price">{{ formatVnd(drink.price) }}</em>
+                    </span>
+                    @if (selectedDrink().id === drink.id) {
+                      <span class="v2-picker-check" aria-hidden="true">
+                        <svg lucideCheck [size]="12"></svg>
+                      </span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="v2-picker-block">
+              <div class="v2-picker-header-row">
+                <h3 class="v2-picker-heading">
+                  <svg lucideReceipt [size]="15" aria-hidden="true"></svg>
+                  <span>2. Chọn bánh ăn kèm</span>
+                </h3>
+
+                @if (allRealPastries().length > 3) {
+                  <button type="button" class="v2-mini-cat-btn" (click)="cyclePastries()">
+                    Đổi 3 loại bánh khác
+                  </button>
+                }
+              </div>
+
+              <div class="v2-picker-grid">
+                @for (pastry of visibleComboPastries(); track pastry.id) {
+                  <button
+                    type="button"
+                    class="v2-picker-card"
+                    [class.is-selected]="selectedPastry().id === pastry.id"
+                    (click)="selectPastry(pastry.id)"
+                  >
+                    <span class="v2-picker-thumb">
+                      <img
+                        class="v2-picker-cup-img"
+                        [src]="pastry.image"
+                        [alt]="pastry.name"
+                        width="64"
+                        height="64"
+                        loading="lazy"
+                      />
+                    </span>
+                    <span class="v2-picker-text">
+                      <strong>{{ pastry.name }}</strong>
+                      <em class="v2-picker-price">{{ formatVnd(pastry.price) }}</em>
+                    </span>
+                    @if (selectedPastry().id === pastry.id) {
+                      <span class="v2-picker-check" aria-hidden="true">
+                        <svg lucideCheck [size]="12"></svg>
+                      </span>
+                    }
+                  </button>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="v2-receipt-stage">
+            <div class="v2-receipt-paper" aria-live="polite">
+              <div class="v2-receipt-sawtooth" aria-hidden="true"></div>
+
+              <div class="v2-receipt-inner">
+                <div class="v2-receipt-top">
+                  <span class="v2-receipt-brand">CÀ PHÊ FIIN · SÀI GÒN</span>
+                  <span class="v2-receipt-code">PHIẾU GHÉP CẶP ĐIỂM TÂM</span>
+                </div>
+
+                <div class="v2-receipt-divider"></div>
+
+                <ul class="v2-receipt-lines">
+                  <li class="v2-receipt-line">
+                    <div>
+                      <span class="v2-line-sku">{{ selectedDrink().sku }}</span>
+                      <strong>{{ selectedDrink().name }}</strong>
+                      <small>{{ selectedDrink().shortNote }}</small>
+                    </div>
+                    <span class="v2-line-amt">{{ formatVnd(selectedDrink().price) }}</span>
+                  </li>
+
+                  <li class="v2-receipt-line">
+                    <div>
+                      <span class="v2-line-sku">{{ selectedPastry().sku }}</span>
+                      <strong>{{ selectedPastry().name }}</strong>
+                      <small>{{ selectedPastry().shortNote }}</small>
+                    </div>
+                    <span class="v2-line-amt">{{ formatVnd(selectedPastry().price) }}</span>
+                  </li>
+                </ul>
+
+                <div class="v2-receipt-divider"></div>
+
+                <dl class="v2-receipt-totals">
+                  <div class="v2-total-row">
+                    <dt>Tạm tính (2 món)</dt>
+                    <dd>{{ formatVnd(comboReceipt().subtotal) }}</dd>
+                  </div>
+                  <div class="v2-total-row v2-total-discount">
+                    <dt>Ưu đãi tự động Nước + Bánh</dt>
+                    <dd>-{{ formatVnd(comboReceipt().discountAmount) }}</dd>
+                  </div>
+                  <div class="v2-total-row v2-total-final">
+                    <dt>THÀNH TIỀN</dt>
+                    <dd>{{ formatVnd(comboReceipt().finalTotal) }}</dd>
+                  </div>
+                </dl>
+
+                <div class="v2-receipt-stamp-row">
+                  <span class="v2-red-stamp">{{ comboReceipt().stampLabel }}</span>
+                  <span class="v2-receipt-note">Áp dụng tự động tại giỏ hàng</span>
+                </div>
+
+                <button
+                  type="button"
+                  class="v2-btn-primary v2-btn-full"
+                  [disabled]="isAddingCombo()"
+                  (click)="addSelectedComboToCart()"
+                >
+                  <span>
+                    {{
+                      isAddingCombo()
+                        ? 'Đang thêm 2 món vào giỏ...'
+                        : 'Thêm Cặp Này Vào Giỏ Hàng'
+                    }}
+                  </span>
+                  <svg lucideArrowRight [size]="16" aria-hidden="true"></svg>
+                </button>
+
+                @if (comboFeedback()) {
+                  <p class="v2-receipt-feedback">{{ comboFeedback() }}</p>
+                }
+              </div>
+
+              <div class="v2-receipt-sawtooth v2-sawtooth-bottom" aria-hidden="true"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ==================================================================
+           SLIDE 06 · LỜI CẢM ƠN & HỆ THỐNG CHI NHÁNH THẬT (XANH RÊU SÀI GÒN)
+           ================================================================== -->
+      <footer
+        id="branches-title"
+        data-section-key="SLIDE_FINALE"
+        class="v2-slide-panel v2-panel-6 v2-slide-finale"
+        [class.is-current-slide]="activeSlideIndex() === 5"
+        [class.is-panel-hidden]="!isSlideVisible(5)"
+        aria-labelledby="v2-finale-title"
+      >
+        <div class="v2-finale-bg-layer" aria-hidden="true">
+          <div class="v2-finale-bg-grid"></div>
+          <div class="v2-finale-bg-frame"></div>
+          <span class="v2-finale-watermark">SÀI GÒN · 2016–2026</span>
+        </div>
+
+        <div class="v2-container v2-finale-wrap">
+          <div class="v2-finale-grid">
+            <div class="v2-finale-letter">
+              <span class="v2-eyebrow v2-eyebrow-light">06 / HỆ THỐNG CHI NHÁNH &amp; LIÊN HỆ</span>
+              <h2 id="v2-finale-title" class="v2-slide-title v2-title-light">
+                GHÉ QUÁN NGỒI CÙNG FIIN TẠI SÀI GÒN
+              </h2>
+              <p class="v2-finale-body">
+                Từ góc phố Quận 1 năm 2016 đến hệ thống chi nhánh khắp TP. HCM hôm nay, mỗi quầy
+                pha vẫn giữ trọn lửa rang mộc và nhịp nhỏ giọt quen thuộc mỗi sớm.
+              </p>
+
+              <div class="v2-finale-stats">
+                <div class="v2-finale-stat">
+                  <strong>2016</strong>
+                  <span>Khởi nguồn Quận 1</span>
+                </div>
+                <div class="v2-finale-stat">
+                  <strong>0{{ realBranches().length }}</strong>
+                  <span>Cửa hàng TP. HCM</span>
+                </div>
+                <div class="v2-finale-stat">
+                  <strong>20 phút</strong>
+                  <span>Giao nóng tận nơi</span>
+                </div>
+              </div>
+
+              <div class="v2-finale-actions">
+                <a class="v2-btn-primary v2-btn-lg" routerLink="/san-pham">
+                  <span>Mở Thực Đơn Đặt Món</span>
+                  <svg lucideArrowRight [size]="18" aria-hidden="true"></svg>
+                </a>
+                <a class="v2-btn-ghost-light v2-btn-lg" routerLink="/uu-dai">
+                  <span>Ưu Đãi Thành Viên</span>
+                </a>
+              </div>
+            </div>
+
+            <div class="v2-finale-branches">
+              <div class="v2-live-status-bar">
+                <span
+                  class="v2-status-dot"
+                  [class.is-closing]="shopStatus().isClosingSoon"
+                  [class.is-closed]="!shopStatus().isOpen"
+                  aria-hidden="true"
+                ></span>
+                <strong>{{ shopStatus().badgeText }} · {{ shopStatus().hoursText }}</strong>
+              </div>
+
+              <div class="v2-branches-grid">
+                @for (branch of realBranches(); track branch.code) {
+                  <article class="v2-branch-card" [class.is-main-branch]="branch.isMain">
+                    <div class="v2-branch-head">
+                      <span class="v2-branch-code">{{ branch.code }}</span>
+                      @if (branch.isMain) {
+                        <span class="v2-branch-main-tag">CỬA HÀNG CHÍNH</span>
+                      }
+                    </div>
+                    <h3 class="v2-branch-name">{{ branch.name }}</h3>
+                    <p class="v2-branch-row">
+                      <svg lucideMapPin [size]="13" aria-hidden="true"></svg>
+                      <span>{{ branch.address }}</span>
+                    </p>
+                    <p class="v2-branch-row">
+                      <svg lucidePhone [size]="13" aria-hidden="true"></svg>
+                      <span>{{ branch.phone }}</span>
+                    </p>
+                  </article>
+                }
+              </div>
+            </div>
+          </div>
+
+          <div class="v2-finale-bottom">
+            <span>© 2016 – 2026 Cà Phê Fiin Sài Gòn · Ấn phẩm Tri Ân 10 Năm</span>
+            <div class="v2-finale-links">
+              <a routerLink="/home">Trang Đặt Món</a>
+              <a routerLink="/san-pham">Thực Đơn</a>
+              <a routerLink="/tin-tuc">Tin Tức</a>
+              <a routerLink="/chinh-sach-doi-tra">Chính Sách</a>
+            </div>
+          </div>
+        </div>
+      </footer>
+    </div>
+  </main>
+</div>

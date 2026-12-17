@@ -21,7 +21,7 @@ import {
 } from '@lucide/angular';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Product } from '../../pages/page_home/home';
+import type { Product } from '../../pages/page_home/home_models';
 import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 gsap.registerPlugin(ScrollTrigger);
@@ -53,7 +53,7 @@ export class WidgetHomePairing implements AfterViewInit, OnDestroy {
     readonly sectionId = input<string>('goc-diem-tam');
     readonly badge = input<string>('BỮA SÁNG CHUẨN GU');
     readonly title = input<string>('GÓC ĐIỂM TÂM SÀI GÒN');
-    readonly subtitle = input<string>('Ghép đôi Bánh Mì Que giòn rụm cùng Phin đậm đà — Tiết kiệm ngay 15%');
+    readonly subtitle = input<string>('Ghép bất kỳ 1 ly nước lẻ + 1 bánh ngọt — Tự động giảm ngay 10.000đ trong giỏ hàng');
     readonly heroImage = input.required<string>();
 
     // Danh sách bánh & danh sách cà phê gợi ý ghép cặp
@@ -74,10 +74,10 @@ export class WidgetHomePairing implements AfterViewInit, OnDestroy {
     readonly activeFood = computed(() => this.foodItems()[this.selectedFoodIndex()] ?? this.foodItems()[0]);
     readonly activeDrink = computed(() => this.drinkOptions()[this.selectedDrinkIndex()] ?? this.drinkOptions()[0]);
 
-    // Tính giá gốc, giá giảm 15% (làm tròn hàng nghìn) và số tiền tiết kiệm
+    // Khớp quy tắc tự động giảm 10.000đ/cặp nước + bánh trong sp_CUST_PlaceOrder
     readonly originalTotal = computed(() => (this.activeFood()?.price ?? 0) + (this.activeDrink()?.price ?? 0));
-    readonly comboPrice = computed(() => Math.round((this.originalTotal() * 0.85) / 1000) * 1000);
-    readonly savedAmount = computed(() => this.originalTotal() - this.comboPrice());
+    readonly savedAmount = computed(() => Math.min(this.originalTotal(), 10_000));
+    readonly comboPrice = computed(() => Math.max(0, this.originalTotal() - this.savedAmount()));
 
     private gsapCtx?: gsap.Context;
 

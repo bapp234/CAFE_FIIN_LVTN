@@ -93,7 +93,11 @@
 </div>
 
 <ng-template #itemTypeTpl let-row="row">
-  <span class="inv-type-pill" [class.is-goods]="row['itemType'] === 'GOODS'">
+  <span
+    class="inv-type-pill"
+    [class.is-goods]="row['itemType'] === 'GOODS'"
+    [class.is-supply]="row['itemType'] === 'SUPPLY'"
+  >
     {{ row['itemTypeLabel'] }}
   </span>
 </ng-template>
@@ -119,18 +123,26 @@
           <button
             type="button"
             class="inv-switch-btn"
-            [class.is-active]="formItemType() === 'GOODS'"
-            (click)="onSelectItemType('GOODS')"
+            [class.is-active]="formItemType() === 'MATERIAL'"
+            (click)="onSelectItemType('MATERIAL')"
           >
-            Hàng bán thẳng (1–1)
+            Nguyên liệu
           </button>
           <button
             type="button"
             class="inv-switch-btn"
-            [class.is-active]="formItemType() === 'MATERIAL'"
-            (click)="onSelectItemType('MATERIAL')"
+            [class.is-active]="formItemType() === 'SUPPLY'"
+            (click)="onSelectItemType('SUPPLY')"
           >
-            Vật tư · Nguyên liệu (Định mức)
+            Vật tư &amp; Bao bì
+          </button>
+          <button
+            type="button"
+            class="inv-switch-btn"
+            [class.is-active]="formItemType() === 'GOODS'"
+            (click)="onSelectItemType('GOODS')"
+          >
+            Hàng bán thẳng
           </button>
         </div>
 
@@ -140,7 +152,7 @@
             <input
               type="text"
               class="inv-input is-code"
-              placeholder="VD: SP-CF500, NVL-SUADAC..."
+              placeholder="VD: NL-CF-ROB, VT-LY-500..."
               [ngModel]="formCode()"
               (ngModelChange)="formCode.set($event)"
             />
@@ -151,27 +163,10 @@
             <input
               type="text"
               class="inv-input"
-              placeholder="VD: Cà phê hạt rang 500g, Sữa đặc Ông Thọ..."
+              placeholder="VD: Cà phê bột Robusta rang mộc, Ly nhựa PET 500ml..."
               [ngModel]="formName()"
               (ngModelChange)="formName.set($event)"
             />
-          </label>
-
-          <label class="inv-field">
-            <span class="inv-label">Nhóm</span>
-            <input
-              type="text"
-              list="erp-inv-group-list"
-              class="inv-input"
-              [ngModel]="formCategoryGroup()"
-              (ngModelChange)="formCategoryGroup.set($event)"
-            />
-            <datalist id="erp-inv-group-list">
-              <option value="Hàng bán thẳng"></option>
-              <option value="Nguyên liệu"></option>
-              <option value="Bao bì"></option>
-              <option value="Vật tư đóng gói"></option>
-            </datalist>
           </label>
 
           <label class="inv-field">
@@ -180,42 +175,20 @@
               type="text"
               list="erp-inv-unit-list"
               class="inv-input"
-              placeholder="Cái, Gói, Gram, Ml..."
+              placeholder="gam, ml, Cái, gói, quả..."
               [ngModel]="formUnit()"
               (ngModelChange)="formUnit.set($event)"
             />
             <datalist id="erp-inv-unit-list">
+              <option value="gam"></option>
+              <option value="ml"></option>
               <option value="Cái"></option>
-              <option value="Gói"></option>
-              <option value="Hộp"></option>
-              <option value="Gram"></option>
-              <option value="Ml"></option>
-              <option value="Ly"></option>
-              <option value="Kg"></option>
+              <option value="gói"></option>
+              <option value="quả"></option>
+              <option value="Phần"></option>
+              <option value="Miếng"></option>
+              <option value="Hũ"></option>
             </datalist>
-          </label>
-
-          <label class="inv-field">
-            <span class="inv-label">Giá vốn TB (₫)</span>
-            <input
-              type="number"
-              min="0"
-              class="inv-input is-num"
-              [ngModel]="formAverageCost()"
-              (ngModelChange)="formAverageCost.set(+$event)"
-            />
-          </label>
-
-          <label class="inv-field">
-            <span class="inv-label">Tồn kho tổng</span>
-            <input
-              type="number"
-              min="0"
-              step="any"
-              class="inv-input is-num"
-              [ngModel]="formCurrentStock()"
-              (ngModelChange)="formCurrentStock.set(+$event)"
-            />
           </label>
 
           <label class="inv-field">
@@ -238,6 +211,19 @@
             />
           </div>
         </div>
+
+        @if (editingId() !== null) {
+          <div class="inv-readonly-strip">
+            <div class="inv-ro-item">
+              <span class="inv-ro-lbl">Tồn kho hiện tại</span>
+              <strong class="inv-ro-val">{{ formCurrentStock() | number: '1.0-2' }} {{ formUnit() }}</strong>
+            </div>
+            <div class="inv-ro-item">
+              <span class="inv-ro-lbl">Giá vốn trung bình</span>
+              <strong class="inv-ro-val">{{ formAverageCost() | number: '1.0-0' }} VND</strong>
+            </div>
+          </div>
+        }
       </div>
 
       <div class="inv-modal-foot">

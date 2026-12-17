@@ -16,6 +16,7 @@ import {
 } from '../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminStatCard } from '../../../shared/components/admin_stat_card/admin_stat_card';
 import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
+import { AdminYearPickerComponent } from '../../../shared/components/admin_year_picker/admin_year_picker';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
 import { ErpDashboardStats, InventoryItem, MonthlyRevenueReport } from '../models/erp_models';
@@ -63,6 +64,7 @@ export interface ErpDonutSegment {
     LucideTrendingUp,
     AdminButtonComponent,
     AdminComboBoxComponent,
+    AdminYearPickerComponent,
     AdminStatCard,
     AdminSubHeaderComponent,
   ],
@@ -98,16 +100,21 @@ export class ErpDashboard implements OnInit {
     this.branchService.branches().map((b) => ({ value: String(b.id), label: b.name })),
   );
 
-  readonly monthOptions: ComboOption[] = Array.from({ length: 12 }, (_, i) => ({
-    value: String(i + 1),
-    label: `Tháng ${i + 1}`,
-  }));
+  private readonly startYear = 2016;
+  private readonly startMonthOf2016 = 8;
 
-  readonly yearOptions: ComboOption[] = [
-    { value: String(this.now.getFullYear() - 1), label: `Năm ${this.now.getFullYear() - 1}` },
-    { value: String(this.now.getFullYear()), label: `Năm ${this.now.getFullYear()}` },
-    { value: String(this.now.getFullYear() + 1), label: `Năm ${this.now.getFullYear() + 1}` },
-  ];
+  readonly selectedYearNumber = computed(() => Number(this.selectedYear()) || this.now.getFullYear());
+
+  readonly monthOptions = computed<ComboOption[]>(() => {
+    const year = this.selectedYearNumber();
+    const minMonth = year === this.startYear ? this.startMonthOf2016 : 1;
+    const maxMonth = year === this.now.getFullYear() ? this.now.getMonth() + 1 : 12;
+    const list: ComboOption[] = [];
+    for (let m = minMonth; m <= maxMonth; m++) {
+      list.push({ value: String(m), label: `Tháng ${m}` });
+    }
+    return list;
+  });
 
   readonly selectedMonthString = computed(() => String(this.selectedMonth()));
 
@@ -183,6 +190,7 @@ export class ErpDashboard implements OnInit {
   });
 
   ngOnInit(): void {
+    void this.branchService.loadFromApi();
     void this.loadData();
   }
 
@@ -196,8 +204,23 @@ export class ErpDashboard implements OnInit {
     void this.loadData();
   }
 
-  onYearChange(val: string): void {
-    this.selectedYear.set(val);
+  onYearPickerChange(year: number | null): void {
+    const targetYear = year ?? this.now.getFullYear();
+    this.selectedYear.set(String(targetYear));
+    const curMonth = this.selectedMonth();
+    if (targetYear === this.startYear && curMonth < this.startMonthOf2016) {
+      this.selectedMonth.set(this.startMonthOf2016);
+    } else if (targetYear === this.now.getFullYear() && curMonth > this.now.getMonth() + 1) {
+      this.selectedMonth.set(this.now.getMonth() + 1);
+    }
+    void this.loadData();
+  }
+
+  resetFilters(): void {
+    const today = new Date();
+    this.branchService.selectBranch('all');
+    this.selectedYear.set(String(today.getFullYear()));
+    this.selectedMonth.set(today.getMonth() + 1);
     void this.loadData();
   }
 
@@ -229,6 +252,6 @@ export class ErpDashboard implements OnInit {
   }
 
   formatCurrency(val: number | undefined): string {
-    return (val ?? 0).toLocaleString('vi-VN') + ' ₫';
+    return Math.round(val ?? 0).toLocaleString('vi-VN') + ' VND';
   }
 }

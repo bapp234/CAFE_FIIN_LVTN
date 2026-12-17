@@ -1,6 +1,12 @@
 ﻿import { Injectable, computed, inject, signal } from '@angular/core';
 import { AdminToastService, ToastType } from '../../../admin/shared/services/admin_toast_service';
-import { PosApiService, PosBoundTerminalApiDto, PosPinLoginApiResponse } from './pos_api.service';
+import {
+  PosApiService,
+  PosBootstrapApiDto,
+  PosBoundTerminalApiDto,
+  PosKdsQueueOrderApiDto,
+  PosPinLoginApiResponse,
+} from './pos_api.service';
 import { PosConfigService } from './pos_config.service';
 import {
   KdsItemStatus,
@@ -25,6 +31,8 @@ import {
 import { __makeTemplateObject } from 'tslib';
 
 const DEMO_MANAGER_PIN = '1234';
+const STORAGE_BOOTSTRAP_CACHE = 'fiin_pos_bootstrap_cache_v1';
+const STORAGE_LAST_SYNCED_AT = 'fiin_pos_last_synced_at_v1';
 
 @Injectable({ providedIn: 'root' })
 export class PosStateService {
@@ -38,6 +46,11 @@ export class PosStateService {
   readonly toastMessage = signal<string | null>(null);
   readonly serverShiftId = signal<number | null>(null);
   readonly terminalLabel = signal('Chưa kích hoạt');
+  readonly branchAddress = signal('');
+  readonly isSyncing = signal(false);
+  readonly lastSyncedAt = signal<string | null>(
+    typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_LAST_SYNCED_AT) : null,
+  );
   readonly boundTerminal = signal<PosBoundTerminalApiDto | null>(null);
   readonly staffPermissions = signal<string[]>([]);
 
@@ -82,6 +95,10 @@ export class PosStateService {
   readonly printPreview = signal<PosPrintPreview | null>(null);
 
   private orderSeq = 1;
+  private isFetchingKdsQueue = false;
+  private hasInitialKdsSync = false;
+  private knownKdsOrderIds = new Set<number>();
+  private readonly autoKdsTimers = new Map<string, ReturnType<typeof setTimeout>[]>();
 
   readonly activeOrder = computed(() => {
     const id = this.activeOrderId();
@@ -89,6 +106,12 @@ export class PosStateService {
   });
 
   constructor() {
+    const cachedTerminal = this.posApi.getCachedTerminal();
+    if (cachedTerminal) {
+      this.boundTerminal.set(cachedTerminal);
+      this.terminalLabel.set(`${cachedTerminal.terminalCode} · ${cachedTerminal.branchName}`);
+    }
+    this.hydrateBootstrapFromOfflineCache();
     this.ensureActiveDraftOrder();
   }
 
@@ -150,6 +173,11 @@ export class PosStateService {
     )
   );
 
+  /** Số phiếu KDS còn đang chờ / đang pha (chưa xong hết món) — hiển thị trên badge KDS */
+  readonly kdsPendingCount = computed(
+    () => this.kdsOrders().filter((o) => o.fulfillmentStatus !== 'Ready').length
+  );
+
   /** Danh sách đơn Tạm tính (đã gửi Bar hoặc đã thu tiền nhưng chưa xác nhận giao món xong) */
   readonly provisionalOrders = computed(() =>
     this.orders().filter(
@@ -161,6 +189,22 @@ export class PosStateService {
         (o.paymentStatus === 'Paid' || o.items.some((i) => i.kdsStatus !== 'Draft'))
     )
   );
+
+  /** Số đơn Thu ngân cần xử lý ngay (chưa thu tiền hoặc KDS đã pha xong sẵn sàng giao) — hiển thị trên badge Đơn */
+  readonly actionableOrdersCount = computed(
+    () =>
+      this.provisionalOrders().filter(
+        (o) => o.paymentStatus !== 'Paid' || this.canHandoffOrder(o)
+      ).length
+  );
+
+  canHandoffOrder(order: PosOrder): boolean {
+    if (order.paymentStatus !== 'Paid') return false;
+    if (!this.posConfig.enableKds()) return true;
+    if (order.fulfillmentStatus === 'Ready') return true;
+    const activeItems = order.items.filter((i) => i.kdsStatus !== 'Voided');
+    return activeItems.length > 0 && activeItems.every((i) => i.kdsStatus === 'Ready');
+  }
 
   /** Danh sách đơn Đã thu (đã xác nhận giao món & chính thức đổ vào Doanh thu) */
   readonly settledRevenueOrders = computed(() =>
@@ -961,6 +1005,8 @@ export class PosStateService {
                 this.posApi.completeHandoff(srvId).subscribe({
                   error: () => { /* non-blocking */ },
                 });
+              } else {
+                this.syncKdsQueueFromServer(true);
               }
             }
           },
@@ -968,6 +1014,9 @@ export class PosStateService {
             this.notify(err?.error?.message || 'Lỗi đồng bộ đơn hàng lên máy chủ.', 'error');
           },
         });
+    } else if (!allAlreadyReady && this.posConfig.enableKds() && this.posConfig.enableAutoKdsSimulation()) {
+      const updatedOrder = this.orders().find((o) => o.clientOrderId === order.clientOrderId);
+      if (updatedOrder) this.scheduleAutoKdsIfEnabled(updatedOrder);
     }
 
     const paymentMethodLabel =
@@ -1191,6 +1240,9 @@ export class PosStateService {
   }
 
   advanceKdsItem(clientOrderId: string, clientItemId: string, nextStatus: KdsItemStatus) {
+    const before = this.orders().find((o) => o.clientOrderId === clientOrderId);
+    const targetItem = before?.items.find((i) => i.clientItemId === clientItemId);
+
     this.patchOrder(clientOrderId, (o) => {
       const updatedItems = o.items.map((i) =>
         i.clientItemId === clientItemId ? { ...i, kdsStatus: nextStatus } : i
@@ -1203,6 +1255,287 @@ export class PosStateService {
         fulfillmentStatus: allReady ? 'Ready' : 'Preparing',
       };
     });
+
+    if (
+      before?.serverOrderId &&
+      before.serverOrderId > 0 &&
+      this.isOnline() &&
+      (nextStatus === 'Sent' || nextStatus === 'Preparing' || nextStatus === 'Ready')
+    ) {
+      this.posApi
+        .updateKdsStatus(before.serverOrderId, nextStatus, targetItem?.serverItemId ?? null)
+        .subscribe({
+          error: () => {
+            /* giữ trạng thái local và chờ lần đồng bộ kế tiếp */
+          },
+        });
+    }
+  }
+
+  markOrderKdsStatus(clientOrderId: string, nextStatus: 'Preparing' | 'Ready', silent = false): void {
+    const target = this.orders().find((o) => o.clientOrderId === clientOrderId);
+    if (!target) return;
+
+    this.clearAutoKdsTimers(target.serverOrderId ? `srv-${target.serverOrderId}` : target.clientOrderId);
+
+    this.patchOrder(clientOrderId, (o) => ({
+      ...o,
+      fulfillmentStatus: nextStatus === 'Ready' ? 'Ready' : 'Preparing',
+      items: o.items.map((i) =>
+        i.kdsStatus !== 'Voided' && i.kdsStatus !== 'Draft' ? { ...i, kdsStatus: nextStatus } : i
+      ),
+    }));
+
+    if (target.serverOrderId && target.serverOrderId > 0 && this.isOnline()) {
+      this.posApi.updateKdsStatus(target.serverOrderId, nextStatus, null).subscribe({
+        error: () => {
+          /* non-blocking */
+        },
+      });
+    }
+
+    if (!silent) {
+      this.notify(
+        nextStatus === 'Ready'
+          ? `KDS đã pha xong đơn ${target.orderCode} — sẵn sàng giao khách.`
+          : `Đã hoàn tác đơn ${target.orderCode} về trạng thái Đang pha.`,
+        'info',
+      );
+    }
+  }
+
+  syncKdsQueueFromServer(silent = true): void {
+    if (!this.isOnline() || this.isFetchingKdsQueue || !this.boundTerminal()) return;
+    if (!this.posConfig.enableKds()) return;
+
+    this.isFetchingKdsQueue = true;
+    this.posApi.getKdsQueue().subscribe({
+      next: (res) => {
+        this.isFetchingKdsQueue = false;
+        const rows = res?.data ?? [];
+        this.mergeServerKdsOrders(rows);
+      },
+      error: () => {
+        this.isFetchingKdsQueue = false;
+        if (!silent) {
+          this.notify('Không thể tải hàng chờ KDS từ máy chủ.', 'warning');
+        }
+      },
+    });
+  }
+
+  private mergeServerKdsOrders(rows: PosKdsQueueOrderApiDto[]): void {
+    const serverById = new Map<number, PosKdsQueueOrderApiDto>();
+    for (const r of rows) serverById.set(r.orderId, r);
+
+    let hasNewPendingOrder = false;
+    if (this.hasInitialKdsSync) {
+      for (const r of rows) {
+        if (!this.knownKdsOrderIds.has(r.orderId) && r.orderStatus !== 'Ready') {
+          hasNewPendingOrder = true;
+          break;
+        }
+      }
+    }
+    this.knownKdsOrderIds = new Set(rows.map((r) => r.orderId));
+    this.hasInitialKdsSync = true;
+
+    const existing = this.orders();
+    const matchedServerIds = new Set<number>();
+    const merged: PosOrder[] = [];
+
+    for (const local of existing) {
+      if (local.serverOrderId && local.serverOrderId > 0) {
+        const srv = serverById.get(local.serverOrderId);
+        if (srv) {
+          matchedServerIds.add(srv.orderId);
+          merged.push(this.mapServerKdsOrder(srv, local));
+          continue;
+        }
+        // Đơn trước đó đang Preparing/Ready trên server nhưng nay không còn trong queue -> máy khác đã giao hoặc hủy
+        if (local.fulfillmentStatus === 'Preparing' || local.fulfillmentStatus === 'Ready') {
+          this.clearAutoKdsTimers(`srv-${local.serverOrderId}`);
+          if (local.tableId) this.releaseTable(local.tableId);
+          merged.push({
+            ...local,
+            fulfillmentStatus: 'Completed',
+            items: local.items.map((i) => (i.kdsStatus !== 'Voided' ? { ...i, kdsStatus: 'Ready' } : i)),
+          });
+          continue;
+        }
+      }
+      merged.push(local);
+    }
+
+    for (const srv of rows) {
+      if (!matchedServerIds.has(srv.orderId)) {
+        merged.push(this.mapServerKdsOrder(srv));
+      }
+    }
+
+    this.orders.set(merged);
+
+    if (hasNewPendingOrder) {
+      this.playKdsChime();
+    }
+
+    if (this.posConfig.enableKds() && this.posConfig.enableAutoKdsSimulation()) {
+      for (const o of merged) {
+        if (o.fulfillmentStatus === 'Preparing') {
+          this.scheduleAutoKdsIfEnabled(o);
+        }
+      }
+    } else {
+      this.clearAllAutoKdsTimers();
+    }
+  }
+
+  private mapServerKdsOrder(srv: PosKdsQueueOrderApiDto, existing?: PosOrder): PosOrder {
+    const orderType: PosServiceMode =
+      srv.orderType === 'DineIn'
+        ? 'DineIn'
+        : srv.orderType === 'Online' || srv.orderType === 'OnlineDelivery' || srv.orderType === 'OnlinePickUp'
+          ? 'Online'
+          : 'TakeAway';
+
+    const createdMs = Date.parse(srv.createdAt);
+    const createdDate = Number.isFinite(createdMs) ? new Date(createdMs) : new Date();
+    const createdHHMM = createdDate.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+    const payments: PosPaymentEntry[] = [];
+    if (srv.cashAmount > 0) {
+      payments.push({ method: 'Cash', amount: srv.cashAmount, verificationMode: 'Manual', paidAt: createdHHMM });
+    }
+    if (srv.vietQrAmount > 0) {
+      payments.push({ method: 'VietQR', amount: srv.vietQrAmount, verificationMode: 'Auto', paidAt: createdHHMM });
+    }
+    if (payments.length === 0 && srv.paymentStatus === 'Paid' && srv.totalAmount > 0) {
+      payments.push({ method: 'Cash', amount: srv.totalAmount, verificationMode: 'Manual', paidAt: createdHHMM });
+    }
+
+    const mappedItems: PosOrderItem[] = srv.items.map((it) => {
+      const kdsStatus: KdsItemStatus =
+        it.kdsStatus === 'Preparing' || it.kdsStatus === 'Ready' || it.kdsStatus === 'Voided'
+          ? it.kdsStatus
+          : 'Sent';
+      return {
+        clientItemId: `srv-item-${it.orderItemId}`,
+        serverItemId: it.orderItemId,
+        productId: it.productId,
+        variantId: it.variantId,
+        productName: it.productName,
+        sizeName: it.sizeName,
+        isPerishable: true,
+        unitPrice: it.unitPrice,
+        quantity: it.quantity,
+        icePercent: it.icePercent,
+        sugarPercent: it.sugarPercent,
+        toppings: [],
+        lineDiscountPercent: 0,
+        notes: it.notes || '',
+        kdsStatus,
+        isStickerPrinted: it.isStickerPrinted,
+        voidReason: it.voidReason ?? undefined,
+      };
+    });
+
+    return {
+      clientOrderId: existing?.clientOrderId ?? `srv-${srv.orderId}`,
+      serverOrderId: srv.orderId,
+      orderCode: srv.orderCode,
+      draftLabel: existing?.draftLabel,
+      orderType,
+      tableId: srv.diningTableId,
+      tableName: srv.tableName || (orderType === 'Online' ? `Online #${srv.orderCode}` : 'Mang về'),
+      openedAtMs: Number.isFinite(createdMs) ? createdMs : existing?.openedAtMs ?? Date.now(),
+      status: srv.paymentStatus === 'Paid' ? 'Paid' : 'Open',
+      paymentStatus: srv.paymentStatus === 'Paid' ? 'Paid' : 'Unpaid',
+      fulfillmentStatus: srv.orderStatus === 'Ready' ? 'Ready' : 'Preparing',
+      items: mappedItems.length > 0 ? mappedItems : existing?.items ?? [],
+      voucherCode: srv.voucherCode,
+      voucherDiscount: srv.discountAmount,
+      manualDiscountPercent: existing?.manualDiscountPercent ?? 0,
+      loyaltyPointsUsed: existing?.loyaltyPointsUsed ?? 0,
+      customerPhone: srv.customerPhone,
+      customerName: srv.customerName,
+      payments: payments.length > 0 ? payments : existing?.payments ?? [],
+      createdAt: createdHHMM,
+      kdsAlertBanner: existing?.kdsAlertBanner,
+    };
+  }
+
+  private scheduleAutoKdsIfEnabled(order: PosOrder): void {
+    if (!this.posConfig.enableKds() || !this.posConfig.enableAutoKdsSimulation()) return;
+    if (order.fulfillmentStatus !== 'Preparing') return;
+
+    const key = order.serverOrderId ? `srv-${order.serverOrderId}` : order.clientOrderId;
+    if (this.autoKdsTimers.has(key)) return;
+
+    const itemCount = Math.max(1, order.items.filter((i) => i.kdsStatus !== 'Voided').length);
+    const prepDelayMs = 2500;
+    const readyDelayMs = prepDelayMs + Math.min(9000, 3500 + itemCount * 1500);
+
+    const t1 = setTimeout(() => {
+      if (!this.posConfig.enableAutoKdsSimulation()) return;
+      const cur = this.orders().find(
+        (o) => (order.serverOrderId ? o.serverOrderId === order.serverOrderId : o.clientOrderId === order.clientOrderId),
+      );
+      if (!cur || cur.fulfillmentStatus !== 'Preparing') return;
+      const hasSent = cur.items.some((i) => i.kdsStatus === 'Sent');
+      if (hasSent) {
+        this.markOrderKdsStatus(cur.clientOrderId, 'Preparing', true);
+      }
+    }, prepDelayMs);
+
+    const t2 = setTimeout(() => {
+      this.autoKdsTimers.delete(key);
+      if (!this.posConfig.enableAutoKdsSimulation()) return;
+      const cur = this.orders().find(
+        (o) => (order.serverOrderId ? o.serverOrderId === order.serverOrderId : o.clientOrderId === order.clientOrderId),
+      );
+      if (!cur || cur.fulfillmentStatus !== 'Preparing') return;
+      this.markOrderKdsStatus(cur.clientOrderId, 'Ready', true);
+      this.notify(`Barista (giả lập) đã pha xong đơn ${cur.orderCode} — sẵn sàng giao khách!`, 'success');
+    }, readyDelayMs);
+
+    this.autoKdsTimers.set(key, [t1, t2]);
+  }
+
+  private clearAutoKdsTimers(key: string): void {
+    const timers = this.autoKdsTimers.get(key);
+    if (!timers) return;
+    for (const t of timers) clearTimeout(t);
+    this.autoKdsTimers.delete(key);
+  }
+
+  private clearAllAutoKdsTimers(): void {
+    for (const timers of this.autoKdsTimers.values()) {
+      for (const t of timers) clearTimeout(t);
+    }
+    this.autoKdsTimers.clear();
+  }
+
+  private playKdsChime(): void {
+    try {
+      const AudioCtx =
+        (globalThis as { AudioContext?: typeof AudioContext; webkitAudioContext?: typeof AudioContext }).AudioContext ||
+        (globalThis as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+      if (!AudioCtx) return;
+      const ctx = new AudioCtx();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(880, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(1175, ctx.currentTime + 0.14);
+      gain.gain.setValueAtTime(0.08, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.28);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.3);
+    } catch {
+      // Trình duyệt có thể chặn autoplay audio trước khi người dùng tương tác
+    }
   }
 
   completeOrderHandoff(clientOrderId: string): boolean {
@@ -1210,7 +1543,15 @@ export class PosStateService {
     if (!order) return false;
     if (order.paymentStatus !== 'Paid') {
       this.notify(
-        `Đơn ${order.orderCode} chưa thu tiền — vui lòng thu tiền trước khi Xác nhận giao món.`
+        `Đơn ${order.orderCode} chưa thu tiền — vui lòng thu tiền trước khi Xác nhận giao món.`,
+        'warning'
+      );
+      return false;
+    }
+    if (!this.canHandoffOrder(order)) {
+      this.notify(
+        `Đơn ${order.orderCode} đang được pha chế tại KDS — vui lòng chờ Barista bấm xong trước khi giao món.`,
+        'warning'
       );
       return false;
     }
@@ -1469,108 +1810,179 @@ export class PosStateService {
     };
   }
 
-  syncBootstrapFromServer(terminalCode?: string): void {
+  hydrateBootstrapFromOfflineCache(): boolean {
+    if (typeof localStorage === 'undefined') return false;
+    try {
+      const raw = localStorage.getItem(STORAGE_BOOTSTRAP_CACHE);
+      if (!raw) return false;
+      const data = JSON.parse(raw) as PosBootstrapApiDto;
+      this.applyBootstrapPayload(data);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  manualSyncNow(): void {
+    if (this.isSyncing()) return;
+    this.isSyncing.set(true);
+    this.posApi.getDeviceStatus().subscribe({
+      next: (statusRes) => {
+        if (statusRes?.data?.isActivated && statusRes.data.terminal) {
+          const t = statusRes.data.terminal;
+          this.boundTerminal.set(t);
+          this.posApi.saveCachedTerminal(t);
+          this.terminalLabel.set(`${t.terminalCode} · ${t.branchName}`);
+        }
+        this.syncBootstrapFromServer(this.boundTerminal()?.terminalCode, true);
+      },
+      error: () => {
+        this.syncBootstrapFromServer(this.boundTerminal()?.terminalCode, true);
+      },
+    });
+  }
+
+  private applyBootstrapPayload(data: PosBootstrapApiDto): void {
+    if (data.terminal) {
+      this.terminalLabel.set(
+        data.terminal.terminalCode && data.terminal.branchName
+          ? `${data.terminal.terminalCode} · ${data.terminal.branchName}`
+          : data.terminal.terminalName || 'Quầy 01',
+      );
+      if (data.terminal.branchAddress) {
+        this.branchAddress.set(data.terminal.branchAddress);
+      }
+      this.posConfig.hydrateFromServer({
+        enableFloorMap: data.terminal.enableFloorMap,
+        enableKds: data.terminal.enableKds,
+        allowMultiOrderPerTable: data.terminal.allowMultiOrderPerTable,
+        enableAutoKdsSimulation: Boolean(data.terminal.enableAutoKdsSimulation),
+      });
+    }
+
+    this.categories.set([
+      { categoryId: 0, categoryName: 'Tất cả' },
+      ...data.categories.map((c) => ({ categoryId: c.categoryId, categoryName: c.categoryName })),
+    ]);
+
+    this.products.set(
+      data.products.map((p) => {
+        const hasTrackedStock = p.variants.some((v) => v.maxSellableQty != null);
+        const allOutOfStock = hasTrackedStock && p.variants.every((v) => (v.maxSellableQty ?? 0) <= 0);
+        return {
+          productId: p.productId,
+          categoryId: p.categoryId,
+          productCode: p.productCode,
+          productName: p.productName,
+          imageUrl: p.imageUrl ?? undefined,
+          isPerishable: p.isPerishable,
+          isSoldOut: allOutOfStock,
+          variants: p.variants.map((v) => ({
+            variantId: v.variantId,
+            sizeName: v.sizeName,
+            basePrice: v.basePrice,
+          })),
+        };
+      }),
+    );
+
+    this.toppings.set(
+      data.toppings.map((t) => ({
+        toppingId: t.toppingId,
+        toppingName: t.toppingName,
+        price: t.price,
+      })),
+    );
+
+    this.crmCustomers.set(
+      data.customers.map((c) => ({
+        customerId: c.customerId,
+        phone: c.phoneNumber,
+        fullName: c.fullName,
+        tier: 'Thành viên',
+        points: c.loyaltyPoints,
+      })),
+    );
+
+    this.availableVouchers.set(
+      data.vouchers.map((v) => ({
+        code: v.voucherCode,
+        label: `${v.voucherCode} · ${v.voucherName}`,
+        discountAmount: v.discountValue,
+        minOrderAmount: v.minOrderAmount,
+      })),
+    );
+
+    this.areas.set(data.areas.map((a) => ({ areaId: a.areaId, areaName: a.areaName })));
+
+    this.tables.set(
+      data.tables.map((t) => ({
+        tableId: t.tableId,
+        areaId: t.areaId,
+        tableCode: t.tableCode,
+        tableName: t.tableName,
+        capacity: 4,
+        status: t.liveStatus,
+        currentOrderId: null,
+      })),
+    );
+
+    if (data.activeShift) {
+      this.serverShiftId.set(data.activeShift.shiftId);
+      this.shift.update((s) => ({
+        ...s,
+        isOpen: data.activeShift!.shiftStatus === 'Open',
+        cashierName: data.activeShift!.cashierName || s.cashierName,
+        openingFloat: data.activeShift!.startingCash,
+        cashSales: data.activeShift!.cashSales,
+        vietQrSales: data.activeShift!.vietQrSales,
+      }));
+    }
+  }
+
+  syncBootstrapFromServer(terminalCode?: string, showSuccessToast = false): void {
+    this.isSyncing.set(true);
     this.posApi.getBootstrap(terminalCode).subscribe({
       next: (res) => {
+        this.isSyncing.set(false);
         const data = res?.data;
         if (!data) return;
 
-        if (data.terminal) {
-          this.terminalLabel.set(data.terminal.terminalName || 'Quầy 01');
-          this.posConfig.hydrateFromServer({
-            enableFloorMap: data.terminal.enableFloorMap,
-            enableKds: data.terminal.enableKds,
-            allowMultiOrderPerTable: data.terminal.allowMultiOrderPerTable,
-          });
+        this.isOnline.set(true);
+        this.applyBootstrapPayload(data);
+
+        const syncedIso = new Date().toISOString();
+        this.lastSyncedAt.set(syncedIso);
+        if (typeof localStorage !== 'undefined') {
+          try {
+            localStorage.setItem(STORAGE_BOOTSTRAP_CACHE, JSON.stringify(data));
+            localStorage.setItem(STORAGE_LAST_SYNCED_AT, syncedIso);
+          } catch {
+            // ignore storage quota errors
+          }
         }
 
-        this.categories.set([
-          { categoryId: 0, categoryName: 'Tất cả' },
-          ...data.categories.map((c) => ({ categoryId: c.categoryId, categoryName: c.categoryName })),
-        ]);
-
-        this.products.set(
-          data.products.map((p) => {
-            const hasTrackedStock = p.variants.some((v) => v.maxSellableQty != null);
-            const allOutOfStock = hasTrackedStock && p.variants.every((v) => (v.maxSellableQty ?? 0) <= 0);
-            return {
-              productId: p.productId,
-              categoryId: p.categoryId,
-              productCode: p.productCode,
-              productName: p.productName,
-              imageUrl: p.imageUrl ?? undefined,
-              isPerishable: p.isPerishable,
-              isSoldOut: allOutOfStock,
-              variants: p.variants.map((v) => ({
-                variantId: v.variantId,
-                sizeName: v.sizeName,
-                basePrice: v.basePrice,
-              })),
-            };
-          })
-        );
-
-        this.toppings.set(
-          data.toppings.map((t) => ({
-            toppingId: t.toppingId,
-            toppingName: t.toppingName,
-            price: t.price,
-          }))
-        );
-
-        this.crmCustomers.set(
-          data.customers.map((c) => ({
-            customerId: c.customerId,
-            phone: c.phoneNumber,
-            fullName: c.fullName,
-            tier: 'Thành viên',
-            points: c.loyaltyPoints,
-          }))
-        );
-
-        this.availableVouchers.set(
-          data.vouchers.map((v) => ({
-            code: v.voucherCode,
-            label: `${v.voucherCode} · ${v.voucherName}`,
-            discountAmount: v.discountValue,
-            minOrderAmount: v.minOrderAmount,
-          }))
-        );
-
-        this.areas.set(data.areas.map((a) => ({ areaId: a.areaId, areaName: a.areaName })));
-
-        this.tables.set(
-          data.tables.map((t) => ({
-            tableId: t.tableId,
-            areaId: t.areaId,
-            tableCode: t.tableCode,
-            tableName: t.tableName,
-            capacity: 4,
-            status: t.liveStatus,
-            currentOrderId: null,
-          }))
-        );
-
-        if (data.activeShift) {
-          this.serverShiftId.set(data.activeShift.shiftId);
-          this.shift.update((s) => ({
-            ...s,
-            isOpen: data.activeShift!.shiftStatus === 'Open',
-            cashierName: data.activeShift!.cashierName || s.cashierName,
-            openingFloat: data.activeShift!.startingCash,
-            cashSales: data.activeShift!.cashSales,
-            vietQrSales: data.activeShift!.vietQrSales,
-          }));
+        if (showSuccessToast) {
+          this.notify('Đã đồng bộ thực đơn & cấu hình mới nhất từ máy chủ.', 'success');
         }
-
         this.loadOnlineOrdersFromServer();
+        this.syncKdsQueueFromServer(true);
       },
       error: (err) => {
+        this.isSyncing.set(false);
+        if (err?.status === 0) {
+          this.isOnline.set(false);
+          const restored = this.hydrateBootstrapFromOfflineCache();
+          if (restored && showSuccessToast) {
+            this.notify('Đang mất mạng — tiếp tục sử dụng dữ liệu Offline đã lưu.', 'warning');
+          }
+          return;
+        }
         this.notify(
           err?.status === 401
-            ? 'Phiên đăng nhập chưa xác thực — vui lòng đăng nhập cổng Admin/POS.'
+            ? 'Phiên đăng nhập chưa xác thực — vui lòng nhập lại mã PIN nhân viên.'
             : err?.error?.message || 'Không thể tải dữ liệu POS từ máy chủ.',
-          'error'
+          'error',
         );
       },
     });

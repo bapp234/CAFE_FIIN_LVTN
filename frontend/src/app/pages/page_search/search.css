@@ -22,363 +22,205 @@
   box-sizing: border-box;
 }
 
-/* =========================================
-   2. HERO TÌM KIẾM
-   ========================================= */
-.search-hero-banner {
-  background-color: var(--color-be-card);
-  border-bottom: 2px solid var(--color-vien-co);
-  padding: 2rem 0 2.5rem;
-}
-
-.search-breadcrumb {
-  margin-bottom: 1.25rem;
-}
-
-.breadcrumb-list {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-}
-
-.breadcrumb-link {
-  color: var(--color-nau-xam);
-  text-decoration: none;
-  transition: color 180ms ease;
-}
-
-.breadcrumb-link:hover {
-  color: var(--color-do);
-  text-decoration: underline;
-}
-
-.breadcrumb-separator {
-  color: var(--color-nau-xam);
-  user-select: none;
-}
-
-.breadcrumb-current {
-  color: var(--color-do);
-  font-weight: 600;
-}
-
-.search-hero-content {
-  display: flex;
-  flex-direction: column;
-  gap: 0.75rem;
-}
-
-.hero-badge-wrap {
-  margin-bottom: 0.25rem;
-}
-
-.vintage-stamp {
-  display: inline-block;
-  padding: 0.25rem 0.65rem;
-  background-color: var(--color-do);
-  color: var(--color-trang);
-  font-family: var(--font-ui);
-  font-size: 0.74rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  border-radius: var(--radius-sm);
-}
-
-.search-hero-title {
-  margin: 0 0 0.85rem;
-  font-family: var(--font-heading);
-  font-size: 1.85rem;
-  font-weight: 700;
-  color: var(--color-den);
-  line-height: 1.25;
-}
-
-.highlight-query {
-  color: var(--color-do);
-}
-
-/* Thanh tìm kiếm trên trang */
-.page-search-bar-wrap {
-  max-width: 680px;
-}
-
-.search-input-box {
-  display: flex;
-  align-items: center;
-  background-color: var(--color-trang);
-  border: 1.5px solid var(--color-do);
-  border-radius: var(--radius-sm);
-  padding: 0.35rem 0.45rem 0.35rem 0.85rem;
-  box-shadow: 0 2px 6px rgba(35, 31, 28, 0.06);
-}
-
-.search-box-icon {
-  width: 1.2rem;
-  height: 1.2rem;
-  color: var(--color-do);
+.ico-xs {
+  width: 0.9rem;
+  height: 0.9rem;
   flex-shrink: 0;
-  margin-right: 0.65rem;
 }
 
-.page-search-input {
-  flex: 1;
-  border: none;
-  background: transparent;
-  outline: none;
-  font-family: var(--font-ui);
-  font-size: 0.95rem;
-  color: var(--color-den);
+.ico-sm {
+  width: 1.05rem;
+  height: 1.05rem;
+  flex-shrink: 0;
 }
 
-.btn-clear-query {
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  color: var(--color-nau-xam);
-  padding: 0.2rem;
-  display: flex;
-  align-items: center;
-  margin-right: 0.4rem;
+.ico-lg {
+  width: 1.75rem;
+  height: 1.75rem;
+  flex-shrink: 0;
 }
 
-.btn-clear-query:hover {
-  color: var(--color-do);
-}
-
-.clear-icon {
-  width: 1rem;
-  height: 1rem;
-}
-
-.btn-submit-search {
-  padding: 0.55rem 1.15rem;
-  background-color: var(--color-do);
-  color: var(--color-trang);
-  border: none;
-  border-radius: var(--radius-sm);
-  font-family: var(--font-ui);
-  font-size: 0.88rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: background-color 160ms ease;
-  white-space: nowrap;
-}
-
-.btn-submit-search:hover {
-  background-color: var(--color-do-hover);
-}
-
-/* Từ khóa gợi ý */
-.search-keywords-bar {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.45rem;
-  margin-top: 0.85rem;
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-}
-
-.kw-label {
-  color: var(--color-nau-xam);
-  font-weight: 600;
-}
-
-.kw-pill {
-  background-color: var(--color-trang);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-  padding: 0.2rem 0.55rem;
-  color: var(--color-den);
-  cursor: pointer;
-  font-family: var(--font-ui);
-  font-size: 0.76rem;
-  transition: all 150ms ease;
-}
-
-.kw-pill:hover {
-  background-color: var(--color-do);
-  color: var(--color-trang);
-  border-color: var(--color-do);
-}
-
-/* =========================================
-   3. KHU VỰC KẾT QUẢ TÌM KIẾM
-   ========================================= */
+/* ==========================================================================
+   1. SCOPE TABS BAR & SORT CONTROL
+   ========================================================================== */
 .search-main-content {
   flex: 1;
-  padding: 2.25rem 0 4.5rem;
+  padding: 1.5rem 0 3.75rem;
 }
 
-/* Toolbar kết quả */
-.results-toolbar-card {
-  background-color: var(--color-trang);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-  padding: 1rem 1.25rem;
-  margin-bottom: 2rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-  box-shadow: 0 1px 3px rgba(35, 31, 28, 0.05);
-}
-
-/* Tabs danh mục */
-.category-tabs-scroll {
-  display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  overflow-x: auto;
-  padding-bottom: 0.5rem;
-  border-bottom: 1px dashed var(--color-vien-co);
-}
-
-.cat-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.4rem;
-  padding: 0.45rem 0.85rem;
-  background-color: var(--color-be);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-  color: var(--color-nau-xam);
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 160ms ease;
-}
-
-.cat-tab-btn:hover {
-  background-color: var(--color-be-card);
-  color: var(--color-den);
-}
-
-.cat-tab-btn.is-active {
-  background-color: var(--color-do);
-  color: var(--color-trang);
-  border-color: var(--color-do);
-}
-
-.cat-tab-count {
-  font-size: 0.75rem;
-  opacity: 0.85;
-}
-
-/* Hàng bộ lọc phụ */
-.sub-filters-row {
+.scope-bar {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  flex-wrap: wrap;
   gap: 1rem;
-}
-
-.serving-filters-group {
-  display: flex;
-  align-items: center;
   flex-wrap: wrap;
-  gap: 0.45rem;
-}
-
-.filter-lead-label {
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: var(--color-nau-xam);
-  margin-right: 0.25rem;
-}
-
-.serving-filter-btn {
-  padding: 0.35rem 0.65rem;
-  background-color: var(--color-be);
+  padding: 0.55rem 0.75rem;
+  margin-bottom: 1.5rem;
+  background-color: var(--color-trang);
   border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-  color: var(--color-nau-xam);
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-  transition: all 160ms ease;
+  border-radius: var(--radius-md);
 }
 
-.serving-filter-btn:hover {
-  border-color: var(--color-do);
-  color: var(--color-den);
-}
-
-.serving-filter-btn.is-active {
-  background-color: var(--color-do);
-  color: var(--color-trang);
-  border-color: var(--color-do);
-}
-
-.sort-and-count-group {
+.scope-tabs {
   display: flex;
   align-items: center;
-  gap: 1rem;
+  gap: 0.38rem;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.count-badge {
+.scope-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.scope-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.42rem;
+  padding: 0.54rem 0.9rem;
+  background-color: transparent;
+  color: var(--color-den);
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
   font-family: var(--font-ui);
-  font-size: 0.84rem;
-  color: var(--color-nau-xam);
+  font-size: 0.82rem;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
-.count-badge strong {
-  color: var(--color-do);
+.scope-tab:hover {
+  background-color: var(--color-be-card);
+  border-color: var(--color-vien-co);
+}
+
+.scope-tab.is-active {
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  border-color: var(--color-xanh-dam);
   font-weight: 700;
 }
 
-.sort-box {
-  display: flex;
-  align-items: center;
-  gap: 0.45rem;
-}
-
-.sort-label {
-  font-family: var(--font-ui);
-  font-size: 0.82rem;
+.scope-count {
+  padding: 0.08rem 0.4rem;
+  background-color: var(--color-be);
   color: var(--color-nau-xam);
+  border-radius: var(--radius-sm);
+  font-size: 0.7rem;
+  font-weight: 700;
 }
 
-.select-wrapper {
+.scope-tab.is-active .scope-count {
+  background-color: var(--color-trang);
+  color: var(--color-xanh-dam);
+}
+
+.sort-control {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.sort-lbl {
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--color-nau-xam);
+  white-space: nowrap;
+}
+
+.sort-select-wrap {
   position: relative;
+  display: inline-flex;
+  align-items: center;
 }
 
 .sort-select {
   appearance: none;
-  padding: 0.35rem 1.8rem 0.35rem 0.65rem;
-  background-color: var(--color-be);
+  height: 2.15rem;
+  padding: 0 2rem 0 0.7rem;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-sm);
   font-family: var(--font-ui);
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--color-den);
+  font-size: 0.78rem;
+  font-weight: 700;
   cursor: pointer;
-  outline: none;
 }
 
-.sort-select:focus {
-  border-color: var(--color-do);
-}
-
-.select-arrow {
+.sort-chevron {
   position: absolute;
   right: 0.5rem;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 0.9rem;
-  height: 0.9rem;
+  width: 0.85rem;
+  height: 0.85rem;
   color: var(--color-nau-xam);
   pointer-events: none;
 }
 
+/* ==========================================================================
+   2. SKELETON LOADER (MẪU 2 — BRIGHT & CALM)
+   ========================================================================== */
+@keyframes searchSkBreath {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.42; }
+}
+
+.search-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.sk-card {
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+}
+
+.sk-bone {
+  background-color: var(--color-be);
+  border-radius: var(--radius-sm);
+  animation: searchSkBreath 1.55s ease-in-out infinite;
+}
+
+.sk-bone--soft {
+  background-color: var(--color-be-card);
+}
+
+.sk-img {
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  border-radius: 0;
+}
+
+.sk-body {
+  padding: 0.95rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.sk-tag { width: 45%; height: 0.7rem; }
+.sk-title { width: 82%; height: 1.1rem; }
+.sk-price { width: 55%; height: 1rem; }
+
+@media (max-width: 1024px) {
+  .search-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .search-skeleton-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sk-bone {
+    animation: none;
+  }
+}

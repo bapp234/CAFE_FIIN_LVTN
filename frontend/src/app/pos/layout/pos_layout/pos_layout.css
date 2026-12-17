@@ -405,6 +405,43 @@
   white-space: nowrap;
 }
 
+.pos-sync-btn {
+  height: 28px;
+  padding: 0 8px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  font-size: 0.7rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+
+.pos-sync-btn:hover:not(:disabled) {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-dat);
+}
+
+.pos-sync-btn:disabled {
+  opacity: 0.72;
+  cursor: wait;
+}
+
+.pos-sync-btn .sync-ico {
+  width: 13px;
+  height: 13px;
+  flex-shrink: 0;
+}
+
+.pos-sync-btn.syncing .sync-ico {
+  animation: posRouteSpin 0.75s linear infinite;
+}
+
 .pos-net-btn.offline {
   background-color: rgba(155, 45, 32, 0.12);
   color: var(--color-do);

@@ -48,6 +48,7 @@ export interface PosStoreConfig {
   enableFloorMap: boolean;
   enableKds: boolean;
   allowMultiOrderPerTable: boolean;
+  enableAutoKdsSimulation?: boolean;
 }
 
 export interface PosDiningArea {
@@ -74,6 +75,7 @@ export interface PosSelectedTopping {
 
 export interface PosOrderItem {
   clientItemId: string;
+  serverItemId?: number;
   productId: number;
   variantId: number;
   productName: string;

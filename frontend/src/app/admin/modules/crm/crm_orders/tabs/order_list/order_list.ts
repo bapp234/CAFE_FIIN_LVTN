@@ -1,16 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
-import {
   AdminGridTableComponent,
   GridColumn,
+  GridColumnFilters,
   GridRow,
+  GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -31,7 +29,6 @@ interface ApiResponseDto<T> {
     LucideDownload,
     LucideRotateCcw,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
   ],
@@ -54,37 +51,6 @@ export class OrderListTab implements OnInit {
   readonly hasMore = signal(true);
   readonly isExporting = signal(false);
 
-  readonly orderTypeOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả kênh đặt' },
-    { value: 'InStore', label: 'Tại quầy (InStore)' },
-    { value: 'TakeAway', label: 'Mang đi (TakeAway)' },
-    { value: 'OnlinePickUp', label: 'Online tự đến lấy' },
-    { value: 'OnlineDelivery', label: 'Online giao tận nơi' },
-  ];
-
-  readonly orderStatusOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả trạng thái' },
-    { value: 'Pending', label: 'Chờ xác nhận' },
-    { value: 'Confirmed', label: 'Đã xác nhận' },
-    { value: 'Processing', label: 'Đang pha chế' },
-    { value: 'Ready', label: 'Sẵn sàng' },
-    { value: 'Delivering', label: 'Đang giao' },
-    { value: 'Completed', label: 'Hoàn tất' },
-    { value: 'Cancelled', label: 'Đã hủy' },
-  ];
-
-  readonly paymentStatusOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả thanh toán' },
-    { value: 'Unpaid', label: 'Chưa thanh toán' },
-    { value: 'Paid', label: 'Đã thanh toán' },
-    { value: 'Refunded', label: 'Đã hoàn tiền' },
-  ];
-
-  readonly sortOptions: ComboOption[] = [
-    { value: 'newest', label: 'Mới nhất' },
-    { value: 'oldest', label: 'Cũ nhất' },
-  ];
-
   readonly columns: GridColumn[] = [
     { key: 'orderCode', label: 'Mã đơn', type: 'code', width: '130px' },
     { key: 'customerName', label: 'Khách hàng', minWidth: '175px', bold: true },
@@ -93,8 +59,11 @@ export class OrderListTab implements OnInit {
       key: 'orderType',
       label: 'Kênh đặt',
       type: 'badge',
-      width: '140px',
+      width: '150px',
       align: 'center',
+      filterable: true,
+      filterSingle: true,
+      filterOptions: ['InStore', 'TakeAway', 'OnlinePickUp', 'OnlineDelivery'],
       badgeMap: {
         InStore: { label: 'Tại quầy', variant: 'neutral' },
         TakeAway: { label: 'Mang đi', variant: 'info' },
@@ -106,8 +75,11 @@ export class OrderListTab implements OnInit {
       key: 'orderStatus',
       label: 'Trạng thái đơn',
       type: 'badge',
-      width: '130px',
+      width: '145px',
       align: 'center',
+      filterable: true,
+      filterSingle: true,
+      filterOptions: ['Pending', 'Confirmed', 'Processing', 'Ready', 'Delivering', 'Completed', 'Cancelled'],
       badgeMap: {
         Pending: { label: 'Chờ xác nhận', variant: 'warning' },
         Confirmed: { label: 'Đã xác nhận', variant: 'info' },
@@ -122,8 +94,11 @@ export class OrderListTab implements OnInit {
       key: 'paymentStatus',
       label: 'Thanh toán',
       type: 'badge',
-      width: '130px',
+      width: '145px',
       align: 'center',
+      filterable: true,
+      filterSingle: true,
+      filterOptions: ['Unpaid', 'Paid', 'PartiallyRefunded', 'Refunded'],
       badgeMap: {
         Unpaid: { label: 'Chưa thanh toán', variant: 'warning' },
         Paid: { label: 'Đã thanh toán', variant: 'success' },
@@ -134,10 +109,42 @@ export class OrderListTab implements OnInit {
     { key: 'subTotal', label: 'Tạm tính', type: 'currency', align: 'right', width: '120px' },
     { key: 'discountAmount', label: 'Giảm giá', type: 'currency', align: 'right', width: '115px' },
     { key: 'totalAmount', label: 'Thành tiền', type: 'currency', align: 'right', width: '130px', bold: true },
-    { key: 'createdAt', label: 'Thời gian đặt', type: 'datetime', width: '150px', align: 'center' },
+    { key: 'createdAt', label: 'Thời gian đặt', type: 'datetime', width: '160px', align: 'center', sortable: true },
   ];
 
+  readonly activeTableFilters = computed<GridColumnFilters>(() => {
+    const map: GridColumnFilters = {};
+    if (this.orderTypeFilter()) map['orderType'] = [this.orderTypeFilter()];
+    if (this.orderStatusFilter()) map['orderStatus'] = [this.orderStatusFilter()];
+    if (this.paymentStatusFilter()) map['paymentStatus'] = [this.paymentStatusFilter()];
+    return map;
+  });
+
+  readonly activeSortOrder = computed<'asc' | 'desc'>(() =>
+    this.sortOrder() === 'oldest' ? 'asc' : 'desc',
+  );
+
   ngOnInit(): void {
+    void this.refreshTab();
+  }
+
+  onTableFilterChange(filters: GridColumnFilters): void {
+    this.orderTypeFilter.set(filters['orderType']?.[0] ?? '');
+    this.orderStatusFilter.set(filters['orderStatus']?.[0] ?? '');
+    this.paymentStatusFilter.set(filters['paymentStatus']?.[0] ?? '');
+    void this.refreshTab();
+  }
+
+  onTableSortChange(sort: GridSort): void {
+    this.sortOrder.set(sort.order === 'asc' ? 'oldest' : 'newest');
+    void this.refreshTab();
+  }
+
+  resetFiltersAndRefresh(): void {
+    this.orderTypeFilter.set('');
+    this.orderStatusFilter.set('');
+    this.paymentStatusFilter.set('');
+    this.sortOrder.set('newest');
     void this.refreshTab();
   }
 

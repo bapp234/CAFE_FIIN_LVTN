@@ -43,6 +43,12 @@ export class WidgetCartDrawer {
   readonly cartItems = this.orderService.cartItems;
   readonly cartCount = this.orderService.cartCount;
   readonly cartSubtotal = this.orderService.cartSubtotal;
+  readonly cartPairCount = this.orderService.cartPairCount;
+  readonly cartPairDiscount = this.orderService.cartPairDiscount;
+  readonly cartPairHint = this.orderService.cartPairHint;
+  readonly cartNetSubtotal = computed(() =>
+    Math.max(0, this.cartSubtotal() - this.cartPairDiscount())
+  );
   readonly isAuthenticated = computed(() => this.authService.isAuthenticated());
 
   close(): void {

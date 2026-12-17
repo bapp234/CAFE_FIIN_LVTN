@@ -333,6 +333,32 @@
   background-color: var(--color-trang);
 }
 
+.drawer-pair-banner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.45rem 0.65rem;
+  margin-bottom: 0.55rem;
+  background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  border: 1px dashed color-mix(in srgb, var(--color-xanh-dam) 45%, transparent);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: var(--color-xanh-dam);
+}
+
+.drawer-pair-hint {
+  margin: 0 0 0.55rem;
+  padding: 0.38rem 0.6rem;
+  background-color: var(--color-be-card);
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  color: var(--color-nau-xam);
+}
+
 .drawer-total-summary {
   display: flex;
   justify-content: space-between;

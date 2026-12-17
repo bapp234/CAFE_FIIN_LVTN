@@ -42,6 +42,7 @@ export class PosLayoutComponent {
   constructor() {
     this.pos.syncBootstrapFromServer();
     const timer = setInterval(() => this.currentTime.set(this.formatClock()), 15000);
+    const kdsPollTimer = setInterval(() => this.pos.syncKdsQueueFromServer(true), 3000);
     let hideLoaderTimer: ReturnType<typeof setTimeout> | null = null;
 
     this.router.events.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((e) => {
@@ -60,6 +61,7 @@ export class PosLayoutComponent {
 
     this.destroyRef.onDestroy(() => {
       clearInterval(timer);
+      clearInterval(kdsPollTimer);
       if (hideLoaderTimer) clearTimeout(hideLoaderTimer);
     });
   }
@@ -108,5 +110,15 @@ export class PosLayoutComponent {
       return (parts[parts.length - 2][0] + parts[parts.length - 1][0]).toUpperCase();
     }
     return this.pos.shift().cashierName.slice(0, 2).toUpperCase();
+  }
+
+  syncTooltip(): string {
+    const last = this.pos.lastSyncedAt();
+    if (!last) return 'Đồng bộ thực đơn, cấu hình máy in & VietQR từ ERP';
+    const d = new Date(last);
+    const formatted = Number.isNaN(d.getTime())
+      ? last
+      : d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+    return `Đồng bộ cấu hình & thực đơn (lần cuối: ${formatted})`;
   }
 }

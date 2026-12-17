@@ -73,9 +73,18 @@
     <!-- Footer -->
     @if (isAuthenticated() && cartItems().length > 0) {
     <div class="drawer-footer-row">
+      @if (cartPairCount() > 0) {
+      <div class="drawer-pair-banner">
+        <span>Ưu đãi ghép cặp ({{ cartPairCount() }} cặp Nước + Bánh)</span>
+        <strong>-{{ formatPrice(cartPairDiscount()) }}</strong>
+      </div>
+      }
+      @if (cartPairHint()) {
+      <p class="drawer-pair-hint">{{ cartPairHint() }}</p>
+      }
       <div class="drawer-total-summary">
         <span class="total-label">Tạm tính ({{ cartCount() }} món):</span>
-        <strong class="total-number">{{ formatPrice(cartSubtotal()) }}</strong>
+        <strong class="total-number">{{ formatPrice(cartNetSubtotal()) }}</strong>
       </div>
       <button type="button" class="btn-checkout-order" (click)="goToCheckout()">
         <span>Tiến Hành Đặt Hàng &rarr;</span>

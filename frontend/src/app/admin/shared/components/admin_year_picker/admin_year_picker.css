@@ -1,0 +1,223 @@
+@reference "../../../../../styles.css";
+
+:host {
+  display: inline-block;
+}
+
+.yp-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 2.15rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  transition: border-color 0.14s ease;
+}
+
+.yp-wrap:focus-within,
+.yp-wrap.is-open {
+  border-color: var(--color-do);
+}
+
+.yp-field {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.35rem;
+  padding: 0 0.45rem 0 0.6rem;
+}
+
+.yp-prefix {
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  line-height: 1;
+  color: var(--color-nau-xam);
+  user-select: none;
+}
+
+.yp-input {
+  width: 3.4rem;
+  padding: 0;
+  margin: 0;
+  border: none;
+  background: transparent;
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  outline: none;
+}
+
+.yp-input::placeholder {
+  color: var(--color-nau-nhat);
+  font-weight: 500;
+}
+
+.yp-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 100%;
+  border: none;
+  border-left: 1px solid var(--color-vien-co);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+  border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+  transition: background-color 0.14s ease, color 0.14s ease;
+}
+
+.yp-trigger:hover {
+  background: var(--color-be);
+  color: var(--color-do);
+}
+
+.yp-icon {
+  width: 0.95rem;
+  height: 0.95rem;
+}
+
+.yp-popup {
+  position: absolute;
+  top: calc(100% + 0.3rem);
+  left: 0;
+  z-index: 120;
+  width: 15.8rem;
+  padding: 0.65rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  background: var(--color-trang);
+  box-shadow: 0 14px 30px color-mix(in srgb, var(--color-den) 20%, transparent);
+}
+
+.yp-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.35rem;
+  padding-bottom: 0.45rem;
+  margin-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.yp-nav-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.7rem;
+  height: 1.7rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.yp-nav-btn:hover:not(:disabled) {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}
+
+.yp-nav-btn:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.yp-nav-icon {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.yp-title-btn {
+  flex: 1;
+  padding: 0.25rem 0.4rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+}
+
+.yp-title-btn:hover:not(:disabled) {
+  background: var(--color-be-card);
+  border-color: var(--color-vien-co);
+}
+
+.yp-title-btn:disabled {
+  cursor: default;
+}
+
+.yp-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.28rem;
+}
+
+.yp-cell {
+  padding: 0.44rem 0.25rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  text-align: center;
+}
+
+.yp-cell:hover {
+  background: var(--color-be-card);
+  border-color: var(--color-vien-co);
+}
+
+.yp-cell.is-out {
+  color: var(--color-nau-nhat);
+  font-weight: 400;
+}
+
+.yp-cell.is-current:not(.is-selected) {
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 55%, transparent);
+  color: var(--color-xanh-dam);
+}
+
+.yp-cell.is-selected {
+  background: var(--color-do);
+  border-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.yp-pop-foot {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--color-vien-co);
+}
+
+.yp-foot-btn {
+  flex: 1;
+  padding: 0.32rem 0.4rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.yp-foot-btn:hover {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}

@@ -330,3 +330,35 @@
   border-color: #bfdbfe;
   background-color: #eff6ff;
 }
+
+.terminate-meta-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  padding: 0.75rem 0.875rem;
+  font-size: 0.8125rem;
+  color: var(--color-den);
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+}
+
+.terminate-meta-box span {
+  color: var(--color-nau-xam);
+}
+
+.terminate-warning-box {
+  padding: 0.75rem 0.875rem;
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-do);
+  background-color: #fbeae5;
+  border: 1px solid #f2bdb2;
+  border-radius: var(--radius-sm);
+}
+
+.btn-submit.is-danger {
+  background-color: var(--color-do);
+  border-color: var(--color-do);
+  color: var(--color-trang);
+}

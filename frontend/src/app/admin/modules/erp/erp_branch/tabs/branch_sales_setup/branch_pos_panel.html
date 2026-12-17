@@ -1,0 +1,716 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển máy bán hàng POS">
+  <div start class="stripe-left">
+    <div class="branch-filter-wrap">
+      <app-admin-combo-box
+        placeholder="Tất cả chi nhánh"
+        ariaLabel="Lọc thiết bị POS theo chi nhánh"
+        [options]="filterBranchOptions()"
+        [value]="selectedBranchId()"
+        (valueChange)="selectedBranchId.set($event || '0')"
+      />
+    </div>
+    <app-admin-button title="Tải lại" [disabled]="isLoading()" (clicked)="loadAll()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button (clicked)="openPinModal()">
+      <svg lucideShieldCheck aria-hidden="true"></svg>
+      <span>Quyền &amp; Mã PIN</span>
+    </app-admin-button>
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openCreateModal()">
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Thêm máy POS</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="pos-grid-scroll">
+  <!-- HÀNG ĐỢI THIẾT BỊ WPF ĐANG CHỜ PHÊ DUYỆT GHÉP NỐI -->
+  @if (pendingPairings().length > 0) {
+    <section class="pairing-queue-box" aria-label="Thiết bị POS đang chờ phê duyệt ghép nối">
+      <header class="pairing-head">
+        <div class="pairing-head-left">
+          <svg lucideLaptop class="w-4 h-4" aria-hidden="true"></svg>
+          <span class="pairing-title">Thiết bị WPF đang chờ phê duyệt ghép nối ({{ pendingPairings().length }})</span>
+        </div>
+      </header>
+      <div class="pairing-list">
+        @for (req of pendingPairings(); track req.pairingRequestId) {
+          <div class="pairing-row">
+            <div class="pairing-meta">
+              <span class="pairing-code">{{ req.pairingCode }}</span>
+              <div>
+                <div class="pairing-machine">{{ req.machineName }}</div>
+                <div class="pairing-sub">
+                  HW: {{ shortHwId(req.hardwareId) }}
+                  @if (req.ipAddress) {
+                    · IP: {{ req.ipAddress }}
+                  }
+                  @if (req.appVersion) {
+                    · v{{ req.appVersion }}
+                  }
+                </div>
+              </div>
+            </div>
+
+            <div class="pairing-actions">
+              <div class="pairing-target-wrap">
+                <app-admin-combo-box
+                  placeholder="Chọn máy POS đích"
+                  ariaLabel="Chọn máy POS đích để gắn thiết bị"
+                  [options]="terminalBindingOptions()"
+                  [value]="pairingTargetTerminalMap()[req.pairingRequestId] || ''"
+                  (valueChange)="setPairingTarget(req.pairingRequestId, $event)"
+                />
+              </div>
+              <app-admin-button
+                bgColor="var(--color-xanh-dam)"
+                textColor="var(--color-trang)"
+                [disabled]="processingPairingId() === req.pairingRequestId"
+                (clicked)="approvePairing(req)"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Phê duyệt</span>
+              </app-admin-button>
+              <app-admin-button
+                [disabled]="processingPairingId() === req.pairingRequestId"
+                (clicked)="rejectPairing(req)"
+              >
+                <span>Từ chối</span>
+              </app-admin-button>
+            </div>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  @if (isLoading()) {
+    <div class="pos-empty">Đang tải danh sách máy bán hàng...</div>
+  } @else if (filteredTerminals().length === 0) {
+    <div class="pos-empty">
+      <svg lucideMonitor class="empty-icon" aria-hidden="true"></svg>
+      <div class="empty-title">Chưa có máy bán hàng nào</div>
+      <div class="empty-desc">Bấm Thêm máy POS để khởi tạo quầy thu ngân hoặc màn hình pha chế cho chi nhánh.</div>
+    </div>
+  } @else {
+    <div class="pos-card-grid">
+      @for (t of filteredTerminals(); track t.terminalId) {
+        <article class="pos-card" [class.is-inactive]="!t.isActive">
+          <header class="card-top">
+            <div class="card-badges">
+              <span class="code-badge">{{ t.terminalCode }}</span>
+              <span class="type-badge">{{ getTypeLabel(t.terminalType) }}</span>
+            </div>
+            @if (!t.isActive) {
+              <span class="state-badge is-off">Ngưng dùng</span>
+            } @else if (t.isActivated) {
+              <span class="state-badge is-on">Đã ghép nối</span>
+            } @else {
+              <span class="state-badge is-wait">Chờ ghép nối</span>
+            }
+          </header>
+
+          <div class="card-main">
+            <h3 class="card-title">{{ t.terminalName }}</h3>
+            <div class="card-branch">{{ t.branchCode }} · {{ t.branchName }}</div>
+
+            <div class="spec-list">
+              <div class="spec-item">
+                <svg lucideCpu class="spec-icon" aria-hidden="true"></svg>
+                <span class="spec-label">Thiết bị</span>
+                <span class="spec-val">
+                  @if (t.machineName) {
+                    {{ t.machineName }}@if (t.hardwareId) { ({{ shortHwId(t.hardwareId) }}) }
+                  } @else if (t.isActivated) {
+                    {{ t.deviceLabel || 'Thiết bị POS' }}
+                  } @else {
+                    Chưa ghép nối máy WPF
+                  }
+                </span>
+              </div>
+              <div class="spec-item">
+                <svg lucideClock class="spec-icon" aria-hidden="true"></svg>
+                <span class="spec-label">Đồng bộ</span>
+                <span class="spec-val">{{ formatDateTime(t.lastSyncedAt || t.activatedAt) }}</span>
+              </div>
+              <div class="spec-item">
+                <svg lucidePrinter class="spec-icon" aria-hidden="true"></svg>
+                <span class="spec-label">In ấn</span>
+                <span class="spec-val">{{ getPrinterSummary(t) }}</span>
+              </div>
+              <div class="spec-item">
+                <svg lucideQrCode class="spec-icon" aria-hidden="true"></svg>
+                <span class="spec-label">VietQR</span>
+                <span class="spec-val is-mono">{{ getVietQrSummary(t) }}</span>
+              </div>
+              <div class="spec-item">
+                <svg lucideSettings2 class="spec-icon" aria-hidden="true"></svg>
+                <span class="spec-label">Vận hành</span>
+                <span class="spec-val">{{ getBranchConfigSummary(t.branchId) }}</span>
+              </div>
+            </div>
+          </div>
+
+          <footer class="card-foot">
+            <button type="button" class="card-btn is-primary" (click)="openEditModal(t)">
+              <svg lucideSettings2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+              <span>Cấu hình</span>
+            </button>
+
+            <button type="button" class="card-btn is-connect" (click)="openConnectModal(t)">
+              <svg lucideLink2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+              <span>Kết nối</span>
+            </button>
+
+            @if (t.isActivated) {
+              <button type="button" class="card-btn" title="Ngắt kết nối thiết bị hiện tại" (click)="revokeDevice(t)">
+                <svg lucideUnplug class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Ngắt</span>
+              </button>
+            }
+
+            <div class="card-foot-right">
+              <button
+                type="button"
+                class="card-icon-btn is-danger"
+                title="Xóa máy POS"
+                (click)="deleteTarget.set(t)"
+              >
+                <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </footer>
+        </article>
+      }
+    </div>
+  }
+</div>
+
+<!-- MODAL 1: CẤU HÌNH ĐẦY ĐỦ MÁY POS (4 CỤM THỰC TẾ) -->
+@if (isFormOpen()) {
+  <div class="pos-backdrop" (click)="closeFormModal()">
+    <div class="pos-modal is-wide" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <div class="modal-head-left">
+          <span class="modal-icon">
+            <svg lucideMonitor class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="modal-title">{{ editingTerminal() ? 'Cấu hình máy POS' : 'Thêm máy POS mới' }}</h3>
+        </div>
+        <button type="button" class="modal-close" (click)="closeFormModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="pos-modal-body">
+        <!-- Cụm 1: Thông tin quầy & Thiết bị gắn cứng -->
+        <div class="form-section-title is-first">1. Định danh quầy &amp; thiết bị</div>
+        <div class="form-grid-2">
+          <div class="field-col">
+            <span class="field-label">Chi nhánh <span class="req">*</span></span>
+            <app-admin-combo-box
+              placeholder="Chọn chi nhánh"
+              ariaLabel="Chọn chi nhánh cho máy POS"
+              [options]="formBranchOptions()"
+              [value]="formBranchId()"
+              (valueChange)="onFormBranchChange($event)"
+            />
+          </div>
+
+          <div class="field-col">
+            <span class="field-label">Loại thiết bị</span>
+            <app-admin-combo-box
+              placeholder="Chọn loại thiết bị"
+              ariaLabel="Chọn loại thiết bị POS"
+              [options]="typeOptions"
+              [value]="formType()"
+              (valueChange)="formType.set($any($event))"
+            />
+          </div>
+
+          <label class="field-col">
+            <span class="field-label">Mã máy POS <span class="req">*</span></span>
+            <input
+              type="text"
+              class="field-input is-code"
+              placeholder="Nhập mã máy"
+              [ngModel]="formCode()"
+              (ngModelChange)="formCode.set($event)"
+            />
+          </label>
+
+          <label class="field-col">
+            <span class="field-label">Tên quầy / thiết bị <span class="req">*</span></span>
+            <input
+              type="text"
+              class="field-input"
+              placeholder="Nhập tên quầy"
+              [ngModel]="formName()"
+              (ngModelChange)="formName.set($event)"
+            />
+          </label>
+        </div>
+
+        @if (editingTerminal(); as et) {
+          <div class="hw-bind-box">
+            <div class="hw-bind-row">
+              <span>Trạng thái ghép nối:</span>
+              <strong>{{ et.isActivated ? 'Đã khóa thiết bị' : 'Chờ ghép nối từ App WPF' }}</strong>
+            </div>
+            @if (et.machineName || et.hardwareId) {
+              <div class="hw-bind-row">
+                <span>Máy Windows:</span>
+                <strong class="is-mono">{{ et.machineName || '—' }} ({{ shortHwId(et.hardwareId) || '—' }})</strong>
+              </div>
+            }
+            <div class="hw-bind-row">
+              <span>Đồng bộ gần nhất:</span>
+              <strong>{{ formatDateTime(et.lastSyncedAt || et.activatedAt) }}</strong>
+            </div>
+          </div>
+        }
+
+        <!-- Cụm 2: Thanh toán VietQR + Xem trước mã QR thật -->
+        <div class="form-section-title">2. Tài khoản VietQR thanh toán tại quầy</div>
+        <div class="vietqr-layout">
+          <div class="vietqr-fields">
+            <div class="field-col">
+              <span class="field-label">Ngân hàng thụ hưởng</span>
+              <app-admin-combo-box
+                placeholder="Chọn ngân hàng"
+                searchPlaceholder="Tìm ngân hàng..."
+                ariaLabel="Chọn ngân hàng VietQR"
+                [options]="bankOptions()"
+                [value]="formBankBin()"
+                (valueChange)="formBankBin.set($event)"
+              />
+            </div>
+
+            <div class="form-grid-2">
+              <label class="field-col">
+                <span class="field-label">Số tài khoản</span>
+                <input
+                  type="text"
+                  class="field-input is-mono"
+                  placeholder="Nhập số tài khoản"
+                  [ngModel]="formVietQrAccountNo()"
+                  (ngModelChange)="formVietQrAccountNo.set($event)"
+                />
+              </label>
+
+              <label class="field-col">
+                <span class="field-label">Tên chủ tài khoản</span>
+                <input
+                  type="text"
+                  class="field-input"
+                  placeholder="Nhập tên chủ tài khoản"
+                  [ngModel]="formVietQrAccountName()"
+                  (ngModelChange)="formVietQrAccountName.set($event)"
+                />
+              </label>
+            </div>
+          </div>
+
+          <div class="vietqr-preview-box">
+            @if (previewQrUrl(); as qrUrl) {
+              <img [src]="qrUrl" alt="Xem trước mã VietQR" class="vietqr-img" />
+            } @else {
+              <div class="vietqr-placeholder">
+                <svg lucideQrCode class="w-7 h-7" aria-hidden="true"></svg>
+                <span>Chọn ngân hàng &amp; STK để xem trước mã QR</span>
+              </div>
+            }
+          </div>
+        </div>
+
+        <!-- Cụm 3: Máy in & Hóa đơn -->
+        <div class="form-section-title">3. Máy in &amp; Hóa đơn</div>
+        <div class="form-grid-3">
+          <div class="field-col">
+            <span class="field-label">Chế độ in hóa đơn</span>
+            <app-admin-combo-box
+              placeholder="Chọn chế độ in"
+              ariaLabel="Chọn chế độ in hóa đơn"
+              [options]="printerModeOptions"
+              [value]="formPrinterMode()"
+              (valueChange)="formPrinterMode.set($any($event))"
+            />
+          </div>
+
+          <div class="field-col">
+            <span class="field-label">Khổ giấy in nhiệt</span>
+            <app-admin-combo-box
+              placeholder="Chọn khổ giấy"
+              ariaLabel="Chọn khổ giấy in nhiệt"
+              [options]="paperSizeOptions"
+              [value]="formPaperSize()"
+              (valueChange)="formPaperSize.set($any($event))"
+            />
+          </div>
+
+          <label class="field-col">
+            <span class="field-label">Địa chỉ máy in (IP / tên Windows)</span>
+            <input
+              type="text"
+              class="field-input"
+              placeholder="Bỏ trống nếu dùng máy mặc định"
+              [ngModel]="formPrinterAddress()"
+              (ngModelChange)="formPrinterAddress.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="flags-row">
+          <app-admin-checkbox
+            [checked]="formAutoPrintReceipt()"
+            label="Tự động in hóa đơn khi thanh toán"
+            (checkedChange)="formAutoPrintReceipt.set($event)"
+          />
+          <app-admin-checkbox
+            [checked]="formAutoPrintSticker()"
+            label="Tự động in tem dán ly (Barista)"
+            (checkedChange)="formAutoPrintSticker.set($event)"
+          />
+        </div>
+
+        <div class="form-grid-3">
+          <label class="field-col">
+            <span class="field-label">Tên Wi-Fi in trên hóa đơn</span>
+            <input
+              type="text"
+              class="field-input"
+              placeholder="Nhập tên Wi-Fi quán"
+              [ngModel]="formWifiName()"
+              (ngModelChange)="formWifiName.set($event)"
+            />
+          </label>
+
+          <label class="field-col">
+            <span class="field-label">Mật khẩu Wi-Fi</span>
+            <input
+              type="text"
+              class="field-input"
+              placeholder="Nhập mật khẩu Wi-Fi"
+              [ngModel]="formWifiPassword()"
+              (ngModelChange)="formWifiPassword.set($event)"
+            />
+          </label>
+
+          <label class="field-col">
+            <span class="field-label">Lời cảm ơn chân hóa đơn</span>
+            <input
+              type="text"
+              class="field-input"
+              placeholder="Nhập dòng lời chào cuối bill"
+              [ngModel]="formFooterNote()"
+              (ngModelChange)="formFooterNote.set($event)"
+            />
+          </label>
+        </div>
+
+        <!-- Cụm 4: Chế độ vận hành quầy của chi nhánh (có tooltip ?) -->
+        <div class="form-section-title">4. Chế độ vận hành quầy của chi nhánh</div>
+        <div class="flags-row">
+          <div class="flag-with-tip">
+            <app-admin-checkbox
+              [checked]="formEnableFloorMap()"
+              label="Sơ đồ bàn"
+              (checkedChange)="formEnableFloorMap.set($event)"
+            />
+            <span
+              class="pos-tip"
+              tabindex="0"
+              data-tip="Bật với quán có chỗ ngồi để quản lý bàn; tắt nếu quán chỉ bán mang đi."
+              aria-label="Giải thích sơ đồ bàn"
+            >?</span>
+          </div>
+
+          <div class="flag-with-tip">
+            <app-admin-checkbox
+              [checked]="formAllowMultiOrder()"
+              label="Nhiều đơn / bàn"
+              (checkedChange)="formAllowMultiOrder.set($event)"
+            />
+            <span
+              class="pos-tip"
+              tabindex="0"
+              data-tip="Cho phép tách nhiều hóa đơn độc lập trên cùng một bàn khi khách đi chung nhưng tính tiền riêng."
+              aria-label="Giải thích nhiều đơn trên bàn"
+            >?</span>
+          </div>
+
+          <div class="flag-with-tip">
+            <app-admin-checkbox
+              [checked]="formEnableKds()"
+              label="Màn hình pha chế (KDS)"
+              (checkedChange)="onToggleEnableKds($event)"
+            />
+            <span
+              class="pos-tip is-right"
+              tabindex="0"
+              data-tip="Kitchen Display System: đẩy đơn trực tiếp sang màn hình quầy pha chế thay cho phiếu order giấy."
+              aria-label="Giải thích màn hình pha chế KDS"
+            >?</span>
+          </div>
+
+          <div class="flag-with-tip">
+            <app-admin-checkbox
+              [checked]="formEnableAutoKdsSimulation()"
+              [disabled]="!formEnableKds()"
+              label="Giả lập Barista tự pha"
+              (checkedChange)="formEnableAutoKdsSimulation.set($event)"
+            />
+            <span
+              class="pos-tip is-right"
+              tabindex="0"
+              data-tip="Khi bật, hệ thống tự giả lập Barista nhận đơn và pha xong sau vài giây (dùng khi vận hành hoặc demo trên 1 màn hình)."
+              aria-label="Giải thích giả lập Barista tự pha"
+            >?</span>
+          </div>
+        </div>
+
+        <div class="flags-row is-top-line">
+          <app-admin-checkbox
+            [checked]="formIsActive()"
+            label="Đang sử dụng máy POS này"
+            (checkedChange)="formIsActive.set($event)"
+          />
+        </div>
+      </div>
+
+      <div class="pos-modal-foot">
+        <app-admin-button [disabled]="isSavingForm()" (clicked)="closeFormModal()">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSavingForm()"
+          (clicked)="saveTerminal()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ isSavingForm() ? 'Đang lưu...' : 'Lưu cấu hình' }}</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL 3: KẾT NỐI THIẾT BỊ CHO MÁY POS ĐANG CHỌN -->
+@if (connectTargetTerminal(); as ct) {
+  <div class="pos-backdrop" (click)="closeConnectModal()">
+    <div class="pos-modal" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <div class="modal-head-left">
+          <span class="modal-icon">
+            <svg lucideLink2 class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="modal-title">Kết nối {{ ct.terminalCode }} · {{ ct.terminalName }}</h3>
+        </div>
+        <button type="button" class="modal-close" (click)="closeConnectModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="pos-modal-body">
+        <div class="connect-section-head">
+          <span class="form-section-title is-first">1. Duyệt máy WPF đang chờ kết nối</span>
+          <app-admin-button [disabled]="isRefreshingPairing()" (clicked)="refreshPendingPairings()">
+            <svg lucideRotateCcw [class.spin-icon]="isRefreshingPairing()" aria-hidden="true"></svg>
+            <span>Kiểm tra thiết bị</span>
+          </app-admin-button>
+        </div>
+
+        @if (pendingPairings().length === 0) {
+          <div class="connect-empty-box">
+            Chưa có máy WPF nào gửi yêu cầu kết nối. Mở phần mềm POS trên máy quầy, chọn ghép nối để mã 6 ký tự xuất hiện tại đây.
+          </div>
+        } @else {
+          <div class="pairing-queue-box">
+            <div class="pairing-list">
+              @for (req of pendingPairings(); track req.pairingRequestId) {
+                <div class="pairing-row">
+                  <div class="pairing-meta">
+                    <span class="pairing-code">{{ req.pairingCode }}</span>
+                    <div>
+                      <div class="pairing-machine">{{ req.machineName }}</div>
+                      <div class="pairing-sub">
+                        HW: {{ shortHwId(req.hardwareId) }}
+                        @if (req.ipAddress) {
+                          · IP: {{ req.ipAddress }}
+                        }
+                      </div>
+                    </div>
+                  </div>
+                  <div class="pairing-actions">
+                    <app-admin-button
+                      bgColor="var(--color-xanh-dam)"
+                      textColor="var(--color-trang)"
+                      [disabled]="processingPairingId() === req.pairingRequestId"
+                      (clicked)="approvePairing(req, ct.terminalId)"
+                    >
+                      <svg lucideCheck aria-hidden="true"></svg>
+                      <span>Gắn vào {{ ct.terminalCode }}</span>
+                    </app-admin-button>
+                    <app-admin-button
+                      [disabled]="processingPairingId() === req.pairingRequestId"
+                      (clicked)="rejectPairing(req)"
+                    >
+                      <span>Từ chối</span>
+                    </app-admin-button>
+                  </div>
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <div class="connect-section-head is-dashed">
+          <span class="form-section-title is-first">2. Mã kết nối nhanh (hiệu lực 15 phút)</span>
+          <app-admin-button
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            [disabled]="isGeneratingCode()"
+            (clicked)="generateQuickConnectCode()"
+          >
+            <svg lucideKeyRound aria-hidden="true"></svg>
+            <span>{{ isGeneratingCode() ? 'Đang tạo...' : 'Tạo mã kết nối' }}</span>
+          </app-admin-button>
+        </div>
+
+        @if (generatedCodeResult(); as codeRes) {
+          <div class="quick-code-result">
+            <div>
+              <div class="qc-res-title">{{ codeRes.terminalCode }} · {{ codeRes.terminalName }}</div>
+              <div class="qc-res-exp">Hiệu lực đến: {{ formatDateTime(codeRes.activationExpiresAt) }}</div>
+            </div>
+            <div class="qc-res-right">
+              <span class="pairing-code is-lg">{{ codeRes.activationCode }}</span>
+              <app-admin-button (clicked)="copyQuickCode()">
+                <svg lucideCopy aria-hidden="true"></svg>
+                <span>Sao chép</span>
+              </app-admin-button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="pos-modal-foot">
+        <app-admin-button (clicked)="closeConnectModal()">
+          <span>Đóng</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-admin-modal
+  [isOpen]="deleteTarget() !== null"
+  title="Xác nhận xóa máy POS"
+  [message]="'Bạn có chắc chắn muốn xóa máy ' + (deleteTarget()?.terminalCode ?? '') + ' (' + (deleteTarget()?.terminalName ?? '') + ')?'"
+  confirmText="Xóa máy"
+  cancelText="Hủy"
+  variant="danger"
+  (confirm)="executeDeleteTerminal()"
+  (cancel)="deleteTarget.set(null)"
+/>
+
+<!-- MODAL 2: QUYỀN & MÃ PIN NHÂN VIÊN POS -->
+@if (isPinModalOpen()) {
+  <div class="pos-backdrop" (click)="isPinModalOpen.set(false)">
+    <div class="pos-modal is-wide" (click)="$event.stopPropagation()">
+      <div class="pos-modal-head">
+        <div class="modal-head-left">
+          <span class="modal-icon">
+            <svg lucideShieldCheck class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="modal-title">Quyền &amp; Mã PIN nhân viên POS</h3>
+        </div>
+        <button type="button" class="modal-close" (click)="isPinModalOpen.set(false)" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="pos-modal-body">
+        <div class="pin-toolbar">
+          <div class="pin-search-wrap">
+            <app-admin-search-box
+              placeholder="Tìm tên nhân viên, mã NV, chi nhánh"
+              ariaLabel="Tìm nhân viên cấp mã PIN POS"
+              (searched)="pinSearchQuery.set($event)"
+            />
+          </div>
+          @if (pinEditTarget(); as target) {
+            <div class="pin-inline-editor">
+              <span class="pin-target-name">Cấp PIN cho <strong>{{ target.fullName }}</strong>:</span>
+              <input
+                type="password"
+                inputmode="numeric"
+                maxlength="6"
+                class="field-input pin-code-input"
+                placeholder="4–6 số"
+                [ngModel]="pinInputValue()"
+                (ngModelChange)="pinInputValue.set($event)"
+              />
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                [disabled]="isSavingPin()"
+                (clicked)="saveStaffPin()"
+              >
+                <span>Lưu PIN</span>
+              </app-admin-button>
+              <app-admin-button [disabled]="isSavingPin()" (clicked)="pinEditTarget.set(null)">
+                <span>Hủy</span>
+              </app-admin-button>
+            </div>
+          }
+        </div>
+
+        @if (isLoadingPins()) {
+          <div class="pos-empty">Đang tải danh sách nhân viên...</div>
+        } @else if (filteredStaffPins().length === 0) {
+          <div class="pos-empty">Không tìm thấy nhân viên phù hợp.</div>
+        } @else {
+          <div class="pin-card-grid">
+            @for (s of filteredStaffPins(); track s.userId) {
+              <div class="pin-staff-card">
+                <div class="pin-staff-top">
+                  <div>
+                    <div class="pin-staff-name">{{ s.fullName }}</div>
+                    <div class="pin-staff-sub">{{ s.employeeCode || s.username }} · {{ s.branchName }}</div>
+                  </div>
+                  <span class="state-badge" [class.is-on]="s.hasPosPin" [class.is-wait]="!s.hasPosPin">
+                    {{ s.hasPosPin ? 'Đã có PIN' : 'Chưa có PIN' }}
+                  </span>
+                </div>
+                <div class="pin-staff-roles">{{ s.roleNames || 'Chưa phân nhóm' }}</div>
+                <div class="pin-staff-actions">
+                  <button type="button" class="card-btn is-primary" (click)="startEditPin(s)">
+                    <svg lucideKeyRound class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                    <span>{{ s.hasPosPin ? 'Đổi PIN' : 'Cấp PIN' }}</span>
+                  </button>
+                  @if (s.hasPosPin) {
+                    <button type="button" class="card-btn is-danger" (click)="revokeStaffPin(s)">
+                      <span>Thu hồi</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+          </div>
+        }
+      </div>
+
+      <div class="pos-modal-foot">
+        <app-admin-button (clicked)="isPinModalOpen.set(false)">
+          <span>Đóng</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}

@@ -8,29 +8,33 @@ import {
     inject,
     input,
     model,
+    output,
     signal,
     viewChild,
 } from '@angular/core';
-import { LucideCheck, LucideChevronDown } from '@lucide/angular';
+import { LucideCheck, LucideChevronDown, LucidePlus, LucideX } from '@lucide/angular';
 
 export interface ComboOption {
     value: string;
     label: string;
     disabled?: boolean;
-}function normalize(text: string): string {
+}
+
+function normalize(text: string): string {
     return text
         .toLowerCase()
         .normalize('NFD')
-        .replace(/[̀-ͯ]/g, '')
+        .replace(/[\u0300-\u036f]/g, '')
         .replace(/đ/g, 'd');
 }
+
 @Component({
     selector: 'app-admin-combo-box',
     templateUrl: './admin_combo_box.html',
     styleUrl: './admin_combo_box.css',
     changeDetection: ChangeDetectionStrategy.OnPush,
     standalone: true,
-    imports: [LucideChevronDown, LucideCheck],
+    imports: [LucideChevronDown, LucideCheck, LucidePlus, LucideX],
     host: {
         '(document:click)': 'onDocumentClick($event)',
         '(window:resize)': 'onViewportChange()',
@@ -48,28 +52,42 @@ export class AdminComboBoxComponent {
     readonly placeholder = input('Chọn...');
     readonly ariaLabel = input('');
     readonly searchable = input(true);
+    /** Chỉ hiển thị ô tìm kiếm trong dropdown khi số phần tử >= ngưỡng này (mặc định 50). */
+    readonly searchThreshold = input<number>(50);
     readonly allowCustom = input(false);
+    readonly allowAdd = input(false);
+    readonly addLabel = input('Thêm mới');
+    readonly addPlaceholder = input('Nhập tên mục mới...');
     readonly searchPlaceholder = input('Tìm nhanh...');
     readonly emptyText = input('Không có kết quả');
     readonly disabled = input(false);
     readonly placement = input<'bottom' | 'top'>('bottom');
     readonly autoFlip = input(true);
 
+    readonly optionAdded = output<ComboOption>();
+
     readonly isOpen = signal(false);
     readonly query = signal('');
     readonly activeIndex = signal(0);
     readonly panelStyle = signal<Record<string, string>>({});
+    readonly isAddingNew = signal(false);
+    readonly newOptionText = signal('');
 
     readonly uid = `admin-combo-${++AdminComboBoxComponent.nextId}`;
     readonly listId = `${this.uid}-list`;
 
     private readonly searchInput = viewChild<ElementRef<HTMLInputElement>>('searchInput');
+    private readonly addInput = viewChild<ElementRef<HTMLInputElement>>('addInput');
     private readonly trigger = viewChild<ElementRef<HTMLButtonElement>>('trigger');
 
     readonly selected = computed(() => this.options().find((o) => o.value === this.value()) ?? null);
 
+    readonly showSearch = computed(
+        () => this.searchable() && (this.options().length >= this.searchThreshold() || this.allowCustom())
+    );
+
     readonly filtered = computed(() => {
-        const raw = this.query().trim();
+        const raw = this.showSearch() ? this.query().trim() : '';
         const q = normalize(raw);
         const base = !q
             ? this.options()
@@ -101,6 +119,8 @@ export class AdminComboBoxComponent {
     open(): void {
         if (this.disabled() || this.isOpen()) return;
         this.query.set('');
+        this.isAddingNew.set(false);
+        this.newOptionText.set('');
         const selectedIdx = this.filtered().findIndex((o) => o.value === this.value());
         this.activeIndex.set(selectedIdx >= 0 ? selectedIdx : this.firstEnabledIndex());
         this.updatePanelPosition();
@@ -108,7 +128,9 @@ export class AdminComboBoxComponent {
         afterNextRender(
             () => {
                 this.updatePanelPosition();
-                this.searchInput()?.nativeElement.focus();
+                if (this.showSearch()) {
+                    this.searchInput()?.nativeElement.focus();
+                }
                 this.scrollToActive();
             },
             { injector: this.injector }
@@ -127,16 +149,16 @@ export class AdminComboBoxComponent {
         const rect = triggerEl.getBoundingClientRect();
         const spaceBelow = window.innerHeight - rect.bottom - 8;
         const spaceAbove = rect.top - 8;
-        const openTop = this.placement() === 'top' || (this.autoFlip() && spaceBelow <220 && spaceAbove > spaceBelow);
-        const minW = Math.max(rect.width, 160);
+        const openTop = this.placement() === 'top' || (this.autoFlip() && spaceBelow < 220 && spaceAbove > spaceBelow);
+        const minW = Math.max(rect.width, 168);
         const left = Math.max(8, Math.min(rect.left, window.innerWidth - minW - 8));
-        const availableHeight = openTop? Math.max(120,Math.floor(spaceAbove)) : Math.max(120,Math.floor(spaceBelow));
+        const availableHeight = openTop ? Math.max(120, Math.floor(spaceAbove)) : Math.max(120, Math.floor(spaceBelow));
         if (openTop) {
             this.panelStyle.set({
                 top: 'auto',
                 bottom: `${Math.max(8, window.innerHeight - rect.top + 4)}px`,
                 left: `${left}px`,
-                minWidth: `${rect.width}px`,
+                minWidth: `${minW}px`,
                 maxHeight: `${availableHeight}px`,
             });
         } else {
@@ -144,7 +166,7 @@ export class AdminComboBoxComponent {
                 top: `${rect.bottom + 4}px`,
                 bottom: 'auto',
                 left: `${left}px`,
-                minWidth: `${rect.width}px`,
+                minWidth: `${minW}px`,
                 maxHeight: `${availableHeight}px`,
             });
         }
@@ -153,12 +175,57 @@ export class AdminComboBoxComponent {
     close(returnFocus = false): void {
         if (!this.isOpen()) return;
         this.isOpen.set(false);
+        this.isAddingNew.set(false);
+        this.newOptionText.set('');
         if (returnFocus) this.trigger()?.nativeElement.focus();
     }
 
     select(option: ComboOption): void {
         if (option.disabled) return;
         this.value.set(option.value);
+        this.close(true);
+    }
+
+    startAddNew(event: Event): void {
+        event.stopPropagation();
+        this.isAddingNew.set(true);
+        this.newOptionText.set('');
+        afterNextRender(
+            () => {
+                this.updatePanelPosition();
+                this.addInput()?.nativeElement.focus();
+            },
+            { injector: this.injector }
+        );
+    }
+
+    cancelAddNew(event?: Event): void {
+        event?.stopPropagation();
+        this.isAddingNew.set(false);
+        this.newOptionText.set('');
+    }
+
+    onNewOptionInput(event: Event): void {
+        this.newOptionText.set((event.target as HTMLInputElement).value);
+    }
+
+    submitAddNew(event?: Event): void {
+        event?.stopPropagation();
+        const trimmed = this.newOptionText().trim();
+        if (!trimmed) return;
+
+        const norm = normalize(trimmed);
+        const existing = this.options().find(
+            (o) => normalize(o.label) === norm || normalize(o.value) === norm
+        );
+        if (existing) {
+            this.select(existing);
+            return;
+        }
+
+        const created: ComboOption = { value: trimmed, label: trimmed };
+        this.optionAdded.emit(created);
+        this.value.set(created.value);
         this.close(true);
     }
 
@@ -169,7 +236,22 @@ export class AdminComboBoxComponent {
 
     onKeydown(event: KeyboardEvent): void {
         if (this.disabled()) return;
-        const inSearch = (event.target as HTMLElement).classList.contains('combo-search');
+        const targetEl = event.target as HTMLElement;
+        const inAddInput = targetEl.classList.contains('combo-add-input');
+        if (inAddInput) {
+            if (event.key === 'Enter') {
+                event.preventDefault();
+                event.stopPropagation();
+                this.submitAddNew();
+            } else if (event.key === 'Escape') {
+                event.preventDefault();
+                event.stopPropagation();
+                this.cancelAddNew();
+            }
+            return;
+        }
+
+        const inSearch = targetEl.classList.contains('combo-search');
 
         switch (event.key) {
             case 'ArrowDown':

@@ -71,6 +71,18 @@ export interface PublicCmsArticleDetailDto extends PublicCmsArticleListItemDto {
   content: string;
 }
 
+export interface PublicCmsFooterBranchDto {
+  branchId: number;
+  branchCode?: string;
+  branchName: string;
+  address?: string;
+  phoneNumber?: string;
+}
+
+export interface PublicCmsFooterDataDto {
+  branches: PublicCmsFooterBranchDto[];
+}
+
 export interface PublicPagedResult<T> {
   items: T[];
   totalCount: number;
@@ -128,5 +140,15 @@ export class CmsPublicService {
     return this.http.get<PublicApiResponse<PublicCmsArticleDetailDto>>(
       `${this.baseUrl}/articles/${encodeURIComponent(slug)}`,
     );
+  }
+
+  getStaticPageByCode(pageCode: string): Observable<PublicApiResponse<{ pageCode: string; title: string; contentJson?: string }>> {
+    return this.http.get<PublicApiResponse<{ pageCode: string; title: string; contentJson?: string }>>(
+      `${this.baseUrl}/pages/${encodeURIComponent(pageCode)}`,
+    );
+  }
+
+  getFooterData(): Observable<PublicApiResponse<PublicCmsFooterDataDto>> {
+    return this.http.get<PublicApiResponse<PublicCmsFooterDataDto>>(`${this.baseUrl}/footer`);
   }
 }

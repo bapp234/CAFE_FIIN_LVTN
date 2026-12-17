@@ -2,147 +2,272 @@
   <div start class="stripe-left">
     <div class="sub-search-wrap">
       <app-admin-search-box
-        placeholder="Tìm sản phẩm, mã kho, vật tư..."
-        ariaLabel="Tìm kiếm định mức vật tư"
-        (searched)="onSearchChange($event)"
+        placeholder="Tìm tên món, mã SP..."
+        ariaLabel="Tìm món pha chế"
+        (searched)="searchQuery.set($event)"
       />
     </div>
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <div class="sub-cat-wrap">
+      <app-admin-combo-box
+        [options]="categoryOptions()"
+        [value]="selectedCategory()"
+        (valueChange)="selectedCategory.set($event || 'ALL')"
+        placeholder="Danh mục"
+        ariaLabel="Lọc theo danh mục"
+      />
+    </div>
+    <app-admin-button title="Làm mới" (clicked)="loadInitialData()">
+      <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
 
   <div end class="stripe-right">
+    @if (dirtyCount() > 0) {
+      <app-admin-button [disabled]="isSaving()" (clicked)="discardChanges()">
+        <svg lucideX aria-hidden="true"></svg>
+        <span>Hủy</span>
+      </app-admin-button>
+      <app-admin-button
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        [disabled]="isSaving()"
+        (clicked)="saveAllChanges()"
+      >
+        <svg lucideCheck aria-hidden="true"></svg>
+        <span>Lưu ({{ dirtyCount() }})</span>
+      </app-admin-button>
+    }
     <app-admin-button
       bgColor="var(--color-do)"
       textColor="var(--color-trang)"
-      (clicked)="openCreateModal()"
+      [disabled]="!selectedVariantId() || isDetailLoading()"
+      (clicked)="addLineToActiveSize()"
     >
       <svg lucidePlus aria-hidden="true"></svg>
-      <span>Thêm định mức</span>
+      <span>Thêm nguyên liệu</span>
     </app-admin-button>
   </div>
 </app-admin-sub-header>
 
-<div class="mr-grid-wrap">
-  <app-admin-grid-table
-    ariaLabel="Bảng định mức vật tư sản phẩm"
-    [columns]="columns"
-    [rows]="gridRows()"
-    rowKey="recipeId"
-    [loading]="isLoading()"
-    [selectedKeys]="selectedIds()"
-    [showIndex]="true"
-    indexLabel="STT"
-    [clientSort]="true"
-    loadingText="Đang tải..."
-    emptyTitle="Chưa có định mức vật tư nào"
-    emptyDescription="Bấm Thêm định mức để gắn vật tư kho cho sản phẩm."
-    (rowClick)="onRowClick($event)"
-  />
+<div class="bom-workspace">
+  <!-- CỘT TRÁI: DANH SÁCH MÓN PHA CHẾ -->
+  <aside class="bom-master" aria-label="Danh sách món có định mức">
+    @if (isListLoading()) {
+      <div class="bom-empty-state">Đang tải danh sách món...</div>
+    } @else {
+      @for (p of filteredProducts(); track p.productId) {
+        <button
+          type="button"
+          class="bom-prod-item"
+          [class.is-active]="selectedProductId() === p.productId"
+          (click)="selectProduct(p.productId)"
+        >
+          <div class="bom-prod-thumb">
+            @if (p.imageUrl) {
+              <img [src]="p.imageUrl" [alt]="p.productName" loading="lazy" />
+            } @else {
+              <svg lucideImage class="bom-thumb-fallback" aria-hidden="true"></svg>
+            }
+          </div>
+          <div class="bom-prod-meta">
+            <div class="bom-prod-name">{{ p.productName }}</div>
+            <div class="bom-prod-sub">
+              <span class="bom-code">{{ p.productCode }}</span>
+              <span>{{ p.categoryName }}</span>
+            </div>
+          </div>
+          <span class="bom-size-pill" [class.is-warn]="p.missingRecipe">
+            {{ p.variantCount }} size
+          </span>
+        </button>
+      } @empty {
+        <div class="bom-empty-state">Không tìm thấy món pha chế phù hợp.</div>
+      }
+    }
+  </aside>
 
-  <app-admin-selection-bar
-    [visible]="selectedIds().length > 0"
-    [selectedCount]="selectedIds().length"
-    [totalCount]="filteredRows().length"
-    [showEdit]="true"
-    editLabel="Sửa"
-    [showApply]="false"
-    ariaLabel="Thanh thao tác định mức vật tư"
-    (selectAll)="selectAll()"
-    (clear)="clearSelection()"
-    (edit)="openEditSelected()"
-  >
-    <app-admin-button
-      actions
-      bgColor="var(--color-do)"
-      textColor="var(--color-trang)"
-      [disabled]="isDeleting()"
-      (clicked)="deleteSelected()"
-    >
-      <svg lucideTrash2 aria-hidden="true"></svg>
-      <span>Xóa [{{ selectedIds().length }}]</span>
-    </app-admin-button>
-  </app-admin-selection-bar>
+  <!-- CỘT PHẢI: CHI TIẾT CÔNG THỨC THEO TỪNG SIZE -->
+  <section class="bom-detail" aria-label="Chi tiết định mức theo kích cỡ">
+    @if (selectedProduct(); as prod) {
+      <header class="bom-detail-head">
+        <div class="bom-head-identity">
+          <div class="bom-head-thumb">
+            @if (prod.imageUrl) {
+              <img [src]="prod.imageUrl" [alt]="prod.productName" />
+            } @else {
+              <svg lucideImage class="bom-thumb-fallback" aria-hidden="true"></svg>
+            }
+          </div>
+          <div>
+            <h2 class="bom-head-title">{{ prod.productName }}</h2>
+            <div class="bom-head-sub">
+              <span class="bom-code">{{ prod.productCode }}</span>
+              <span>{{ prod.categoryName }}</span>
+            </div>
+          </div>
+        </div>
+
+        @if (selectedVariant(); as activeVar) {
+          <div class="bom-kpi-strip">
+            <div class="bom-kpi">
+              <span class="bom-kpi-lbl">Giá bán</span>
+              <strong class="bom-kpi-val">{{ formatVnd(activeVar.basePrice) }}</strong>
+            </div>
+            <div class="bom-kpi">
+              <span class="bom-kpi-lbl">Tiền nguyên liệu</span>
+              <strong class="bom-kpi-val is-cost">{{ formatVnd(activeSizeBomCost()) }}</strong>
+            </div>
+            <div class="bom-kpi">
+              <span class="bom-kpi-lbl">Lãi ước tính</span>
+              <strong
+                class="bom-kpi-val"
+                [class.is-good]="activeSizeMarginPct() >= 55"
+                [class.is-low]="activeSizeMarginPct() < 55"
+              >
+                {{ formatVnd(activeSizeProfit()) }}
+              </strong>
+            </div>
+          </div>
+        }
+      </header>
+
+      <!-- THANH CHỌN SIZE -->
+      <div class="bom-size-bar" role="tablist" aria-label="Chọn kích cỡ món">
+        @for (v of activeVariants(); track v.variantId) {
+          <button
+            type="button"
+            role="tab"
+            class="bom-size-tab"
+            [attr.aria-selected]="selectedVariantId() === v.variantId"
+            [class.is-active]="selectedVariantId() === v.variantId"
+            (click)="selectedVariantId.set(v.variantId)"
+          >
+            <span>{{ v.sizeName }}</span>
+            <span class="bom-tab-count">{{ getSizeLineCount(v.variantId) }}</span>
+          </button>
+        }
+      </div>
+
+      <!-- BẢNG NGUYÊN LIỆU CỦA SIZE ĐANG CHỌN -->
+      <div class="bom-table-wrap">
+        @if (isLossWarning()) {
+          <div class="bom-loss-banner" role="alert">
+            <svg lucideAlertTriangle class="w-4 h-4" aria-hidden="true"></svg>
+            <span>
+              Cảnh báo lỗ vốn: Tiền nguyên liệu ({{ formatVnd(activeSizeBomCost()) }}) đang lớn hơn hoặc bằng giá bán
+              ({{ formatVnd(selectedVariant()?.basePrice ?? 0) }}).
+            </span>
+          </div>
+        }
+        @if (isDetailLoading()) {
+          <div class="bom-empty-state">Đang tải công thức...</div>
+        } @else {
+          <table class="bom-table">
+            <thead>
+              <tr>
+                <th class="col-stt">STT</th>
+                <th class="col-mat">Nguyên liệu / Vật tư kho</th>
+                <th class="col-qty">Định lượng</th>
+                <th class="col-unit">ĐVT</th>
+                <th class="col-price">Đơn giá vốn</th>
+                <th class="col-total">Thành tiền</th>
+                <th class="col-act"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of activeSizeLines(); track line._localKey; let idx = $index) {
+                <tr [class.is-dirty]="line._isDirty">
+                  <td class="col-stt">{{ idx + 1 }}</td>
+                  <td class="col-mat">
+                    <app-admin-combo-box
+                      [options]="materialComboOptions()"
+                      [value]="'' + line.ingredientId"
+                      (valueChange)="onIngredientSelected(line, $event)"
+                      placeholder="Chọn nguyên liệu..."
+                      searchPlaceholder="Tìm mã hoặc tên nguyên liệu..."
+                    />
+                  </td>
+                  <td class="col-qty">
+                    <input
+                      type="number"
+                      min="0"
+                      [step]="isDiscreteUnit(line.unit) ? 1 : 0.1"
+                      class="bom-qty-input"
+                      [class.is-invalid]="isInvalidDiscreteQty(line)"
+                      [ngModel]="line.quantity"
+                      (ngModelChange)="onQuantityChanged(line, $event)"
+                    />
+                  </td>
+                  <td class="col-unit">
+                    <span class="bom-unit-pill">{{ line.unit }}</span>
+                  </td>
+                  <td class="col-price">
+                    {{ formatUnitPrice(line.averageCost) }}
+                  </td>
+                  <td class="col-total">
+                    {{ formatVnd(getLineCost(line)) }}
+                  </td>
+                  <td class="col-act">
+                    <button
+                      type="button"
+                      class="bom-del-btn"
+                      [class.is-locked]="!line._isNew && !canDeleteSavedLine()"
+                      [title]="!line._isNew && !canDeleteSavedLine() ? 'Không thể xóa dòng nguyên liệu cuối cùng khi món đang bán' : 'Xóa thành phần'"
+                      (click)="requestDeleteLine(line)"
+                    >
+                      <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="bom-empty-row">
+                    Size này chưa có định lượng nguyên liệu. Bấm <b>Thêm nguyên liệu</b> để bắt đầu.
+                  </td>
+                </tr>
+              }
+            </tbody>
+            @if (activeSizeLines().length > 0) {
+              <tfoot>
+                <tr>
+                  <td colspan="5" class="bom-foot-label">
+                    Tổng tiền nguyên liệu (1 {{ selectedVariant()?.sizeName }})
+                  </td>
+                  <td class="col-total bom-foot-total">
+                    {{ formatVnd(activeSizeBomCost()) }}
+                  </td>
+                  <td></td>
+                </tr>
+              </tfoot>
+            }
+          </table>
+        }
+      </div>
+    } @else {
+      <div class="bom-empty-state">Chọn một món bên trái để xem và chỉnh sửa định mức vật tư.</div>
+    }
+  </section>
 </div>
 
-<!-- MODAL THÊM / SỬA ĐỊNH MỨC -->
-@if (isModalOpen()) {
-  <div class="mr-backdrop" (click)="closeModal()">
-    <div class="mr-card" (click)="$event.stopPropagation()">
-      <div class="mr-head">
-        <div class="mr-head-left">
-          <span class="mr-head-icon">
-            <svg lucideLayers class="w-4 h-4" aria-hidden="true"></svg>
-          </span>
-          <h3 class="mr-title">{{ editingRecipeId() ? 'Sửa định mức vật tư' : 'Thêm định mức vật tư' }}</h3>
-        </div>
-        <button type="button" class="mr-close" (click)="closeModal()" aria-label="Đóng">
-          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
-        </button>
-      </div>
+<app-admin-modal
+  [isOpen]="deleteTarget() !== null"
+  title="Xác nhận xóa thành phần"
+  [message]="'Xóa ' + (deleteTarget()?.ingredientName ?? '') + ' khỏi công thức Size ' + (selectedVariant()?.sizeName ?? '') + '?'"
+  confirmText="Xóa"
+  cancelText="Hủy"
+  variant="danger"
+  (confirm)="executeDeleteLine()"
+  (cancel)="deleteTarget.set(null)"
+/>
 
-      <div class="mr-body">
-        <label class="mr-field">
-          <span class="mr-label">Sản phẩm · Size <span class="mr-req">*</span></span>
-          <select class="mr-input" [ngModel]="formVariantId()" (ngModelChange)="formVariantId.set(+$event)">
-            <option [ngValue]="null">Chọn sản phẩm</option>
-            @for (v of variants(); track v.variantId) {
-              <option [value]="v.variantId">{{ v.productCode }} · {{ v.productName }} ({{ v.sizeName }})</option>
-            }
-          </select>
-        </label>
-
-        <label class="mr-field">
-          <span class="mr-label">Vật tư kho <span class="mr-req">*</span></span>
-          <select class="mr-input" [ngModel]="formIngredientId()" (ngModelChange)="formIngredientId.set(+$event)">
-            <option [ngValue]="null">Chọn vật tư</option>
-            @for (ing of ingredients(); track ing.ingredientId) {
-              <option [value]="ing.ingredientId">{{ ing.ingredientCode }} · {{ ing.ingredientName }} ({{ ing.unit }})</option>
-            }
-          </select>
-        </label>
-
-        <div class="mr-qty-row">
-          <label class="mr-field">
-            <span class="mr-label">Định lượng <span class="mr-req">*</span></span>
-            <input
-              type="number"
-              min="0.001"
-              step="any"
-              class="mr-input is-num"
-              [ngModel]="formQuantity()"
-              (ngModelChange)="formQuantity.set(+$event)"
-            />
-          </label>
-
-          <div class="mr-meta">
-            <span class="mr-label">ĐVT</span>
-            <span class="mr-val">{{ selectedIngredient()?.unit || '—' }}</span>
-          </div>
-
-          <div class="mr-meta">
-            <span class="mr-label">Giá vốn dòng</span>
-            <span class="mr-val is-cost">{{ estimatedLineCost() | number: '1.0-0' }} ₫</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="mr-foot">
-        <app-admin-button [disabled]="isSaving()" (clicked)="closeModal()">
-          <span>Hủy</span>
-        </app-admin-button>
-        <app-admin-button
-          bgColor="var(--color-do)"
-          textColor="var(--color-trang)"
-          [disabled]="isSaving()"
-          (clicked)="saveRecipe()"
-        >
-          <svg lucideCheck aria-hidden="true"></svg>
-          <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu' }}</span>
-        </app-admin-button>
-      </div>
-    </div>
-  </div>
-}
+<app-admin-modal
+  [isOpen]="isLossConfirmOpen()"
+  title="Cảnh báo tiền nguyên liệu vượt giá bán"
+  [message]="'Tiền nguyên liệu (' + formatVnd(activeSizeBomCost()) + ') đang cao hơn hoặc bằng giá bán (' + formatVnd(selectedVariant()?.basePrice ?? 0) + '). Bạn vẫn muốn lưu?'"
+  confirmText="Vẫn lưu"
+  cancelText="Quay lại sửa"
+  variant="danger"
+  (confirm)="saveAllChanges(true)"
+  (cancel)="isLossConfirmOpen.set(false)"
+/>

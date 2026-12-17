@@ -1,0 +1,339 @@
+<!-- CHẾ ĐỘ XEM THỬ: Nút nổi gọn gàng ở góc dưới trái, không che Header hay nội dung web -->
+@if (!editor.isEditMode()) {
+  <div class="odoo-float-pill" data-cms-editor-ui="pill">
+    <button
+      type="button"
+      class="odoo-pill-primary"
+      (click)="editor.setEditMode(true)"
+      title="Bật chế độ chỉnh sửa trực tiếp kiểu Odoo trên trang hiện tại"
+    >
+      <svg lucidePenTool [size]="14" aria-hidden="true"></svg>
+      <span>Sửa trang trực tiếp</span>
+    </button>
+
+    <button
+      type="button"
+      class="odoo-pill-secondary"
+      (click)="openAdminCms()"
+      title="Quay về Quản trị CMS"
+    >
+      <svg lucideArrowLeft [size]="14" aria-hidden="true"></svg>
+      <span>CMS</span>
+    </button>
+  </div>
+} @else {
+  <!-- THANH CÔNG CỤ ODOO CỐ ĐỊNH TRÊN CÙNG -->
+  <header class="odoo-topbar" data-cms-editor-ui="topbar" aria-label="Thanh chỉnh sửa CMS trực tiếp">
+    <div class="odoo-topbar-left">
+      <span class="odoo-brand-tag">
+        <svg lucidePenTool [size]="13" aria-hidden="true"></svg>
+        <span>CMS ODOO</span>
+      </span>
+
+      <select
+        class="odoo-page-select"
+        aria-label="Chọn trang khách hàng để sửa"
+        [ngModel]="activePageRoute()"
+        (ngModelChange)="onSwitchPage($event)"
+      >
+        @for (item of pageRoutes; track item.path) {
+          <option [value]="item.path">{{ item.label }}</option>
+        }
+      </select>
+
+      <span class="odoo-hint-chip">
+        Click mọi chữ, nút, link hoặc ảnh để sửa · Cuộn để chuyển phần
+      </span>
+    </div>
+
+    <div class="odoo-topbar-right">
+      @if (editor.statusMessage()) {
+        <span class="odoo-status-toast" role="status">{{ editor.statusMessage() }}</span>
+      }
+
+      @if (editor.dirtyCount() > 0) {
+        <span class="odoo-dirty-badge">{{ editor.dirtyCount() }} chưa lưu</span>
+        <button
+          type="button"
+          class="odoo-bar-btn"
+          [disabled]="editor.isSaving()"
+          (click)="onDiscard()"
+          title="Hoàn tác về bản đang xuất bản"
+        >
+          <svg lucideUndo2 [size]="14" aria-hidden="true"></svg>
+          <span>Hoàn tác</span>
+        </button>
+      }
+
+      <button
+        type="button"
+        class="odoo-bar-btn odoo-bar-btn-save"
+        [disabled]="!editor.hasUnsavedChanges() || editor.isSaving()"
+        (click)="onPublish()"
+      >
+        <svg lucideSave [size]="14" aria-hidden="true"></svg>
+        <span>{{ editor.isSaving() ? 'Đang lưu...' : 'Lưu & Xuất bản' }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="odoo-bar-btn"
+        (click)="drawerOpen.set(!drawerOpen())"
+        [title]="drawerOpen() ? 'Ẩn bảng thuộc tính bên phải' : 'Hiện bảng thuộc tính bên phải'"
+      >
+        @if (drawerOpen()) {
+          <svg lucidePanelRightClose [size]="14" aria-hidden="true"></svg>
+        } @else {
+          <svg lucidePanelRightOpen [size]="14" aria-hidden="true"></svg>
+        }
+      </button>
+
+      <button
+        type="button"
+        class="odoo-bar-btn"
+        (click)="editor.setEditMode(false)"
+        title="Thoát chế độ sửa để bấm thử các nút và liên kết"
+      >
+        <svg lucideEye [size]="14" aria-hidden="true"></svg>
+        <span>Xem thử</span>
+      </button>
+
+      <button
+        type="button"
+        class="odoo-bar-btn"
+        (click)="openAdminCms()"
+        title="Quay lại Quản trị CMS"
+      >
+        <svg lucideArrowLeft [size]="14" aria-hidden="true"></svg>
+        <span>Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- BẢNG INSPECTOR TRƯỢT BÊN PHẢI KIỂU ODOO -->
+  @if (drawerOpen()) {
+    <aside class="odoo-drawer" data-cms-editor-ui="drawer" aria-label="Bảng thuộc tính phần tử CMS">
+      <div class="odoo-drawer-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="odoo-tab-btn"
+          [class.is-active]="activeTab() === 'inspector'"
+          (click)="activeTab.set('inspector')"
+        >
+          <svg lucideSlidersHorizontal [size]="13" aria-hidden="true"></svg>
+          <span>Đang chọn</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="odoo-tab-btn"
+          [class.is-active]="activeTab() === 'changes'"
+          (click)="activeTab.set('changes')"
+        >
+          <svg lucideList [size]="13" aria-hidden="true"></svg>
+          <span>Đã sửa ({{ editor.activeOverrideList().length }})</span>
+        </button>
+      </div>
+
+      <div class="odoo-drawer-body">
+        @if (activeTab() === 'inspector') {
+          @if (editor.selectedTarget(); as sel) {
+            <!-- THÔNG TIN PHẦN TỬ ĐANG CHỌN -->
+            <div class="odoo-meta-bar">
+              <span
+                class="odoo-scope-badge"
+                [class.is-global]="sel.scope === 'GLOBAL'"
+              >
+                @if (sel.scope === 'GLOBAL') {
+                  <svg lucideGlobe [size]="11" aria-hidden="true"></svg>
+                  <span>Toàn web</span>
+                } @else {
+                  <span>Trang {{ editor.currentPageGroup() }}</span>
+                }
+              </span>
+              <span class="odoo-tag-badge">{{ sel.tagLabel }} &lt;{{ sel.tag }}&gt;</span>
+              <button
+                type="button"
+                class="odoo-icon-close"
+                (click)="editor.clearSelection()"
+                title="Bỏ chọn"
+              >
+                <svg lucideX [size]="13" aria-hidden="true"></svg>
+              </button>
+            </div>
+
+            @if (sel.kind === 'text') {
+              <div class="odoo-field-group">
+                <label class="odoo-label" for="odoo-text-input">Nội dung hiển thị</label>
+                <textarea
+                  id="odoo-text-input"
+                  class="odoo-textarea"
+                  rows="4"
+                  [ngModel]="sel.text"
+                  (ngModelChange)="editor.updateSelectedText($event)"
+                  placeholder="Nhập nội dung chữ mới..."
+                ></textarea>
+                <p class="odoo-field-note">
+                  Bạn có thể gõ trực tiếp trên trang web hoặc sửa tại ô này. Icon trong nút/liên kết được giữ nguyên.
+                </p>
+              </div>
+
+              @if (sel.canEditHref) {
+                <div class="odoo-field-group">
+                  <label class="odoo-label" for="odoo-href-input">
+                    <svg lucideLink [size]="12" aria-hidden="true"></svg>
+                    <span>Đường dẫn khi bấm (Link / Nút)</span>
+                  </label>
+                  <input
+                    id="odoo-href-input"
+                    type="text"
+                    class="odoo-input"
+                    [ngModel]="sel.href"
+                    (ngModelChange)="editor.updateSelectedHref($event)"
+                    placeholder="Ví dụ: /san-pham, /uu-dai hoặc https://..."
+                  />
+
+                  <div class="odoo-quick-routes">
+                    @for (preset of quickHrefPresets; track preset.href) {
+                      <button
+                        type="button"
+                        class="odoo-route-chip"
+                        [class.is-active]="sel.href === preset.href"
+                        (click)="editor.updateSelectedHref(preset.href)"
+                      >
+                        {{ preset.label }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+            } @else {
+              <div class="odoo-field-group">
+                <label class="odoo-label">Hình ảnh hiện tại</label>
+                <div class="odoo-img-preview-box">
+                  @if (resolvedPreviewSrc()) {
+                    <img [src]="resolvedPreviewSrc()" alt="Xem trước ảnh đang chọn" />
+                  } @else {
+                    <span>Chưa có đường dẫn ảnh</span>
+                  }
+                </div>
+
+                <button
+                  type="button"
+                  class="odoo-btn-full odoo-btn-primary"
+                  (click)="editor.openMediaPickerForSelected()"
+                >
+                  <svg lucideImage [size]="14" aria-hidden="true"></svg>
+                  <span>Chọn / Tải ảnh từ Kho CMS</span>
+                </button>
+
+                <label class="odoo-label" for="odoo-img-url-input">Hoặc dán đường dẫn ảnh</label>
+                <input
+                  id="odoo-img-url-input"
+                  type="text"
+                  class="odoo-input"
+                  [ngModel]="sel.src"
+                  (ngModelChange)="editor.updateSelectedImage($event)"
+                  placeholder="/assets/images/..."
+                />
+              </div>
+            }
+
+            <div class="odoo-field-footer">
+              <div class="odoo-key-line" [title]="sel.key">Mã: {{ sel.key }}</div>
+              <button
+                type="button"
+                class="odoo-btn-full odoo-btn-ghost"
+                (click)="editor.resetSelectedToDefault()"
+              >
+                <svg lucideRotateCcw [size]="13" aria-hidden="true"></svg>
+                <span>Khôi phục nội dung gốc mục này</span>
+              </button>
+            </div>
+          } @else {
+            <div class="odoo-empty-guide">
+              <div class="odoo-guide-title">Chọn trực tiếp trên trang web</div>
+              <ul class="odoo-guide-list">
+                <li><strong>Chữ & Tiêu đề:</strong> Click để gõ trực tiếp hoặc chỉnh tại bảng này.</li>
+                <li><strong>Nút bấm & Liên kết:</strong> Click không bị chuyển trang — sửa được cả chữ trên nút lẫn đường dẫn <code>href</code>.</li>
+                <li><strong>Menu đầu trang:</strong> Sửa 1 lần sẽ đồng bộ toàn bộ Website.</li>
+                <li><strong>Hình ảnh:</strong> Click vào bất kỳ ảnh nào để mở Kho Media CMS.</li>
+              </ul>
+            </div>
+          }
+        } @else {
+          <!-- DANH SÁCH CÁC MỤC ĐANG GHI ĐÈ -->
+          @if (editor.activeOverrideList().length === 0) {
+            <div class="odoo-empty-guide">
+              <div class="odoo-guide-title">Chưa có tùy chỉnh nào</div>
+              <p class="odoo-field-note">
+                Trang hiện tại đang dùng 100% nội dung gốc. Click vào bất kỳ chữ, nút, liên kết hoặc ảnh nào để bắt đầu sửa.
+              </p>
+            </div>
+          } @else {
+            <div class="odoo-change-list">
+              @for (item of editor.activeOverrideList(); track item.scope + ':' + item.key) {
+                <div class="odoo-change-card">
+                  <div class="odoo-change-head">
+                    <span class="odoo-scope-badge" [class.is-global]="item.scope === 'GLOBAL'">
+                      {{ item.scope === 'GLOBAL' ? 'Toàn web' : 'Trang' }}
+                    </span>
+                    <span class="odoo-change-label">{{ item.label }}</span>
+                    <div class="odoo-change-actions">
+                      <button
+                        type="button"
+                        class="odoo-mini-btn"
+                        (click)="editor.focusOverrideKey(item.key)"
+                        title="Đi tới phần tử này"
+                      >
+                        <svg lucideChevronRight [size]="13" aria-hidden="true"></svg>
+                      </button>
+                      <button
+                        type="button"
+                        class="odoo-mini-btn is-danger"
+                        (click)="onResetOverrideItem(item)"
+                        title="Khôi phục gốc mục này"
+                      >
+                        <svg lucideTrash2 [size]="12" aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="odoo-change-preview">{{ item.preview }}</div>
+                  <div class="odoo-change-flags">
+                    @if (item.hasText) { <span>Chữ</span> }
+                    @if (item.hasHref) { <span>Link</span> }
+                    @if (item.hasSrc) { <span>Ảnh</span> }
+                  </div>
+                </div>
+              }
+            </div>
+
+            <div class="odoo-reset-all-wrap">
+              <button
+                type="button"
+                class="odoo-btn-full odoo-btn-danger"
+                (click)="onConfirmResetAll()"
+              >
+                <svg lucideRotateCcw [size]="13" aria-hidden="true"></svg>
+                <span>
+                  {{ confirmResetAll() ? 'Bấm lần nữa để xác nhận đặt lại trang này' : 'Đặt lại toàn bộ trang hiện tại' }}
+                </span>
+              </button>
+            </div>
+          }
+        }
+      </div>
+    </aside>
+  }
+
+  <!-- KHO CHỌN / TẢI ẢNH CMS TÁI SỬ DỤNG CHÍNH THỨC -->
+  <div data-cms-editor-ui="media-modal">
+    <app-cms-media-picker-modal
+      [isOpen]="editor.mediaPickerOpen()"
+      [selectedUrl]="editor.mediaPickerUrl()"
+      (picked)="editor.updateSelectedImage($event)"
+      (closed)="editor.closeMediaPicker()"
+    />
+  </div>
+}

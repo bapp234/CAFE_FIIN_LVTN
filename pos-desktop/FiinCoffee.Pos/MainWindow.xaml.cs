@@ -1,4 +1,6 @@
 using System.IO;
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Json;
 using System.Windows;
 using FiinCoffee.Pos.Services;
@@ -12,6 +14,15 @@ public partial class MainWindow : Window
     private readonly GitHubUpdateService _updateService;
     private readonly LocalPosHostService _localHost;
     private readonly CancellationTokenSource _windowCts = new();
+    private readonly string _machineName = Environment.MachineName;
+    private readonly string _hardwareId = ComputeStableHardwareId();
+
+    private static string ComputeStableHardwareId()
+    {
+        var raw = $"{Environment.MachineName}|{Environment.UserDomainName}|{Environment.OSVersion.Platform}|{Environment.ProcessorCount}";
+        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(raw)));
+        return $"WPF-{hash[..12]}";
+    }
 
     public MainWindow()
     {
@@ -52,6 +63,8 @@ public partial class MainWindow : Window
                 version = _updateService.CurrentVersion,
                 backendUrl = _settingsService.Current.BackendUrl,
                 repo = _settingsService.Current.FullRepoName,
+                hardwareId = _hardwareId,
+                machineName = _machineName,
             });
             await core.AddScriptToExecuteOnDocumentCreatedAsync(
                 $"window.__FIIN_POS_DESKTOP__ = {runtimeJson};");
@@ -117,6 +130,8 @@ public partial class MainWindow : Window
                         version = _updateService.CurrentVersion,
                         backendUrl = _settingsService.Current.BackendUrl,
                         repo = _settingsService.Current.FullRepoName,
+                        hardwareId = _hardwareId,
+                        machineName = _machineName,
                     });
                     break;
 

@@ -16,11 +16,13 @@ export class PosConfigService {
     enableFloorMap: true,
     enableKds: true,
     allowMultiOrderPerTable: true,
+    enableAutoKdsSimulation: false,
   });
 
   readonly enableFloorMap = computed(() => this.config().enableFloorMap);
   readonly enableKds = computed(() => this.config().enableKds);
   readonly allowMultiOrderPerTable = computed(() => this.config().allowMultiOrderPerTable);
+  readonly enableAutoKdsSimulation = computed(() => Boolean(this.config().enableAutoKdsSimulation));
 
   hydrateFromServer(cfg: PosStoreConfig): void {
     this.config.set({ ...cfg });

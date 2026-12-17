@@ -5,13 +5,11 @@ import { LucideCheck, LucideDownload, LucideRotateCcw, LucideX } from '@lucide/a
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
 import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../shared/components/admin_combo_box/admin_combo_box';
-import {
   AdminGridTableComponent,
   GridColumn,
+  GridColumnFilters,
   GridRow,
+  GridSort,
 } from '../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
@@ -48,7 +46,6 @@ interface ApiResponseDto<T> {
     LucideRotateCcw,
     LucideX,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
   ],
@@ -71,36 +68,57 @@ export class CrmReviews implements OnInit {
   readonly isSaving = signal(false);
   readonly isExporting = signal(false);
 
-  readonly ratingOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả số sao' },
-    { value: '5', label: '5 sao' },
-    { value: '4', label: '4 sao' },
-    { value: '3', label: '3 sao' },
-    { value: '2', label: '2 sao' },
-    { value: '1', label: '1 sao' },
-  ];
-
-  readonly visibleOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả hiển thị' },
-    { value: 'true', label: 'Đang hiển thị' },
-    { value: 'false', label: 'Đang ẩn' },
-  ];
-
-  readonly sortOptions: ComboOption[] = [
-    { value: 'newest', label: 'Mới nhất' },
-    { value: 'oldest', label: 'Cũ nhất' },
-  ];
-
   readonly columns: GridColumn[] = [
     { key: 'reviewId', label: 'Mã ĐG', type: 'code', width: '85px' },
     { key: 'customerName', label: 'Khách hàng', minWidth: '170px', bold: true },
     { key: 'productName', label: 'Sản phẩm / Dịch vụ', minWidth: '170px' },
-    { key: 'rating', label: 'Số sao', type: 'number', align: 'center', width: '85px', suffix: ' ★' },
+    {
+      key: 'rating',
+      label: 'Số sao',
+      type: 'number',
+      align: 'center',
+      width: '105px',
+      suffix: ' ★',
+      filterable: true,
+      filterSingle: true,
+      filterOptions: ['5', '4', '3', '2', '1'],
+      filterOptionLabels: {
+        '5': '5 sao ★',
+        '4': '4 sao ★',
+        '3': '3 sao ★',
+        '2': '2 sao ★',
+        '1': '1 sao ★',
+      },
+    },
     { key: 'comment', label: 'Nội dung khách đánh giá', minWidth: '240px' },
     { key: 'adminReply', label: 'Phản hồi của quán', minWidth: '240px', editable: true },
-    { key: 'isVisible', label: 'Hiển thị', align: 'center', width: '85px', editable: true },
-    { key: 'createdAt', label: 'Ngày đánh giá', type: 'datetime', width: '150px', align: 'center' },
+    {
+      key: 'isVisible',
+      label: 'Hiển thị',
+      align: 'center',
+      width: '105px',
+      editable: true,
+      filterable: true,
+      filterSingle: true,
+      filterOptions: ['true', 'false'],
+      filterOptionLabels: {
+        true: 'Đang hiển thị',
+        false: 'Đang ẩn',
+      },
+    },
+    { key: 'createdAt', label: 'Ngày đánh giá', type: 'datetime', width: '160px', align: 'center', sortable: true },
   ];
+
+  readonly activeTableFilters = computed<GridColumnFilters>(() => {
+    const map: GridColumnFilters = {};
+    if (this.ratingFilter()) map['rating'] = [this.ratingFilter()];
+    if (this.visibleFilter()) map['isVisible'] = [this.visibleFilter()];
+    return map;
+  });
+
+  readonly activeSortOrder = computed<'asc' | 'desc'>(() =>
+    this.sortOrder() === 'oldest' ? 'asc' : 'desc',
+  );
 
   readonly gridRows = computed(() =>
     this.rows().map((item) => ({ ...item, _raw: item }) as GridRow),
@@ -110,6 +128,24 @@ export class CrmReviews implements OnInit {
   readonly dirtyCount = computed(() => this.dirtyRows().length);
 
   ngOnInit(): void {
+    void this.refreshTab();
+  }
+
+  onTableFilterChange(filters: GridColumnFilters): void {
+    this.ratingFilter.set(filters['rating']?.[0] ?? '');
+    this.visibleFilter.set(filters['isVisible']?.[0] ?? '');
+    void this.refreshTab();
+  }
+
+  onTableSortChange(sort: GridSort): void {
+    this.sortOrder.set(sort.order === 'asc' ? 'oldest' : 'newest');
+    void this.refreshTab();
+  }
+
+  resetFiltersAndRefresh(): void {
+    this.ratingFilter.set('');
+    this.visibleFilter.set('');
+    this.sortOrder.set('newest');
     void this.refreshTab();
   }
 

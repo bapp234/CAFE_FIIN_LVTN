@@ -61,26 +61,50 @@ public sealed record SavePeriodicRuleRequest(
     DateTime NextSupplyDate,
     bool IsActive);
 
-public sealed record CreateExtraRequestDto(
-    int ToBranchId,
-    int IngredientId,
-    decimal RequestedQty,
-    string? Notes);
-
 public sealed record SaveRecipeRequest(
     int? RecipeId,
     int VariantId,
     int IngredientId,
     decimal Quantity);
 
-public sealed record SaveDeliverySettingsRequest(
+public sealed record SaveBranchRequest(
+    int? BranchId,
+    string BranchCode,
+    string BranchName,
+    string Address,
+    string? PhoneNumber,
+    bool IsMainBranch,
+    decimal? Latitude,
+    decimal? Longitude,
+    int AllowedRadiusMeters,
+    bool IsActive);
+
+public sealed record SaveBranchReorderRequest(
+    int BranchId,
+    int VariantId,
+    decimal ReorderLevel);
+
+public sealed record BranchTransferLineDto(
+    int IngredientId,
+    decimal RequestedQty);
+
+public sealed record CreateBranchTransferRequestDto(
+    int ToBranchId,
+    string? Notes,
+    List<BranchTransferLineDto> Items);
+
+public sealed record SaveBranchSettingsRequest(
     int BranchId,
     bool IsDeliveryEnabled,
     decimal MaxRadiusKm,
     decimal BaseShippingFee,
     decimal FeePerKm,
     decimal FreeShipMinOrder,
-    string? SupportedAreas);
+    string? SupportedAreas,
+    decimal? Latitude,
+    decimal? Longitude,
+    int AllowedRadiusMeters,
+    bool IsActive);
 
 public sealed record SaveSupplierRequest(
     int? SupplierId,
@@ -97,6 +121,14 @@ public sealed record SaveSupplierRequest(
     string? BankName = null,
     string? BankAccountNo = null,
     string? BankAccountHolder = null);
+
+public sealed record SaveSupplierItemRequest(
+    int? SupplierItemId,
+    string ItemName,
+    string Unit,
+    string? Notes = null,
+    bool IsActive = true,
+    int? VariantId = null);
 
 public sealed record SavePoItemDto(
     int? VariantId,
@@ -146,13 +178,16 @@ public sealed record RecordSupplierPaymentRequest(
     decimal Amount,
     string PaymentMethod,
     string? PaymentRefCode = null,
+    string? ProofUrl = null,
     string? Notes = null);
 
 public sealed record SubmitPublicQuoteItemDto(
     int PoItemId,
     decimal UnitPrice,
     int? TaxRateId = null,
-    string? Notes = null);
+    string? Notes = null,
+    bool IsUnavailable = false,
+    string? UnavailableReason = null);
 
 public sealed record SubmitPublicQuoteRequest(
     string? SupplierQuoteCode,
@@ -163,24 +198,15 @@ public sealed record SubmitPublicQuoteRequest(
     string? BankAccountHolder,
     List<SubmitPublicQuoteItemDto> Items);
 
-public sealed record SaveSupplierPeriodicRuleRequest(
-    int? RuleId,
-    int SupplierId,
-    int? VariantId,
-    string? CustomItemName,
-    string? CustomUnit,
-    decimal DefaultQty,
-    string CycleType,
-    DateTime NextRunDate,
-    bool IsActive = true);
-
 public sealed record ClassifyIncomingItemRequest(
     string AssignedKind,
     int? TargetVariantId = null,
     string? NewProductCode = null,
     int? CategoryId = null,
     decimal? SellPrice = null,
-    decimal ReorderLevel = 10);
+    decimal ReorderLevel = 10,
+    string? StockUnit = null,
+    decimal ConversionFactor = 1m);
 
 public sealed record ToggleRetail1to1Request(
     bool CanBeSold,

@@ -68,23 +68,23 @@ export class PoListTab implements OnInit {
 
   readonly statusOptions: ComboOption[] = [
     { value: '', label: 'Tất cả trạng thái' },
-    { value: 'Draft', label: 'Nháp (RFQ)' },
-    { value: 'SentRfq', label: 'Đã gửi Link NCC' },
+    { value: 'Draft', label: 'Nháp' },
+    { value: 'SentRfq', label: 'Chờ NCC báo giá' },
     { value: 'Quoted', label: 'NCC đã báo giá' },
-    { value: 'Ordered', label: 'Đã đặt hàng (PO)' },
-    { value: 'Received', label: 'Đã kiểm nhận (01-VT)' },
+    { value: 'Ordered', label: 'Đã đặt hàng' },
+    { value: 'Received', label: 'Đã kiểm nhận 01-VT' },
     { value: 'Cancelled', label: 'Đã hủy' },
   ];
 
   readonly columns: GridColumn[] = [
-    { key: 'poCode', label: 'Mã phiếu / 01-VT', width: '165px' },
-    { key: 'supplierName', label: 'Nhà cung cấp', minWidth: '200px' },
-    { key: 'status', label: 'Giai đoạn B2B', width: '155px' },
-    { key: 'itemCount', label: 'Số dòng', align: 'center', width: '75px' },
-    { key: 'totalAmount', label: 'Tổng (gồm VAT)', align: 'right', width: '140px' },
-    { key: 'remainingDebt', label: 'Còn nợ NCC', align: 'right', width: '130px' },
-    { key: 'paymentStatus', label: 'Thanh toán & Thuế', width: '160px' },
-    { key: 'pendingStagingCount', label: 'Chờ phân loại', align: 'center', width: '110px' },
+    { key: 'poCode', label: 'Mã phiếu / 01-VT', width: '175px', editable: true },
+    { key: 'supplierName', label: 'Nhà cung cấp', minWidth: '210px', editable: true },
+    { key: 'status', label: 'Giai đoạn', width: '160px', editable: true },
+    { key: 'itemCount', label: 'Số dòng', align: 'center', width: '80px' },
+    { key: 'totalAmount', label: 'Tổng (gồm VAT)', align: 'right', width: '145px', editable: true },
+    { key: 'remainingDebt', label: 'Còn nợ NCC', align: 'right', width: '135px', editable: true },
+    { key: 'paymentStatus', label: 'Thanh toán & Thuế', width: '165px', editable: true },
+    { key: 'pendingStagingCount', label: 'Chờ phân loại', align: 'center', width: '115px', editable: true },
   ];
 
   readonly gridRows = computed(() => this.rows().map((item) => ({ ...item, _raw: item }) as GridRow));
@@ -100,14 +100,22 @@ export class PoListTab implements OnInit {
 
   statusLabel(status: string): string {
     switch (status) {
-      case 'Draft': return 'Nháp (RFQ)';
+      case 'Draft': return 'Nháp';
       case 'SentRfq': return 'Chờ NCC báo giá';
-      case 'Quoted': return 'Đã nhận báo giá';
-      case 'Ordered': return 'Đã đặt hàng (PO)';
+      case 'Quoted': return 'NCC đã báo giá';
+      case 'Ordered': return 'Đã đặt hàng';
       case 'Received': return 'Đã kiểm nhận 01-VT';
       case 'Cancelled': return 'Đã hủy';
       default: return status;
     }
+  }
+
+  hasPayableDebt(row: PoSummaryRow): boolean {
+    return row.status === 'Received' || (row.status === 'Ordered' && row.paidAmount > 0);
+  }
+
+  hasPricedTotal(row: PoSummaryRow): boolean {
+    return row.status !== 'Draft' && row.status !== 'SentRfq' && row.totalAmount > 0;
   }
 
   payLabel(p: string): string {

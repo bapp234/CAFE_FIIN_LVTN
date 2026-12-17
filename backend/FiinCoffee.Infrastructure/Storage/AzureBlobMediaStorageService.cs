@@ -15,12 +15,12 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".webp", ".jpg", ".jpeg", ".png", ".gif"
+        ".webp", ".jpg", ".jpeg", ".png", ".gif", ".pdf"
     };
 
     private static readonly HashSet<string> AllowedSubFolders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "cms", "articles", "banners", "about", "hero", "products"
+        "cms", "articles", "banners", "about", "hero", "products", "payments"
     };
 
     private readonly BlobContainerClient _containerClient;
@@ -139,10 +139,9 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
             results.Add(new MediaFileDto(fileName, blobUrl, folder, sizeBytes, updatedAt));
         }
 
-        return results
+        return [.. results
             .OrderByDescending(x => x.UpdatedAt)
-            .ThenBy(x => x.FileName, StringComparer.OrdinalIgnoreCase)
-            .ToList();
+            .ThenBy(x => x.FileName, StringComparer.OrdinalIgnoreCase)];
     }
 
     public async Task<bool> DeleteImageAsync(string relativeUrl, CancellationToken cancellationToken = default)
@@ -213,6 +212,7 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
         ".png" => "image/png",
         ".webp" => "image/webp",
         ".gif" => "image/gif",
+        ".pdf" => "application/pdf",
         _ => "application/octet-stream"
     };
 }

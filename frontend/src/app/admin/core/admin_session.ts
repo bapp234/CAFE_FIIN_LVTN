@@ -9,34 +9,11 @@ import {
   AdminModuleKey,
 } from './admin_modules';
 import { AdminAuthService } from './admin_auth_service';
+import type { AdminPortal, AdminUser } from './admin_session_models';
 
-export type AdminPortal = 'admin' | 'staff';
+export type { AdminPortal, AdminUser } from './admin_session_models';
 
 export const TAB_SESSION_STORAGE_KEY = 'fiin_tab_session_token';
-
-export interface AdminUser {
-  id: string;
-  userId: number;
-  username: string;
-  name: string;
-  email: string;
-  phoneNumber?: string;
-  role: string;
-  position: string;
-  employeeId?: number;
-  employeeCode?: string;
-  branchId?: number;
-  branchCode?: string;
-  branchName?: string;
-  hierarchyLevel: number;
-  approvalLevel: number;
-  portal: AdminPortal;
-  sessionToken: string;
-  roles: string[];
-  permissions: string[];
-  modules: AdminModuleKey[];
-  mustChangePassword: boolean;
-}
 
 /**
  * Quản lý phiên đăng nhập thật theo từng tab/cửa sổ:

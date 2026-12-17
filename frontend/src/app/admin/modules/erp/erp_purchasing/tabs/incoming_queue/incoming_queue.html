@@ -98,10 +98,56 @@
           </button>
         </div>
 
-        @if (!row.targetVariantId) {
-          <label class="f-label">Mã hàng kho (để trống để tự sinh)</label>
+        <label class="f-label">Gắn vào mã hàng Kho tổng (hoặc để trống để tạo mã mới)</label>
+        <app-admin-combo-box
+          [options]="variantComboOptions()"
+          [value]="selectedVariantValue()"
+          width="100%"
+          placeholder="— Tạo mã hàng mới trong Kho tổng —"
+          searchPlaceholder="Tìm mã hoặc tên mặt hàng trong kho..."
+          ariaLabel="Chọn mã hàng trong kho"
+          (valueChange)="onTargetVariantSelected($event)"
+        />
+
+        @if (!fTargetVariantId()) {
+          <label class="f-label">Mã hàng kho mới (để trống để tự sinh)</label>
           <input type="text" class="f-input" placeholder="VD: NL-CAFE-01, SP-BANH-01..." [ngModel]="fNewCode()" (ngModelChange)="fNewCode.set($event)" />
         }
+
+        <div class="conv-box">
+          <div class="conv-head">
+            <label class="f-label">Quy đổi đơn vị nhập ({{ row.unit }}) → đơn vị lưu kho</label>
+            <div class="conv-presets">
+              <button type="button" class="conv-chip" [class.is-active]="fConversionFactor() === 1 && fStockUnit() === row.unit" (click)="applyConversionPreset(row.unit, 1)">
+                Giữ nguyên ({{ row.unit }})
+              </button>
+              @if (row.unit.toLowerCase() === 'kg') {
+                <button type="button" class="conv-chip" [class.is-active]="fConversionFactor() === 1000 && fStockUnit().toLowerCase() === 'g'" (click)="applyConversionPreset('g', 1000)">
+                  1 Kg = 1000 g
+                </button>
+              }
+              @if (row.unit.toLowerCase() === 'lít' || row.unit.toLowerCase() === 'l') {
+                <button type="button" class="conv-chip" [class.is-active]="fConversionFactor() === 1000 && fStockUnit().toLowerCase() === 'ml'" (click)="applyConversionPreset('ml', 1000)">
+                  1 Lít = 1000 ml
+                </button>
+              }
+            </div>
+          </div>
+          <div class="two-col">
+            <div>
+              <label class="f-label">Đơn vị lưu kho / pha chế</label>
+              <input type="text" class="f-input" placeholder="g, ml, Cái, Hộp..." [ngModel]="fStockUnit()" (ngModelChange)="fStockUnit.set($event)" />
+            </div>
+            <div>
+              <label class="f-label">Hệ số quy đổi (1 {{ row.unit }} = ? {{ effectiveStockUnit() }})</label>
+              <input type="number" class="f-input" min="0.0001" step="any" [ngModel]="fConversionFactor()" (ngModelChange)="onFactorChanged(+$event)" />
+            </div>
+          </div>
+          <div class="conv-preview">
+            SL nhập kho: <b>{{ convertedPreview().qty | number:'1.0-3' }} {{ effectiveStockUnit() }}</b>
+            · Giá vốn mới: <b>{{ convertedPreview().unitCost | number:'1.0-2' }} đ / {{ effectiveStockUnit() }}</b>
+          </div>
+        </div>
 
         @if (fKind() === 'RETAIL_1_1') {
           <div class="two-col">
@@ -121,7 +167,7 @@
           </div>
         }
 
-        <label class="f-label">Ngưỡng cảnh báo tồn tối thiểu</label>
+        <label class="f-label">Ngưỡng cảnh báo tồn tối thiểu ({{ effectiveStockUnit() }})</label>
         <input type="number" class="f-input" min="0" [ngModel]="fReorderLevel()" (ngModelChange)="fReorderLevel.set(+$event)" />
       </div>
       <div class="modal-foot">

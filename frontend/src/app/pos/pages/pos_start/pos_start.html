@@ -30,43 +30,113 @@
         </div>
       </section>
     } @else if (step() === 'activate') {
-      <section class="pin-card open-shift-card" aria-label="Kích hoạt thiết bị POS">
+      <section class="pin-card open-shift-card" aria-label="Ghép nối thiết bị POS">
         <div class="shift-head">
-          <h1>Kích hoạt máy bán hàng</h1>
-          <p>Nhập mã kích hoạt 1 lần được cấp tại <strong>ERP · Thiết bị &amp; Kết nối POS</strong> để khóa máy vào đúng chi nhánh.</p>
+          <h1>{{ activateMode() === 'pair' ? 'Ghép nối máy bán hàng' : 'Nhập mã kết nối nhanh' }}</h1>
+          @if (activateMode() === 'pair') {
+            <p>
+              Vào <strong>ERP · Thiết lập bán hàng · Thiết lập POS</strong>, bấm <strong>Kết nối</strong> ở trạm muốn gán và duyệt mã bên dưới.
+            </p>
+          } @else {
+            <p>
+              Nhập mã kết nối có hiệu lực 15 phút được tạo trong hộp thoại <strong>Kết nối</strong> tại <strong>ERP · Thiết lập POS</strong>.
+            </p>
+          }
         </div>
 
-        <div class="note-box">
-          <label for="activationCodeInput" class="float-label">Mã kích hoạt thiết bị</label>
-          <input
-            id="activationCodeInput"
-            type="text"
-            class="note-input"
-            placeholder="VD: AB12-CD34"
-            [ngModel]="activationCode()"
-            (ngModelChange)="activationCode.set($event)"
-            (keyup.enter)="submitActivation()" />
+        <div class="device-identity-strip">
+          <div class="device-id-row">
+            <span>Tên máy</span>
+            <strong>{{ machineName() }}</strong>
+          </div>
+          <div class="device-id-row">
+            <span>Mã phần cứng</span>
+            <code>{{ hardwareId() }}</code>
+          </div>
         </div>
 
-        <div class="note-box">
-          <label for="deviceLabelInput" class="float-label">Tên nhận diện thiết bị (Web / WPF)</label>
-          <input
-            id="deviceLabelInput"
-            type="text"
-            class="note-input"
-            placeholder="VD: Quầy 01 · Máy cảm ứng Windows"
-            [ngModel]="deviceLabel()"
-            (ngModelChange)="deviceLabel.set($event)"
-            (keyup.enter)="submitActivation()" />
-        </div>
+        @if (activateMode() === 'pair') {
+          <div class="pairing-code-panel">
+            @if (pairingStatus() === 'requesting') {
+              <div class="pairing-waiting-row">
+                <span class="mini-spin dark" aria-hidden="true"></span>
+                <span>Đang tạo mã ghép nối 6 ký tự...</span>
+              </div>
+            } @else if (pairingCode(); as code) {
+              <div class="pairing-code-label">MÃ GHÉP NỐI THIẾT BỊ</div>
+              <div class="pairing-code-digits" aria-label="Mã ghép nối">{{ code }}</div>
+              <div class="pairing-meta-row">
+                @if (pairingStatus() === 'waiting') {
+                  <span class="pairing-live-pill">
+                    <span class="mini-spin dark" aria-hidden="true"></span>
+                    Đang chờ quản trị duyệt
+                  </span>
+                  <span class="pairing-timer">Hết hạn sau {{ pairingCountdown() }}</span>
+                } @else {
+                  <span class="pairing-expired-tag">
+                    {{ pairingStatus() === 'rejected' ? 'Đã bị từ chối' : 'Mã đã hết hạn' }}
+                  </span>
+                }
+              </div>
+            } @else {
+              <div class="pairing-waiting-row">Chưa khởi tạo được mã ghép nối.</div>
+            }
+          </div>
 
-        @if (errorMessage(); as err) {
-          <div class="auth-error" role="alert">{{ err }}</div>
+          @if (errorMessage(); as err) {
+            <div class="auth-error" role="alert">{{ err }}</div>
+          }
+
+          @if (pairingStatus() === 'expired' || pairingStatus() === 'rejected' || pairingStatus() === 'error') {
+            <button type="button" class="open-shift-cta" (click)="requestPairingCode()">
+              <span>TẠO MÃ GHÉP NỐI MỚI</span>
+            </button>
+          }
+
+          <div class="activate-switch-row">
+            <button type="button" class="switch-mode-link" (click)="setActivateMode('code')">
+              Hoặc nhập mã kết nối 15 phút từ Web Admin →
+            </button>
+          </div>
+        } @else {
+          <div class="note-box">
+            <label for="activationCodeInput" class="float-label">Mã kết nối 15 phút</label>
+            <input
+              id="activationCodeInput"
+              type="text"
+              class="note-input code-mono-input"
+              placeholder="VD: AB12-CD34"
+              [ngModel]="activationCode()"
+              (ngModelChange)="activationCode.set($event)"
+              (keyup.enter)="submitActivation()" />
+          </div>
+
+          <div class="note-box">
+            <label for="deviceLabelInput" class="float-label">Tên nhận diện thiết bị (Web / WPF)</label>
+            <input
+              id="deviceLabelInput"
+              type="text"
+              class="note-input"
+              placeholder="VD: Quầy 01 · Máy cảm ứng Windows"
+              [ngModel]="deviceLabel()"
+              (ngModelChange)="deviceLabel.set($event)"
+              (keyup.enter)="submitActivation()" />
+          </div>
+
+          @if (errorMessage(); as err) {
+            <div class="auth-error" role="alert">{{ err }}</div>
+          }
+
+          <button type="button" class="open-shift-cta" [disabled]="isSubmitting()" (click)="submitActivation()">
+            <span>{{ isSubmitting() ? 'ĐANG KẾT NỐI...' : 'KÍCH HOẠT THIẾT BỊ' }}</span>
+          </button>
+
+          <div class="activate-switch-row">
+            <button type="button" class="switch-mode-link" (click)="setActivateMode('pair')">
+              ← Quay lại ghép nối 2 chiều tự động (khuyên dùng)
+            </button>
+          </div>
         }
-
-        <button type="button" class="open-shift-cta" [disabled]="isSubmitting()" (click)="submitActivation()">
-          <span>{{ isSubmitting() ? 'ĐANG KÍCH HOẠT...' : 'KÍCH HOẠT THIẾT BỊ' }}</span>
-        </button>
       </section>
     } @else if (step() === 'pin') {
       <section class="pin-card" aria-label="Nhập mã PIN mở khóa">
@@ -181,17 +251,19 @@
           }
         </button>
 
-        <span class="conn-chip">
-          <span>KDS:</span>
-          @if (kdsCheck() === 'checking') {
-            <span class="st checking"><span class="mini-spin"></span> Đang nối</span>
-          } @else {
-            <span class="st ok">Sẵn sàng</span>
-          }
-        </span>
+        @if (posConfig.enableKds()) {
+          <span class="conn-chip">
+            <span>KDS:</span>
+            @if (kdsCheck() === 'checking') {
+              <span class="st checking"><span class="mini-spin"></span> Đang nối</span>
+            } @else {
+              <span class="st ok">Sẵn sàng</span>
+            }
+          </span>
+        }
 
         <span class="conn-chip">
-          <span>In K80:</span>
+          <span>In {{ boundTerminal()?.paperSize || 'K80' }}:</span>
           @if (printerCheck() === 'checking') {
             <span class="st checking"><span class="mini-spin"></span> Đang dò</span>
           } @else {

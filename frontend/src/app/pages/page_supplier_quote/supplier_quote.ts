@@ -24,6 +24,8 @@ interface PublicQuoteItem {
   taxRateId: number | null;
   vatPercent: number;
   notes: string;
+  isUnavailable: boolean;
+  unavailableReason: string;
 }
 
 @Component({
@@ -43,11 +45,13 @@ export class PageSupplierQuote implements OnInit {
   readonly isSubmitting = signal(false);
   readonly errorMessage = signal('');
   readonly submitted = signal(false);
+  readonly showConfirmBox = signal(false);
 
   readonly poCode = signal('');
   readonly supplierName = signal('');
   readonly supplierTaxCode = signal('');
   readonly expiresAt = signal('');
+  readonly requestedDeliveryDate = signal('');
   readonly requestNotes = signal('');
 
   readonly supplierQuoteCode = signal('');
@@ -64,6 +68,7 @@ export class PageSupplierQuote implements OnInit {
     let subTotal = 0;
     let taxAmount = 0;
     for (const it of this.items()) {
+      if (it.isUnavailable) continue;
       const net = Math.round(Number(it.orderedQty || 0) * Number(it.unitPrice || 0));
       const tax = Math.round((net * Number(it.vatPercent || 0)) / 100);
       subTotal += net;
@@ -103,9 +108,11 @@ export class PageSupplierQuote implements OnInit {
       this.poCode.set(String(h['poCode'] ?? ''));
       this.supplierName.set(String(h['supplierName'] ?? ''));
       this.supplierTaxCode.set(String(h['supplierTaxCode'] ?? ''));
-      this.expiresAt.set(h['quoteTokenExpiresAt'] ? String(h['quoteTokenExpiresAt']).slice(0, 16).replace('T', ' ') : '');
+      this.expiresAt.set(h['quoteTokenExpiresAt'] ? this.formatUtcToVn(String(h['quoteTokenExpiresAt'])) : '');
       this.requestNotes.set(String(h['notes'] ?? ''));
-      this.expectedDeliveryDate.set(h['expectedDeliveryDate'] ? String(h['expectedDeliveryDate']).slice(0, 10) : '');
+      const reqDate = h['expectedDeliveryDate'] ? String(h['expectedDeliveryDate']).slice(0, 10) : '';
+      this.requestedDeliveryDate.set(reqDate);
+      this.expectedDeliveryDate.set(reqDate);
       this.bankName.set(String(h['supplierBankName'] ?? ''));
       this.bankAccountNo.set(String(h['supplierBankAccountNo'] ?? ''));
       this.bankAccountHolder.set(String(h['supplierBankAccountHolder'] ?? ''));
@@ -127,6 +134,8 @@ export class PageSupplierQuote implements OnInit {
             taxRateId: tid,
             vatPercent: matched && !matched.isTaxExempt ? matched.ratePercent : Number(it['vatRateSnapshot'] ?? 0),
             notes: String(it['notes'] ?? ''),
+            isUnavailable: Boolean(it['isUnavailable']),
+            unavailableReason: String(it['unavailableReason'] ?? ''),
           };
         }),
       );
@@ -145,20 +154,67 @@ export class PageSupplierQuote implements OnInit {
     );
   }
 
+  toggleItemUnavailable(idx: number): void {
+    this.items.update((list) =>
+      list.map((it, i) => {
+        if (i !== idx) return it;
+        const next = !it.isUnavailable;
+        return next
+          ? {
+              ...it,
+              isUnavailable: true,
+              unitPrice: 0,
+              unavailableReason: it.unavailableReason.trim() || 'Hết hàng / Ngừng cung cấp',
+            }
+          : { ...it, isUnavailable: false, unavailableReason: '' };
+      }),
+    );
+  }
+
   touch(): void {
     this.items.update((list) => [...list]);
   }
 
   lineTotal(it: PublicQuoteItem): number {
+    if (it.isUnavailable) return 0;
     const net = Math.round(Number(it.orderedQty || 0) * Number(it.unitPrice || 0));
     return net + Math.round((net * Number(it.vatPercent || 0)) / 100);
   }
 
-  async submitQuote(): Promise<void> {
-    if (this.items().some((it) => Number(it.unitPrice) <= 0)) {
-      this.errorMessage.set('Vui lòng nhập đơn giá (chưa VAT) lớn hơn 0 cho tất cả dòng hàng.');
+  formatUtcToVn(iso: string): string {
+    if (!iso) return '';
+    const normalized = /[zZ]|[+-]\d{2}:?\d{2}$/.test(iso) ? iso : `${iso}Z`;
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 16).replace('T', ' ');
+    return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  formatDateVn(ymd: string): string {
+    if (!ymd || ymd.length < 10) return '';
+    const [y, m, d] = ymd.slice(0, 10).split('-');
+    return `${d}/${m}/${y}`;
+  }
+
+  requestSubmitConfirm(): void {
+    if (this.items().some((it) => !it.isUnavailable && Number(it.unitPrice) <= 0)) {
+      this.errorMessage.set('Vui lòng nhập đơn giá (chưa VAT) lớn hơn 0 cho các mặt hàng còn cung cấp (hoặc bấm Báo hết hàng).');
       return;
     }
+    this.errorMessage.set('');
+    this.showConfirmBox.set(true);
+  }
+
+  printQuoteReceipt(): void {
+    window.print();
+  }
+
+  async submitQuote(): Promise<void> {
+    if (this.items().some((it) => !it.isUnavailable && Number(it.unitPrice) <= 0)) {
+      this.errorMessage.set('Vui lòng nhập đơn giá (chưa VAT) lớn hơn 0 cho các mặt hàng còn cung cấp (hoặc bấm Báo hết hàng).');
+      this.showConfirmBox.set(false);
+      return;
+    }
+    this.showConfirmBox.set(false);
     this.isSubmitting.set(true);
     this.errorMessage.set('');
     try {
@@ -167,14 +223,16 @@ export class PageSupplierQuote implements OnInit {
           supplierQuoteCode: this.supplierQuoteCode().trim() || null,
           expectedDeliveryDate: this.expectedDeliveryDate() || null,
           supplierQuoteNote: this.supplierQuoteNote().trim() || null,
-          bankName: this.bankName().trim() || null,
-          bankAccountNo: this.bankAccountNo().trim() || null,
-          bankAccountHolder: this.bankAccountHolder().trim() || null,
+          bankName: null,
+          bankAccountNo: null,
+          bankAccountHolder: null,
           items: this.items().map((it) => ({
             poItemId: it.poItemId,
-            unitPrice: Number(it.unitPrice),
+            unitPrice: it.isUnavailable ? 0 : Number(it.unitPrice),
             taxRateId: it.taxRateId,
             notes: it.notes.trim() || null,
+            isUnavailable: it.isUnavailable,
+            unavailableReason: it.isUnavailable ? (it.unavailableReason.trim() || 'Tạm hết hàng') : null,
           })),
         }),
       );

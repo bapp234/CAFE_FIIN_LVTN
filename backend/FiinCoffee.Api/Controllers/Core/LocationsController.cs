@@ -28,7 +28,7 @@ public sealed class LocationsController(ILocationRepository repo) : ControllerBa
         return Accepted(new { message = "Đã kích hoạt đồng bộ khu vực ngay lập tức." });
     }
 
-    [Authorize]
+    [Authorize(AuthenticationSchemes = "CustomerCookie")]
     [HttpPut("api/v1/customer/default-address")]
     public async Task<IActionResult> SaveDefaultAddress([FromBody] SaveDefaultAddressRequest request)
     {

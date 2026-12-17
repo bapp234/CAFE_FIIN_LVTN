@@ -2,261 +2,413 @@ import { CommonModule } from '@angular/common';
 import {
   ChangeDetectionStrategy,
   Component,
-  DestroyRef,
-  ElementRef,
-  OnInit,
   computed,
   inject,
+  OnInit,
   signal,
-  viewChild,
 } from '@angular/core';
-import { DomSanitizer, SafeResourceUrl } from '@angular/platform-browser';
+import { Router } from '@angular/router';
 import {
-  LucideExternalLink,
-  LucideMonitor,
+  LucideEye,
+  LucideList,
   LucidePenTool,
-  LucideSave,
-  LucideSmartphone,
-  LucideUndo2,
+  LucideRotateCcw,
+  LucideTrash2,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+  CmsOverridesMap,
+  normalizeOverrideEntry,
+} from '../../../../../../core/cms_inline_editor';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
+import {
+  AdminGridTableComponent,
+  GridColumn,
+  GridRow,
+} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { CmsMediaPickerModalComponent } from '../../../components/cms_media_picker_modal/cms_media_picker_modal';
-import { CmsPlacementDto } from '../../../models/cms_models';
+import { CmsStaticPageDto } from '../../../models/cms_models';
 import { CmsAdminService } from '../../../services/cms_admin_service';
 
+export interface OdooManagedPage {
+  pageGroup: string;
+  pageCode: string;
+  name: string;
+  path: string;
+  scopeLabel: 'Toàn web' | 'Theo trang';
+  description: string;
+}
+
+interface OverridePreviewRow {
+  key: string;
+  valuePreview: string;
+  types: string[];
+}
+
+interface PageOverrideState {
+  overrides: CmsOverridesMap;
+  count: number;
+  updatedAt?: string;
+  updatedByUsername?: string;
+}
+
+const MANAGED_PAGES: OdooManagedPage[] = [
+  {
+    pageGroup: 'GLOBAL',
+    pageCode: 'CMS_OVERRIDES_GLOBAL',
+    name: 'Header & Menu dùng chung',
+    path: '/',
+    scopeLabel: 'Toàn web',
+    description: 'Logo, thanh điều hướng & nút đặt món đồng bộ trên tất cả các trang khách hàng.',
+  },
+  {
+    pageGroup: 'LANDING',
+    pageCode: 'CMS_OVERRIDES_LANDING',
+    name: 'Trang Giới Thiệu · Tri Ân 10 Năm',
+    path: '/',
+    scopeLabel: 'Theo trang',
+    description: '6 slide GSAP, Hero Cắt Dán Sài Gòn, Nhật ký 3D 2016–2026 & Bộ sưu tập thập kỷ.',
+  },
+  {
+    pageGroup: 'HOME',
+    pageCode: 'CMS_OVERRIDES_HOME',
+    name: 'Trang Đặt Món',
+    path: '/home',
+    scopeLabel: 'Theo trang',
+    description: 'Mặt tiền đặt món, banner khuyến mãi, kệ món nổi bật & thanh điều hướng nhanh.',
+  },
+  {
+    pageGroup: 'SAN_PHAM',
+    pageCode: 'CMS_OVERRIDES_SAN_PHAM',
+    name: 'Thực Đơn Sản Phẩm',
+    path: '/san-pham',
+    scopeLabel: 'Theo trang',
+    description: 'Tiêu đề thực đơn, bộ lọc nhóm món, nút đặt nhanh & ghi chú giao hàng.',
+  },
+  {
+    pageGroup: 'TIN_TUC',
+    pageCode: 'CMS_OVERRIDES_TIN_TUC',
+    name: 'Chuyện Phiếm & Tin Tức',
+    path: '/tin-tuc',
+    scopeLabel: 'Theo trang',
+    description: 'Trang danh sách bài viết, tiêu đề chuyên mục & liên kết đọc thêm.',
+  },
+  {
+    pageGroup: 'UU_DAI',
+    pageCode: 'CMS_OVERRIDES_UU_DAI',
+    name: 'Ưu Đãi Thành Viên',
+    path: '/uu-dai',
+    scopeLabel: 'Theo trang',
+    description: 'Quyền lợi hạng thành viên, mã ưu đãi & nút đăng ký.',
+  },
+  {
+    pageGroup: 'CHINH_SACH_DOI_TRA',
+    pageCode: 'CMS_OVERRIDES_CHINH_SACH_DOI_TRA',
+    name: 'Chính Sách Đặt Hàng & Đổi Trả',
+    path: '/chinh-sach-doi-tra',
+    scopeLabel: 'Theo trang',
+    description: 'Điều khoản giao hàng, đổi trả & hỗ trợ khách hàng.',
+  },
+  {
+    pageGroup: 'LANDING_CMS',
+    pageCode: 'CMS_OVERRIDES_LANDING_CMS',
+    name: 'Bản Landing CMS Cũ',
+    path: '/landing-cms',
+    scopeLabel: 'Theo trang',
+    description: 'Trang lưu trữ bố cục CMS dạng block cũ để đối chiếu khi cần.',
+  },
+];
+
 @Component({
-  selector: 'app-cms-section-manager-tab',
+  selector: 'app-cms-section-manager',
+  standalone: true,
   templateUrl: './section_manager.html',
   styleUrl: './section_manager.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  standalone: true,
   imports: [
     CommonModule,
     AdminSubHeaderComponent,
-    AdminComboBoxComponent,
+    AdminSearchBoxComponent,
     AdminButtonComponent,
-    CmsMediaPickerModalComponent,
+    AdminGridTableComponent,
+    AdminDrawer,
+    LucideEye,
+    LucideList,
     LucidePenTool,
-    LucideExternalLink,
-    LucideSave,
-    LucideMonitor,
-    LucideSmartphone,
-    LucideUndo2,
+    LucideRotateCcw,
+    LucideTrash2,
   ],
 })
 export class CmsSectionManagerTab implements OnInit {
   private readonly cmsService = inject(CmsAdminService);
   private readonly toast = inject(AdminToastService);
-  private readonly sanitizer = inject(DomSanitizer);
-  private readonly destroyRef = inject(DestroyRef);
+  private readonly router = inject(Router);
 
-  readonly previewFrame = viewChild<ElementRef<HTMLIFrameElement>>('previewFrame');
+  readonly managedPages = MANAGED_PAGES;
+  readonly searchQuery = signal<string>('');
+  readonly isLoading = signal<boolean>(false);
+  readonly busyPageCode = signal<string>('');
+  readonly detailPageCode = signal<string>('');
+  readonly confirmResetCode = signal<string>('');
 
-  readonly isSaving = signal<boolean>(false);
-  readonly previewViewport = signal<'desktop' | 'mobile'>('desktop');
-  readonly isInspectMode = signal<boolean>(false);
-  readonly placements = signal<CmsPlacementDto[]>([]);
+  readonly pageStates = signal<Record<string, PageOverrideState>>({});
 
-  readonly savedOverrides = signal<Record<string, string>>({});
-  readonly draftOverrides = signal<Record<string, string>>({});
-  readonly dirtyOverrideCount = signal<number>(0);
-  readonly pickingImageKey = signal<string>('');
-  readonly isMediaPickerOpen = signal<boolean>(false);
+  readonly columns: GridColumn[] = [
+    {
+      key: 'name',
+      label: 'Trang Website',
+      bold: true,
+      subKey: 'description',
+      minWidth: '18rem',
+      sortable: true,
+    },
+    {
+      key: 'path',
+      label: 'Đường dẫn',
+      type: 'code',
+      width: '10.5rem',
+      sortable: true,
+    },
+    {
+      key: 'scopeLabel',
+      label: 'Phạm vi',
+      type: 'pill',
+      width: '7.5rem',
+      filterable: true,
+    },
+    {
+      key: 'status',
+      label: 'Trạng thái',
+      type: 'badge',
+      width: '9rem',
+      filterable: true,
+      badgeMap: {
+        CUSTOMIZED: { label: 'Đã tùy chỉnh', variant: 'info' },
+        DEFAULT: { label: 'Nguyên bản', variant: 'neutral' },
+      },
+    },
+    {
+      key: 'overrideCount',
+      label: 'Mục đã sửa',
+      type: 'number',
+      align: 'right',
+      width: '7rem',
+      sortable: true,
+    },
+    {
+      key: 'updatedAt',
+      label: 'Cập nhật gần nhất',
+      type: 'datetime',
+      subKey: 'updatedByText',
+      width: '11.5rem',
+      sortable: true,
+    },
+  ];
 
-  readonly pageFilter = signal<string>('LANDING');
-  readonly activePreviewGroup = signal<string>('LANDING');
+  readonly gridRows = computed<GridRow[]>(() => {
+    const q = this.searchQuery().trim().toLowerCase();
+    const states = this.pageStates();
 
-  readonly hasUnsavedChanges = computed<boolean>(() => this.dirtyOverrideCount() > 0);
-  readonly dirtyCount = computed<number>(() => this.dirtyOverrideCount());
-  readonly targetPageGroup = computed<string>(
-    () => this.activePreviewGroup() || this.pageFilter() || 'LANDING',
-  );
-
-  readonly pageOptions = computed<ComboOption[]>(() => {
-    const groups = new Map<string, string>();
-    for (const p of this.placements()) {
-      if (p.pageGroup !== 'GLOBAL' && !groups.has(p.pageGroup)) {
-        groups.set(p.pageGroup, p.pageRoute);
-      }
-    }
-    const list: ComboOption[] = [];
-    for (const [grp, route] of groups.entries()) {
-      list.push({ value: grp, label: this.formatPageLabel(grp, route) });
-    }
-    if (list.length === 0) {
-      list.push({ value: 'LANDING', label: 'Trang Landing (/)' });
-    }
-    return list;
+    return this.managedPages
+      .filter((page) => {
+        if (!q) return true;
+        return (
+          page.name.toLowerCase().includes(q) ||
+          page.path.toLowerCase().includes(q) ||
+          page.pageCode.toLowerCase().includes(q) ||
+          page.description.toLowerCase().includes(q)
+        );
+      })
+      .map((page) => {
+        const st = states[page.pageCode] ?? { overrides: {}, count: 0 };
+        return {
+          _code: page.pageCode,
+          _path: page.path,
+          _page: page,
+          name: page.name,
+          description: page.description,
+          path: page.path,
+          scopeLabel: page.scopeLabel,
+          status: st.count > 0 ? 'CUSTOMIZED' : 'DEFAULT',
+          overrideCount: st.count,
+          updatedAt: st.updatedAt || null,
+          updatedByText: st.updatedByUsername ? `bởi ${st.updatedByUsername}` : '',
+        };
+      });
   });
 
-  readonly livePreviewPath = computed<string>(() => {
-    const grp = this.pageFilter();
-    const match = this.placements().find((p) => p.pageGroup === grp);
-    const route = match?.pageRoute || (grp === 'HOME' ? '/home' : '/');
-    return route.startsWith('/') ? route : '/';
+  readonly activeDetailPage = computed<OdooManagedPage | null>(() => {
+    const code = this.detailPageCode();
+    if (!code) return null;
+    return this.managedPages.find((p) => p.pageCode === code) ?? null;
   });
 
-  readonly liveIframeUrl = computed<SafeResourceUrl>(() => {
-    const path = this.livePreviewPath();
-    const sep = path.includes('?') ? '&' : '?';
-    return this.sanitizer.bypassSecurityTrustResourceUrl(`${path}${sep}cmsPreview=1`);
+  readonly activeDetailRows = computed<OverridePreviewRow[]>(() => {
+    const code = this.detailPageCode();
+    if (!code) return [];
+    const map = this.pageStates()[code]?.overrides ?? {};
+    return Object.entries(map).map(([key, raw]) => {
+      const isImg = key.includes('::img:');
+      const entry = normalizeOverrideEntry(raw, isImg);
+      const types: string[] = [];
+      if (entry.text !== undefined) types.push('Chữ');
+      if (entry.href !== undefined) types.push('Link');
+      if (entry.src !== undefined) types.push('Ảnh');
+      return {
+        key,
+        valuePreview: entry.text || entry.href || entry.src || '',
+        types,
+      };
+    });
   });
 
   ngOnInit(): void {
-    void this.loadPlacements();
-    void this.loadPageOverrides(this.targetPageGroup());
-
-    const onMessage = (event: MessageEvent) => {
-      if (event.origin !== window.location.origin) return;
-      if (event.data?.type === 'CMS_INLINE_OVERRIDE' && event.data?.key) {
-        const key = String(event.data.key);
-        const value = String(event.data.value ?? '');
-        this.draftOverrides.update((prev) => ({ ...prev, [key]: value }));
-        this.dirtyOverrideCount.update((n) => n + 1);
-      } else if (event.data?.type === 'CMS_PICK_IMAGE' && event.data?.key) {
-        this.pickingImageKey.set(String(event.data.key));
-        this.isMediaPickerOpen.set(true);
-      } else if (event.data?.type === 'CMS_PREVIEW_READY') {
-        this.syncPreviewState();
-      } else if (event.data?.type === 'CMS_PREVIEW_ROUTE_CHANGED' && event.data?.pageGroup) {
-        const nextGroup = String(event.data.pageGroup).toUpperCase();
-        if (nextGroup !== this.activePreviewGroup()) {
-          this.activePreviewGroup.set(nextGroup);
-          this.dirtyOverrideCount.set(0);
-          void this.loadPageOverrides(nextGroup);
-        }
-        this.postToLiveIframe({ type: 'CMS_SET_INSPECT_MODE', enabled: this.isInspectMode() });
-      }
-    };
-    window.addEventListener('message', onMessage);
-    this.destroyRef.onDestroy(() => window.removeEventListener('message', onMessage));
+    void this.loadOverrideStats();
   }
 
-  onPageChanged(pageGroup: string): void {
-    this.pageFilter.set(pageGroup);
-    this.activePreviewGroup.set(pageGroup);
-    this.dirtyOverrideCount.set(0);
-    void this.loadPageOverrides(pageGroup);
-  }
-
-  toggleInspectMode(): void {
-    const next = !this.isInspectMode();
-    this.isInspectMode.set(next);
-    this.postToLiveIframe({ type: 'CMS_SET_INSPECT_MODE', enabled: next });
-  }
-
-  onLiveIframeLoad(): void {
-    setTimeout(() => this.syncPreviewState(), 150);
-  }
-
-  onMediaPicked(url: string): void {
-    const imgKey = this.pickingImageKey();
-    if (!imgKey) return;
-    this.draftOverrides.update((prev) => ({ ...prev, [imgKey]: url }));
-    this.dirtyOverrideCount.update((n) => n + 1);
-    this.postToLiveIframe({
-      type: 'CMS_APPLY_DRAFT_OVERRIDES',
-      overrides: { [imgKey]: url },
-    });
-    this.pickingImageKey.set('');
-    this.isMediaPickerOpen.set(false);
-    this.toast.info('Đã cập nhật ảnh xem trước. Bấm "Lưu thay đổi" để áp dụng ra Web thật.');
-  }
-
-  discardDraftChanges(): void {
-    this.draftOverrides.set({ ...this.savedOverrides() });
-    this.dirtyOverrideCount.set(0);
-    this.postToLiveIframe({ type: 'CMS_RELOAD_SECTIONS' });
-    this.toast.info('Đã hoàn tác toàn bộ thay đổi nháp về bản đang chạy thật.');
-  }
-
-  async saveAllDraftChanges(): Promise<void> {
-    if (this.dirtyOverrideCount() === 0 || this.isSaving()) return;
-    this.isSaving.set(true);
+  async loadOverrideStats(): Promise<void> {
+    this.isLoading.set(true);
     try {
-      const grp = this.targetPageGroup().toUpperCase();
+      const targetCodes = this.managedPages.map((p) => p.pageCode);
+
+      const listRes = await firstValueFrom(this.cmsService.getStaticPages()).catch(() => null);
+      const listByCode = new Map<string, CmsStaticPageDto>();
+      if (listRes?.success && Array.isArray(listRes.data)) {
+        for (const item of listRes.data) {
+          if (item?.pageCode) {
+            listByCode.set(item.pageCode.toUpperCase(), item);
+          }
+        }
+      }
+
+      const nextStates: Record<string, PageOverrideState> = {};
+
+      await Promise.all(
+        targetCodes.map(async (code) => {
+          let dto: CmsStaticPageDto | null = listByCode.get(code) ?? null;
+
+          if (!dto || dto.contentJson === undefined) {
+            const detailRes = await firstValueFrom(
+              this.cmsService.getStaticPageByCode(code),
+            ).catch(() => null);
+            if (detailRes?.success && detailRes.data) {
+              dto = detailRes.data;
+            }
+          }
+
+          const parsed = this.parseOverrides(dto?.contentJson);
+          nextStates[code] = {
+            overrides: parsed,
+            count: Object.keys(parsed).length,
+            updatedAt: dto?.updatedAt,
+            updatedByUsername: dto?.updatedByUsername,
+          };
+        }),
+      );
+
+      this.pageStates.set(nextStates);
+    } catch {
+      this.toast.error('Không thể tải danh sách trang CMS.');
+    } finally {
+      this.isLoading.set(false);
+    }
+  }
+
+  openOdooLiveEdit(path: string): void {
+    void this.router.navigate([path], { queryParams: { cmsEdit: '1' } });
+  }
+
+  openLivePreview(path: string): void {
+    void this.router.navigate([path]);
+  }
+
+  onRowDblClick(row: GridRow): void {
+    const path = String(row['_path'] || '/');
+    this.openOdooLiveEdit(path);
+  }
+
+  openDetailDrawer(pageCode: string): void {
+    this.detailPageCode.set(pageCode);
+    this.confirmResetCode.set('');
+  }
+
+  closeDetailDrawer(): void {
+    this.detailPageCode.set('');
+    this.confirmResetCode.set('');
+  }
+
+  async deleteSingleOverrideKey(pageCode: string, key: string): Promise<void> {
+    const state = this.pageStates()[pageCode];
+    if (!state?.overrides[key]) return;
+
+    const nextOverrides: CmsOverridesMap = { ...state.overrides };
+    delete nextOverrides[key];
+
+    await this.saveOverridesMap(pageCode, nextOverrides, `Đã khôi phục gốc mục "${key}".`);
+  }
+
+  async resetPageOverrides(pageCode: string, label: string): Promise<void> {
+    if (this.confirmResetCode() !== pageCode) {
+      this.confirmResetCode.set(pageCode);
+      return;
+    }
+    this.confirmResetCode.set('');
+    await this.saveOverridesMap(pageCode, {}, `Đã đặt lại toàn bộ tùy chỉnh của ${label}.`);
+  }
+
+  private async saveOverridesMap(
+    pageCode: string,
+    nextMap: CmsOverridesMap,
+    successMessage: string,
+  ): Promise<void> {
+    if (this.busyPageCode()) return;
+    this.busyPageCode.set(pageCode);
+    try {
+      const title =
+        pageCode === 'CMS_OVERRIDES_GLOBAL'
+          ? 'Nội dung dùng chung (Header / Footer)'
+          : `Nội dung tùy chỉnh ${pageCode.replace('CMS_OVERRIDES_', '')}`;
+
       await firstValueFrom(
         this.cmsService.saveStaticPage({
-          pageCode: `CMS_OVERRIDES_${grp}`,
-          title: `Nội dung tùy chỉnh trang ${grp}`,
-          summary: 'Lưu các chỉnh sửa chữ và hình ảnh trực tiếp từ Web Builder.',
-          contentJson: JSON.stringify(this.draftOverrides(), null, 2),
+          pageCode,
+          title,
+          summary: 'Quản lý qua Odoo Live CMS Studio.',
+          contentJson: JSON.stringify(nextMap, null, 2),
           isActive: true,
         }),
       );
-      this.toast.success('Đã lưu và cập nhật thay đổi ra Website thật.');
-      await this.loadPageOverrides(grp);
-      this.dirtyOverrideCount.set(0);
-      this.postToLiveIframe({ type: 'CMS_RELOAD_SECTIONS' });
+
+      this.pageStates.update((prev) => ({
+        ...prev,
+        [pageCode]: {
+          overrides: nextMap,
+          count: Object.keys(nextMap).length,
+          updatedAt: new Date().toISOString(),
+          updatedByUsername: prev[pageCode]?.updatedByUsername,
+        },
+      }));
+      this.toast.success(successMessage);
     } catch (err: any) {
-      this.toast.error(err?.error?.message || 'Lỗi khi lưu thay đổi ra Website.');
+      this.toast.error(err?.error?.message || 'Lỗi khi lưu thay đổi CMS.');
     } finally {
-      this.isSaving.set(false);
+      this.busyPageCode.set('');
     }
   }
 
-  openPublicPage(routeOrGroup: string): void {
-    let url = '/';
-    if (routeOrGroup.startsWith('/')) url = routeOrGroup;
-    else if (routeOrGroup === 'HOME') url = '/home';
-    window.open(url, '_blank', 'noopener,noreferrer');
-  }
-
-  private async loadPlacements(): Promise<void> {
+  private parseOverrides(contentJson?: string): CmsOverridesMap {
+    if (!contentJson) return {};
     try {
-      const res = await firstValueFrom(this.cmsService.getPlacements());
-      if (res.success && res.data) {
-        this.placements.set(res.data);
+      const parsed = JSON.parse(contentJson);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        return parsed as CmsOverridesMap;
       }
     } catch {
-      // fallback to default Landing option
+      // ignore malformed JSON
     }
-  }
-
-  private async loadPageOverrides(pageGroup: string): Promise<void> {
-    try {
-      const pageCode = `CMS_OVERRIDES_${pageGroup.toUpperCase()}`;
-      const res = await firstValueFrom(this.cmsService.getStaticPageByCode(pageCode));
-      if (res.success && res.data?.contentJson) {
-        const parsed = JSON.parse(res.data.contentJson) as Record<string, string>;
-        this.savedOverrides.set(parsed);
-        this.draftOverrides.set({ ...parsed });
-        return;
-      }
-    } catch {
-      // chưa có override cho trang này
-    }
-    this.savedOverrides.set({});
-    this.draftOverrides.set({});
-  }
-
-  private syncPreviewState(): void {
-    this.postToLiveIframe({ type: 'CMS_SET_INSPECT_MODE', enabled: this.isInspectMode() });
-    this.postToLiveIframe({
-      type: 'CMS_APPLY_DRAFT_OVERRIDES',
-      overrides: this.draftOverrides(),
-    });
-  }
-
-  private postToLiveIframe(payload: {
-    type: string;
-    overrides?: Record<string, string>;
-    enabled?: boolean;
-  }): void {
-    const frame = this.previewFrame()?.nativeElement;
-    frame?.contentWindow?.postMessage(payload, window.location.origin);
-  }
-
-  private formatPageLabel(group: string, route: string): string {
-    if (group === 'LANDING') return 'Trang Landing (/)';
-    if (group === 'HOME') return 'Trang Đặt món (/home)';
-    return `${group} (${route})`;
+    return {};
   }
 }

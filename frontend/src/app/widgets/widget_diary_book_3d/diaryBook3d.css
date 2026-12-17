@@ -1,0 +1,170 @@
+@reference "../../../styles.css";
+
+:host {
+  display: block;
+  width: 100%;
+}
+
+.diary-3d-stage {
+  position: relative;
+  width: min(100%, 1120px);
+  height: min(74svh, 595px);
+  min-height: 390px;
+  margin-inline: auto;
+  cursor: grab;
+  user-select: none;
+  touch-action: pan-y;
+}
+
+.diary-3d-stage.is-dragging {
+  cursor: grabbing;
+}
+
+.diary-3d-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Nút lật gọn 2 bên — chỉ hiển thị trong chế độ xem trước CMS */
+.diary-3d-side-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background-color: var(--color-den);
+  color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+
+.diary-3d-side-prev {
+  left: 0.35rem;
+}
+
+.diary-3d-side-next {
+  right: 0.35rem;
+}
+
+.diary-3d-side-btn:hover:not(:disabled),
+.diary-3d-side-btn:focus-visible:not(:disabled) {
+  background-color: var(--color-vang-chanh);
+  border-color: var(--color-vang-chanh);
+  color: var(--color-nau-dam);
+  outline: none;
+}
+
+.diary-3d-side-btn:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+/* Chế độ xem Mobile (< 768px) — không khởi tạo WebGL */
+.diary-mobile-card {
+  width: 100%;
+  padding: 1.25rem;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  border: 2px solid var(--color-xanh-dam);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.diary-mobile-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.diary-mobile-pageno {
+  font-family: var(--font-ui);
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+.diary-mobile-stamp {
+  padding: 0.14rem 0.45rem;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--color-do);
+  border: 1px solid var(--color-do);
+  border-radius: var(--radius-sm);
+}
+
+.diary-mobile-figure {
+  margin: 0;
+  padding: 0.75rem;
+  background-color: var(--color-be);
+  border: 1px solid var(--color-vien-co);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.diary-mobile-art {
+  width: min(100%, 190px);
+  aspect-ratio: 1 / 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.diary-mobile-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.diary-mobile-caption {
+  font-family: var(--font-body);
+  font-style: italic;
+  font-size: 0.8rem;
+  color: var(--color-nau-xam);
+  text-align: center;
+}
+
+.diary-mobile-year {
+  font-family: var(--font-display);
+  font-size: 2.2rem;
+  line-height: 1;
+  color: var(--color-xanh-dam);
+}
+
+.diary-mobile-title {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.15rem;
+  color: var(--color-den);
+}
+
+.diary-mobile-detail {
+  margin: 0;
+  font-family: var(--font-body);
+  font-size: 0.9rem;
+  line-height: 1.65;
+  color: var(--color-nau-xam);
+}
+
+.diary-mobile-foot {
+  padding-top: 0.55rem;
+  border-top: 1px dashed var(--color-vien-co);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}

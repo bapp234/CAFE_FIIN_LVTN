@@ -1,16 +1,13 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
-import {
   AdminGridTableComponent,
   GridColumn,
   GridRow,
+  GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -30,7 +27,6 @@ interface ApiResponseDto<T> {
   imports: [
     LucideRotateCcw,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
   ],
@@ -45,23 +41,27 @@ export class AbandonedCartsTab implements OnInit {
   readonly rows = signal<GridRow[]>([]);
   readonly isLoading = signal(false);
 
-  readonly sortOptions: ComboOption[] = [
-    { value: 'newest', label: 'Mới nhất' },
-    { value: 'oldest', label: 'Cũ nhất' },
-  ];
-
   readonly columns: GridColumn[] = [
     { key: 'cartItemId', label: 'Mã mục', type: 'code', width: '90px' },
     { key: 'customerName', label: 'Khách hàng', minWidth: '180px', bold: true },
     { key: 'phoneNumber', label: 'Số điện thoại', width: '130px', mono: true },
-    { key: 'productName', label: 'Món đang chọn', minWidth: '200px' },
-    { key: 'variantName', label: 'Size / Biến thể', width: '120px' },
+    { key: 'productName', label: 'Món đang chọn', minWidth: '200px', filterable: true },
+    { key: 'sizeName', label: 'Size / Biến thể', width: '135px', filterable: true },
     { key: 'quantity', label: 'Số lượng', type: 'number', align: 'center', width: '95px' },
     { key: 'notes', label: 'Ghi chú', minWidth: '180px', tone: 'muted' },
-    { key: 'updatedAt', label: 'Cập nhật lúc', type: 'datetime', width: '150px', align: 'center' },
+    { key: 'updatedAt', label: 'Cập nhật lúc', type: 'datetime', width: '160px', align: 'center', sortable: true },
   ];
 
+  readonly activeSortOrder = computed<'asc' | 'desc'>(() =>
+    this.sortOrder() === 'oldest' ? 'asc' : 'desc',
+  );
+
   ngOnInit(): void {
+    void this.refreshTab();
+  }
+
+  onTableSortChange(sort: GridSort): void {
+    this.sortOrder.set(sort.order === 'asc' ? 'oldest' : 'newest');
     void this.refreshTab();
   }
 

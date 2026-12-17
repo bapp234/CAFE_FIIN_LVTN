@@ -8,39 +8,7 @@
       />
     </div>
 
-    <app-admin-combo-box
-      [options]="orderTypeOptions"
-      [value]="orderTypeFilter()"
-      width="11.5rem"
-      (valueChange)="orderTypeFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo kênh đặt"
-    />
-
-    <app-admin-combo-box
-      [options]="orderStatusOptions"
-      [value]="orderStatusFilter()"
-      width="11rem"
-      (valueChange)="orderStatusFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo trạng thái đơn"
-    />
-
-    <app-admin-combo-box
-      [options]="paymentStatusOptions"
-      [value]="paymentStatusFilter()"
-      width="11rem"
-      (valueChange)="paymentStatusFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo trạng thái thanh toán"
-    />
-
-    <app-admin-combo-box
-      [options]="sortOptions"
-      [value]="sortOrder()"
-      width="9rem"
-      (valueChange)="sortOrder.set($event); refreshTab()"
-      ariaLabel="Sắp xếp theo thời gian"
-    />
-
-    <app-admin-button title="Tải lại danh sách đơn hàng" (clicked)="refreshTab()">
+    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách đơn hàng" (clicked)="resetFiltersAndRefresh()">
       <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -77,6 +45,12 @@
     [showIndex]="true"
     indexLabel="STT"
     [frozenCount]="3"
+    [clientFilter]="false"
+    [activeFilters]="activeTableFilters()"
+    sortBy="createdAt"
+    [sortOrder]="activeSortOrder()"
+    (filterChange)="onTableFilterChange($event)"
+    (sortChange)="onTableSortChange($event)"
     (scrolledToBottom)="loadMore()"
   />
 </div>

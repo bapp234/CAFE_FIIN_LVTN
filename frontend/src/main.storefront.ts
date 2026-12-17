@@ -5,7 +5,6 @@ import { CanActivateFn, provideRouter, Router, Routes, withInMemoryScrolling } f
 import { API_ORIGIN } from './app/core/api_config';
 import { PageAuth } from './app/pages/page_auth/auth';
 import { PageHome } from './app/pages/page_home/home';
-import { PageLanding } from './app/pages/page_landing/landing';
 import { PageMembership } from './app/pages/page_membership/membership';
 import { PageNews } from './app/pages/page_news/news';
 import { PagePolicy } from './app/pages/page_policy/policy';
@@ -38,7 +37,19 @@ const customerAuthGuard: CanActivateFn = async (_route, state) => {
 };
 
 const STANDALONE_STOREFRONT_ROUTES: Routes = [
-  { path: '', component: PageLanding, title: 'Cà Phê Sài Gòn - Hương Vị Truyền Thống' },
+  {
+    path: '',
+    loadComponent: () =>
+      import('./app/pages/page_landing_v2/landingV2').then((m) => m.PageLandingV2),
+    title: 'Cà Phê Fiin · Tri Ân 10 Năm (2016 – 2026)',
+  },
+  { path: 'landing-v2', redirectTo: '', pathMatch: 'full' },
+  {
+    path: 'landing-cms',
+    loadComponent: () =>
+      import('./app/pages/page_landing/landing').then((m) => m.PageLanding),
+    title: 'Cà Phê Fiin · Bản CMS Preview',
+  },
   { path: 'home', component: PageHome, title: 'Trang chủ - Cà Phê Sài Gòn' },
   { path: 'auth', component: PageAuth, title: 'Tài Khoản & Đăng Nhập - Cà Phê Fiin' },
   { path: 'login', redirectTo: 'auth', pathMatch: 'full' },

@@ -12,6 +12,7 @@ public sealed class PosTerminalConfigDto
     public bool EnableFloorMap { get; set; }
     public bool AllowMultiOrderPerTable { get; set; }
     public bool EnableKds { get; set; }
+    public bool EnableAutoKdsSimulation { get; set; }
     public string StoreTaxCode { get; set; } = string.Empty;
     public string InvoiceSeries { get; set; } = string.Empty;
 }
@@ -134,6 +135,7 @@ public sealed class PosUpdateStoreConfigRequest
     public bool EnableFloorMap { get; set; }
     public bool AllowMultiOrderPerTable { get; set; }
     public bool EnableKds { get; set; }
+    public bool EnableAutoKdsSimulation { get; set; }
 }
 
 public sealed class PosCheckoutItemDto
@@ -232,9 +234,20 @@ public sealed class PosTerminalManageDto
     public DateTime? ActivationExpiresAt { get; set; }
     public string PrinterMode { get; set; } = "Browser";
     public string? PrinterAddress { get; set; }
+    public string PaperSize { get; set; } = "K80";
+    public bool AutoPrintReceipt { get; set; } = true;
+    public bool AutoPrintSticker { get; set; }
+    public string? ReceiptWifiName { get; set; }
+    public string? ReceiptWifiPassword { get; set; }
+    public string? ReceiptFooterNote { get; set; }
     public string? VietQrBankBin { get; set; }
     public string? VietQrAccountNo { get; set; }
     public string? VietQrAccountName { get; set; }
+    public string? HardwareId { get; set; }
+    public string? MachineName { get; set; }
+    public string? AppVersion { get; set; }
+    public string? LastIpAddress { get; set; }
+    public DateTime? LastSyncedAt { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -247,10 +260,65 @@ public sealed class PosUpsertTerminalRequest
     public string TerminalType { get; set; } = "Counter";
     public string PrinterMode { get; set; } = "Browser";
     public string? PrinterAddress { get; set; }
+    public string PaperSize { get; set; } = "K80";
+    public bool AutoPrintReceipt { get; set; } = true;
+    public bool AutoPrintSticker { get; set; }
+    public string? ReceiptWifiName { get; set; }
+    public string? ReceiptWifiPassword { get; set; }
+    public string? ReceiptFooterNote { get; set; }
     public string? VietQrBankBin { get; set; }
     public string? VietQrAccountNo { get; set; }
     public string? VietQrAccountName { get; set; }
     public bool IsActive { get; set; } = true;
+}
+
+public sealed class PosPairingRequestDto
+{
+    public int PairingRequestId { get; set; }
+    public string PairingCode { get; set; } = string.Empty;
+    public string HardwareId { get; set; } = string.Empty;
+    public string MachineName { get; set; } = string.Empty;
+    public string? AppVersion { get; set; }
+    public string? IpAddress { get; set; }
+    public string Status { get; set; } = "Pending";
+    public DateTime ExpiresAt { get; set; }
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class PosCreatePairingRequestDto
+{
+    public string HardwareId { get; set; } = string.Empty;
+    public string MachineName { get; set; } = string.Empty;
+    public string? AppVersion { get; set; }
+}
+
+public sealed class PosApprovePairingRequestDto
+{
+    public int TerminalId { get; set; }
+}
+
+public sealed class PosPairingClaimResultDto
+{
+    public string Status { get; set; } = "Pending";
+    public string? DeviceToken { get; set; }
+    public int? TerminalId { get; set; }
+    public int? BranchId { get; set; }
+    public string? BranchCode { get; set; }
+    public string? BranchName { get; set; }
+    public string? TerminalCode { get; set; }
+    public string? TerminalName { get; set; }
+    public string? TerminalType { get; set; }
+    public string? PrinterMode { get; set; }
+    public string? PrinterAddress { get; set; }
+    public string? PaperSize { get; set; }
+    public bool AutoPrintReceipt { get; set; } = true;
+    public bool AutoPrintSticker { get; set; }
+    public string? ReceiptWifiName { get; set; }
+    public string? ReceiptWifiPassword { get; set; }
+    public string? ReceiptFooterNote { get; set; }
+    public string? VietQrBankBin { get; set; }
+    public string? VietQrAccountNo { get; set; }
+    public string? VietQrAccountName { get; set; }
 }
 
 public sealed class PosActivationCodeResultDto
@@ -280,6 +348,18 @@ public sealed class PosBoundTerminalDto
     public string? DeviceLabel { get; set; }
     public string PrinterMode { get; set; } = "Browser";
     public string? PrinterAddress { get; set; }
+    public string PaperSize { get; set; } = "K80";
+    public bool AutoPrintReceipt { get; set; } = true;
+    public bool AutoPrintSticker { get; set; }
+    public string? ReceiptWifiName { get; set; }
+    public string? ReceiptWifiPassword { get; set; }
+    public string? ReceiptFooterNote { get; set; }
+    public string? VietQrBankBin { get; set; }
+    public string? VietQrAccountNo { get; set; }
+    public string? VietQrAccountName { get; set; }
+    public string? HardwareId { get; set; }
+    public string? MachineName { get; set; }
+    public DateTime? LastSyncedAt { get; set; }
     public DateTime? ActivatedAt { get; set; }
 }
 
@@ -363,6 +443,63 @@ public sealed class PosStoreConfigRowDto
     public bool EnableFloorMap { get; set; }
     public bool AllowMultiOrderPerTable { get; set; }
     public bool EnableKds { get; set; }
+    public bool EnableAutoKdsSimulation { get; set; }
     public string StoreTaxCode { get; set; } = string.Empty;
     public string InvoiceSeries { get; set; } = string.Empty;
+}
+
+public sealed class PosKdsQueueItemDto
+{
+    public int OrderItemId { get; set; }
+    public int OrderId { get; set; }
+    public int VariantId { get; set; }
+    public int ProductId { get; set; }
+    public string ProductName { get; set; } = string.Empty;
+    public string SizeName { get; set; } = "M";
+    public decimal UnitPrice { get; set; }
+    public int Quantity { get; set; }
+    public decimal TotalPrice { get; set; }
+    public byte IcePercent { get; set; } = 100;
+    public byte SugarPercent { get; set; } = 100;
+    public string Notes { get; set; } = string.Empty;
+    public string KdsStatus { get; set; } = "Sent";
+    public bool IsStickerPrinted { get; set; } = true;
+    public string? VoidReason { get; set; }
+}
+
+public sealed class PosKdsQueueOrderDto
+{
+    public int OrderId { get; set; }
+    public string OrderCode { get; set; } = string.Empty;
+    public string OrderType { get; set; } = "TakeAway";
+    public string OrderStatus { get; set; } = "Preparing";
+    public string PaymentStatus { get; set; } = "Paid";
+    public int? DiningTableId { get; set; }
+    public string? TableName { get; set; }
+    public string? CustomerName { get; set; }
+    public string? CustomerPhone { get; set; }
+    public string? VoucherCode { get; set; }
+    public decimal SubTotal { get; set; }
+    public decimal DiscountAmount { get; set; }
+    public decimal RoundingAmount { get; set; }
+    public decimal TotalAmount { get; set; }
+    public decimal CashAmount { get; set; }
+    public decimal VietQrAmount { get; set; }
+    public DateTime CreatedAt { get; set; }
+    public DateTime UpdatedAt { get; set; }
+    public List<PosKdsQueueItemDto> Items { get; set; } = [];
+}
+
+public sealed class PosUpdateKdsStatusRequest
+{
+    public int? OrderItemId { get; set; }
+    public string NextStatus { get; set; } = "Ready";
+}
+
+public sealed class PosKdsStatusResultDto
+{
+    public int OrderId { get; set; }
+    public string OrderStatus { get; set; } = "Preparing";
+    public int ActiveItemCount { get; set; }
+    public int ReadyItemCount { get; set; }
 }

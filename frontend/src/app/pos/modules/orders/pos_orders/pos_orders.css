@@ -403,6 +403,13 @@
   border: none;
 }
 
+.btn-confirm.btn-waiting-kds {
+  background-color: var(--color-be);
+  color: var(--color-nau-xam);
+  border: 1px dashed var(--color-vien-co);
+  cursor: not-allowed;
+}
+
 .btn-pay {
   background-color: var(--color-do);
   color: var(--color-trang);

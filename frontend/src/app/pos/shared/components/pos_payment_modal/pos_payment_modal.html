@@ -208,11 +208,19 @@
           @if (paymentMode === 'qr') {
             <div class="qr-full-panel">
               <div class="qr-code-frame">
-                <div class="qr-pattern">VIETQR PRO</div>
+                @if (vietQrImageUrl; as qrUrl) {
+                  <img
+                    class="qr-real-img"
+                    [src]="qrUrl"
+                    alt="Mã VietQR thanh toán"
+                    (error)="qrImageFailed = true" />
+                } @else {
+                  <div class="qr-pattern">VIETQR PRO</div>
+                }
                 <div class="qr-amount">{{ pos.fmt(payQrAmount) }}</div>
-                <div class="qr-ref">ND: FC {{ order.orderCode || (order.draftLabel || 'POS') }}</div>
+                <div class="qr-ref">ND: {{ vietQrTransferNote }}</div>
               </div>
-              <div class="qr-bank-meta">MB Bank · FiinCoffee Saigon · Tự động khớp tiền</div>
+              <div class="qr-bank-meta">{{ vietQrBankSummary }}</div>
 
               @if (qrConfirmedMode) {
                 <div class="qr-confirmed-banner">
@@ -259,13 +267,22 @@
               @if (payCashAmount > 0 && payQrAmount > 0) {
                 <div class="split-qr-preview">
                   <div class="split-qr-box">
-                    <div class="qr-pattern">VIETQR</div>
+                    @if (vietQrImageUrl; as qrUrl) {
+                      <img
+                        class="split-qr-img"
+                        [src]="qrUrl"
+                        alt="Mã VietQR phần còn lại"
+                        (error)="qrImageFailed = true" />
+                    } @else {
+                      <div class="qr-pattern">VIETQR</div>
+                    }
                     <div class="split-qr-amt">{{ pos.fmt(payQrAmount) }}</div>
                   </div>
                   <div class="split-qr-meta">
                     <strong>Mã QR tự tạo theo số tiền còn lại</strong>
-                    <span>MB Bank · FiinCoffee Saigon</span>
-                    <span>ND: FC {{ order.orderCode || (order.draftLabel || 'POS') }}</span>
+                    <span>{{ vietQrBankShortName }} · {{ vietQrAccountNo }}</span>
+                    <span>{{ vietQrAccountName }}</span>
+                    <span>ND: {{ vietQrTransferNote }}</span>
                   </div>
                 </div>
               }

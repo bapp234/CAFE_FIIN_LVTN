@@ -330,6 +330,143 @@
   background-color: var(--color-do-hover);
 }
 
+/* ==================== 2-WAY HARDWARE PAIRING ==================== */
+.device-identity-strip {
+  padding: 10px 12px;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.device-id-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.76rem;
+  color: var(--color-nau-xam);
+}
+
+.device-id-row strong {
+  color: var(--color-nau-dam);
+  font-weight: 700;
+}
+
+.device-id-row code {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+  background-color: var(--color-trang);
+  padding: 2px 6px;
+  border: 1px solid var(--color-vien-co);
+}
+
+.pairing-code-panel {
+  padding: 18px 16px;
+  background-color: var(--color-be);
+  border: 1.5px dashed var(--color-nau-dat);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  text-align: center;
+}
+
+.pairing-code-label {
+  font-size: 0.7rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--color-nau-xam);
+}
+
+.pairing-code-digits {
+  font-family: 'Courier New', Courier, monospace;
+  font-size: 2.2rem;
+  font-weight: 800;
+  letter-spacing: 0.24em;
+  padding-left: 0.24em;
+  color: var(--color-do);
+  line-height: 1.1;
+  user-select: all;
+}
+
+.pairing-meta-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(28, 21, 18, 0.1);
+  font-size: 0.75rem;
+}
+
+.pairing-live-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+.pairing-timer {
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  font-variant-numeric: tabular-nums;
+}
+
+.pairing-expired-tag {
+  width: 100%;
+  text-align: center;
+  font-weight: 700;
+  color: var(--color-do);
+}
+
+.pairing-waiting-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+  padding: 12px 0;
+}
+
+.mini-spin.dark {
+  border-color: rgba(28, 21, 18, 0.18);
+  border-top-color: var(--color-xanh-dam);
+}
+
+.code-mono-input {
+  font-family: 'Courier New', Courier, monospace;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.activate-switch-row {
+  padding-top: 4px;
+  text-align: center;
+}
+
+.switch-mode-link {
+  background: transparent;
+  border: none;
+  padding: 4px 6px;
+  color: var(--color-nau-dat);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.switch-mode-link:hover {
+  color: var(--color-do);
+  text-decoration: underline;
+}
+
 /* ==================== BOTTOM CONNECTION SELF-CHECK BAR ==================== */
 .lock-footer {
   background-color: rgba(20, 14, 11, 0.55);

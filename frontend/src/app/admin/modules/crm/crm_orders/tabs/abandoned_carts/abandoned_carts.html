@@ -8,14 +8,6 @@
       />
     </div>
 
-    <app-admin-combo-box
-      [options]="sortOptions"
-      [value]="sortOrder()"
-      width="9.5rem"
-      (valueChange)="sortOrder.set($event); refreshTab()"
-      ariaLabel="Sắp xếp theo thời gian"
-    />
-
     <app-admin-button title="Tải lại giỏ hàng đang chọn" (clicked)="refreshTab()">
       <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
@@ -39,5 +31,8 @@
     [showIndex]="true"
     indexLabel="STT"
     [frozenCount]="3"
+    sortBy="updatedAt"
+    [sortOrder]="activeSortOrder()"
+    (sortChange)="onTableSortChange($event)"
   />
 </div>

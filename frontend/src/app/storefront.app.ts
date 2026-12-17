@@ -1,6 +1,16 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { isPlatformBrowser } from '@angular/common';
+import { Component, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
+import {
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart,
+  Router,
+  RouterOutlet,
+} from '@angular/router';
+import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
+import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader';
 
 /**
  * Root component độc lập cho Website Khách Hàng (fiincoffee-storefront).
@@ -9,10 +19,42 @@ import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, WidgetCartDrawer],
+  imports: [RouterOutlet, WidgetCartDrawer, WidgetGlobalLoader],
   template: `
+    <app-widget-global-loader />
     <router-outlet />
     <app-widget-cart-drawer />
   `,
 })
-export class StorefrontStandaloneApp {}
+export class StorefrontStandaloneApp {
+  private readonly router = inject(Router);
+  private readonly destroyRef = inject(DestroyRef);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly appLoader = inject(AppLoaderService);
+
+  constructor() {
+    if (isPlatformBrowser(this.platformId)) {
+      const initialPath = window.location.pathname || '/';
+      const initialVariant = this.appLoader.resolveVariantForUrl(initialPath);
+      const cleanInit = initialPath.split('?')[0].split('#')[0].toLowerCase();
+      const waitManualInit = cleanInit === '/' || cleanInit === '' || cleanInit === '/landing-v2';
+      this.appLoader.startOverlay(initialVariant, waitManualInit);
+
+      let firstNavHandled = false;
+      const sub = this.router.events.subscribe((e) => {
+        if (e instanceof NavigationStart) {
+          if (firstNavHandled) {
+            this.appLoader.onRouteStart(e.url);
+          }
+        } else if (e instanceof NavigationEnd) {
+          firstNavHandled = true;
+          this.appLoader.onRouteEnd(e.urlAfterRedirects || e.url || '/');
+        } else if (e instanceof NavigationCancel || e instanceof NavigationError) {
+          firstNavHandled = true;
+          this.appLoader.onRouteError();
+        }
+      });
+      this.destroyRef.onDestroy(() => sub.unsubscribe());
+    }
+  }
+}

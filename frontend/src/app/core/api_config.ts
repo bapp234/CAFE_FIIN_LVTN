@@ -4,6 +4,8 @@ export interface FiinPosDesktopRuntime {
   version?: string;
   backendUrl?: string;
   repo?: string;
+  hardwareId?: string;
+  machineName?: string;
 }
 
 export interface FiinAppRuntimeConfig {

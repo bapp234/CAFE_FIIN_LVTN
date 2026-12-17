@@ -148,8 +148,16 @@
                   <button type="button" class="btn-subtle-danger" (click)="openRefundModal(o)">Hoàn / Hủy</button>
                   @if (o.paymentStatus !== 'Paid') {
                     <button type="button" class="btn-pay" (click)="openPayment(o)">Thu tiền</button>
-                  } @else {
+                  } @else if (pos.canHandoffOrder(o)) {
                     <button type="button" class="btn-confirm" (click)="confirmHandoff(o)">Đã giao món</button>
+                  } @else {
+                    <button
+                      type="button"
+                      class="btn-confirm btn-waiting-kds"
+                      disabled
+                      title="Chờ quầy pha chế (KDS) xác nhận làm xong món">
+                      Chờ KDS pha...
+                    </button>
                   }
                 } @else if (activeTab() === 'completed') {
                   <button type="button" class="btn-subtle" (click)="reprintReceipt(o)">In lại bill</button>

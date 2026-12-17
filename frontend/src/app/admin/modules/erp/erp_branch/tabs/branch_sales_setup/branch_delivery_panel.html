@@ -1,0 +1,299 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển thiết lập giao hàng">
+  <div start class="stripe-left">
+    <div class="branch-combo-wrap">
+      <app-admin-combo-box
+        placeholder="Chọn chi nhánh"
+        ariaLabel="Chọn chi nhánh cấu hình giao hàng"
+        [options]="branchOptions()"
+        [value]="selectedBranchId()"
+        (valueChange)="onBranchChange($event)"
+      />
+    </div>
+    <app-admin-button title="Tải lại" [disabled]="isLoading()" (clicked)="loadSettings()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      [disabled]="isSaving() || isLoading() || !selectedBranchId()"
+      (clicked)="saveSettings()"
+    >
+      <svg lucideCheck aria-hidden="true"></svg>
+      <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu thiết lập' }}</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="delivery-body">
+  @if (branchCode()) {
+    <div class="branch-meta-strip">
+      <span class="meta-code">{{ branchCode() }}</span>
+      <span class="meta-name">{{ branchName() }}</span>
+      @if (branchAddress()) {
+        <span class="meta-sep">·</span>
+        <span class="meta-addr">{{ branchAddress() }}</span>
+      }
+      <div class="meta-right">
+        @if (isMainBranch()) {
+          <span class="meta-main-tag">Cửa hàng chính</span>
+        }
+        <span class="meta-state-pill" [class.is-on]="isDeliveryEnabled()">
+          {{ isDeliveryEnabled() ? 'Đang mở giao hàng' : 'Tạm ngưng giao hàng' }}
+        </span>
+      </div>
+    </div>
+  }
+
+  <div class="delivery-workspace">
+    <!-- CỘT TRÁI: CẤU HÌNH CHÍNH -->
+    <section class="delivery-card">
+      <header class="card-head">
+        <div class="card-head-left">
+          <span class="card-icon">
+            <svg lucideTruck class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="card-title">Cấu hình giao hàng &amp; Phí vận chuyển</h3>
+        </div>
+        <app-admin-checkbox
+          [checked]="isDeliveryEnabled()"
+          label="Mở bán giao hàng"
+          (checkedChange)="isDeliveryEnabled.set($event)"
+        />
+      </header>
+
+      <div class="card-body" [class.is-muted]="!isDeliveryEnabled()">
+        <div class="field-grid-2">
+          <label class="cfg-field">
+            <span class="cfg-label-row">
+              <span class="cfg-label">Bán kính giao tối đa</span>
+              <span
+                class="cfg-tip"
+                tabindex="0"
+                data-tip="Khoảng cách tối đa tính từ chi nhánh nhận đơn giao hàng trực tuyến."
+                aria-label="Giải thích bán kính giao tối đa"
+              >?</span>
+            </span>
+            <div class="input-unit-box">
+              <input
+                type="number"
+                min="0"
+                step="0.5"
+                class="cfg-input is-num"
+                placeholder="5"
+                [disabled]="!isDeliveryEnabled()"
+                [ngModel]="maxRadiusKm()"
+                (ngModelChange)="maxRadiusKm.set(+$event)"
+              />
+              <span class="unit-tag">km</span>
+            </div>
+          </label>
+
+          <label class="cfg-field">
+            <span class="cfg-label-row">
+              <span class="cfg-label">Phí giao cơ bản</span>
+              <span
+                class="cfg-tip is-right"
+                tabindex="0"
+                data-tip="Mức phí vận chuyển cố định áp dụng cho 2 km đầu tiên."
+                aria-label="Giải thích phí giao cơ bản"
+              >?</span>
+            </span>
+            <div class="input-unit-box">
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                class="cfg-input is-num"
+                placeholder="15000"
+                [disabled]="!isDeliveryEnabled()"
+                [ngModel]="baseShippingFee()"
+                (ngModelChange)="baseShippingFee.set(+$event)"
+              />
+              <span class="unit-tag">VND</span>
+            </div>
+          </label>
+
+          <label class="cfg-field">
+            <span class="cfg-label-row">
+              <span class="cfg-label">Phụ thu mỗi km tiếp theo</span>
+              <span
+                class="cfg-tip"
+                tabindex="0"
+                data-tip="Phí cộng thêm cho mỗi km vượt ngoài 2 km cơ bản."
+                aria-label="Giải thích phụ thu theo km"
+              >?</span>
+            </span>
+            <div class="input-unit-box">
+              <input
+                type="number"
+                min="0"
+                step="1000"
+                class="cfg-input is-num"
+                placeholder="5000"
+                [disabled]="!isDeliveryEnabled()"
+                [ngModel]="feePerKm()"
+                (ngModelChange)="feePerKm.set(+$event)"
+              />
+              <span class="unit-tag">VND/km</span>
+            </div>
+          </label>
+
+          <label class="cfg-field">
+            <span class="cfg-label-row">
+              <span class="cfg-label">Miễn phí ship từ đơn</span>
+              <span
+                class="cfg-tip is-right"
+                tabindex="0"
+                data-tip="Đơn hàng đạt từ giá trị này trở lên được miễn hoàn toàn phí giao hàng (0 = không áp dụng)."
+                aria-label="Giải thích ngưỡng miễn phí ship"
+              >?</span>
+            </span>
+            <div class="input-unit-box">
+              <input
+                type="number"
+                min="0"
+                step="10000"
+                class="cfg-input is-num"
+                placeholder="150000"
+                [disabled]="!isDeliveryEnabled()"
+                [ngModel]="freeShipMinOrder()"
+                (ngModelChange)="freeShipMinOrder.set(+$event)"
+              />
+              <span class="unit-tag">VND</span>
+            </div>
+          </label>
+        </div>
+
+        <div class="area-section">
+          <div class="cfg-label-row">
+            <span class="cfg-label">Khu vực hỗ trợ giao hàng ({{ areaTags().length }})</span>
+          </div>
+
+          <div class="area-input-row">
+            <input
+              type="text"
+              class="cfg-input area-draft-input"
+              placeholder="Nhập tên quận / phường rồi nhấn Enter"
+              [disabled]="!isDeliveryEnabled()"
+              [ngModel]="areaDraft()"
+              (ngModelChange)="areaDraft.set($event)"
+              (keydown)="onAreaKeydown($event)"
+            />
+            <app-admin-button
+              [disabled]="!isDeliveryEnabled() || !areaDraft().trim()"
+              (clicked)="addAreaTag()"
+            >
+              <svg lucidePlus aria-hidden="true"></svg>
+              <span>Thêm</span>
+            </app-admin-button>
+          </div>
+
+          <div class="area-tags-wrap">
+            @for (tag of areaTags(); track tag) {
+              <span class="area-chip">
+                <svg lucideMapPin class="chip-icon" aria-hidden="true"></svg>
+                <span>{{ tag }}</span>
+                <button
+                  type="button"
+                  class="chip-remove"
+                  [disabled]="!isDeliveryEnabled()"
+                  (click)="removeAreaTag(tag)"
+                  [attr.aria-label]="'Xóa ' + tag"
+                >
+                  <svg lucideX class="w-3 h-3" aria-hidden="true"></svg>
+                </button>
+              </span>
+            } @empty {
+              <span class="area-empty">Chưa giới hạn khu vực cụ thể.</span>
+            }
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CỘT PHẢI: BIỂU PHÍ & MÔ PHỎNG TRỰC TIẾP -->
+    <aside class="preview-card">
+      <header class="card-head">
+        <div class="card-head-left">
+          <span class="card-icon is-alt">
+            <svg lucideCalculator class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="card-title">Biểu phí dự kiến</h3>
+        </div>
+      </header>
+
+      <div class="card-body">
+        @if (!isDeliveryEnabled()) {
+          <div class="preview-off-box">
+            Chi nhánh đang tắt nhận đơn giao hàng trực tuyến.
+          </div>
+        } @else {
+          <div class="tier-list">
+            @for (tier of feeTiers(); track tier.label) {
+              <div class="tier-row">
+                <span class="tier-label">{{ tier.label }}</span>
+                <span class="tier-val">{{ formatVnd(tier.fee) }}</span>
+              </div>
+            }
+            @if (freeShipMinOrder() > 0) {
+              <div class="tier-row is-free">
+                <span class="tier-label">Đơn từ {{ formatVnd(freeShipMinOrder()) }}</span>
+                <span class="tier-val is-free-val">Miễn phí</span>
+              </div>
+            }
+          </div>
+
+          <div class="sim-box">
+            <div class="sim-head">Kiểm tra nhanh phí khách trả</div>
+            <div class="sim-inputs">
+              <label class="cfg-field">
+                <span class="cfg-label">Khoảng cách</span>
+                <div class="input-unit-box">
+                  <input
+                    type="number"
+                    min="0"
+                    step="0.5"
+                    class="cfg-input is-num"
+                    [ngModel]="previewDistanceKm()"
+                    (ngModelChange)="previewDistanceKm.set(+$event)"
+                  />
+                  <span class="unit-tag">km</span>
+                </div>
+              </label>
+
+              <label class="cfg-field">
+                <span class="cfg-label">Giá trị đơn</span>
+                <div class="input-unit-box">
+                  <input
+                    type="number"
+                    min="0"
+                    step="10000"
+                    class="cfg-input is-num"
+                    [ngModel]="previewOrderTotal()"
+                    (ngModelChange)="previewOrderTotal.set(+$event)"
+                  />
+                  <span class="unit-tag">VND</span>
+                </div>
+              </label>
+            </div>
+
+            <div class="sim-result" [class.is-out]="simulatedFee().outOfRange" [class.is-free]="simulatedFee().isFree">
+              <span class="sim-result-label">Phí giao hàng</span>
+              @if (simulatedFee().outOfRange) {
+                <span class="sim-result-val is-warn">Vượt quá {{ maxRadiusKm() }} km</span>
+              } @else if (simulatedFee().isFree) {
+                <span class="sim-result-val is-ok">0 VND (Miễn phí)</span>
+              } @else {
+                <span class="sim-result-val">{{ formatVnd(simulatedFee().fee) }}</span>
+              }
+            </div>
+          </div>
+        }
+      </div>
+    </aside>
+  </div>
+</div>

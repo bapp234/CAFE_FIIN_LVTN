@@ -18,9 +18,17 @@
       </button>
     </div>
 
-    <div class="kds-meta-pill">
-      <span class="meta-dot"></span>
-      <span>FIFO · Phiếu vào trước pha trước</span>
+    <div class="kds-toolbar-right">
+      @if (config.enableAutoKdsSimulation()) {
+        <div class="kds-sim-pill" title="Công tắc này được bật tại Web Admin · ERP · Thiết lập POS">
+          <span class="sim-dot"></span>
+          <span>Giả lập Barista tự pha: BẬT</span>
+        </div>
+      }
+      <div class="kds-meta-pill">
+        <span class="meta-dot"></span>
+        <span>FIFO · Đồng bộ SQL 3s</span>
+      </div>
     </div>
   </header>
 
@@ -41,6 +49,9 @@
                 <div class="kds-ticket-meta">#{{ order.orderCode }} · {{ order.createdAt }}</div>
               </div>
               <div class="kds-head-badges">
+                <span class="kds-elapsed-badge" [attr.data-level]="elapsedLevel(order)">
+                  {{ elapsedBadgeText(order) }}
+                </span>
                 <span class="kds-type-badge">{{ orderTypeLabel(order.orderType) }}</span>
                 <span class="kds-pay-badge" [class.paid]="order.paymentStatus === 'Paid'">
                   {{ order.paymentStatus === 'Paid' ? 'Đã trả' : 'Chưa thu' }}
@@ -94,10 +105,12 @@
                   Mở quầy thu tiền
                 </button>
               } @else if (order.fulfillmentStatus === 'Ready') {
-                <button type="button" class="kds-foot-btn kds-foot-complete"
-                  (click)="pos.completeOrderHandoff(order.clientOrderId)">
-                  Giao món & Trả thẻ
-                </button>
+                <div class="kds-ready-foot">
+                  <span class="kds-ready-status">Đã pha xong · Chờ thu ngân giao</span>
+                  <button type="button" class="kds-undo-btn" (click)="reopenOrderPreparing(order)">
+                    Hoàn tác
+                  </button>
+                </div>
               } @else {
                 <button type="button" class="kds-foot-btn kds-foot-bump" (click)="markOrderAllReady(order)">
                   Xong cả đơn

@@ -668,11 +668,26 @@ input[type='number'] {
 }
 
 .qr-code-frame {
-  width: 184px;
-  padding: 14px 10px;
+  width: 210px;
+  padding: 12px 10px;
   background-color: var(--color-trang);
   border: 2px solid var(--color-nau-dam);
   border-radius: var(--radius-sm);
+  text-align: center;
+}
+
+.qr-real-img {
+  width: 176px;
+  height: auto;
+  display: block;
+  margin: 0 auto 4px;
+  object-fit: contain;
+}
+
+.qr-bank-meta {
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
   text-align: center;
 }
 
@@ -693,12 +708,6 @@ input[type='number'] {
 .qr-ref {
   font-size: 0.72rem;
   color: var(--color-nau-xam);
-}
-
-.qr-bank-meta {
-  font-size: 0.76rem;
-  font-weight: 600;
-  color: var(--color-nau-dam);
 }
 
 .qr-verify-actions {
@@ -828,11 +837,19 @@ input[type='number'] {
 }
 
 .split-qr-box {
-  flex: 0 0 110px;
-  padding: 10px 8px;
+  flex: 0 0 116px;
+  padding: 8px;
   border: 1.5px solid var(--color-nau-dat);
-  background-color: var(--color-be);
+  background-color: var(--color-trang);
   text-align: center;
+}
+
+.split-qr-img {
+  width: 96px;
+  height: auto;
+  display: block;
+  margin: 0 auto;
+  object-fit: contain;
 }
 
 .split-qr-amt {

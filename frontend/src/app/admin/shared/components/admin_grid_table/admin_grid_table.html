@@ -187,7 +187,7 @@
                   [style.min-width.px]="appliedWidthPx"
                   [style.max-width.px]="appliedWidthPx"
                 >
-                  @if (cell.col.editable && cellTemplates()[cell.col.key]; as tpl) {
+                  @if (cell.col.editable !== false && cellTemplates()[cell.col.key]; as tpl) {
                     <ng-container
                       [ngTemplateOutlet]="tpl"
                       [ngTemplateOutletContext]="{
@@ -339,7 +339,10 @@
                 [checked]="isFilterOptionSelected(filterCol, opt)"
                 (change)="toggleFilterValue(filterCol, opt)"
               />
-              <span class="gt-filter-option-label" [title]="opt">{{ opt }}</span>
+              <span
+                class="gt-filter-option-label"
+                [title]="getFilterOptionLabel(filterCol, opt)"
+              >{{ getFilterOptionLabel(filterCol, opt) }}</span>
             </label>
           }
         }

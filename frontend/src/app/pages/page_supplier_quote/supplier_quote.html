@@ -11,11 +11,53 @@
     @if (isLoading()) {
       <div class="state-box">Đang tải phiếu yêu cầu báo giá...</div>
     } @else if (submitted()) {
-      <div class="state-box is-success">
+      <div class="state-box is-success receipt-box">
         <h2>Đã gửi báo giá thành công</h2>
-        <p>Cảm ơn <b>{{ supplierName() }}</b> đã phản hồi báo giá cho phiếu <b>{{ poCode() }}</b>.</p>
-        <p>Tổng cộng báo giá (gồm VAT): <b>{{ totals().totalAmount | number:'1.0-0' }} đ</b>.</p>
-        <p class="muted">Đường dẫn này đã được khóa tự động để đảm bảo bảo mật.</p>
+        <p>Cảm ơn <b>{{ supplierName() }}</b> đã phản hồi báo giá cho phiếu <b>{{ poCode() }}</b>{{ supplierQuoteCode() ? ' (Số BG: ' + supplierQuoteCode() + ')' : '' }}.</p>
+        @if (expectedDeliveryDate()) {
+          <p class="muted">Ngày giao dự kiến: <b>{{ formatDateVn(expectedDeliveryDate()) }}</b> · Địa điểm giao: Kho tổng Cà Phê Fiin (128 Nguyễn Du, Q.1, TP.HCM)</p>
+        }
+
+        <table class="quote-table receipt-table">
+          <thead>
+            <tr>
+              <th style="width: 38px">STT</th>
+              <th>Mặt hàng</th>
+              <th style="width: 65px">ĐVT</th>
+              <th style="width: 75px">SL</th>
+              <th style="width: 115px">Đơn giá</th>
+              <th style="width: 60px">VAT</th>
+              <th style="width: 120px">Thành tiền</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (it of items(); track it.poItemId; let idx = $index) {
+              <tr [class.is-unavail-row]="it.isUnavailable">
+                <td class="c">{{ idx + 1 }}</td>
+                <td class="l">
+                  <b>{{ it.itemName }}</b>
+                  @if (it.isUnavailable) { <div class="muted">Hết hàng: {{ it.unavailableReason }}</div> }
+                </td>
+                <td class="c">{{ it.unit }}</td>
+                <td class="r">{{ it.orderedQty | number:'1.0-2' }}</td>
+                <td class="r">{{ it.isUnavailable ? '—' : (it.unitPrice | number:'1.0-0') }}</td>
+                <td class="c">{{ it.isUnavailable ? '—' : (it.vatPercent + '%') }}</td>
+                <td class="r"><b>{{ lineTotal(it) | number:'1.0-0' }}</b></td>
+              </tr>
+            }
+          </tbody>
+          <tfoot>
+            <tr class="total-row">
+              <td colspan="6" class="r">TỔNG CỘNG BÁO GIÁ (GỒM VAT):</td>
+              <td class="r"><b>{{ totals().totalAmount | number:'1.0-0' }} đ</b></td>
+            </tr>
+          </tfoot>
+        </table>
+
+        <p class="muted">Đường dẫn báo giá này đã được khóa tự động sau khi gửi để đảm bảo bảo mật.</p>
+        <div class="receipt-actions no-print">
+          <button type="button" class="submit-btn" (click)="printQuoteReceipt()">In / Lưu bản sao báo giá</button>
+        </div>
       </div>
     } @else if (errorMessage() && items().length === 0) {
       <div class="state-box is-error">
@@ -25,10 +67,19 @@
     } @else {
       <section class="quote-body">
         <div class="title-block">
-          <h1>PHIẾU PHẢN HỒI BÁO GIÁ (QUOTATION)</h1>
+          <h1>PHIẾU PHẢN HỒI BÁO GIÁ</h1>
           <div>Mã yêu cầu: <b>{{ poCode() }}</b> · Kính gửi: <b>{{ supplierName() }}</b> {{ supplierTaxCode() ? '(MST: ' + supplierTaxCode() + ')' : '' }}</div>
+          <div class="rfq-info-pills">
+            <span>Địa điểm giao: <b>Kho tổng Cà Phê Fiin (128 Nguyễn Du, Q.1, TP.HCM)</b></span>
+            @if (requestedDeliveryDate()) {
+              <span>Ngày mong muốn nhận: <b>{{ formatDateVn(requestedDeliveryDate()) }}</b></span>
+            }
+            @if (expiresAt()) {
+              <span>Hạn báo giá: <b>{{ expiresAt() }}</b></span>
+            }
+          </div>
           @if (requestNotes()) {
-            <div class="muted">Ghi chú từ FiinCoffee: {{ requestNotes() }}</div>
+            <div class="muted">Ghi chú từ Cà Phê Fiin: {{ requestNotes() }}</div>
           }
         </div>
 
@@ -45,51 +96,85 @@
               <th style="width: 85px">Số lượng</th>
               <th style="width: 130px">Đơn giá chưa VAT (đ)</th>
               <th style="width: 110px">Thuế suất GTGT</th>
-              <th style="width: 130px">Thành tiền (gồm VAT)</th>
+              <th style="width: 125px">Thành tiền (gồm VAT)</th>
+              <th style="width: 112px">Tình trạng</th>
             </tr>
           </thead>
           <tbody>
             @for (it of items(); track it.poItemId; let idx = $index) {
-              <tr>
+              <tr [class.is-unavail-row]="it.isUnavailable">
                 <td class="c">{{ idx + 1 }}</td>
-                <td><b>{{ it.itemName }}</b></td>
+                <td>
+                  <b>{{ it.itemName }}</b>
+                  @if (it.isUnavailable) {
+                    <input
+                      type="text"
+                      class="q-input unavail-reason-input"
+                      placeholder="Lý do hết hàng / ngừng bán..."
+                      [(ngModel)]="it.unavailableReason"
+                      (ngModelChange)="touch()"
+                    />
+                  }
+                </td>
                 <td class="c">{{ it.unit }}</td>
                 <td class="r">{{ it.orderedQty | number:'1.0-2' }}</td>
                 <td>
-                  <input type="number" class="q-input r" min="0" [(ngModel)]="it.unitPrice" (ngModelChange)="touch()" placeholder="Nhập giá..." />
+                  <input
+                    type="number"
+                    class="q-input r"
+                    min="0"
+                    [disabled]="it.isUnavailable"
+                    [(ngModel)]="it.unitPrice"
+                    (ngModelChange)="touch()"
+                    [placeholder]="it.isUnavailable ? 'Hết hàng' : 'Nhập giá...'"
+                  />
                 </td>
                 <td>
-                  <select class="q-input" [ngModel]="it.taxRateId" (ngModelChange)="onTaxChange(idx, $event)">
+                  <select class="q-input" [disabled]="it.isUnavailable" [ngModel]="it.taxRateId" (ngModelChange)="onTaxChange(idx, $event)">
                     @for (t of taxRates(); track t.taxRateId) {
                       <option [ngValue]="t.taxRateId">{{ t.taxCode === 'KCT' ? 'KCT' : t.ratePercent + '%' }}</option>
                     }
                   </select>
                 </td>
                 <td class="r"><b>{{ lineTotal(it) | number:'1.0-0' }}</b></td>
+                <td class="c">
+                  <button
+                    type="button"
+                    class="unavail-btn"
+                    [class.is-active]="it.isUnavailable"
+                    (click)="toggleItemUnavailable(idx)"
+                  >
+                    {{ it.isUnavailable ? 'Khôi phục' : 'Báo hết hàng' }}
+                  </button>
+                </td>
               </tr>
             }
           </tbody>
           <tfoot>
             <tr>
-              <td colspan="6" class="r">Tổng tiền hàng (chưa VAT):</td>
+              <td colspan="7" class="r">Tổng tiền hàng (chưa VAT):</td>
               <td class="r"><b>{{ totals().subTotal | number:'1.0-0' }} đ</b></td>
             </tr>
             <tr>
-              <td colspan="6" class="r">Thuế GTGT:</td>
+              <td colspan="7" class="r">Thuế GTGT:</td>
               <td class="r"><b>{{ totals().taxAmount | number:'1.0-0' }} đ</b></td>
             </tr>
             <tr class="total-row">
-              <td colspan="6" class="r">TỔNG CỘNG THANH TOÁN:</td>
+              <td colspan="7" class="r">TỔNG CỘNG THANH TOÁN:</td>
               <td class="r"><b>{{ totals().totalAmount | number:'1.0-0' }} đ</b></td>
             </tr>
           </tfoot>
         </table>
 
+        <div class="audit-hint">
+          Lưu ý: Nếu mặt hàng tạm hết đợt này, bấm <b>Báo hết hàng</b> — dòng vẫn được giữ nguyên làm chứng từ đối chiếu (0 đ).
+        </div>
+
         <div class="words-line">Bằng chữ: <i>{{ totals().words }}</i></div>
 
         @if (totals().requiresNonCash) {
           <div class="tax-note">
-            Đơn hàng ≥ 5.000.000 đ (theo Luật Thuế GTGT 48/2024/QH15): Quý đối tác vui lòng điền thông tin tài khoản ngân hàng bên dưới để Cà Phê Fiin thực hiện thanh toán chuyển khoản.
+            Đơn hàng ≥ 5.000.000 đ (theo Luật Thuế GTGT 48/2024/QH15): Cà Phê Fiin sẽ thực hiện thanh toán chuyển khoản về tài khoản ngân hàng đã đăng ký bên dưới.
           </div>
         }
 
@@ -103,28 +188,43 @@
             <input type="date" class="q-input" [ngModel]="expectedDeliveryDate()" (ngModelChange)="expectedDeliveryDate.set($event)" />
           </div>
           <div>
-            <label>Ngân hàng nhận thanh toán</label>
-            <input type="text" class="q-input" placeholder="VD: Vietcombank" [ngModel]="bankName()" (ngModelChange)="bankName.set($event)" />
-          </div>
-          <div>
-            <label>Số tài khoản ngân hàng</label>
-            <input type="text" class="q-input" placeholder="Số TK..." [ngModel]="bankAccountNo()" (ngModelChange)="bankAccountNo.set($event)" />
-          </div>
-          <div>
-            <label>Chủ tài khoản</label>
-            <input type="text" class="q-input" placeholder="Tên công ty / chủ TK" [ngModel]="bankAccountHolder()" (ngModelChange)="bankAccountHolder.set($event)" />
-          </div>
-          <div>
             <label>Ghi chú giao hàng / điều khoản</label>
             <input type="text" class="q-input" placeholder="Thời gian giao, chiết khấu..." [ngModel]="supplierQuoteNote()" (ngModelChange)="supplierQuoteNote.set($event)" />
           </div>
         </div>
 
+        <div class="bank-readonly-box">
+          <div class="bank-readonly-head">
+            <b>Tài khoản nhận thanh toán đã đăng ký</b>
+            <span>(Khóa bảo mật — liên hệ Kế toán Cà Phê Fiin nếu cần thay đổi STK)</span>
+          </div>
+          <div class="bank-readonly-grid">
+            <div><small>Ngân hàng:</small> <b>{{ bankName() || 'Chưa đăng ký' }}</b></div>
+            <div><small>Số tài khoản:</small> <b>{{ bankAccountNo() || 'Chưa đăng ký' }}</b></div>
+            <div><small>Chủ tài khoản:</small> <b>{{ bankAccountHolder() || supplierName() }}</b></div>
+          </div>
+        </div>
+
         <div class="submit-row">
-          <button type="button" class="submit-btn" [disabled]="isSubmitting()" (click)="submitQuote()">
+          <button type="button" class="submit-btn" [disabled]="isSubmitting()" (click)="requestSubmitConfirm()">
             {{ isSubmitting() ? 'Đang gửi báo giá...' : 'Xác nhận & Gửi báo giá về Cà Phê Fiin' }}
           </button>
         </div>
+
+        @if (showConfirmBox()) {
+          <div class="confirm-overlay" (click)="showConfirmBox.set(false)">
+            <div class="confirm-dialog" (click)="$event.stopPropagation()">
+              <h3>Xác nhận gửi báo giá?</h3>
+              <p>
+                Sau khi gửi, tổng giá trị báo giá <b>{{ totals().totalAmount | number:'1.0-0' }} đ</b> sẽ được chuyển ngay cho Bộ phận Thu mua Cà Phê Fiin và <b>liên kết này sẽ khóa tự động</b> (không thể sửa lại).
+              </p>
+              <div class="confirm-actions">
+                <button type="button" class="btn-secondary" (click)="showConfirmBox.set(false)">Kiểm tra lại</button>
+                <button type="button" class="submit-btn" [disabled]="isSubmitting()" (click)="submitQuote()">Xác nhận gửi ngay</button>
+              </div>
+            </div>
+          </div>
+        }
       </section>
     }
   </div>

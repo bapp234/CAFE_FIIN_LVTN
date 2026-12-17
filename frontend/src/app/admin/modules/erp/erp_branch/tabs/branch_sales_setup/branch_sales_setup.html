@@ -1,0 +1,30 @@
+<div class="sales-tab-group" role="tablist" aria-label="Nhóm thiết lập bán hàng">
+  <button
+    type="button"
+    role="tab"
+    class="group-tab-btn"
+    [class.is-active]="activeGroup() === 'pos'"
+    [attr.aria-selected]="activeGroup() === 'pos'"
+    (click)="activeGroup.set('pos')"
+  >
+    Máy bán hàng
+  </button>
+  <button
+    type="button"
+    role="tab"
+    class="group-tab-btn"
+    [class.is-active]="activeGroup() === 'delivery'"
+    [attr.aria-selected]="activeGroup() === 'delivery'"
+    (click)="activeGroup.set('delivery')"
+  >
+    Thiết lập giao hàng
+  </button>
+</div>
+
+<div class="sales-tab-body">
+  @if (activeGroup() === 'pos') {
+    <app-branch-pos-panel />
+  } @else {
+    <app-branch-delivery-panel />
+  }
+</div>

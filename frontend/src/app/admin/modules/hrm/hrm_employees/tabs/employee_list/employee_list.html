@@ -71,6 +71,7 @@
     emptyTitle="Chưa có nhân viên nào"
     emptyDescription="Thử đổi từ khóa tìm kiếm hoặc thêm nhân viên mới."
     (rowClick)="onRowClick($event)"
+    (rowDblClick)="onRowDblClick($event)"
     (sortChange)="onSortChange($event)"
     (scrolledToBottom)="onScrollToBottom()"
   />
@@ -87,21 +88,6 @@
     (clear)="clearSelection()"
     (edit)="openEditEmployee()"
   >
-    <app-admin-button
-      actions
-      [title]="'Cho nghỉ việc ' + selectedEmployeeCodes().length + ' nhân sự đã chọn'"
-      [disabled]="selectedEmployeeCodes().length === 0 || isDeleting()"
-      bgColor="var(--color-do)"
-      textColor="var(--color-trang)"
-      (clicked)="openDeleteConfirm()"
-    >
-      <svg lucideTrash2 class="action-btn-icon" aria-hidden="true"></svg>
-      <span>{{
-        selectedEmployeeCodes().length <= 1
-          ? 'Cho nghỉ việc'
-          : 'Cho nghỉ việc [' + selectedEmployeeCodes().length + ']'
-      }}</span>
-    </app-admin-button>
     <app-admin-button
       actions
       [title]="'Xuất Excel cho ' + selectedEmployeeCodes().length + ' nhân sự đã chọn'"
@@ -128,20 +114,6 @@
   variant="primary"
   (confirm)="executeExportExcel()"
   (cancel)="isExportConfirmOpen.set(false)"
-/>
-
-<!-- MODAL: XÁC NHẬN CHO NGHỈ VIỆC -->
-<app-admin-modal
-  [isOpen]="isDeleteConfirmOpen()"
-  title="Xác nhận cho nghỉ việc"
-  [message]="selectedEmployeeCodes().length === 1
-    ? 'Chuyển nhân sự [' + selectedEmployeeCodes()[0] + '] sang trạng thái nghỉ việc?'
-    : 'Chuyển ' + selectedEmployeeCodes().length + ' nhân sự đã chọn sang trạng thái nghỉ việc?'"
-  confirmText="Xác nhận"
-  cancelText="Hủy"
-  variant="danger"
-  (confirm)="executeDeleteEmployees()"
-  (cancel)="isDeleteConfirmOpen.set(false)"
 />
 
 <!-- MODAL: TIẾN TRÌNH ĐỌC EXCEL -->

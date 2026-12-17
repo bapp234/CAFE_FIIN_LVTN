@@ -106,3 +106,47 @@ body {
     color: var(--color-do, #9b2d20);
     background-color: rgba(155, 45, 32, 0.08);
 }
+
+/* ==========================================================================
+   GLOBAL PRINT PORTAL (IN CHỨNG TỪ A4 SẠCH — KHÔNG DÍNH ADMIN SHELL)
+   ========================================================================== */
+#fiin-print-portal {
+    display: none;
+}
+
+@media print {
+    @page {
+        size: A4 portrait;
+        margin: 8mm;
+    }
+
+    html,
+    body.fiin-print-mode {
+        background: #ffffff !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    body.fiin-print-mode app-root {
+        display: none !important;
+    }
+
+    body.fiin-print-mode #fiin-print-portal {
+        display: block !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #ffffff !important;
+    }
+
+    body.fiin-print-mode #fiin-print-portal .a4-paper {
+        width: 100% !important;
+        max-width: none !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        background: #ffffff !important;
+    }
+}

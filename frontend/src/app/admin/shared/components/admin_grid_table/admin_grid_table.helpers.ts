@@ -50,6 +50,10 @@ export interface GridColumn {
   filterKey?: string;
   /** Danh sách tùy chọn lọc cố định; nếu bỏ trống bảng tự trích giá trị duy nhất từ dữ liệu cột. */
   filterOptions?: string[];
+  /** Nhãn hiển thị tiếng Việt cho từng giá trị lọc (vd: { VIP: 'Thượng Khách' }); mặc định lấy từ badgeMap hoặc giá trị gốc. */
+  filterOptionLabels?: Record<string, string>;
+  /** true: chỉ chọn 1 giá trị tại 1 thời điểm (phù hợp bộ lọc server-side đơn trị) và tự đóng menu sau khi chọn. */
+  filterSingle?: boolean;
   hidden?: boolean;
   mono?: boolean;
   bold?: boolean;
@@ -57,7 +61,7 @@ export interface GridColumn {
   tone?: GridTone;
   /** Tên trường trong dòng dữ liệu quy định tone riêng cho từng dòng. */
   toneKey?: string;
-  /** Hậu tố sau giá trị, vd: ' ₫/h'. Mặc định ' ₫' cho type 'currency'. */
+  /** Hậu tố sau giá trị, vd: ' VND/h'. Mặc định ' VND' cho type 'currency'. */
   suffix?: string;
   /** Dòng phụ nhỏ bên dưới giá trị chính (vd: "Vào làm: ..."). */
   subKey?: string;
@@ -221,12 +225,17 @@ export function buildGridCell(row: GridRow, col: ResolvedColumn): ViewCell {
 
 function formatGridValue(value: unknown, type: GridCellType, suffix: string | undefined): string {
   switch (type) {
+    case 'currency': {
+      const n = Number(value);
+      if (Number.isNaN(n)) return String(value);
+      const unit = suffix ?? ' VND';
+      return Math.round(n).toLocaleString('vi-VN', { maximumFractionDigits: 0 }) + unit;
+    }
     case 'number':
-    case 'currency':
     case 'percent': {
       const n = Number(value);
       if (Number.isNaN(n)) return String(value);
-      const unit = suffix ?? (type === 'currency' ? ' ₫' : type === 'percent' ? '%' : '');
+      const unit = suffix ?? (type === 'percent' ? '%' : '');
       return n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + unit;
     }
     case 'date':
@@ -271,8 +280,12 @@ export function getGridFilterValue(row: GridRow, col: ResolvedColumn): string {
 
 export function aggregateGridColumn(rows: GridRow[], col: ResolvedColumn): string {
   const nums = rows.map((r) => Number(r[col.key])).filter((n) => !Number.isNaN(n));
-  const unit = col.suffix ?? (col.type === 'currency' ? ' ₫' : col.type === 'percent' ? '%' : '');
-  const fmt = (n: number) => n.toLocaleString('vi-VN', { maximumFractionDigits: 2 }) + unit;
+  const isCurrency = col.type === 'currency';
+  const unit = col.suffix ?? (isCurrency ? ' VND' : col.type === 'percent' ? '%' : '');
+  const fmt = (n: number) =>
+    (isCurrency ? Math.round(n) : n).toLocaleString('vi-VN', {
+      maximumFractionDigits: isCurrency ? 0 : 2,
+    }) + unit;
 
   switch (col.summary) {
     case 'sum':

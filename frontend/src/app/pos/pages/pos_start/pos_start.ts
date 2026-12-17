@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
 import { PosApiService, PosBoundTerminalApiDto } from '../../shared/services/pos_api.service';
+import { PosConfigService } from '../../shared/services/pos_config.service';
 import { PosDesktopUpdaterService } from '../../shared/services/pos_desktop_updater.service';
 import { PosStateService } from '../../shared/services/pos_state.service';
 import { PosUpdateModalComponent } from '../../shared/components/pos_update_modal/pos_update_modal';
@@ -16,16 +17,27 @@ import { PosUpdateModalComponent } from '../../shared/components/pos_update_moda
 })
 export class PosStartComponent {
   readonly pos = inject(PosStateService);
+  readonly posConfig = inject(PosConfigService);
   readonly updater = inject(PosDesktopUpdaterService);
   private readonly posApi = inject(PosApiService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly step = signal<'checking' | 'activate' | 'pin' | 'open_shift'>('checking');
+  readonly activateMode = signal<'pair' | 'code'>('pair');
   readonly boundTerminal = signal<PosBoundTerminalApiDto | null>(null);
   readonly activationCode = signal('');
-  readonly deviceLabel = signal('');
+  readonly deviceLabel = signal(this.posApi.getMachineName());
   readonly isSubmitting = signal(false);
+
+  readonly machineName = signal(this.posApi.getMachineName());
+  readonly hardwareId = signal(this.posApi.getHardwareId());
+  readonly pairingCode = signal<string | null>(null);
+  readonly pairingExpiresAt = signal<number | null>(null);
+  readonly pairingCountdown = signal<string>('10:00');
+  readonly pairingStatus = signal<'idle' | 'requesting' | 'waiting' | 'expired' | 'rejected' | 'error'>('idle');
+  private pairingPollTimer: ReturnType<typeof setInterval> | null = null;
+  private pairingTickTimer: ReturnType<typeof setInterval> | null = null;
 
   readonly pinDigits = signal<string>('');
   readonly errorMessage = signal<string | null>(null);
@@ -65,6 +77,7 @@ export class PosStartComponent {
     this.destroyRef.onDestroy(() => {
       clearInterval(timer);
       this.clearCheckTimers();
+      this.stopPairingWatchers();
     });
   }
 
@@ -75,18 +88,173 @@ export class PosStartComponent {
       next: (res) => {
         const status = res?.data;
         if (status?.isActivated && status.terminal) {
+          this.stopPairingWatchers();
+          this.posApi.saveCachedTerminal(status.terminal);
           this.boundTerminal.set(status.terminal);
           this.pos.boundTerminal.set(status.terminal);
           this.pos.terminalLabel.set(`${status.terminal.terminalCode} · ${status.terminal.branchName}`);
+          this.pos.isOnline.set(true);
           this.step.set('pin');
         } else {
+          this.posApi.clearDeviceBindingLocal();
           this.boundTerminal.set(null);
+          this.pos.boundTerminal.set(null);
+          this.pos.terminalLabel.set('Chưa kích hoạt');
           this.step.set('activate');
+          if (this.activateMode() === 'pair') {
+            this.requestPairingCode();
+          }
+        }
+      },
+      error: (err) => {
+        const cached = this.posApi.getCachedTerminal();
+        const isNetworkOffline = err?.status === 0 || (typeof navigator !== 'undefined' && !navigator.onLine);
+        if (isNetworkOffline && cached) {
+          this.stopPairingWatchers();
+          this.boundTerminal.set(cached);
+          this.pos.boundTerminal.set(cached);
+          this.pos.terminalLabel.set(`${cached.terminalCode} · ${cached.branchName}`);
+          this.pos.isOnline.set(false);
+          this.pos.hydrateBootstrapFromOfflineCache();
+          this.pos.notify('Mất kết nối máy chủ — đang chạy Offline LAN bằng cấu hình đã lưu.', 'warning');
+          this.step.set('pin');
+          return;
+        }
+        this.pairingStatus.set('error');
+        this.errorMessage.set('Không thể kết nối máy chủ POS. Kiểm tra Backend API đang chạy.');
+        this.step.set('activate');
+      },
+    });
+  }
+
+  setActivateMode(mode: 'pair' | 'code'): void {
+    this.activateMode.set(mode);
+    this.errorMessage.set(null);
+    if (mode === 'pair') {
+      const st = this.pairingStatus();
+      if (!this.pairingCode() || st === 'idle' || st === 'expired' || st === 'rejected' || st === 'error') {
+        this.requestPairingCode();
+      }
+    } else {
+      this.stopPairingWatchers();
+    }
+  }
+
+  requestPairingCode(): void {
+    this.stopPairingWatchers();
+    this.errorMessage.set(null);
+    this.pairingStatus.set('requesting');
+    this.pairingCode.set(null);
+
+    this.posApi.createPairingRequest(this.hardwareId(), this.machineName()).subscribe({
+      next: (res) => {
+        const req = res?.data;
+        if (!req?.pairingCode) {
+          this.pairingStatus.set('error');
+          this.errorMessage.set('Phản hồi tạo mã ghép nối không hợp lệ.');
+          return;
+        }
+        this.pairingCode.set(req.pairingCode);
+        const parsedExp = Date.parse(req.expiresAt);
+        this.pairingExpiresAt.set(Number.isFinite(parsedExp) ? parsedExp : Date.now() + 10 * 60 * 1000);
+        this.pairingStatus.set('waiting');
+        this.updatePairingCountdown();
+        this.startPairingWatchers(req.pairingCode);
+      },
+      error: (err) => {
+        this.pairingStatus.set('error');
+        this.errorMessage.set(err?.error?.message || 'Không thể tạo mã ghép nối. Kiểm tra Backend API.');
+      },
+    });
+  }
+
+  private startPairingWatchers(code: string): void {
+    this.stopPairingWatchers();
+    this.pairingTickTimer = setInterval(() => this.updatePairingCountdown(), 1000);
+    this.pairingPollTimer = setInterval(() => this.pollPairingStatus(code), 2500);
+  }
+
+  private stopPairingWatchers(): void {
+    if (this.pairingPollTimer) {
+      clearInterval(this.pairingPollTimer);
+      this.pairingPollTimer = null;
+    }
+    if (this.pairingTickTimer) {
+      clearInterval(this.pairingTickTimer);
+      this.pairingTickTimer = null;
+    }
+  }
+
+  private updatePairingCountdown(): void {
+    const exp = this.pairingExpiresAt();
+    if (!exp) return;
+    const remainSec = Math.max(0, Math.floor((exp - Date.now()) / 1000));
+    const mm = String(Math.floor(remainSec / 60)).padStart(2, '0');
+    const ss = String(remainSec % 60).padStart(2, '0');
+    this.pairingCountdown.set(`${mm}:${ss}`);
+    if (remainSec <= 0 && this.pairingStatus() === 'waiting') {
+      this.stopPairingWatchers();
+      this.pairingStatus.set('expired');
+      this.errorMessage.set('Mã ghép nối đã hết hạn sau 10 phút. Bấm "Tạo mã ghép nối mới" để thử lại.');
+    }
+  }
+
+  private pollPairingStatus(code: string): void {
+    if (this.step() !== 'activate' || this.activateMode() !== 'pair') {
+      this.stopPairingWatchers();
+      return;
+    }
+    this.posApi.pollPairingResult(code, this.hardwareId()).subscribe({
+      next: (res) => {
+        const claim = res?.data;
+        if (!claim) return;
+        if (claim.status === 'Approved' && claim.deviceToken && claim.terminalId && claim.branchId) {
+          this.stopPairingWatchers();
+          this.posApi.saveDeviceToken(claim.deviceToken);
+          const terminal: PosBoundTerminalApiDto = {
+            terminalId: claim.terminalId,
+            branchId: claim.branchId,
+            branchCode: claim.branchCode ?? '',
+            branchName: claim.branchName ?? '',
+            terminalCode: claim.terminalCode ?? 'POS',
+            terminalName: claim.terminalName ?? 'Quầy POS',
+            terminalType: claim.terminalType ?? 'CASHIER',
+            deviceLabel: this.machineName(),
+            printerMode: claim.printerMode ?? 'USB',
+            printerAddress: claim.printerAddress,
+            paperSize: claim.paperSize ?? 'K80',
+            autoPrintReceipt: claim.autoPrintReceipt,
+            autoPrintSticker: claim.autoPrintSticker,
+            receiptWifiName: claim.receiptWifiName,
+            receiptWifiPassword: claim.receiptWifiPassword,
+            receiptFooterNote: claim.receiptFooterNote,
+            vietQrBankBin: claim.vietQrBankBin,
+            vietQrAccountNo: claim.vietQrAccountNo,
+            vietQrAccountName: claim.vietQrAccountName,
+            hardwareId: this.hardwareId(),
+            machineName: this.machineName(),
+            lastSyncedAt: new Date().toISOString(),
+            activatedAt: new Date().toISOString(),
+          };
+          this.posApi.saveCachedTerminal(terminal);
+          this.boundTerminal.set(terminal);
+          this.pos.boundTerminal.set(terminal);
+          this.pos.terminalLabel.set(`${terminal.terminalCode} · ${terminal.branchName}`);
+          this.pos.isOnline.set(true);
+          this.pos.notify(`Đã ghép nối thành công ${terminal.terminalCode} (${terminal.branchName}).`, 'success');
+          this.step.set('pin');
+        } else if (claim.status === 'Rejected') {
+          this.stopPairingWatchers();
+          this.pairingStatus.set('rejected');
+          this.errorMessage.set('Quản trị viên đã từ chối yêu cầu ghép nối này. Bấm tạo mã mới để gửi lại.');
+        } else if (claim.status === 'Expired') {
+          this.stopPairingWatchers();
+          this.pairingStatus.set('expired');
+          this.errorMessage.set('Mã ghép nối đã hết hạn. Bấm tạo mã mới để tiếp tục.');
         }
       },
       error: () => {
-        this.errorMessage.set('Không thể kết nối máy chủ POS. Kiểm tra Backend API đang chạy.');
-        this.step.set('activate');
+        // Bỏ qua lỗi mạng tạm thời trong lúc chờ Admin duyệt ghép nối
       },
     });
   }
@@ -94,13 +262,13 @@ export class PosStartComponent {
   submitActivation(): void {
     const code = this.activationCode().trim().toUpperCase();
     if (!code) {
-      this.errorMessage.set('Vui lòng nhập mã kích hoạt từ ERP -> Thiết bị & Kết nối POS.');
+      this.errorMessage.set('Vui lòng nhập mã kết nối 15 phút từ ERP · Thiết lập POS.');
       return;
     }
 
     this.isSubmitting.set(true);
     this.errorMessage.set(null);
-    const label = this.deviceLabel().trim() || 'Trình duyệt POS';
+    const label = this.deviceLabel().trim() || this.machineName();
 
     this.posApi.activateDevice(code, label).subscribe({
       next: (res) => {
@@ -110,16 +278,20 @@ export class PosStartComponent {
           this.errorMessage.set('Phản hồi kích hoạt không hợp lệ.');
           return;
         }
+        this.stopPairingWatchers();
+        this.posApi.saveDeviceToken(res?.data?.deviceToken);
+        this.posApi.saveCachedTerminal(terminal);
         this.boundTerminal.set(terminal);
         this.pos.boundTerminal.set(terminal);
         this.pos.terminalLabel.set(`${terminal.terminalCode} · ${terminal.branchName}`);
+        this.pos.isOnline.set(true);
         this.activationCode.set('');
         this.pos.notify(`Đã kích hoạt ${terminal.terminalCode} (${terminal.branchName}).`, 'success');
         this.step.set('pin');
       },
       error: (err) => {
         this.isSubmitting.set(false);
-        this.errorMessage.set(err?.error?.message || 'Mã kích hoạt không hợp lệ hoặc đã hết hạn.');
+        this.errorMessage.set(err?.error?.message || 'Mã kết nối không hợp lệ hoặc đã hết hạn.');
       },
     });
   }
@@ -219,10 +391,16 @@ export class PosStartComponent {
       error: (err) => {
         this.isSubmitting.set(false);
         if (err?.error?.code === 'DEVICE_NOT_ACTIVATED') {
+          this.posApi.clearDeviceBindingLocal();
           this.boundTerminal.set(null);
+          this.pos.boundTerminal.set(null);
+          this.pos.terminalLabel.set('Chưa kích hoạt');
           this.pinDigits.set('');
           this.errorMessage.set(err.error.message);
           this.step.set('activate');
+          if (this.activateMode() === 'pair') {
+            this.requestPairingCode();
+          }
           return;
         }
         this.triggerPinError(err?.error?.message || 'Mã PIN không hợp lệ. Vui lòng thử lại.');

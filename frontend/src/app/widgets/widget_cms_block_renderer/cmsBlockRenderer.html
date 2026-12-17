@@ -1,0 +1,358 @@
+<div #rendererRoot class="builder-page-stack">
+  @for (sec of visibleSections(); track sec.id) {
+    <section
+      class="builder-section"
+      [class.is-surface-be]="sec.settings.surface === 'be'"
+      [class.is-surface-be-card]="sec.settings.surface === 'be-card'"
+      [class.is-surface-trang]="sec.settings.surface === 'trang'"
+      [class.is-surface-nau-dam]="sec.settings.surface === 'nau-dam'"
+      [class.is-surface-xanh-dam]="sec.settings.surface === 'xanh-dam'"
+      [class.is-pad-none]="sec.settings.padding === 'none'"
+      [class.is-pad-sm]="sec.settings.padding === 'sm'"
+      [class.is-pad-md]="sec.settings.padding === 'md'"
+      [class.is-pad-lg]="sec.settings.padding === 'lg'"
+      [class.is-hero-md]="sec.settings.minHeight === 'hero-md'"
+      [class.is-hero-lg]="sec.settings.minHeight === 'hero-lg'"
+      [class.is-dark-section]="isDarkSection(sec)"
+      [class.is-preview-selectable]="isPreviewMode()"
+      [class.is-preview-selected]="isPreviewMode() && selectedSectionId() === sec.id && !selectedComponentId()"
+      [attr.data-section-key]="sec.id"
+      [attr.data-cms-motion]="sec.settings.motion || 'none'"
+      (click)="onSectionClick($event, sec.id)"
+    >
+      @if (sec.settings.backgroundImage) {
+        <img
+          class="section-bg-img"
+          [src]="resolveImage(sec.settings.backgroundImage)"
+          [alt]="sec.name"
+          loading="eager"
+        />
+        <div
+          class="section-bg-scrim"
+          [style.--scrim-alpha]="(sec.settings.overlayOpacity ?? 50) / 100"
+          aria-hidden="true"
+        ></div>
+      }
+
+      <div
+        class="section-inner"
+        [class.is-full-width]="sec.settings.fullWidth"
+        [class.layout-cols-2-equal]="sec.layout === 'cols-2-50-50'"
+        [class.layout-cols-2-wide-left]="sec.layout === 'cols-2-60-40'"
+        [class.layout-cols-2-wide-right]="sec.layout === 'cols-2-40-60'"
+        [class.layout-cols-3]="sec.layout === 'cols-3'"
+      >
+        @for (col of sec.columns; track col.id) {
+          <div class="section-column">
+            @for (comp of col.components; track comp.id) {
+              @if (comp.isVisible) {
+                <div
+                  class="builder-component-slot"
+                  [class.is-preview-comp]="isPreviewMode()"
+                  [class.is-preview-selected]="isPreviewMode() && selectedComponentId() === comp.id"
+                  (click)="onComponentClick($event, sec.id, comp.id)"
+                >
+                  @switch (comp.type) {
+                    @case ('HEADING') {
+                      <div
+                        class="cmp-heading-wrap"
+                        [class.align-center]="comp.props.align === 'center'"
+                        [class.align-right]="comp.props.align === 'right'"
+                        [class.tone-light]="comp.props.textColor === 'light'"
+                        [class.tone-dark]="comp.props.textColor === 'dark'"
+                        [class.tone-accent]="comp.props.textColor === 'accent'"
+                      >
+                        @if (comp.props.eyebrow) {
+                          <span class="cmp-eyebrow">{{ comp.props.eyebrow }}</span>
+                        }
+
+                        @if (comp.props.level === 'h1') {
+                          <h1 class="cmp-title-h1">
+                            <span>{{ comp.props.text }}</span>
+                            @if (comp.props.italicLine) {
+                              <em class="cmp-title-italic">{{ comp.props.italicLine }}</em>
+                            }
+                          </h1>
+                        } @else if (comp.props.level === 'h3') {
+                          <h3 class="cmp-title-h3">
+                            <span>{{ comp.props.text }}</span>
+                            @if (comp.props.italicLine) {
+                              <em class="cmp-title-italic">{{ comp.props.italicLine }}</em>
+                            }
+                          </h3>
+                        } @else {
+                          <h2 class="cmp-title-h2">
+                            <span>{{ comp.props.text }}</span>
+                            @if (comp.props.italicLine) {
+                              <em class="cmp-title-italic">{{ comp.props.italicLine }}</em>
+                            }
+                          </h2>
+                        }
+                      </div>
+                    }
+
+                    @case ('PARAGRAPH') {
+                      <p
+                        class="cmp-paragraph"
+                        [class.align-center]="comp.props.align === 'center'"
+                        [class.align-right]="comp.props.align === 'right'"
+                        [class.width-sm]="comp.props.maxWidth === 'sm'"
+                        [class.width-md]="comp.props.maxWidth === 'md'"
+                        [class.width-lg]="comp.props.maxWidth === 'lg'"
+                        [class.tone-light]="comp.props.textColor === 'light'"
+                        [class.tone-dark]="comp.props.textColor === 'dark'"
+                      >
+                        {{ comp.props.body }}
+                      </p>
+                    }
+
+                    @case ('BUTTON_GROUP') {
+                      <div
+                        class="cmp-btn-group"
+                        [class.align-center]="comp.props.align === 'center'"
+                        [class.align-right]="comp.props.align === 'right'"
+                      >
+                        @if (comp.props.primaryLabel) {
+                          <a
+                            class="cmp-btn-primary"
+                            [class.tone-xanh]="comp.props.primaryTone === 'xanh-dam'"
+                            [class.tone-trang]="comp.props.primaryTone === 'trang'"
+                            [routerLink]="comp.props.primaryLink || '/san-pham'"
+                          >
+                            <span>{{ comp.props.primaryLabel }}</span>
+                            <svg lucideArrowRight [size]="15" aria-hidden="true"></svg>
+                          </a>
+                        }
+                        @if (comp.props.secondaryLabel) {
+                          <a
+                            class="cmp-btn-secondary"
+                            [routerLink]="comp.props.secondaryLink || '/home'"
+                          >
+                            <span>{{ comp.props.secondaryLabel }}</span>
+                          </a>
+                        }
+                      </div>
+                    }
+
+                    @case ('IMAGE_FRAME') {
+                      <figure class="cmp-image-figure">
+                        <div
+                          class="cmp-image-box"
+                          [class.ratio-16-9]="comp.props.aspectRatio === '16/9'"
+                          [class.ratio-4-3]="comp.props.aspectRatio === '4/3'"
+                          [class.ratio-1-1]="comp.props.aspectRatio === '1/1'"
+                          [class.ratio-3-4]="comp.props.aspectRatio === '3/4'"
+                        >
+                          @if (comp.props.imageUrl) {
+                            <img
+                              class="cmp-image-el"
+                              [class.fit-contain]="comp.props.objectFit === 'contain'"
+                              [src]="resolveImage(comp.props.imageUrl)"
+                              [alt]="comp.props.alt || 'Hình ảnh Cà Phê Fiin'"
+                              loading="lazy"
+                            />
+                          } @else {
+                            <div class="cmp-image-empty">
+                              <svg lucideCoffee [size]="28" aria-hidden="true"></svg>
+                            </div>
+                          }
+                        </div>
+                        @if (comp.props.caption) {
+                          <figcaption class="cmp-image-caption">{{ comp.props.caption }}</figcaption>
+                        }
+                      </figure>
+                    }
+
+                    @case ('TRUST_BAR') {
+                      <div
+                        class="cmp-trust-bar"
+                        [class.align-center]="comp.props.align === 'center'"
+                      >
+                        @for (item of comp.props.items || []; track $index) {
+                          <span class="cmp-trust-item">
+                            <svg lucideCheckCircle2 [size]="14" aria-hidden="true"></svg>
+                            <span>{{ item }}</span>
+                          </span>
+                        }
+                      </div>
+                    }
+
+                    @case ('MARQUEE') {
+                      <div class="cmp-marquee-strip" aria-label="Thông điệp thương hiệu">
+                        <div class="cmp-marquee-track">
+                          <div class="cmp-marquee-group">
+                            @for (item of comp.props.items || []; track $index) {
+                              <span class="cmp-marquee-item">
+                                <svg lucideSparkles [size]="13" aria-hidden="true"></svg>
+                                <span>{{ item }}</span>
+                              </span>
+                            }
+                          </div>
+                          <div class="cmp-marquee-group" aria-hidden="true">
+                            @for (item of comp.props.items || []; track $index) {
+                              <span class="cmp-marquee-item">
+                                <svg lucideSparkles [size]="13" aria-hidden="true"></svg>
+                                <span>{{ item }}</span>
+                              </span>
+                            }
+                          </div>
+                        </div>
+                      </div>
+                    }
+
+                    @case ('DIVIDER') {
+                      <hr
+                        class="cmp-divider"
+                        [class.is-dashed]="comp.props.style === 'dashed'"
+                        [class.is-space]="comp.props.style === 'space'"
+                      />
+                    }
+
+                    @case ('PRODUCT_MENU') {
+                      <div class="cmp-menu-block">
+                        <header class="cmp-menu-header">
+                          <div class="cmp-menu-heading">
+                            @if (comp.props.eyebrow) {
+                              <span class="cmp-eyebrow">{{ comp.props.eyebrow }}</span>
+                            }
+                            @if (comp.props.title) {
+                              <h2 class="cmp-title-h2">{{ comp.props.title }}</h2>
+                            }
+                            @if (comp.props.subtitle) {
+                              <p class="cmp-menu-subtitle">{{ comp.props.subtitle }}</p>
+                            }
+                          </div>
+
+                          @if (comp.props.showCategoryTabs !== false) {
+                            <div class="cmp-menu-tabs" role="tablist" aria-label="Lọc danh mục thực đơn">
+                              @for (tab of defaultMenuTabs; track tab.key) {
+                                <button
+                                  type="button"
+                                  role="tab"
+                                  class="cmp-menu-tab-btn"
+                                  [class.is-active]="getActiveMenuTab(comp.id) === tab.key"
+                                  [attr.aria-selected]="getActiveMenuTab(comp.id) === tab.key"
+                                  (click)="setActiveMenuTab(comp.id, tab.key)"
+                                >
+                                  {{ tab.label }}
+                                </button>
+                              }
+                            </div>
+                          }
+                        </header>
+
+                        @if (getFilteredProducts(comp).length > 0) {
+                          <div
+                            class="cmp-product-grid"
+                            [class.grid-cols-2]="comp.props.columns === 2"
+                            [class.grid-cols-3]="comp.props.columns === 3"
+                            [class.grid-cols-4]="!comp.props.columns || comp.props.columns === 4"
+                          >
+                            @for (item of getFilteredProducts(comp); track item.id) {
+                              <article class="cmp-product-card" data-cms-stagger-item>
+                                <button
+                                  type="button"
+                                  class="cmp-product-media-btn"
+                                  (click)="selectProduct.emit(item)"
+                                  [attr.aria-label]="'Xem chi tiết ' + item.name"
+                                >
+                                  @if (item.badge) {
+                                    <span class="cmp-product-badge">{{ item.badge }}</span>
+                                  }
+                                  <div class="cmp-product-frame">
+                                    @if (item.image) {
+                                      <img
+                                        class="cmp-product-img"
+                                        [src]="item.image"
+                                        [alt]="item.name"
+                                        width="320"
+                                        height="320"
+                                        loading="lazy"
+                                      />
+                                    } @else {
+                                      <svg lucideCoffee [size]="30" class="cmp-product-placeholder"></svg>
+                                    }
+                                  </div>
+                                </button>
+
+                                <div class="cmp-product-body">
+                                  <h3 class="cmp-product-name">{{ item.name }}</h3>
+                                  <div class="cmp-product-footer">
+                                    <strong class="cmp-product-price">{{ formatPrice(item.price) }}</strong>
+                                    <button
+                                      type="button"
+                                      class="cmp-product-add-btn"
+                                      (click)="selectProduct.emit(item)"
+                                      [attr.aria-label]="'Thêm ' + item.name"
+                                    >
+                                      <svg lucidePlus [size]="14" aria-hidden="true"></svg>
+                                      <span>Thêm</span>
+                                    </button>
+                                  </div>
+                                </div>
+                              </article>
+                            }
+                          </div>
+                        } @else {
+                          <div class="cmp-menu-empty">
+                            <svg lucideCoffee [size]="22" aria-hidden="true"></svg>
+                            <span>Chưa có món phù hợp trong danh mục này.</span>
+                          </div>
+                        }
+                      </div>
+                    }
+
+                    @case ('VOUCHER_LIST') {
+                      <div class="cmp-voucher-wrap">
+                        @if (comp.props.title || comp.props.eyebrow) {
+                          <header class="cmp-voucher-header">
+                            @if (comp.props.eyebrow) {
+                              <span class="cmp-eyebrow">{{ comp.props.eyebrow }}</span>
+                            }
+                            @if (comp.props.title) {
+                              <h2 class="cmp-title-h2">{{ comp.props.title }}</h2>
+                            }
+                            @if (comp.props.subtitle) {
+                              <p class="cmp-menu-subtitle">{{ comp.props.subtitle }}</p>
+                            }
+                          </header>
+                        }
+                        <app-widget-home-vouchers
+                          [vouchers]="vouchers()"
+                          (copyVoucher)="copyVoucher.emit($event)"
+                        />
+                      </div>
+                    }
+
+                    @case ('PAIRING_COMBO') {
+                      <app-widget-home-pairing
+                        [sectionId]="'banh-mi-que'"
+                        [heroImage]="resolveImage(comp.props.heroImage)"
+                        [foodItems]="pastryProducts()"
+                        [drinkOptions]="drinkProducts().slice(0, 3)"
+                        (selectSingleProduct)="selectProduct.emit($event)"
+                        (addComboToCart)="addPairingCombo.emit($event)"
+                      />
+                    }
+
+                    @case ('ARTICLE_FEED') {
+                      <app-widget-landing-news />
+                    }
+
+                    @case ('NEWSLETTER_BOX') {
+                      <app-widget-landing-newsletter />
+                    }
+                  }
+                </div>
+              }
+            }
+
+            @if (isPreviewMode() && col.components.length === 0) {
+              <div class="preview-empty-col">Cột trống — thêm Component ở bảng bên trái</div>
+            }
+          </div>
+        }
+      </div>
+    </section>
+  }
+</div>

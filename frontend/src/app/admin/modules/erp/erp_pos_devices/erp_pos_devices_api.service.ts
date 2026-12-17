@@ -25,9 +25,20 @@ export interface ErpPosTerminalDto {
   activationExpiresAt: string | null;
   printerMode: 'Browser' | 'WebView2EscPos' | 'NetworkRaw' | string;
   printerAddress: string | null;
+  paperSize: 'K80' | 'K58' | string;
+  autoPrintReceipt: boolean;
+  autoPrintSticker: boolean;
+  receiptWifiName: string | null;
+  receiptWifiPassword: string | null;
+  receiptFooterNote: string | null;
   vietQrBankBin: string | null;
   vietQrAccountNo: string | null;
   vietQrAccountName: string | null;
+  hardwareId: string | null;
+  machineName: string | null;
+  appVersion: string | null;
+  lastIpAddress: string | null;
+  lastSyncedAt: string | null;
   createdAt: string;
 }
 
@@ -39,10 +50,28 @@ export interface ErpUpsertTerminalRequest {
   terminalType: string;
   printerMode: string;
   printerAddress?: string | null;
+  paperSize?: 'K80' | 'K58';
+  autoPrintReceipt?: boolean;
+  autoPrintSticker?: boolean;
+  receiptWifiName?: string | null;
+  receiptWifiPassword?: string | null;
+  receiptFooterNote?: string | null;
   vietQrBankBin?: string | null;
   vietQrAccountNo?: string | null;
   vietQrAccountName?: string | null;
   isActive: boolean;
+}
+
+export interface ErpPosPairingRequestDto {
+  pairingRequestId: number;
+  pairingCode: string;
+  hardwareId: string;
+  machineName: string;
+  appVersion: string | null;
+  ipAddress: string | null;
+  status: string;
+  expiresAt: string;
+  createdAt: string;
 }
 
 export interface ErpActivationCodeResult {
@@ -61,6 +90,7 @@ export interface ErpPosStoreConfigRow {
   enableFloorMap: boolean;
   allowMultiOrderPerTable: boolean;
   enableKds: boolean;
+  enableAutoKdsSimulation?: boolean;
   storeTaxCode: string;
   invoiceSeries: string;
 }
@@ -100,6 +130,12 @@ export class ErpPosDevicesApiService {
     });
   }
 
+  deleteTerminal(terminalId: number): Observable<ErpApiResponse<unknown>> {
+    return this.http.delete<ErpApiResponse<unknown>>(`${this.baseUrl}/terminals/${terminalId}`, {
+      withCredentials: true,
+    });
+  }
+
   generateActivationCode(
     terminalId: number,
     revokeExisting = true,
@@ -119,6 +155,28 @@ export class ErpPosDevicesApiService {
     );
   }
 
+  getPendingPairingRequests(): Observable<ErpApiResponse<ErpPosPairingRequestDto[]>> {
+    return this.http.get<ErpApiResponse<ErpPosPairingRequestDto[]>>(`${this.baseUrl}/pairing/pending`, {
+      withCredentials: true,
+    });
+  }
+
+  approvePairingRequest(pairingRequestId: number, terminalId: number): Observable<ErpApiResponse<unknown>> {
+    return this.http.post<ErpApiResponse<unknown>>(
+      `${this.baseUrl}/pairing/${pairingRequestId}/approve`,
+      { terminalId },
+      { withCredentials: true },
+    );
+  }
+
+  rejectPairingRequest(pairingRequestId: number): Observable<ErpApiResponse<unknown>> {
+    return this.http.post<ErpApiResponse<unknown>>(
+      `${this.baseUrl}/pairing/${pairingRequestId}/reject`,
+      {},
+      { withCredentials: true },
+    );
+  }
+
   getStoreConfigs(branchId?: number | null): Observable<ErpApiResponse<ErpPosStoreConfigRow[]>> {
     let params = new HttpParams();
     if (branchId && branchId > 0) params = params.set('branchId', branchId);
@@ -130,7 +188,12 @@ export class ErpPosDevicesApiService {
 
   updateBranchStoreConfig(
     branchId: number,
-    payload: { enableFloorMap: boolean; allowMultiOrderPerTable: boolean; enableKds: boolean },
+    payload: {
+      enableFloorMap: boolean;
+      allowMultiOrderPerTable: boolean;
+      enableKds: boolean;
+      enableAutoKdsSimulation?: boolean;
+    },
   ): Observable<ErpApiResponse<unknown>> {
     return this.http.put<ErpApiResponse<unknown>>(
       `${this.baseUrl}/store-configs/${branchId}`,

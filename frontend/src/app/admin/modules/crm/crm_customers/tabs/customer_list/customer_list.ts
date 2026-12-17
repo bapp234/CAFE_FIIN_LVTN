@@ -1,16 +1,15 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
   GridColumn,
+  GridColumnFilters,
   GridRow,
+  GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -39,7 +38,6 @@ interface FilterOptionsResponse {
     LucideDownload,
     LucideRotateCcw,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
   ],
@@ -67,30 +65,88 @@ export class CustomerListTab implements OnInit {
   readonly hasMore = signal(true);
   readonly isExporting = signal(false);
 
-  readonly columns: GridColumn[] = [
-    { key: 'customerCode', label: 'Mã KH', type: 'code', width: '125px' },
-    { key: 'fullName', label: 'Họ tên khách hàng', minWidth: '180px', bold: true },
-    { key: 'phoneNumber', label: 'Số điện thoại', width: '130px', mono: true },
-    { key: 'email', label: 'Email', minWidth: '190px' },
-    {
-      key: 'membershipTier',
-      label: 'Hạng',
-      type: 'badge',
-      width: '135px',
-      align: 'center',
-      badgeMap: {
-        Standard: { label: 'Đồng Điệu', variant: 'neutral' },
-        Silver: { label: 'Hạng Bạc', variant: 'info' },
-        Gold: { label: 'Hạng Vàng', variant: 'warning' },
-        VIP: { label: 'Thượng Khách', variant: 'success' },
+  readonly columns = computed<GridColumn[]>(() => {
+    const provinces = this.provinceOptions().filter((o) => !!o.value);
+    const provinceLabels: Record<string, string> = {};
+    for (const p of provinces) provinceLabels[p.value] = p.label;
+
+    const segments = this.segmentOptions().filter((o) => !!o.value);
+    const segmentLabels: Record<string, string> = {};
+    for (const s of segments) segmentLabels[s.value] = s.label;
+
+    return [
+      { key: 'customerCode', label: 'Mã KH', type: 'code', width: '125px' },
+      { key: 'fullName', label: 'Họ tên khách hàng', minWidth: '180px', bold: true },
+      { key: 'phoneNumber', label: 'Số điện thoại', width: '130px', mono: true },
+      { key: 'email', label: 'Email', minWidth: '190px' },
+      {
+        key: 'membershipTier',
+        label: 'Hạng',
+        type: 'badge',
+        width: '140px',
+        align: 'center',
+        filterable: true,
+        filterSingle: true,
+        filterOptions: ['Standard', 'Silver', 'Gold', 'VIP'],
+        badgeMap: {
+          Standard: { label: 'Đồng Điệu', variant: 'neutral' },
+          Silver: { label: 'Hạng Bạc', variant: 'info' },
+          Gold: { label: 'Hạng Vàng', variant: 'warning' },
+          VIP: { label: 'Thượng Khách', variant: 'success' },
+        },
       },
-    },
-    { key: 'loyaltyPoints', label: 'Điểm Fiin', type: 'number', align: 'right', width: '110px' },
-    { key: 'totalOrders', label: 'Số đơn', type: 'number', align: 'right', width: '95px' },
-    { key: 'totalSpent', label: 'Tổng chi tiêu', type: 'currency', align: 'right', width: '140px' },
-    { key: 'defaultAddress', label: 'Địa chỉ mặc định', minWidth: '240px' },
-    { key: 'createdAt', label: 'Ngày tham gia', type: 'date', width: '125px', align: 'center' },
-  ];
+      { key: 'loyaltyPoints', label: 'Điểm Fiin', type: 'number', align: 'right', width: '110px' },
+      {
+        key: 'totalOrders',
+        label: 'Số đơn',
+        type: 'number',
+        align: 'right',
+        width: '105px',
+        filterable: true,
+        filterKey: 'segment',
+        filterSingle: true,
+        filterOptions: segments.length ? segments.map((s) => s.value) : ['new', 'loyal', 'high_spend'],
+        filterOptionLabels: Object.keys(segmentLabels).length
+          ? segmentLabels
+          : {
+              new: 'Khách mới (0 đơn)',
+              loyal: 'Thân thiết (>= 3 đơn)',
+              high_spend: 'Chi tiêu cao (>= 500k)',
+            },
+      },
+      { key: 'totalSpent', label: 'Tổng chi tiêu', type: 'currency', align: 'right', width: '140px' },
+      {
+        key: 'defaultAddress',
+        label: 'Địa chỉ mặc định',
+        minWidth: '240px',
+        filterable: provinces.length > 0,
+        filterKey: 'provinceId',
+        filterSingle: true,
+        filterOptions: provinces.map((p) => p.value),
+        filterOptionLabels: provinceLabels,
+      },
+      {
+        key: 'createdAt',
+        label: 'Ngày tham gia',
+        type: 'date',
+        width: '135px',
+        align: 'center',
+        sortable: true,
+      },
+    ];
+  });
+
+  readonly activeTableFilters = computed<GridColumnFilters>(() => {
+    const map: GridColumnFilters = {};
+    if (this.tierFilter()) map['membershipTier'] = [this.tierFilter()];
+    if (this.segmentFilter()) map['segment'] = [this.segmentFilter()];
+    if (this.provinceFilter()) map['provinceId'] = [this.provinceFilter()];
+    return map;
+  });
+
+  readonly activeSortOrder = computed<'asc' | 'desc'>(() =>
+    this.joinOrderFilter() === 'oldest' ? 'asc' : 'desc',
+  );
 
   ngOnInit(): void {
     void this.loadFilterOptions();
@@ -117,6 +173,26 @@ export class CustomerListTab implements OnInit {
   }
 
   onFilterChange(): void {
+    void this.refreshTab();
+  }
+
+  onTableFilterChange(filters: GridColumnFilters): void {
+    this.tierFilter.set(filters['membershipTier']?.[0] ?? '');
+    this.segmentFilter.set(filters['segment']?.[0] ?? '');
+    this.provinceFilter.set(filters['provinceId']?.[0] ?? '');
+    void this.refreshTab();
+  }
+
+  onTableSortChange(sort: GridSort): void {
+    this.joinOrderFilter.set(sort.order === 'asc' ? 'oldest' : 'newest');
+    void this.refreshTab();
+  }
+
+  resetFiltersAndRefresh(): void {
+    this.tierFilter.set('');
+    this.segmentFilter.set('');
+    this.provinceFilter.set('');
+    this.joinOrderFilter.set('newest');
     void this.refreshTab();
   }
 

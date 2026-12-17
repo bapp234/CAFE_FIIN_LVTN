@@ -1,19 +1,12 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
-    <app-admin-combo-box
-      [options]="txOptions"
-      [value]="txTypeFilter()"
-      width="13rem"
-      (valueChange)="txTypeFilter.set($event); refreshTab()"
-      ariaLabel="Lọc theo loại giao dịch"
-    />
     <app-admin-button title="Làm mới" (clicked)="refreshTab()">
       <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
-    <span class="count-badge">Tổng GD: <b>{{ rows().length }}</b></span>
+    <span class="count-badge">Tổng giao dịch: <b>{{ rows().length }}</b></span>
     <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportExcel()">
       <svg lucideDownload aria-hidden="true"></svg>
       <span>Xuất Excel</span>
@@ -30,6 +23,7 @@
     [loading]="isLoading()"
     [showIndex]="true"
     indexLabel="STT"
+    [clientSort]="true"
     [frozenCount]="3"
   />
 </div>

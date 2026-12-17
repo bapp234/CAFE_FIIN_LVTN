@@ -1,10 +1,17 @@
 @reference "../../../../../../../styles.css";
 
-:host {
+:host(app-shift-schedule) {
   display: flex;
   flex-direction: column;
   flex: 1;
   min-height: 0;
+  width: 100%;
+}
+
+:host(app-shift-schedule-toolbar),
+:host(app-shift-schedule-bulk-bar) {
+  display: block;
+  flex: 0 0 auto;
   width: 100%;
 }
 

@@ -58,6 +58,8 @@ export interface DbCartItemDto {
   cartItemId: number;
   variantId: number;
   productId: number;
+  categoryId: number;
+  productType: string;
   productName: string;
   imageUrl: string;
   sizeName: string;
@@ -97,6 +99,50 @@ export interface AvailableVoucherDto {
 export interface VoucherWalletDto {
   myVouchers: CustomerVoucherDto[];
   availableVouchers: AvailableVoucherDto[];
+}
+
+export interface PublicMembershipVoucherDto {
+  voucherId: number;
+  voucherCode: string;
+  voucherName: string;
+  description: string | null;
+  discountType: string;
+  discountValue: number;
+  maxDiscountAmount: number | null;
+  minOrderAmount: number;
+  pointsCost: number;
+  usageLimit: number | null;
+  usedCount: number;
+  startAt: string | null;
+  endAt: string | null;
+}
+
+export interface PublicLoyaltyRuleDto {
+  ruleId: number;
+  ruleCode: string;
+  ruleName: string;
+  ruleType: string;
+  earnAmountPerPoint: number;
+  pointsPerStep: number;
+  multiplier: number;
+  minOrderAmount: number;
+  redeemValuePerPoint: number;
+  startDate: string | null;
+  endDate: string | null;
+  isDefault: boolean;
+}
+
+export interface PublicMembershipStatsDto {
+  totalMembers: number;
+  eliteMembers: number;
+  activeVouchers: number;
+  totalVouchersUsed: number;
+}
+
+export interface PublicMembershipOverviewDto {
+  vouchers: PublicMembershipVoucherDto[];
+  rules: PublicLoyaltyRuleDto[];
+  stats: PublicMembershipStatsDto;
 }
 
 export interface CustomerOrderDto {
@@ -145,6 +191,30 @@ export class CustomerOrderService {
   readonly cartSubtotal = computed(() =>
     this.cartItems().reduce((sum, item) => sum + item.lineTotal, 0)
   );
+
+  /** Tự động tính ưu đãi Combo Tự Chọn (Hướng B): ghép 1 Nước lẻ (Cat 1..4) + 1 Bánh lẻ (Cat 5) -> giảm 10.000đ/cặp. */
+  readonly cartPairStats = computed(() => {
+    let drinkQty = 0;
+    let pastryQty = 0;
+    for (const item of this.cartItems()) {
+      if ((item.productType || '').toUpperCase() === 'COMBO') continue;
+      if (item.categoryId >= 1 && item.categoryId <= 4) drinkQty += item.quantity;
+      else if (item.categoryId === 5) pastryQty += item.quantity;
+    }
+    const pairCount = Math.min(drinkQty, pastryQty);
+    const pairDiscount = pairCount * 10000;
+    let hint: string | null = null;
+    if (drinkQty > pastryQty) {
+      hint = 'Thêm 1 Bánh ngọt bất kỳ để tự động giảm 10.000đ/cặp!';
+    } else if (pastryQty > drinkQty) {
+      hint = 'Thêm 1 Đồ uống bất kỳ để tự động giảm 10.000đ/cặp!';
+    }
+    return { drinkQty, pastryQty, pairCount, pairDiscount, hint };
+  });
+
+  readonly cartPairCount = computed(() => this.cartPairStats().pairCount);
+  readonly cartPairDiscount = computed(() => this.cartPairStats().pairDiscount);
+  readonly cartPairHint = computed(() => this.cartPairStats().hint);
 
   openCart(): void {
     this.isCartOpen.set(true);
@@ -281,6 +351,8 @@ export class CustomerOrderService {
         cartItemId: Number(pick(r, 'cartItemId', 'CartItemId', 0)),
         variantId: Number(pick(r, 'variantId', 'VariantId', 0)),
         productId: Number(pick(r, 'productId', 'ProductId', 0)),
+        categoryId: Number(pick(r, 'categoryId', 'CategoryId', 0)),
+        productType: String(pick(r, 'productType', 'ProductType', 'STANDARD')),
         productName: String(pick(r, 'productName', 'ProductName', '')),
         imageUrl: (() => {
           const rawImg = String(pick(r, 'imageUrl', 'ImageUrl', '')).trim();
@@ -365,12 +437,62 @@ export class CustomerOrderService {
       discountValue: Number(pick(r, 'discountValue', 'DiscountValue', 0)),
       minOrderAmount: Number(pick(r, 'minOrderAmount', 'MinOrderAmount', 0)),
       maxDiscountAmount: pick<number | null>(r, 'maxDiscountAmount', 'MaxDiscountAmount', null),
-      pointsRequired: Number(pick(r, 'pointsRequired', 'PointsRequired', 0)),
-      endDate: pick<string | null>(r, 'endDate', 'EndDate', null),
+      pointsRequired: Number(pick(r, 'pointsRequired', 'PointsRequired', pick(r, 'pointsCost', 'PointsCost', 0))),
+      endDate: pick<string | null>(r, 'endDate', 'EndDate', pick<string | null>(r, 'endAt', 'EndAt', null)),
     }));
     const result = { myVouchers, availableVouchers };
     this.wallet.set(result);
     return result;
+  }
+
+  async loadPublicMembershipOverview(): Promise<PublicMembershipOverviewDto> {
+    const res = await firstValueFrom(
+      this.http.get<{ data: Record<string, unknown> }>(`${API_BASE}/membership/overview`)
+    );
+    const raw = (res.data || {}) as Record<string, unknown>;
+    const rawVouchers = (raw['vouchers'] ?? raw['Vouchers'] ?? []) as Record<string, unknown>[];
+    const rawRules = (raw['rules'] ?? raw['Rules'] ?? []) as Record<string, unknown>[];
+    const rawStats = (raw['stats'] ?? raw['Stats'] ?? {}) as Record<string, unknown>;
+
+    const vouchers: PublicMembershipVoucherDto[] = rawVouchers.map((r) => ({
+      voucherId: Number(pick(r, 'voucherId', 'VoucherId', 0)),
+      voucherCode: String(pick(r, 'voucherCode', 'VoucherCode', '')),
+      voucherName: String(pick(r, 'voucherName', 'VoucherName', '')),
+      description: pick<string | null>(r, 'description', 'Description', null),
+      discountType: String(pick(r, 'discountType', 'DiscountType', 'FixedAmount')),
+      discountValue: Number(pick(r, 'discountValue', 'DiscountValue', 0)),
+      maxDiscountAmount: pick<number | null>(r, 'maxDiscountAmount', 'MaxDiscountAmount', null),
+      minOrderAmount: Number(pick(r, 'minOrderAmount', 'MinOrderAmount', 0)),
+      pointsCost: Number(pick(r, 'pointsCost', 'PointsCost', 0)),
+      usageLimit: pick<number | null>(r, 'usageLimit', 'UsageLimit', null),
+      usedCount: Number(pick(r, 'usedCount', 'UsedCount', 0)),
+      startAt: pick<string | null>(r, 'startAt', 'StartAt', null),
+      endAt: pick<string | null>(r, 'endAt', 'EndAt', null),
+    }));
+
+    const rules: PublicLoyaltyRuleDto[] = rawRules.map((r) => ({
+      ruleId: Number(pick(r, 'ruleId', 'RuleId', 0)),
+      ruleCode: String(pick(r, 'ruleCode', 'RuleCode', '')),
+      ruleName: String(pick(r, 'ruleName', 'RuleName', '')),
+      ruleType: String(pick(r, 'ruleType', 'RuleType', 'earn')),
+      earnAmountPerPoint: Number(pick(r, 'earnAmountPerPoint', 'EarnAmountPerPoint', 10000)),
+      pointsPerStep: Number(pick(r, 'pointsPerStep', 'PointsPerStep', 1)),
+      multiplier: Number(pick(r, 'multiplier', 'Multiplier', 1)),
+      minOrderAmount: Number(pick(r, 'minOrderAmount', 'MinOrderAmount', 0)),
+      redeemValuePerPoint: Number(pick(r, 'redeemValuePerPoint', 'RedeemValuePerPoint', 1000)),
+      startDate: pick<string | null>(r, 'startDate', 'StartDate', null),
+      endDate: pick<string | null>(r, 'endDate', 'EndDate', null),
+      isDefault: Boolean(pick(r, 'isDefault', 'IsDefault', false)),
+    }));
+
+    const stats: PublicMembershipStatsDto = {
+      totalMembers: Number(pick(rawStats, 'totalMembers', 'TotalMembers', 0)),
+      eliteMembers: Number(pick(rawStats, 'eliteMembers', 'EliteMembers', 0)),
+      activeVouchers: Number(pick(rawStats, 'activeVouchers', 'ActiveVouchers', vouchers.length)),
+      totalVouchersUsed: Number(pick(rawStats, 'totalVouchersUsed', 'TotalVouchersUsed', 0)),
+    };
+
+    return { vouchers, rules, stats };
   }
 
   async redeemVoucher(voucherId: number): Promise<number> {

@@ -1,7 +1,7 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box placeholder="Tìm mã RFQ/PO, số 01-VT, NCC, MST..." ariaLabel="Tìm kiếm phiếu mua hàng" (searched)="searchQuery.set($event); refreshTab()" />
+      <app-admin-search-box placeholder="Tìm mã phiếu, số 01-VT, NCC, MST..." ariaLabel="Tìm kiếm phiếu mua hàng" (searched)="searchQuery.set($event); refreshTab()" />
     </div>
     <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="12.5rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo giai đoạn" />
     <app-admin-button title="Làm mới" (clicked)="refreshTab()">
@@ -11,7 +11,7 @@
   <div class="stripe-right">
     <span class="count-badge">Tổng chứng từ: <b>{{ rows().length }}</b></span>
     <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openNewVoucher()">
-      <svg lucidePlus aria-hidden="true"></svg><span>Lập Phiếu Yêu Cầu (RFQ)</span>
+      <svg lucidePlus aria-hidden="true"></svg><span>Lập Phiếu Yêu Cầu</span>
     </app-admin-button>
   </div>
 </div>
@@ -28,7 +28,8 @@
     actionsLabel="Tờ phiếu"
     actionsWidth="6.5rem"
     emptyTitle="Chưa có phiếu yêu cầu / đặt hàng nào"
-    emptyDescription="Bấm Lập Phiếu Yêu Cầu (RFQ) để mở tờ phiếu sống A4 gửi NCC."
+    emptyDescription="Bấm Lập Phiếu Yêu Cầu để mở tờ phiếu sống A4 gửi NCC."
+    [allowEditableRowClick]="true"
     [cellTemplates]="{
       poCode: codeTpl,
       supplierName: supTpl,
@@ -75,24 +76,43 @@
 
 <ng-template #totalTpl let-row="row">
   @let item = getRaw(row);
-  <b>{{ item.totalAmount | number:'1.0-0' }} đ</b>
+  @if (hasPricedTotal(item)) {
+    <b>{{ item.totalAmount | number:'1.0-0' }} đ</b>
+  } @else {
+    <span class="muted-sub">Chờ báo giá</span>
+  }
 </ng-template>
 
 <ng-template #debtTpl let-row="row">
   @let item = getRaw(row);
-  <span [style.color]="item.remainingDebt > 0 ? 'var(--color-do)' : 'var(--color-xanh-dam)'" style="font-weight: 700">
-    {{ item.remainingDebt | number:'1.0-0' }} đ
-  </span>
+  @if (hasPayableDebt(item)) {
+    <span [style.color]="item.remainingDebt > 0 ? 'var(--color-do)' : 'var(--color-xanh-dam)'" style="font-weight: 700">
+      {{ item.remainingDebt | number:'1.0-0' }} đ
+    </span>
+  } @else {
+    <span class="muted-sub">—</span>
+  }
 </ng-template>
 
 <ng-template #payTpl let-row="row">
   @let item = getRaw(row);
-  <div class="code-stack">
-    <span>{{ payLabel(item.paymentStatus) }}</span>
-    @if (item.requiresNonCashPayment) {
-      <small class="tax-5m-badge">≥ 5tr · CK bắt buộc</small>
-    }
-  </div>
+  @if (hasPayableDebt(item)) {
+    <div class="code-stack">
+      <span>{{ payLabel(item.paymentStatus) }}</span>
+      @if (item.requiresNonCashPayment) {
+        <small class="tax-5m-badge">≥ 5tr · CK bắt buộc</small>
+      }
+    </div>
+  } @else if (item.status === 'Ordered') {
+    <div class="code-stack">
+      <span class="muted-sub">Chờ giao hàng</span>
+      @if (item.requiresNonCashPayment) {
+        <small class="tax-5m-badge">≥ 5tr · CK bắt buộc</small>
+      }
+    </div>
+  } @else {
+    <span class="muted-sub">—</span>
+  }
 </ng-template>
 
 <ng-template #stagingTpl let-row="row">

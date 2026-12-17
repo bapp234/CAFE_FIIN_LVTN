@@ -77,6 +77,19 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
+    public async Task<object?> GetTransferDetailAsync(int transferId)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_ERP_GetStockTransferDetail",
+            new { TransferId = transferId },
+            commandType: CommandType.StoredProcedure);
+        var transfer = await multi.ReadFirstOrDefaultAsync();
+        if (transfer is null) return null;
+        var items = (await multi.ReadAsync()).AsList();
+        return new { transfer, items };
+    }
+
     public async Task ApproveTransferAsync(int transferId, int? approvedBy)
     {
         using var conn = CreateConnection();
@@ -87,6 +100,86 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
     {
         using var conn = CreateConnection();
         await conn.ExecuteAsync("dbo.sp_ERP_RejectTransfer", new { TransferId = transferId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task ConfirmTransferReceivedAsync(int transferId, int? userId)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync("dbo.sp_ERP_ConfirmTransferReceived", new { TransferId = transferId, UserId = userId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetBranchesAsync(string? search, bool? isActive)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetBranches",
+            new { Search = NormalizeSearch(search), IsActive = isActive },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<int> SaveBranchAsync(SaveBranchRequest req)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync<int>(
+            "dbo.sp_ERP_SaveBranch",
+            req,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task DeleteBranchAsync(int branchId)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_ERP_DeleteBranch",
+            new { BranchId = branchId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetBranchInventoryAsync(int branchId, string? search)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetBranchInventory",
+            new { BranchId = branchId, Search = NormalizeSearch(search) },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task SaveBranchReorderLevelAsync(SaveBranchReorderRequest req)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_ERP_SaveBranchReorderLevel",
+            req,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> CreateBranchTransferRequestAsync(CreateBranchTransferRequestDto req, int? createdBy)
+    {
+        using var conn = CreateConnection();
+        var itemsJson = JsonSerializer.Serialize(
+            req.Items.Select(x => new { ingredientId = x.IngredientId, requestedQty = x.RequestedQty }));
+        return await conn.QueryFirstAsync(
+            "dbo.sp_ERP_CreateBranchTransferRequest",
+            new { req.ToBranchId, req.Notes, CreatedBy = createdBy, ItemsJson = itemsJson },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic?> GetBranchSettingsAsync(int branchId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync(
+            "dbo.sp_ERP_GetBranchSettings",
+            new { BranchId = branchId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task SaveBranchSettingsAsync(SaveBranchSettingsRequest req)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_ERP_SaveBranchSettings",
+            req,
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IReadOnlyList<dynamic>> GetPeriodicRulesAsync()
@@ -108,30 +201,6 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
             "dbo.sp_ERP_GetInventoryTransactions",
             new { BranchId = branchId, TxType = NormalizeSearch(txType) },
             commandType: CommandType.StoredProcedure)).AsList();
-    }
-
-    public async Task<IReadOnlyList<dynamic>> GetBranchInventoryAsync(int branchId, string? search)
-    {
-        using var conn = CreateConnection();
-        return (await conn.QueryAsync(
-            "dbo.sp_ERP_GetBranchInventory",
-            new { BranchId = branchId, Search = NormalizeSearch(search) },
-            commandType: CommandType.StoredProcedure)).AsList();
-    }
-
-    public async Task<int> CreateExtraTransferRequestAsync(CreateExtraRequestDto req, int? createdBy)
-    {
-        using var conn = CreateConnection();
-        return await conn.QueryFirstOrDefaultAsync<int>(
-            "dbo.sp_ERP_CreateExtraTransferRequest",
-            new { req.ToBranchId, req.IngredientId, req.RequestedQty, req.Notes, CreatedBy = createdBy },
-            commandType: CommandType.StoredProcedure);
-    }
-
-    public async Task ConfirmTransferReceivedAsync(int transferId, int? userId)
-    {
-        using var conn = CreateConnection();
-        await conn.ExecuteAsync("dbo.sp_ERP_ConfirmTransferReceived", new { TransferId = transferId, UserId = userId }, commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IReadOnlyList<dynamic>> GetVariantsAsync()
@@ -167,18 +236,6 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
         await conn.ExecuteAsync("dbo.sp_ERP_DeleteProductRecipe", new { RecipeId = recipeId }, commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetBranchDeliverySettingsAsync(int? branchId)
-    {
-        using var conn = CreateConnection();
-        return (await conn.QueryAsync("dbo.sp_ERP_GetBranchDeliverySettings", new { BranchId = branchId }, commandType: CommandType.StoredProcedure)).AsList();
-    }
-
-    public async Task SaveBranchDeliverySettingsAsync(SaveDeliverySettingsRequest req)
-    {
-        using var conn = CreateConnection();
-        await conn.ExecuteAsync("dbo.sp_ERP_SaveBranchDeliverySettings", req, commandType: CommandType.StoredProcedure);
-    }
-
     private static readonly JsonSerializerOptions CamelJson = new() { PropertyNamingPolicy = JsonNamingPolicy.CamelCase };
 
     public async Task<IReadOnlyList<dynamic>> GetTaxRatesAsync(DateTime? asOfDate = null)
@@ -206,6 +263,33 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
     {
         using var conn = CreateConnection();
         await conn.ExecuteAsync("dbo.sp_ERP_DeleteSupplier", new { SupplierId = supplierId }, commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetSupplierItemsAsync(int supplierId, bool includeInactive = true)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetSupplierItems",
+            new { SupplierId = supplierId, IncludeInactive = includeInactive },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<int> SaveSupplierItemAsync(int supplierId, SaveSupplierItemRequest req)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstOrDefaultAsync<int>(
+            "dbo.sp_ERP_SaveSupplierItem",
+            new
+            {
+                req.SupplierItemId,
+                SupplierId = supplierId,
+                req.ItemName,
+                req.Unit,
+                req.Notes,
+                req.IsActive,
+                req.VariantId
+            },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<IReadOnlyList<dynamic>> GetPurchaseOrdersAsync(string? search, string? status)
@@ -302,7 +386,7 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
         using var conn = CreateConnection();
         return await conn.QueryFirstAsync(
             "dbo.sp_ERP_RecordSupplierPayment",
-            new { PoId = poId, req.Amount, req.PaymentMethod, req.PaymentRefCode, req.Notes, CreatedBy = userId },
+            new { PoId = poId, req.Amount, req.PaymentMethod, req.PaymentRefCode, req.ProofUrl, req.Notes, CreatedBy = userId },
             commandType: CommandType.StoredProcedure);
     }
 
@@ -339,41 +423,6 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<object> GetSupplierPeriodicRulesAsync()
-    {
-        using var conn = CreateConnection();
-        using var multi = await conn.QueryMultipleAsync(
-            "dbo.sp_ERP_GetSupplierPeriodicRules",
-            commandType: CommandType.StoredProcedure);
-        var rules = (await multi.ReadAsync()).AsList();
-        var lowStockSuggestions = (await multi.ReadAsync()).AsList();
-        return new { rules, lowStockSuggestions };
-    }
-
-    public async Task<int> SaveSupplierPeriodicRuleAsync(SaveSupplierPeriodicRuleRequest req)
-    {
-        using var conn = CreateConnection();
-        return await conn.QueryFirstOrDefaultAsync<int>(
-            "dbo.sp_ERP_SaveSupplierPeriodicRule",
-            req,
-            commandType: CommandType.StoredProcedure);
-    }
-
-    public async Task DeleteSupplierPeriodicRuleAsync(int ruleId)
-    {
-        using var conn = CreateConnection();
-        await conn.ExecuteAsync("DELETE FROM dbo.SupplierPeriodicRules WHERE RuleId = @RuleId", new { RuleId = ruleId });
-    }
-
-    public async Task<IReadOnlyList<dynamic>> GeneratePeriodicRfqsAsync(DateTime? asOfDate, int? createdBy)
-    {
-        using var conn = CreateConnection();
-        return (await conn.QueryAsync(
-            "dbo.sp_ERP_GeneratePeriodicRfqs",
-            new { AsOfDate = asOfDate, CreatedBy = createdBy },
-            commandType: CommandType.StoredProcedure)).AsList();
-    }
-
     public async Task<IReadOnlyList<dynamic>> GetIncomingStockQueueAsync(string? status)
     {
         using var conn = CreateConnection();
@@ -397,7 +446,9 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
                 req.CategoryId,
                 req.SellPrice,
                 req.ReorderLevel,
-                ClassifiedBy = userId
+                ClassifiedBy = userId,
+                req.StockUnit,
+                ConversionFactor = req.ConversionFactor <= 0 ? 1m : req.ConversionFactor
             },
             commandType: CommandType.StoredProcedure);
     }
@@ -449,15 +500,57 @@ public sealed class ErpOperationsRepository(IDbConnectionFactory connectionFacto
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetRevenueReportAsync(int? year)
+    public async Task<IReadOnlyList<dynamic>> GetRevenueReportAsync(int? year, int? branchId = null, string? channel = null, DateTime? fromDate = null, DateTime? toDate = null, int? cursorYm = null, int pageSize = 12)
     {
         using var conn = CreateConnection();
-        return (await conn.QueryAsync("dbo.sp_ERP_GetRevenueReport", new { Year = year }, commandType: CommandType.StoredProcedure)).AsList();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetRevenueReport",
+            new
+            {
+                Year = year,
+                BranchId = branchId,
+                Channel = NormalizeSearch(channel),
+                FromDate = fromDate,
+                ToDate = toDate,
+                CursorYm = cursorYm,
+                PageSize = Math.Clamp(pageSize, 1, 120)
+            },
+            commandType: CommandType.StoredProcedure)).AsList();
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetProductRevenueReportAsync(int? year)
+    public async Task<IReadOnlyList<dynamic>> GetProfitLossReportAsync(int? year, int? branchId = null, string? channel = null, DateTime? fromDate = null, DateTime? toDate = null, int? cursorYm = null, int pageSize = 12)
     {
         using var conn = CreateConnection();
-        return (await conn.QueryAsync("dbo.sp_ERP_GetProductRevenueReport", new { Year = year }, commandType: CommandType.StoredProcedure)).AsList();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetProfitLossReport",
+            new
+            {
+                Year = year,
+                BranchId = branchId,
+                Channel = NormalizeSearch(channel),
+                FromDate = fromDate,
+                ToDate = toDate,
+                CursorYm = cursorYm,
+                PageSize = Math.Clamp(pageSize, 1, 120)
+            },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetProductRevenueReportAsync(int? year, int? branchId = null, string? channel = null, DateTime? fromDate = null, DateTime? toDate = null)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetProductRevenueReport",
+            new { Year = year, BranchId = branchId, Channel = NormalizeSearch(channel), FromDate = fromDate, ToDate = toDate },
+            commandType: CommandType.StoredProcedure)).AsList();
+    }
+
+    public async Task<IReadOnlyList<dynamic>> GetBranchRevenueReportAsync(int? year, int? branchId = null, string? channel = null, DateTime? fromDate = null, DateTime? toDate = null)
+    {
+        using var conn = CreateConnection();
+        return (await conn.QueryAsync(
+            "dbo.sp_ERP_GetBranchRevenueReport",
+            new { Year = year, BranchId = branchId, Channel = NormalizeSearch(channel), FromDate = fromDate, ToDate = toDate },
+            commandType: CommandType.StoredProcedure)).AsList();
     }
 }

@@ -1,0 +1,329 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  gap: 0.75rem;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.sub-search-wrap {
+  width: 17rem;
+  max-width: 100%;
+}
+
+.spin-icon {
+  animation: br-spin 0.9s linear infinite;
+}
+
+@keyframes br-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.branch-grid-wrap {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.role-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.role-pill.is-central {
+  border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  background: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+  color: var(--color-do);
+}
+
+.br-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  background: color-mix(in srgb, var(--color-den) 48%, transparent);
+}
+
+.br-modal-card {
+  width: 100%;
+  max-width: 44rem;
+  background: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md);
+  box-shadow: 0 20px 44px color-mix(in srgb, var(--color-den) 24%, transparent);
+  overflow: visible;
+}
+
+.br-modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 1.1rem;
+  background: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md) var(--radius-md) 0 0;
+}
+
+.br-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.br-head-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-do) 12%, var(--color-trang));
+  color: var(--color-do);
+}
+
+.br-head-title {
+  margin: 0;
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.br-close-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.9rem;
+  height: 1.9rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.br-close-btn:hover {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}
+
+.br-modal-body {
+  padding: 1rem 1.1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.br-form-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.7rem;
+}
+
+.br-span-2 {
+  grid-column: span 2;
+}
+
+.br-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.28rem;
+}
+
+.br-label-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.br-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+.br-tip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 0.95rem;
+  height: 0.95rem;
+  border-radius: 999px;
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be-card);
+  color: var(--color-nau-xam);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+  cursor: help;
+  flex-shrink: 0;
+}
+
+.br-tip:hover,
+.br-tip:focus-visible {
+  outline: none;
+  border-color: var(--color-nau-dam);
+  color: var(--color-den);
+}
+
+.br-tip::after {
+  content: attr(data-tip);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 0.4rem);
+  z-index: 40;
+  width: 15.5rem;
+  padding: 0.45rem 0.6rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-den);
+  color: var(--color-trang);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 400;
+  line-height: 1.4;
+  text-transform: none;
+  letter-spacing: 0;
+  box-shadow: 0 8px 20px color-mix(in srgb, var(--color-den) 28%, transparent);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.14s ease, visibility 0.14s ease;
+}
+
+.br-tip.is-right::after {
+  left: auto;
+  right: 0;
+}
+
+.br-tip:hover::after,
+.br-tip:focus-visible::after {
+  opacity: 1;
+  visibility: visible;
+}
+
+.br-req {
+  color: var(--color-do);
+}
+
+.br-code-box {
+  display: flex;
+  align-items: center;
+  height: 2.15rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-family: ui-monospace, monospace;
+  font-size: 0.84rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  pointer-events: none;
+  user-select: none;
+}
+
+.br-input {
+  height: 2.15rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-den);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
+}
+
+.br-input::placeholder {
+  color: var(--color-nau-nhat);
+  font-family: var(--font-ui);
+  font-weight: 400;
+  text-transform: none;
+}
+
+.br-input:focus {
+  outline: none;
+  border-color: var(--color-do);
+}
+
+.br-input[readonly] {
+  background: var(--color-be-card);
+  color: var(--color-nau-dam);
+  cursor: default;
+}
+
+.br-input[readonly]:focus {
+  border-color: var(--color-vien-co);
+}
+
+.br-input.is-code {
+  font-family: ui-monospace, monospace;
+  font-weight: 700;
+  text-transform: uppercase;
+}
+
+.br-input.is-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.br-flags-row {
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  padding-top: 0.25rem;
+}
+
+.br-central-lock-note {
+  font-size: 0.76rem;
+  color: var(--color-nau-xam);
+}
+
+.br-modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding: 0.75rem 1.1rem;
+  background: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
+  border-radius: 0 0 var(--radius-md) var(--radius-md);
+}
+
+@media (max-width: 640px) {
+  .br-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .br-span-2 {
+    grid-column: span 1;
+  }
+}

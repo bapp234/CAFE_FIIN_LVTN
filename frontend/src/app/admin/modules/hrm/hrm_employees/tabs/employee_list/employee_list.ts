@@ -10,12 +10,10 @@ import {
 } from '@angular/core';
 import { Router } from '@angular/router';
 import { DecimalPipe } from '@angular/common';
-import { forkJoin } from 'rxjs';
 import {
   LucideDownload,
   LucideFileText,
   LucideRotateCcw,
-  LucideTrash2,
   LucideUpload,
   LucideUserPlus,
   LucideX,
@@ -61,7 +59,6 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     LucideDownload,
     LucideFileText,
     LucideRotateCcw,
-    LucideTrash2,
     LucideUpload,
     LucideUserPlus,
     LucideX,
@@ -113,10 +110,6 @@ export class EmployeeList {
   );
   readonly selectedEmployeeCodes = signal<string[]>([]);
 
-  // ---- Cho nghỉ việc (cập nhật trạng thái thật qua API) ----
-  readonly isDeleteConfirmOpen = signal(false);
-  readonly isDeleting = signal(false);
-
   // ---- Xuất Excel (.xlsx) ----
   readonly isExporting = signal(false);
   readonly isExportConfirmOpen = signal(false);
@@ -142,7 +135,7 @@ export class EmployeeList {
   readonly canCreateEmployee = computed(() => {
     const user = this.adminSession.user();
     if (!user) return false;
-    return this.adminSession.hasPermission('HRM_EMPLOYEE') && (user.hierarchyLevel ?? 1) >= 3;
+    return this.adminSession.hasAnyPermission(['HRM_EMP_LIST', 'HRM_EMPLOYEE']) && (user.hierarchyLevel ?? 1) >= 3;
   });
 
   constructor() {
@@ -379,6 +372,14 @@ export class EmployeeList {
     );
   }
 
+  onRowDblClick(row: GridRow): void {
+    const code = String(row['code'] || row['id']);
+    const emp = this.rawEmployees().find((e) => e.employeeCode === code);
+    if (emp?.employeeId) {
+      void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { id: emp.employeeId } });
+    }
+  }
+
   selectAll(): void {
     this.selectedEmployeeCodes.set(this.employeeRows().map((r) => String(r['code'])));
   }
@@ -396,47 +397,6 @@ export class EmployeeList {
     } else {
       void this.router.navigate(['/admin/hrm/ho-so-nhan-vien'], { queryParams: { code: selected[0] } });
     }
-  }
-
-  openDeleteConfirm(): void {
-    if (this.selectedEmployeeCodes().length === 0 || this.isDeleting()) return;
-    this.isDeleteConfirmOpen.set(true);
-  }
-
-  executeDeleteEmployees(): void {
-    const codes = this.selectedEmployeeCodes();
-    this.isDeleteConfirmOpen.set(false);
-    if (codes.length === 0 || this.isDeleting()) return;
-
-    const currentEmpId = this.adminSession.user()?.employeeId;
-    const targets = this.rawEmployees().filter((e) => codes.includes(e.employeeCode));
-
-    if (currentEmpId && targets.some((e) => e.employeeId === currentEmpId)) {
-      this.toastService.warning('Không thể cho nghỉ việc tài khoản đang đăng nhập.');
-      return;
-    }
-
-    if (targets.length === 0) return;
-
-    this.isDeleting.set(true);
-    forkJoin(targets.map((e) => this.employeeApi.changeStatus(e.employeeId, 'resigned'))).subscribe({
-      next: () => {
-        this.isDeleting.set(false);
-        this.clearSelection();
-        this.selectionBar()?.close();
-        this.toastService.success(
-          targets.length === 1
-            ? `Đã chuyển nhân sự [${targets[0].employeeCode}] sang trạng thái nghỉ việc.`
-            : `Đã chuyển ${targets.length} nhân sự sang trạng thái nghỉ việc.`,
-        );
-        this.loadEmployees();
-      },
-      error: (err: unknown) => {
-        this.isDeleting.set(false);
-        const msg = err instanceof Error ? err.message : 'Không thể cập nhật trạng thái nhân sự.';
-        this.toastService.error(msg);
-      },
-    });
   }
 
   onSortChange(sort: GridSort): void {

@@ -12,6 +12,12 @@
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 1.15rem;
+  transition: opacity 0.16s ease, transform 0.16s ease;
+}
+
+.products-grid-catalog.is-switching {
+  opacity: 0.35;
+  transform: translateY(6px);
 }
 
 .catalog-product-card {

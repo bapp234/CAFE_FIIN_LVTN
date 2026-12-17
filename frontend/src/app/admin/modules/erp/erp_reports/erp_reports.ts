@@ -1,21 +1,32 @@
-import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
+import { API_V1_URL } from '../../../../core/api_config';
 import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
+import { AdminYearPickerComponent } from '../../../shared/components/admin_year_picker/admin_year_picker';
+import { AdminBranchService } from '../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
-import { API_V1_URL } from '../../../../core/api_config';
 
-type ReportTab = 'revenue' | 'profit' | 'products';
+type ReportTab = 'pnl' | 'branches';
 
 @Component({
   selector: 'app-erp-reports',
   standalone: true,
-  imports: [CommonModule, LucideDownload, LucideRotateCcw, AdminFolderShellComponent, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [
+    LucideDownload,
+    LucideRotateCcw,
+    AdminFolderShellComponent,
+    AdminSubHeaderComponent,
+    AdminComboBoxComponent,
+    AdminYearPickerComponent,
+    AdminButtonComponent,
+    AdminGridTableComponent,
+  ],
   templateUrl: './erp_reports.html',
   styleUrl: './erp_reports.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -23,63 +34,167 @@ type ReportTab = 'revenue' | 'profit' | 'products';
 export class ErpReports implements OnInit {
   private readonly http = inject(HttpClient);
   private readonly toast = inject(AdminToastService);
+  readonly branchService = inject(AdminBranchService);
+
   private readonly apiUrl = `${API_V1_URL}/erp/reports`;
   private readonly excelUrl = `${API_V1_URL}/hrm/excel/export-standard`;
 
-  private readonly now = new Date();
   readonly reportTabs: readonly AdminFolderTab[] = [
-    { id: 'revenue', label: 'Doanh thu bán hàng' },
-    { id: 'profit', label: 'Chi phí & Lợi nhuận' },
-    { id: 'products', label: 'Doanh thu theo Món & Danh mục' },
+    { id: 'pnl', label: 'Doanh thu & Lợi nhuận' },
+    { id: 'branches', label: 'So sánh Chi nhánh' },
   ];
-  readonly activeTab = signal<ReportTab>('revenue');
-  readonly selectedYear = signal(String(this.now.getFullYear()));
+
+  readonly activeTab = signal<ReportTab>('pnl');
+  readonly selectedYear = signal<number | null>(new Date().getFullYear());
+  readonly selectedBranchId = signal<string>('all');
   readonly isLoading = signal(false);
+  readonly loadingMore = signal(false);
+  readonly hasMore = signal(false);
+  private nextCursorYm: number | null = null;
+  private readonly pageSize = 12;
 
-  readonly revenueRows = signal<GridRow[]>([]);
-  readonly productRows = signal<GridRow[]>([]);
+  readonly pnlRows = signal<GridRow[]>([]);
+  readonly branchRows = signal<GridRow[]>([]);
 
-  readonly yearOptions: ComboOption[] = [
-    { value: String(this.now.getFullYear() - 1), label: `Năm ${this.now.getFullYear() - 1}` },
-    { value: String(this.now.getFullYear()), label: `Năm ${this.now.getFullYear()}` },
-    { value: String(this.now.getFullYear() + 1), label: `Năm ${this.now.getFullYear() + 1}` },
+  readonly branchOptions = computed<ComboOption[]>(() => [
+    { value: 'all', label: `Tất cả chi nhánh (${this.branchService.realBranches().length})` },
+    ...this.branchService.realBranches().map((b) => ({
+      value: b.id,
+      label: b.name,
+    })),
+  ]);
+
+  readonly pnlColumns: GridColumn[] = [
+    { key: 'monthLabel', label: 'KỲ BÁO CÁO', type: 'code', width: '9.5rem', align: 'center', sortable: true, filterable: true },
+    { key: 'orderCount', label: 'SỐ ĐƠN', type: 'number', align: 'right', width: '7.5rem', sortable: true, summary: 'sum' },
+    { key: 'grossRevenue', label: 'TỔNG TIỀN BÁN', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
+    { key: 'discountTotal', label: 'GIẢM GIÁ', type: 'currency', align: 'right', width: '10rem', sortable: true, summary: 'sum' },
+    { key: 'netRevenue', label: 'THỰC THU', type: 'currency', align: 'right', width: '11.5rem', bold: true, sortable: true, summary: 'sum' },
+    { key: 'cogsAmount', label: 'TIỀN NGUYÊN LIỆU', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
+    { key: 'grossProfit', label: 'TIỀN LÃI', type: 'currency', align: 'right', width: '11rem', bold: true, sortable: true, summary: 'sum' },
+    { key: 'purchaseCost', label: 'TIỀN NHẬP HÀNG', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
   ];
 
-  readonly revenueColumns: GridColumn[] = [
-    { key: 'month', label: 'Tháng', type: 'code', width: '90px' },
-    { key: 'orderCount', label: 'Số đơn hàng', type: 'number', align: 'right', width: '130px' },
-    { key: 'grossRevenue', label: 'Doanh thu gộp', type: 'currency', align: 'right', width: '160px' },
-    { key: 'discountTotal', label: 'Giảm giá / Voucher', type: 'currency', align: 'right', width: '160px' },
-    { key: 'netRevenue', label: 'Doanh thu thuần', type: 'currency', align: 'right', width: '160px', bold: true },
-  ];
-
-  readonly productColumns: GridColumn[] = [
-    { key: 'productCode', label: 'Mã món', type: 'code', width: '125px' },
-    { key: 'productName', label: 'Tên món đồ uống / bánh', minWidth: '220px', bold: true },
-    { key: 'categoryName', label: 'Danh mục', width: '170px' },
-    { key: 'totalQty', label: 'Số lượng bán', type: 'number', align: 'right', width: '130px' },
-    { key: 'totalRevenue', label: 'Doanh thu món', type: 'currency', align: 'right', width: '160px', bold: true },
+  readonly branchColumns: GridColumn[] = [
+    { key: 'branchCode', label: 'MÃ CN', type: 'code', width: '8rem', align: 'center', sortable: true },
+    { key: 'branchName', label: 'TÊN CỬA HÀNG', minWidth: '14rem', bold: true, sortable: true },
+    { key: 'roleLabel', label: 'VAI TRÒ', width: '9rem', align: 'center', filterable: true },
+    { key: 'orderCount', label: 'SỐ ĐƠN', type: 'number', align: 'right', width: '7.5rem', sortable: true, summary: 'sum' },
+    { key: 'netRevenue', label: 'THỰC THU', type: 'currency', align: 'right', width: '11.5rem', bold: true, sortable: true, summary: 'sum' },
+    { key: 'sharePercent', label: 'TỶ LỆ ĐÓNG GÓP', width: '10.5rem', sortable: true },
+    { key: 'cogsAmount', label: 'TIỀN NGUYÊN LIỆU', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
+    { key: 'grossProfit', label: 'TIỀN LÃI', type: 'currency', align: 'right', width: '11rem', bold: true, sortable: true, summary: 'sum' },
+    { key: 'avgOrderValue', label: 'TB MỖI ĐƠN', type: 'currency', align: 'right', width: '10rem', sortable: true },
   ];
 
   ngOnInit(): void {
+    void this.branchService.loadFromApi();
     void this.loadData();
   }
 
   setTab(tab: ReportTab): void {
+    if (this.activeTab() === tab) return;
     this.activeTab.set(tab);
     void this.loadData();
   }
 
+  onYearChange(year: number | null): void {
+    this.selectedYear.set(year);
+    void this.loadData();
+  }
+
+  onBranchChange(branchId: string): void {
+    this.selectedBranchId.set(branchId || 'all');
+    void this.loadData();
+  }
+
+  resetFilters(): void {
+    this.selectedYear.set(null);
+    this.selectedBranchId.set('all');
+    void this.loadData();
+  }
+
+  private buildParams(includeBranch: boolean, cursorYm: number | null = null): HttpParams {
+    let params = new HttpParams();
+    const y = this.selectedYear();
+    if (y !== null) params = params.set('year', String(y));
+    if (includeBranch) {
+      const bId = Number(this.selectedBranchId());
+      if (bId > 0) params = params.set('branchId', String(bId));
+      params = params.set('pageSize', String(this.pageSize));
+      if (cursorYm !== null) params = params.set('cursorYm', String(cursorYm));
+    }
+    return params;
+  }
+
+  private async fetchPnlPage(cursorYm: number | null): Promise<GridRow[]> {
+    const params = this.buildParams(true, cursorYm);
+    const [revRes, profRes] = await Promise.all([
+      firstValueFrom(this.http.get<{ data?: Record<string, unknown>[] }>(`${this.apiUrl}/revenue`, { params, withCredentials: true })),
+      firstValueFrom(this.http.get<{ data?: Record<string, unknown>[] }>(`${this.apiUrl}/profit`, { params, withCredentials: true })),
+    ]);
+    const revList = revRes.data ?? [];
+    const profMap = new Map<string, Record<string, unknown>>();
+    for (const p of profRes.data ?? []) {
+      profMap.set(String(p['monthLabel'] ?? ''), p);
+    }
+
+    return revList.map((r) => {
+      const label = String(r['monthLabel'] ?? '');
+      const p = profMap.get(label);
+      const net = Math.round(Number(r['netRevenue'] ?? p?.['netRevenue'] ?? 0));
+      const cogs = Math.round(Number(p?.['cogsAmount'] ?? 0));
+      return {
+        ymKey: Number(r['ymKey'] ?? p?.['ymKey'] ?? 0),
+        monthLabel: label,
+        orderCount: Number(r['orderCount'] ?? 0),
+        grossRevenue: Math.round(Number(r['grossRevenue'] ?? 0)),
+        discountTotal: Math.round(Number(r['discountTotal'] ?? 0)),
+        netRevenue: net,
+        cogsAmount: cogs,
+        grossProfit: Math.round(Number(p?.['grossProfit'] ?? net - cogs)),
+        purchaseCost: Math.round(Number(p?.['purchaseCost'] ?? 0)),
+      };
+    });
+  }
+
   async loadData(): Promise<void> {
     this.isLoading.set(true);
+    this.nextCursorYm = null;
+    this.hasMore.set(false);
     try {
-      const params = new HttpParams().set('year', this.selectedYear());
-      if (this.activeTab() === 'products') {
-        const res = await firstValueFrom(this.http.get<{ data?: GridRow[] }>(`${this.apiUrl}/products`, { params, withCredentials: true }));
-        this.productRows.set(res.data ?? []);
+      if (this.activeTab() === 'pnl') {
+        const merged = await this.fetchPnlPage(null);
+        this.pnlRows.set(merged);
+        const lastYm = merged.length > 0 ? Number(merged[merged.length - 1]['ymKey'] ?? 0) : 0;
+        this.nextCursorYm = lastYm > 0 ? lastYm : null;
+        this.hasMore.set(this.selectedYear() === null && merged.length === this.pageSize && this.nextCursorYm !== null);
       } else {
-        const res = await firstValueFrom(this.http.get<{ data?: GridRow[] }>(`${this.apiUrl}/revenue`, { params, withCredentials: true }));
-        this.revenueRows.set(res.data ?? []);
+        const params = this.buildParams(false);
+        const res = await firstValueFrom(
+          this.http.get<{ data?: Record<string, unknown>[] }>(`${this.apiUrl}/branches`, { params, withCredentials: true }),
+        );
+        const raw = res.data ?? [];
+        const totalNet = raw.reduce((sum, r) => sum + Number(r['netRevenue'] ?? 0), 0);
+
+        const mapped: GridRow[] = raw.map((r) => {
+          const net = Math.round(Number(r['netRevenue'] ?? 0));
+          const pct = totalNet > 0 ? Math.round((net / totalNet) * 1000) / 10 : 0;
+          return {
+            branchId: Number(r['branchId'] ?? 0),
+            branchCode: String(r['branchCode'] ?? ''),
+            branchName: String(r['branchName'] ?? ''),
+            roleLabel: String(r['roleLabel'] ?? 'Chi nhánh'),
+            isMainBranch: Boolean(r['isMainBranch'] ?? false),
+            orderCount: Number(r['orderCount'] ?? 0),
+            netRevenue: net,
+            sharePercent: pct,
+            cogsAmount: Math.round(Number(r['cogsAmount'] ?? 0)),
+            grossProfit: Math.round(Number(r['grossProfit'] ?? 0)),
+            avgOrderValue: Math.round(Number(r['avgOrderValue'] ?? 0)),
+          };
+        });
+        this.branchRows.set(mapped);
       }
     } catch {
       this.toast.error('Không thể tải báo cáo doanh thu.');
@@ -88,51 +203,94 @@ export class ErpReports implements OnInit {
     }
   }
 
+  async loadMore(): Promise<void> {
+    if (this.activeTab() !== 'pnl' || this.loadingMore() || this.isLoading() || !this.hasMore() || this.nextCursorYm === null) {
+      return;
+    }
+    this.loadingMore.set(true);
+    try {
+      const next = await this.fetchPnlPage(this.nextCursorYm);
+      if (next.length > 0) {
+        this.pnlRows.update((curr) => [...curr, ...next]);
+        const lastYm = Number(next[next.length - 1]['ymKey'] ?? 0);
+        this.nextCursorYm = lastYm > 0 ? lastYm : null;
+      }
+      this.hasMore.set(next.length === this.pageSize && this.nextCursorYm !== null);
+    } catch {
+      this.toast.error('Không thể tải thêm kỳ báo cáo.');
+    } finally {
+      this.loadingMore.set(false);
+    }
+  }
+
   async exportExcel(): Promise<void> {
-    const isProducts = this.activeTab() === 'products';
-    const data = isProducts ? this.productRows() : this.revenueRows();
-    if (data.length === 0) return;
+    const tab = this.activeTab();
+    const yearTag = this.selectedYear() == null ? 'TatCaNam' : String(this.selectedYear());
+    let templateKey = 'ERP_Profit_Loss';
+    let reportTitle = `BÁO CÁO DOANH THU & LỢI NHUẬN (${this.selectedYear() ?? 'TẤT CẢ NĂM'})`;
+    let fileSuffix = `DoanhThu_LoiNhuan_${yearTag}`;
+    let headers: string[] = [];
+    let exportRows: Record<string, unknown>[] = [];
 
-    const headers = isProducts
-      ? ['Mã món', 'Tên món', 'Danh mục', 'Số lượng bán', 'Doanh thu món']
-      : ['Tháng', 'Số đơn hàng', 'Doanh thu gộp', 'Giảm giá', 'Doanh thu thuần'];
+    if (tab === 'pnl') {
+      const data = this.pnlRows();
+      if (data.length === 0) return;
+      headers = ['Kỳ báo cáo', 'Số đơn', 'Tổng tiền bán (VND)', 'Giảm giá (VND)', 'Thực thu (VND)', 'Tiền nguyên liệu (VND)', 'Tiền lãi (VND)', 'Tiền nhập hàng (VND)'];
+      exportRows = data.map((r) => ({
+        'Kỳ báo cáo': r['monthLabel'],
+        'Số đơn': r['orderCount'],
+        'Tổng tiền bán (VND)': Math.round(Number(r['grossRevenue'] ?? 0)),
+        'Giảm giá (VND)': Math.round(Number(r['discountTotal'] ?? 0)),
+        'Thực thu (VND)': Math.round(Number(r['netRevenue'] ?? 0)),
+        'Tiền nguyên liệu (VND)': Math.round(Number(r['cogsAmount'] ?? 0)),
+        'Tiền lãi (VND)': Math.round(Number(r['grossProfit'] ?? 0)),
+        'Tiền nhập hàng (VND)': Math.round(Number(r['purchaseCost'] ?? 0)),
+      }));
+    } else {
+      const data = this.branchRows();
+      if (data.length === 0) return;
+      templateKey = 'ERP_Branch_Revenue';
+      reportTitle = `BÁO CÁO SO SÁNH CHI NHÁNH (${this.selectedYear() ?? 'TẤT CẢ NĂM'})`;
+      fileSuffix = `SoSanh_ChiNhanh_${yearTag}`;
+      headers = ['Mã CN', 'Tên cửa hàng', 'Vai trò', 'Số đơn', 'Thực thu (VND)', 'Tỷ lệ đóng góp (%)', 'Tiền nguyên liệu (VND)', 'Tiền lãi (VND)', 'TB mỗi đơn (VND)'];
+      exportRows = data.map((r) => ({
+        'Mã CN': r['branchCode'],
+        'Tên cửa hàng': r['branchName'],
+        'Vai trò': r['roleLabel'],
+        'Số đơn': r['orderCount'],
+        'Thực thu (VND)': Math.round(Number(r['netRevenue'] ?? 0)),
+        'Tỷ lệ đóng góp (%)': r['sharePercent'],
+        'Tiền nguyên liệu (VND)': Math.round(Number(r['cogsAmount'] ?? 0)),
+        'Tiền lãi (VND)': Math.round(Number(r['grossProfit'] ?? 0)),
+        'TB mỗi đơn (VND)': Math.round(Number(r['avgOrderValue'] ?? 0)),
+      }));
+    }
 
-    const exportRows = isProducts
-      ? data.map((r) => ({
-          'Mã món': r['productCode'],
-          'Tên món': r['productName'],
-          'Danh mục': r['categoryName'],
-          'Số lượng bán': r['totalQty'],
-          'Doanh thu món': r['totalRevenue'],
-        }))
-      : data.map((r) => ({
-          'Tháng': r['month'],
-          'Số đơn hàng': r['orderCount'],
-          'Doanh thu gộp': r['grossRevenue'],
-          'Giảm giá': r['discountTotal'],
-          'Doanh thu thuần': r['netRevenue'],
-        }));
-
-    const blob = await firstValueFrom(
-      this.http.post(
-        this.excelUrl,
-        {
-          templateKey: isProducts ? 'ERP_Product_Revenue' : 'ERP_Revenue',
-          sheetName: 'Báo cáo',
-          reportTitle: isProducts ? 'BÁO CÁO DOANH THU THEO MÓN' : 'BÁO CÁO DOANH THU BÁN HÀNG',
-          summaryLabel: 'Tổng dòng:',
-          fileName: `BaoCao_ERP_${this.selectedYear()}.xlsx`,
-          headers,
-          rows: exportRows,
-        },
-        { responseType: 'blob', withCredentials: true },
-      ),
-    );
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `BaoCao_ERP_${this.selectedYear()}.xlsx`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const fileName = `BaoCao_${fileSuffix}.xlsx`;
+    try {
+      const blob = await firstValueFrom(
+        this.http.post(
+          this.excelUrl,
+          {
+            templateKey,
+            sheetName: 'Báo cáo',
+            reportTitle,
+            summaryLabel: 'Tổng dòng:',
+            fileName,
+            headers,
+            rows: exportRows,
+          },
+          { responseType: 'blob', withCredentials: true },
+        ),
+      );
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      a.click();
+      URL.revokeObjectURL(url);
+    } catch {
+      this.toast.error('Không thể xuất tệp Excel.');
+    }
   }
 }

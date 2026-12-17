@@ -1,0 +1,428 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển kho chi nhánh">
+  <div start class="stripe-left">
+    <div class="sub-branch-wrap">
+      <app-admin-combo-box
+        [options]="branchOptions()"
+        [value]="selectedBranchId()"
+        (valueChange)="onBranchChange($event)"
+        placeholder="Chọn chi nhánh..."
+        ariaLabel="Chọn chi nhánh"
+      />
+    </div>
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm mã kho, tên hàng, mã phiếu"
+        ariaLabel="Tìm kiếm kho chi nhánh"
+        (searched)="searchQuery.set($event)"
+      />
+    </div>
+    <div class="view-segment" role="tablist">
+      <button
+        type="button"
+        role="tab"
+        class="seg-btn"
+        [class.is-active]="activeView() === 'stock'"
+        (click)="activeView.set('stock')"
+      >
+        Tồn kho
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="seg-btn"
+        [class.is-active]="activeView() === 'transfers'"
+        (click)="activeView.set('transfers')"
+      >
+        <span>Phiếu xin cấp hàng</span>
+        @if (pendingTransferCount() > 0) {
+          <span class="seg-badge">{{ pendingTransferCount() }}</span>
+        }
+      </button>
+    </div>
+    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openCreateRequestModal()">
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Lập phiếu xin hàng</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+@if (activeView() === 'stock') {
+  <div class="bi-grid-wrap">
+    <app-admin-grid-table
+      #stockGrid
+      ariaLabel="Bảng tồn kho chi nhánh"
+      [columns]="stockColumns"
+      [rows]="filteredStockRows()"
+      rowKey="ingredientId"
+      [loading]="isLoading()"
+      [selectedKeys]="selectedStockIds()"
+      [showIndex]="true"
+      indexLabel="STT"
+      [clientSort]="true"
+      [cellTemplates]="{ itemTypeLabel: itemTypeTpl }"
+      emptyTitle="Chưa có dữ liệu kho"
+      emptyDescription="Hãy chọn chi nhánh hoặc nhập hàng vào Kho tổng trước."
+      (rowClick)="onStockRowClick($event)"
+    />
+
+    <app-admin-selection-bar
+      [visible]="selectedStockIds().length > 0"
+      [selectedCount]="selectedStockIds().length"
+      [totalCount]="filteredStockRows().length"
+      [showEdit]="false"
+      [showApply]="false"
+      ariaLabel="Thanh thao tác tồn kho chi nhánh"
+      (selectAll)="selectAllStock()"
+      (clear)="clearStockSelection()"
+    >
+      <ng-container actions>
+        @if (selectedStockIds().length === 1) {
+          <app-admin-button (clicked)="openReorderModal()">
+            <svg lucideSlidersHorizontal aria-hidden="true"></svg>
+            <span>Đặt mức cảnh báo</span>
+          </app-admin-button>
+        }
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          (clicked)="openCreateRequestModal(selectedStockIds())"
+        >
+          <svg lucidePlus aria-hidden="true"></svg>
+          <span>Lập phiếu xin hàng [{{ selectedStockIds().length }}]</span>
+        </app-admin-button>
+      </ng-container>
+    </app-admin-selection-bar>
+  </div>
+} @else {
+  <div class="bi-grid-wrap">
+    <app-admin-grid-table
+      ariaLabel="Danh sách phiếu đề nghị cấp hàng chi nhánh"
+      [columns]="transferColumns"
+      [rows]="filteredTransferRows()"
+      rowKey="transferId"
+      [loading]="isLoading()"
+      [showIndex]="true"
+      indexLabel="STT"
+      [clientSort]="true"
+      actionsLabel="Thao tác"
+      actionsWidth="6rem"
+      emptyTitle="Chi nhánh chưa có phiếu xin hàng nào"
+      emptyDescription="Bấm Lập phiếu xin hàng để đề nghị cấp vật tư từ Kho tổng."
+      (rowClick)="openTransferDetail($event)"
+    >
+      <ng-template #actions let-row>
+        <div class="bi-row-actions" (click)="$event.stopPropagation()">
+          <button type="button" class="row-action-btn" title="Xem chi tiết phiếu" (click)="openTransferDetail(row)">
+            <svg lucideEye class="w-3.5 h-3.5" aria-hidden="true"></svg>
+          </button>
+          @if (row['status'] === 'Approved') {
+            <button
+              type="button"
+              class="row-action-btn is-ok"
+              title="Xác nhận đã nhận đủ hàng"
+              (click)="confirmReceived(+row['transferId'])"
+            >
+              <svg lucideCheck class="w-3.5 h-3.5" aria-hidden="true"></svg>
+            </button>
+          }
+        </div>
+      </ng-template>
+    </app-admin-grid-table>
+  </div>
+}
+
+<ng-template #itemTypeTpl let-row="row">
+  <span
+    class="inv-type-pill"
+    [class.is-goods]="row['itemType'] === 'GOODS'"
+    [class.is-supply]="row['itemType'] === 'SUPPLY'"
+  >
+    {{ row['itemTypeLabel'] }}
+  </span>
+</ng-template>
+
+<!-- MODAL CHỈNH NGƯỠNG CẢNH BÁO RIÊNG CHI NHÁNH -->
+@if (reorderTarget(); as rt) {
+  <div class="bi-modal-backdrop" (click)="reorderTarget.set(null)">
+    <div class="bi-modal-card is-sm" (click)="$event.stopPropagation()">
+      <div class="bi-modal-head">
+        <h3 class="bi-head-title">Đặt mức cảnh báo chi nhánh</h3>
+        <button type="button" class="bi-close-btn" (click)="reorderTarget.set(null)" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+      <div class="bi-modal-body">
+        <div class="bi-ro-line"><strong>{{ rt.ingredientName }}</strong> ({{ rt.unit }})</div>
+        <label class="bi-field">
+          <span class="bi-label">Ngưỡng báo sắp hết ({{ rt.unit }})</span>
+          <input
+            type="number"
+            min="0"
+            step="any"
+            class="bi-input is-num"
+            [ngModel]="reorderValue()"
+            (ngModelChange)="reorderValue.set(+$event)"
+          />
+        </label>
+      </div>
+      <div class="bi-modal-foot">
+        <app-admin-button [disabled]="isSavingReorder()" (clicked)="reorderTarget.set(null)">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSavingReorder()"
+          (clicked)="saveReorderLevel()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>Lưu</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL LẬP PHIẾU ĐỀ NGHỊ CẤP HÀNG NỘI BỘ -->
+@if (isCreateModalOpen()) {
+  <div class="bi-modal-backdrop" (click)="closeCreateModal()">
+    <div class="bi-modal-card is-wide" (click)="$event.stopPropagation()">
+      <div class="bi-modal-head">
+        <div class="bi-head-left">
+          <span class="bi-head-icon">
+            <svg lucideClipboardList class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="bi-head-title">Phiếu đề nghị cấp hàng nội bộ</h3>
+        </div>
+        <button type="button" class="bi-close-btn" (click)="closeCreateModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="bi-modal-body">
+        <div class="bi-toolbar">
+          <div class="bi-toolbar-left">
+            <app-admin-button (clicked)="loadLowStockIntoDraft()">
+              <svg lucideSparkles aria-hidden="true"></svg>
+              <span>Nạp món sắp hết / chưa có tồn</span>
+            </app-admin-button>
+            <app-admin-button (clicked)="addDraftLine()">
+              <svg lucidePlus aria-hidden="true"></svg>
+              <span>Thêm mặt hàng</span>
+            </app-admin-button>
+          </div>
+          <span class="bi-line-count">Số dòng: <b>{{ draftLines().length }}</b></span>
+        </div>
+
+        @if (hasCentralShortageInDraft()) {
+          <div class="bi-warn-banner" role="alert">
+            <svg lucideAlertTriangle class="w-4 h-4" aria-hidden="true"></svg>
+            <span>Một số mặt hàng có số lượng xin cao hơn tồn Kho tổng — vẫn có thể gửi đề nghị để Kho tổng mua bổ sung từ NCC.</span>
+          </div>
+        }
+
+        <div class="bi-lines-wrap">
+          <table class="bi-table">
+            <thead>
+              <tr>
+                <th class="col-stt">STT</th>
+                <th class="col-mat">Hàng hóa / Nguyên liệu</th>
+                <th class="col-num">Tồn chi nhánh</th>
+                <th class="col-num">Tồn Kho tổng</th>
+                <th class="col-qty">SL yêu cầu</th>
+                <th class="col-unit">ĐVT</th>
+                <th class="col-act"></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (line of draftLines(); track line.localKey; let idx = $index) {
+                @let info = stockMap().get(line.ingredientId);
+                <tr [class.is-warn]="isLineOverCentral(line)" [class.is-error]="isLineInvalidInt(line)">
+                  <td class="col-stt">{{ idx + 1 }}</td>
+                  <td class="col-mat">
+                    <app-admin-combo-box
+                      [options]="materialOptions()"
+                      [value]="'' + line.ingredientId"
+                      (valueChange)="onDraftItemChange(line, $event)"
+                      placeholder="Chọn mặt hàng..."
+                      searchPlaceholder="Tìm tên hàng hóa / vật tư..."
+                    />
+                  </td>
+                  <td class="col-num">{{ formatQty(info?.currentStock) }}</td>
+                  <td class="col-num is-central">{{ formatQty(info?.centralStock) }}</td>
+                  <td class="col-qty">
+                    <input
+                      type="number"
+                      min="0"
+                      [step]="isDiscreteUnit(info?.unit) ? 1 : 0.1"
+                      class="bi-qty-input"
+                      [class.is-invalid]="isLineInvalidInt(line)"
+                      [ngModel]="line.requestedQty"
+                      (ngModelChange)="onDraftQtyChange(line, $event)"
+                    />
+                  </td>
+                  <td class="col-unit">
+                    <span class="bi-unit-pill">{{ info?.unit || '—' }}</span>
+                  </td>
+                  <td class="col-act">
+                    <button type="button" class="bi-del-btn" title="Xóa dòng" (click)="removeDraftLine(line.localKey)">
+                      <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                    </button>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="7" class="bi-empty-row">Chưa có mặt hàng nào.</td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+
+        <label class="bi-field">
+          <span class="bi-label">Ghi chú đề nghị</span>
+          <input
+            type="text"
+            class="bi-input"
+            placeholder="Nhập ghi chú gửi Kho tổng (không bắt buộc)"
+            [ngModel]="draftNotes()"
+            (ngModelChange)="draftNotes.set($event)"
+          />
+        </label>
+      </div>
+
+      <div class="bi-modal-foot">
+        <app-admin-button [disabled]="isSubmittingReq()" (clicked)="closeCreateModal()">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSubmittingReq() || draftLines().length === 0"
+          (clicked)="submitTransferRequest()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ isSubmittingReq() ? 'Đang gửi...' : 'Gửi phiếu lên Kho tổng' }}</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- MODAL XEM CHI TIẾT PHIẾU ĐIỀU CHUYỂN NỘI BỘ (MẪU 02-VT) -->
+@if (isDetailOpen()) {
+  <div class="bi-modal-backdrop" (click)="closeDetail()">
+    <div class="bi-modal-card is-voucher" (click)="$event.stopPropagation()">
+      <div class="bi-modal-head">
+        <div class="bi-head-left">
+          <span class="bi-head-icon">
+            <svg lucideClipboardList class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="bi-head-title">Chi tiết phiếu điều chuyển nội bộ</h3>
+        </div>
+        <button type="button" class="bi-close-btn" (click)="closeDetail()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="bi-modal-body">
+        @if (isDetailLoading()) {
+          <div class="bi-empty-row">Đang tải chi tiết phiếu...</div>
+        } @else if (detailHeader(); as h) {
+          <div class="voucher-sheet">
+            <div class="voucher-top">
+              <div>
+                <div class="voucher-org">CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</div>
+                <div class="voucher-sub">Chứng từ điều chuyển kho nội bộ (không thuế GTGT)</div>
+              </div>
+              <div class="voucher-code-box">
+                <div class="voucher-form-no">{{ h.status === 'Requested' ? 'Phiếu nội bộ' : 'Mẫu số: 02 - VT' }}</div>
+                <div class="voucher-code">Số: {{ h.transferCode }}</div>
+              </div>
+            </div>
+
+            <div class="voucher-title">
+              {{ h.status === 'Requested' ? 'PHIẾU ĐỀ NGHỊ CẤP HÀNG NỘI BỘ' : 'PHIẾU XUẤT KHO ĐIỀU CHUYỂN NỘI BỘ' }}
+            </div>
+
+            <div class="voucher-meta-grid">
+              <div><span>Kho xuất:</span> <strong>{{ h.fromBranchName }}</strong></div>
+              <div><span>Chi nhánh nhận:</span> <strong>{{ h.toBranchName }}</strong></div>
+              <div><span>Ngày lập:</span> <strong>{{ formatDateTime(h.createdAt) }}</strong></div>
+              <div><span>Trạng thái:</span> <strong>{{ getStatusLabel(h.status) }}</strong></div>
+              @if (h.notes) {
+                <div class="voucher-meta-full"><span>Ghi chú:</span> <strong>{{ h.notes }}</strong></div>
+              }
+            </div>
+
+            <table class="bi-table">
+              <thead>
+                <tr>
+                  <th class="col-stt">STT</th>
+                  <th class="col-code">Mã kho</th>
+                  <th>Tên hàng hóa / vật tư</th>
+                  <th class="col-unit">ĐVT</th>
+                  <th class="col-num">SL đề nghị</th>
+                  <th class="col-num">SL duyệt xuất</th>
+                  <th class="col-num">SL thực nhận</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (it of detailItems(); track it.transferItemId; let idx = $index) {
+                  <tr>
+                    <td class="col-stt">{{ idx + 1 }}</td>
+                    <td class="col-code">{{ it.productCode }}</td>
+                    <td>{{ it.productName }}</td>
+                    <td class="col-unit">{{ it.unit }}</td>
+                    <td class="col-num">{{ formatQty(it.requestedQty) }}</td>
+                    <td class="col-num">{{ formatQty(it.approvedQty) }}</td>
+                    <td class="col-num">{{ formatQty(it.receivedQty) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+
+            <div class="voucher-signs">
+              <div class="sign-col">
+                <div class="sign-role">Người đề nghị</div>
+                <div class="sign-name">{{ h.createdByName }}</div>
+              </div>
+              <div class="sign-col">
+                <div class="sign-role">Thủ kho tổng (Giao hàng)</div>
+                <div class="sign-name">{{ h.approvedByName || '(Chờ duyệt xuất)' }}</div>
+              </div>
+              <div class="sign-col">
+                <div class="sign-role">Quản lý chi nhánh (Nhận hàng)</div>
+                <div class="sign-name">{{ h.status === 'Received' ? 'Đã ký nhận đủ' : '(Chờ ký nhận)' }}</div>
+              </div>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="bi-modal-foot">
+        <app-admin-button [disabled]="isReceiving()" (clicked)="closeDetail()">
+          <span>Đóng</span>
+        </app-admin-button>
+        @if (detailHeader()?.status === 'Approved') {
+          <app-admin-button
+            bgColor="var(--color-xanh-dam)"
+            textColor="var(--color-trang)"
+            [disabled]="isReceiving()"
+            (clicked)="confirmReceived(detailHeader()!.transferId)"
+          >
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>{{ isReceiving() ? 'Đang xử lý...' : 'Xác nhận đã nhận đủ hàng' }}</span>
+          </app-admin-button>
+        }
+      </div>
+    </div>
+  </div>
+}

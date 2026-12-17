@@ -3,7 +3,7 @@
     <div class="pos-modal" (click)="$event.stopPropagation()">
       <!-- Modal Header -->
       <div class="pos-modal-head">
-        <h3>{{ preview.type === 'STICKERS' ? 'Xem trước tem dán ly (50×30mm)' : 'Xem trước hóa đơn (K80)' }}</h3>
+        <h3>{{ preview.type === 'STICKERS' ? 'Xem trước tem dán ly (50×30mm)' : 'Xem trước hóa đơn (' + paperSize + ')' }}</h3>
         <button type="button" class="pos-close-btn" aria-label="Đóng" (click)="pos.printPreview.set(null)">✕</button>
       </div>
 
@@ -31,11 +31,11 @@
             }
           </div>
         } @else {
-          <div class="receipt-paper">
+          <div class="receipt-paper" [class.paper-k58]="paperSize === 'K58'">
             <!-- Brand Header -->
             <div class="rcpt-brand">
-              <div class="rcpt-logo">FIIN COFFEE SÀI GÒN</div>
-              <div class="rcpt-addr">128 Nguyễn Huệ, Q.1, TP. Hồ Chí Minh</div>
+              <div class="rcpt-logo">{{ storeHeaderName }}</div>
+              <div class="rcpt-addr">{{ storeAddress }}</div>
               <div class="rcpt-addr">Hotline: 028 3822 1975</div>
               @if (preview.storeTaxCode) {
                 <div class="rcpt-addr">MST: {{ preview.storeTaxCode }}</div>
@@ -173,14 +173,16 @@
 
             <!-- Footer -->
             <div class="rcpt-footer">
-              <div class="rcpt-wifi">Wi-Fi: FiinCoffee_SG · Pass: saigon1975</div>
+              @if (wifiLine; as wifi) {
+                <div class="rcpt-wifi">{{ wifi }}</div>
+              }
               @if (preview.lookupCode) {
                 <div class="rcpt-vat-lookup">
                   <div>Tra cứu HĐĐT: <strong>{{ preview.lookupCode }}</strong></div>
                   <div>einvoice.fiincoffee.vn</div>
                 </div>
               }
-              <div class="rcpt-thanks">Cảm ơn quý khách &amp; hẹn gặp lại!</div>
+              <div class="rcpt-thanks">{{ footerNote }}</div>
             </div>
           </div>
         }

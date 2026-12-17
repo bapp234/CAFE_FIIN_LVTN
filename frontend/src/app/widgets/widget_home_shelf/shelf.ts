@@ -13,7 +13,7 @@ import { RouterLink } from '@angular/router';
 import { LucideArrowUpRight, LucideFlame, LucidePlus, LucideSparkles } from '@lucide/angular';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { Product } from '../../pages/page_home/home';
+import type { Product } from '../../pages/page_home/home_models';
 import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 
 gsap.registerPlugin(ScrollTrigger);

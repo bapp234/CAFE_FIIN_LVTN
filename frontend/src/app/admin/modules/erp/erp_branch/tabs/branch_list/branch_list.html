@@ -1,0 +1,184 @@
+<app-admin-sub-header variant="stripe" ariaLabel="Thanh điều khiển danh sách chi nhánh">
+  <div start class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm mã, tên, địa chỉ chi nhánh"
+        ariaLabel="Tìm kiếm chi nhánh"
+        (searched)="searchQuery.set($event)"
+      />
+    </div>
+    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div end class="stripe-right">
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openCreateModal()">
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Tạo chi nhánh mới</span>
+    </app-admin-button>
+  </div>
+</app-admin-sub-header>
+
+<div class="branch-grid-wrap">
+  <app-admin-grid-table
+    ariaLabel="Bảng danh sách chi nhánh"
+    [columns]="columns"
+    [rows]="gridRows()"
+    rowKey="branchId"
+    [loading]="isLoading()"
+    [selectedKeys]="selectedIds()"
+    [showIndex]="true"
+    indexLabel="STT"
+    [clientSort]="true"
+    [cellTemplates]="{ roleLabel: roleTpl }"
+    emptyTitle="Chưa có chi nhánh nào"
+    emptyDescription="Bấm Tạo chi nhánh mới để khởi tạo cửa hàng đầu tiên."
+    (rowClick)="onRowClick($event)"
+  />
+
+  <app-admin-selection-bar
+    [visible]="selectedIds().length > 0"
+    [selectedCount]="selectedIds().length"
+    [totalCount]="filteredItems().length"
+    [showEdit]="selectedIds().length === 1"
+    editLabel="Sửa"
+    [showApply]="false"
+    ariaLabel="Thanh thao tác chi nhánh"
+    (selectAll)="selectAll()"
+    (clear)="clearSelection()"
+    (edit)="openEditSelected()"
+  >
+    @if (selectedIds().length === 1) {
+      <app-admin-button
+        actions
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        (clicked)="requestDeleteSelected()"
+      >
+        <svg lucideTrash2 aria-hidden="true"></svg>
+        <span>Xóa</span>
+      </app-admin-button>
+    }
+  </app-admin-selection-bar>
+</div>
+
+<ng-template #roleTpl let-row="row">
+  <span class="role-pill" [class.is-central]="row['isMainBranch']">
+    {{ row['roleLabel'] }}
+  </span>
+</ng-template>
+
+<!-- MODAL TẠO MỚI / CẬP NHẬT CHI NHÁNH -->
+@if (isModalOpen()) {
+  <div class="br-modal-backdrop" (click)="closeModal()">
+    <div class="br-modal-card" (click)="$event.stopPropagation()">
+      <div class="br-modal-head">
+        <div class="br-head-left">
+          <span class="br-head-icon">
+            <svg lucideBuilding2 class="w-4 h-4" aria-hidden="true"></svg>
+          </span>
+          <h3 class="br-head-title">{{ editingId() ? 'Cập nhật chi nhánh' : 'Tạo chi nhánh mới' }}</h3>
+        </div>
+        <button type="button" class="br-close-btn" (click)="closeModal()" aria-label="Đóng">
+          <svg lucideX class="w-4 h-4" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="br-modal-body">
+        <div class="br-form-grid">
+          <div class="br-field">
+            <span class="br-label-row">
+              <span class="br-label">Mã chi nhánh</span>
+              <span
+                class="br-tip"
+                tabindex="0"
+                data-tip="Mã được tạo tự động từ tên chi nhánh khi thêm mới và dùng trên chứng từ nội bộ."
+                aria-label="Giải thích mã chi nhánh"
+              >?</span>
+            </span>
+            <div class="br-code-box" aria-live="polite">{{ formCode() }}</div>
+          </div>
+
+          <label class="br-field br-span-2">
+            <span class="br-label-row">
+              <span class="br-label">Tên chi nhánh <span class="br-req">*</span></span>
+            </span>
+            <input
+              type="text"
+              class="br-input"
+              placeholder="Nhập tên chi nhánh"
+              [ngModel]="formName()"
+              (ngModelChange)="onNameInput($event)"
+            />
+          </label>
+
+          <label class="br-field br-span-2">
+            <span class="br-label-row">
+              <span class="br-label">Địa chỉ <span class="br-req">*</span></span>
+            </span>
+            <input
+              type="text"
+              class="br-input"
+              placeholder="Nhập địa chỉ đầy đủ của chi nhánh"
+              [ngModel]="formAddress()"
+              (ngModelChange)="formAddress.set($event)"
+            />
+          </label>
+
+          <label class="br-field">
+            <span class="br-label-row">
+              <span class="br-label">Số điện thoại</span>
+            </span>
+            <input
+              type="text"
+              class="br-input"
+              placeholder="Nhập số điện thoại liên hệ"
+              [ngModel]="formPhone()"
+              (ngModelChange)="formPhone.set($event)"
+            />
+          </label>
+        </div>
+
+        <div class="br-flags-row">
+          <app-admin-checkbox
+            [checked]="formIsActive()"
+            [disabled]="formIsMain()"
+            label="Đang hoạt động"
+            (checkedChange)="formIsActive.set($event)"
+          />
+          @if (formIsMain()) {
+            <span class="br-central-lock-note">Cửa hàng chính cố định (không thể tắt hoạt động)</span>
+          }
+        </div>
+      </div>
+
+      <div class="br-modal-foot">
+        <app-admin-button [disabled]="isSaving()" (clicked)="closeModal()">
+          <span>Hủy</span>
+        </app-admin-button>
+        <app-admin-button
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          [disabled]="isSaving()"
+          (clicked)="saveBranch()"
+        >
+          <svg lucideCheck aria-hidden="true"></svg>
+          <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu chi nhánh' }}</span>
+        </app-admin-button>
+      </div>
+    </div>
+  </div>
+}
+
+<app-admin-modal
+  [isOpen]="deleteTarget() !== null"
+  title="Xác nhận xóa chi nhánh"
+  [message]="'Bạn có chắc chắn muốn xóa chi nhánh ' + (deleteTarget()?.branchName ?? '') + '?'"
+  confirmText="Xóa"
+  cancelText="Hủy"
+  variant="danger"
+  (confirm)="executeDelete()"
+  (cancel)="deleteTarget.set(null)"
+/>

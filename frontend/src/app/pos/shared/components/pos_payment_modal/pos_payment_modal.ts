@@ -5,6 +5,7 @@ import { PosOrderItem, PosPaymentEntry } from '../../models/pos.models';
 import { PosStateService } from '../../services/pos_state.service';
 import { AdminComboBoxComponent, ComboOption } from '../../../../admin/shared/components/admin_combo_box/admin_combo_box';
 import { AdminCheckboxComponent } from '../../../../admin/shared/components/admin_checkbox/admin_checkbox';
+import { VietnamBankService } from '../../../../admin/shared/services/vietnam_bank_service';
 
 export type PaymentTabMode = 'cash' | 'qr' | 'split';
 
@@ -17,6 +18,7 @@ export type PaymentTabMode = 'cash' | 'qr' | 'split';
 })
 export class PosPaymentModalComponent implements OnChanges {
   readonly pos = inject(PosStateService);
+  private readonly bankService = inject(VietnamBankService);
 
   @Input() open = false;
   @Output() closed = new EventEmitter<void>();
@@ -29,6 +31,7 @@ export class PosPaymentModalComponent implements OnChanges {
   customerTipChange = false;
   printReceipt = true;
   showPromotions = false;
+  qrImageFailed = false;
 
   selectedVoucherCode = '';
   selectedCustomerPhone = '';
@@ -58,10 +61,51 @@ export class PosPaymentModalComponent implements OnChanges {
       this.payQrAmount = 0;
       this.qrConfirmedMode = null;
       this.customerTipChange = false;
+      this.printReceipt = this.pos.boundTerminal()?.autoPrintReceipt ?? true;
       this.showPromotions = false;
+      this.qrImageFailed = false;
       this.selectedVoucherCode = order?.voucherCode ?? '';
       this.selectedCustomerPhone = order?.customerPhone ?? '';
+      void this.bankService.ensureLoaded();
     }
+  }
+
+  get vietQrBankBin(): string {
+    return this.pos.boundTerminal()?.vietQrBankBin?.trim() || '970422';
+  }
+
+  get vietQrAccountNo(): string {
+    return this.pos.boundTerminal()?.vietQrAccountNo?.trim() || '0318999888';
+  }
+
+  get vietQrAccountName(): string {
+    return this.pos.boundTerminal()?.vietQrAccountName?.trim() || 'CONG TY TNHH CA PHE FIIN SAI GON';
+  }
+
+  get vietQrBankShortName(): string {
+    const bin = this.vietQrBankBin;
+    const found = this.bankService.directory().find((b) => b.bin === bin);
+    return found?.shortName || (bin === '970422' ? 'MBBank' : `BIN ${bin}`);
+  }
+
+  get vietQrTransferNote(): string {
+    const order = this.pos.activeOrder();
+    return `FC ${order?.orderCode || order?.draftLabel || 'POS'}`;
+  }
+
+  get vietQrImageUrl(): string | null {
+    if (!this.pos.isOnline() || this.qrImageFailed || this.payQrAmount <= 0) return null;
+    return this.bankService.buildVietQrUrl(
+      this.vietQrBankBin,
+      this.vietQrAccountNo,
+      this.payQrAmount,
+      this.vietQrTransferNote,
+      this.vietQrAccountName,
+    );
+  }
+
+  get vietQrBankSummary(): string {
+    return `${this.vietQrBankShortName} · ${this.vietQrAccountNo} · ${this.vietQrAccountName}`;
   }
 
   get estimatedEarnPoints(): number {
@@ -158,6 +202,7 @@ export class PosPaymentModalComponent implements OnChanges {
   setMode(mode: PaymentTabMode) {
     const total = this.pos.activeTotals().finalTotal;
     this.paymentMode = mode;
+    this.qrImageFailed = false;
     if (mode === 'cash') {
       this.payCashAmount = total;
       this.payQrAmount = 0;

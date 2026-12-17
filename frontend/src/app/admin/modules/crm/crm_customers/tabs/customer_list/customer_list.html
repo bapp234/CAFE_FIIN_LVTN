@@ -8,39 +8,7 @@
       />
     </div>
 
-    <app-admin-combo-box
-      [options]="tierOptions()"
-      [value]="tierFilter()"
-      width="11rem"
-      (valueChange)="tierFilter.set($event); onFilterChange()"
-      ariaLabel="Lọc theo hạng khách hàng"
-    />
-
-    <app-admin-combo-box
-      [options]="segmentOptions()"
-      [value]="segmentFilter()"
-      width="12.5rem"
-      (valueChange)="segmentFilter.set($event); onFilterChange()"
-      ariaLabel="Lọc theo tệp khách hàng"
-    />
-
-    <app-admin-combo-box
-      [options]="joinOrderOptions()"
-      [value]="joinOrderFilter()"
-      width="11rem"
-      (valueChange)="joinOrderFilter.set($event); onFilterChange()"
-      ariaLabel="Sắp xếp theo ngày gia nhập"
-    />
-
-    <app-admin-combo-box
-      [options]="provinceOptions()"
-      [value]="provinceFilter()"
-      width="12rem"
-      (valueChange)="provinceFilter.set($event); onFilterChange()"
-      ariaLabel="Lọc theo tỉnh thành"
-    />
-
-    <app-admin-button title="Tải lại danh sách khách hàng" (clicked)="refreshTab()">
+    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách khách hàng" (clicked)="resetFiltersAndRefresh()">
       <svg lucideRotateCcw aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -67,7 +35,7 @@
 <div class="employee-grid-container">
   <app-admin-grid-table
     ariaLabel="Bảng danh sách khách hàng (chỉ xem)"
-    [columns]="columns"
+    [columns]="columns()"
     [rows]="rows()"
     rowKey="customerId"
     [loading]="isLoading()"
@@ -77,6 +45,12 @@
     [showIndex]="true"
     indexLabel="STT"
     [frozenCount]="3"
+    [clientFilter]="false"
+    [activeFilters]="activeTableFilters()"
+    sortBy="createdAt"
+    [sortOrder]="activeSortOrder()"
+    (filterChange)="onTableFilterChange($event)"
+    (sortChange)="onTableSortChange($event)"
     (scrolledToBottom)="loadMore()"
   />
 </div>

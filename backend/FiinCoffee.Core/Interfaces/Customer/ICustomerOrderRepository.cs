@@ -3,6 +3,7 @@ namespace FiinCoffee.Core.Interfaces;
 public interface ICustomerOrderRepository
 {
     Task<object> GetPublicMenuAsync();
+    Task<object> GetPublicMembershipOverviewAsync();
     Task<IReadOnlyList<dynamic>> GetCartAsync(int userId);
     Task AddToCartAsync(int userId, int variantId, int quantity, string? notes);
     Task RemoveCartItemAsync(int userId, int cartItemId);

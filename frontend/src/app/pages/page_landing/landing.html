@@ -1,41 +1,29 @@
-<div class="landing-page-wrapper">
-  <!-- Widget Landing Header -->
+<div #pageWrapper class="landing-page-wrapper">
   <app-widget-landing-header></app-widget-landing-header>
 
   <main class="landing-main-content">
-    @if (!sectionsLoaded()) {
-      <section class="landing-empty-section">
-        <p class="landing-empty-msg">Đang tải dữ liệu...</p>
-      </section>
-    } @else if (landingSections().length > 0) {
-      @for (sec of landingSections(); track sec.placementCode) {
-        @switch (sec.sectionType) {
-          @case ('HERO') {
-            <app-widget-landing-hero [section]="sec" [attr.data-section-key]="sec.placementCode"></app-widget-landing-hero>
-          }
-          @case ('ALBUM_3D') {
-            <app-widget-landing-about [attr.data-section-key]="sec.placementCode"></app-widget-landing-about>
-          }
-          @case ('ARTICLE_LIST') {
-            <app-widget-landing-news [attr.data-section-key]="sec.placementCode"></app-widget-landing-news>
-          }
-          @default {
-            @if (sec.placementCode !== 'LANDING_MARQUEE') {
-              <app-widget-cms-dynamic-section [section]="sec" [attr.data-section-key]="sec.placementCode" />
-            }
-          }
-        }
-      }
-      <app-widget-landing-signature></app-widget-landing-signature>
-      <app-widget-landing-newsletter></app-widget-landing-newsletter>
-    } @else {
-      <section class="landing-empty-section">
-        <p class="landing-empty-msg">Chưa có dữ liệu</p>
-      </section>
-    }
+    <app-widget-cms-block-renderer
+      [sections]="blueprint().sections"
+      [drinkProducts]="drinkProducts()"
+      [pastryProducts]="pastryProducts()"
+      [vouchers]="vouchers()"
+      [isPreviewMode]="isPreviewMode()"
+      [selectedSectionId]="selectedSectionId()"
+      [selectedComponentId]="selectedComponentId()"
+      (selectProduct)="onSelectProduct($event)"
+      (copyVoucher)="onCopyVoucher($event)"
+      (addPairingCombo)="onPairingComboAdded($event)"
+      (selectPreviewNode)="onPreviewNodeSelected($event)"
+    />
   </main>
 
   @if (showFooter()) {
-    <app-widget-landing-footer></app-widget-landing-footer>
+    <app-widget-landing-footer data-section-key="GLOBAL_FOOTER"></app-widget-landing-footer>
+  }
+
+  @if (toastMessage(); as msg) {
+    <div class="landing-toast-box" role="status" aria-live="polite">
+      <span>{{ msg }}</span>
+    </div>
   }
 </div>

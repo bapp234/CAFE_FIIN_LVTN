@@ -13,7 +13,6 @@ export const ERP_ROUTES: Routes = [
         { path: 'chi-nhanh', permission: 'ERP_BRANCH_STOCK' },
         { path: 'nhap-hang-ncc', permission: 'ERP_PURCHASE_PO' },
         { path: 'giam-sat-don', permission: 'ERP_LIVE_ORDERS' },
-        { path: 'thiet-bi-pos', permission: 'ERP_POS_TERMINALS' },
         { path: 'bao-cao-doanh-thu', permission: 'ERP_REPORTS' },
       ]),
     ],
@@ -135,7 +134,7 @@ export const ERP_ROUTES: Routes = [
     path: 'chi-nhanh',
     title: 'Chi nhánh · ERP · Cà Phê Fiin',
     canActivate: [adminPermissionGuard],
-    data: { anyPermissions: ['ERP_BRANCH_STOCK', 'ERP_BRANCH_REQUESTS', 'ERP_BRANCH_DELIVERY'] },
+    data: { anyPermissions: ['ERP_BRANCH_STOCK', 'ERP_BRANCH_REQUESTS', 'ERP_POS_TERMINALS', 'ERP_POS_CONFIG', 'ERP_POS_PINS', 'ERP_BRANCH_DELIVERY'] },
     loadComponent: () =>
       import('./erp_branch/erp_branch').then((m) => m.ErpBranch),
     children: [
@@ -144,47 +143,57 @@ export const ERP_ROUTES: Routes = [
         pathMatch: 'full',
         canActivate: [
           firstAllowedTabGuard([
-            { path: 'ton-kho-chi-nhanh', permission: 'ERP_BRANCH_STOCK' },
-            { path: 'don-xin-nhap-kho', permission: 'ERP_BRANCH_REQUESTS' },
-            { path: 'giao-hang-phi-ship', permission: 'ERP_BRANCH_DELIVERY' },
+            { path: 'danh-sach', permission: 'ERP_BRANCH_STOCK' },
+            { path: 'kho-chi-nhanh', permission: 'ERP_BRANCH_REQUESTS' },
+            { path: 'thiet-lap-ban-hang', permission: 'ERP_POS_TERMINALS' },
           ]),
         ],
         children: [],
       },
       {
-        path: 'ton-kho-chi-nhanh',
-        title: 'Tồn kho chi nhánh · ERP',
+        path: 'danh-sach',
+        title: 'Danh sách chi nhánh · ERP',
         canActivate: [adminPermissionGuard],
         data: { permission: 'ERP_BRANCH_STOCK' },
         loadComponent: () =>
-          import('./erp_branch/tabs/branch_stock/branch_stock').then(
-            (m) => m.BranchStockTab,
+          import('./erp_branch/tabs/branch_list/branch_list').then(
+            (m) => m.BranchListTab,
           ),
       },
       {
-        path: 'don-xin-nhap-kho',
-        title: 'Đơn xin nhập kho · ERP',
+        path: 'kho-chi-nhanh',
+        title: 'Kho chi nhánh & Cấp hàng · ERP',
         canActivate: [adminPermissionGuard],
         data: { permission: 'ERP_BRANCH_REQUESTS' },
         loadComponent: () =>
-          import('./erp_branch/tabs/branch_requests/branch_requests').then(
-            (m) => m.BranchRequestsTab,
+          import('./erp_branch/tabs/branch_inventory/branch_inventory').then(
+            (m) => m.BranchInventoryTab,
           ),
+      },
+      {
+        path: 'thiet-lap-ban-hang',
+        title: 'Thiết lập bán hàng · ERP',
+        canActivate: [adminPermissionGuard],
+        data: { anyPermissions: ['ERP_POS_TERMINALS', 'ERP_POS_CONFIG', 'ERP_POS_PINS', 'ERP_BRANCH_DELIVERY'] },
+        loadComponent: () =>
+          import('./erp_branch/tabs/branch_sales_setup/branch_sales_setup').then(
+            (m) => m.BranchSalesSetupTab,
+          ),
+      },
+      {
+        path: 'thiet-bi-pos',
+        redirectTo: 'thiet-lap-ban-hang',
+        pathMatch: 'full',
+      },
+      {
+        path: 'thiet-lap',
+        redirectTo: 'thiet-lap-ban-hang',
+        pathMatch: 'full',
       },
       {
         path: 'cong-thuc-mon',
         redirectTo: '/admin/erp/thuc-don/dinh-muc-vat-tu',
         pathMatch: 'full',
-      },
-      {
-        path: 'giao-hang-phi-ship',
-        title: 'Giao hàng & Phí ship · ERP',
-        canActivate: [adminPermissionGuard],
-        data: { permission: 'ERP_BRANCH_DELIVERY' },
-        loadComponent: () =>
-          import('./erp_branch/tabs/delivery_settings/delivery_settings').then(
-            (m) => m.DeliverySettingsTab,
-          ),
       },
     ],
   },
@@ -192,7 +201,7 @@ export const ERP_ROUTES: Routes = [
     path: 'nhap-hang-ncc',
     title: 'Nhập hàng & NCC · ERP · Cà Phê Fiin',
     canActivate: [adminPermissionGuard],
-    data: { anyPermissions: ['ERP_PURCHASE_SUPPLIERS', 'ERP_PURCHASE_PO', 'ERP_PURCHASE_PERIODIC', 'ERP_PURCHASE_STAGING'] },
+    data: { anyPermissions: ['ERP_PURCHASE_SUPPLIERS', 'ERP_PURCHASE_PO', 'ERP_PURCHASE_STAGING'] },
     loadComponent: () =>
       import('./erp_purchasing/erp_purchasing').then((m) => m.ErpPurchasing),
     children: [
@@ -203,7 +212,6 @@ export const ERP_ROUTES: Routes = [
           firstAllowedTabGuard([
             { path: 'nha-cung-cap', permission: 'ERP_PURCHASE_SUPPLIERS' },
             { path: 'phieu-nhap-hang', permission: 'ERP_PURCHASE_PO' },
-            { path: 'nhap-dinh-ky', permission: 'ERP_PURCHASE_PERIODIC' },
             { path: 'cho-phan-loai', permission: 'ERP_PURCHASE_STAGING' },
           ]),
         ],
@@ -221,22 +229,12 @@ export const ERP_ROUTES: Routes = [
       },
       {
         path: 'phieu-nhap-hang',
-        title: 'Phiếu mua hàng (RFQ/PO) · ERP',
+        title: 'Phiếu mua hàng · ERP',
         canActivate: [adminPermissionGuard],
         data: { permission: 'ERP_PURCHASE_PO' },
         loadComponent: () =>
           import('./erp_purchasing/tabs/po_list/po_list').then(
             (m) => m.PoListTab,
-          ),
-      },
-      {
-        path: 'nhap-dinh-ky',
-        title: 'Nhập định kỳ NCC · ERP',
-        canActivate: [adminPermissionGuard],
-        data: { permission: 'ERP_PURCHASE_PERIODIC' },
-        loadComponent: () =>
-          import('./erp_purchasing/tabs/periodic_rules/periodic_rules').then(
-            (m) => m.PeriodicRulesTab,
           ),
       },
       {
@@ -305,55 +303,8 @@ export const ERP_ROUTES: Routes = [
   },
   {
     path: 'thiet-bi-pos',
-    title: 'Thiết bị & Kết nối POS · ERP · Cà Phê Fiin',
-    canActivate: [adminPermissionGuard],
-    data: { anyPermissions: ['ERP_POS_TERMINALS', 'ERP_POS_CONFIG', 'ERP_POS_PINS'] },
-    loadComponent: () =>
-      import('./erp_pos_devices/erp_pos_devices').then((m) => m.ErpPosDevices),
-    children: [
-      {
-        path: '',
-        pathMatch: 'full',
-        canActivate: [
-          firstAllowedTabGuard([
-            { path: 'may-ban-hang', permission: 'ERP_POS_TERMINALS' },
-            { path: 'cau-hinh-quay', permission: 'ERP_POS_CONFIG' },
-            { path: 'cap-pin-nhan-vien', permission: 'ERP_POS_PINS' },
-          ]),
-        ],
-        children: [],
-      },
-      {
-        path: 'may-ban-hang',
-        title: 'Máy bán hàng (POS Terminals) · ERP',
-        canActivate: [adminPermissionGuard],
-        data: { permission: 'ERP_POS_TERMINALS' },
-        loadComponent: () =>
-          import('./erp_pos_devices/tabs/pos_terminals/pos_terminals').then(
-            (m) => m.PosTerminalsTab,
-          ),
-      },
-      {
-        path: 'cau-hinh-quay',
-        title: 'Cấu hình vận hành quầy · ERP',
-        canActivate: [adminPermissionGuard],
-        data: { permission: 'ERP_POS_CONFIG' },
-        loadComponent: () =>
-          import('./erp_pos_devices/tabs/pos_store_configs/pos_store_configs').then(
-            (m) => m.PosStoreConfigsTab,
-          ),
-      },
-      {
-        path: 'cap-pin-nhan-vien',
-        title: 'Quyền & Mã PIN POS · ERP',
-        canActivate: [adminPermissionGuard],
-        data: { permission: 'ERP_POS_PINS' },
-        loadComponent: () =>
-          import('./erp_pos_devices/tabs/pos_staff_pins/pos_staff_pins').then(
-            (m) => m.PosStaffPinsTab,
-          ),
-      },
-    ],
+    redirectTo: '/admin/erp/chi-nhanh/thiet-lap-ban-hang',
+    pathMatch: 'prefix',
   },
   {
     path: 'bao-cao-doanh-thu',

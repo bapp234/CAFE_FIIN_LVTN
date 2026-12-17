@@ -1,16 +1,14 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
-  AdminComboBoxComponent,
-  ComboOption,
-} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
-import {
   AdminGridTableComponent,
   GridColumn,
+  GridColumnFilters,
   GridRow,
+  GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -30,7 +28,6 @@ interface ApiResponseDto<T> {
   imports: [
     LucideRotateCcw,
     AdminSearchBoxComponent,
-    AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
   ],
@@ -46,18 +43,6 @@ export class PointHistoryTab implements OnInit {
   readonly rows = signal<GridRow[]>([]);
   readonly isLoading = signal(false);
 
-  readonly sortOptions: ComboOption[] = [
-    { value: 'newest', label: 'Mới nhất' },
-    { value: 'oldest', label: 'Cũ nhất' },
-  ];
-
-  readonly balanceOptions: ComboOption[] = [
-    { value: '', label: 'Tất cả biến động & số dư' },
-    { value: 'earn', label: 'Cộng điểm (+)' },
-    { value: 'redeem', label: 'Tiêu / Trừ điểm (-)' },
-    { value: 'positive', label: 'Số dư sau GD > 0' },
-  ];
-
   readonly columns: GridColumn[] = [
     { key: 'pointTxId', label: 'Mã GD', type: 'code', width: '90px' },
     { key: 'customerName', label: 'Khách hàng', minWidth: '180px', bold: true },
@@ -66,8 +51,17 @@ export class PointHistoryTab implements OnInit {
       key: 'transactionType',
       label: 'Loại giao dịch',
       type: 'badge',
-      width: '130px',
+      width: '145px',
       align: 'center',
+      filterable: true,
+      filterKey: 'balanceFilter',
+      filterSingle: true,
+      filterOptions: ['earn', 'redeem', 'positive'],
+      filterOptionLabels: {
+        earn: 'Cộng điểm (+)',
+        redeem: 'Tiêu / Trừ điểm (-)',
+        positive: 'Số dư sau GD > 0',
+      },
       badgeMap: {
         Earn: { label: 'Cộng điểm', variant: 'success' },
         Redeem: { label: 'Đổi / Tiêu điểm', variant: 'warning' },
@@ -78,10 +72,37 @@ export class PointHistoryTab implements OnInit {
     { key: 'points', label: 'Điểm biến động', type: 'number', align: 'right', width: '130px' },
     { key: 'balanceAfter', label: 'Số dư sau GD', type: 'number', align: 'right', width: '130px' },
     { key: 'description', label: 'Diễn giải', minWidth: '220px' },
-    { key: 'createdAt', label: 'Thời gian', type: 'datetime', width: '155px', align: 'center' },
+    { key: 'createdAt', label: 'Thời gian', type: 'datetime', width: '160px', align: 'center', sortable: true },
   ];
 
+  readonly activeTableFilters = computed<GridColumnFilters>(() => {
+    const map: GridColumnFilters = {};
+    const val = this.balanceFilter();
+    if (val) map['balanceFilter'] = [val];
+    return map;
+  });
+
+  readonly activeSortOrder = computed<'asc' | 'desc'>(() =>
+    this.sortOrder() === 'oldest' ? 'asc' : 'desc',
+  );
+
   ngOnInit(): void {
+    void this.refreshTab();
+  }
+
+  onTableFilterChange(filters: GridColumnFilters): void {
+    this.balanceFilter.set(filters['balanceFilter']?.[0] ?? '');
+    void this.refreshTab();
+  }
+
+  onTableSortChange(sort: GridSort): void {
+    this.sortOrder.set(sort.order === 'asc' ? 'oldest' : 'newest');
+    void this.refreshTab();
+  }
+
+  resetFiltersAndRefresh(): void {
+    this.balanceFilter.set('');
+    this.sortOrder.set('newest');
     void this.refreshTab();
   }
 

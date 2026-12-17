@@ -133,12 +133,23 @@
 }
 
 .modal-card {
-  width: 540px;
-  max-width: 94vw;
+  width: 600px;
+  max-width: 95vw;
+  max-height: 92vh;
   background: var(--color-trang);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
   overflow: hidden;
+}
+
+.modal-body {
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  overflow-y: auto;
 }
 
 .modal-head, .modal-foot {
@@ -155,13 +166,6 @@
   border-top: 1px solid var(--color-vien-co);
   justify-content: flex-end;
   gap: 0.5rem;
-}
-
-.modal-body {
-  padding: 1rem;
-  display: flex;
-  flex-direction: column;
-  gap: 0.65rem;
 }
 
 .item-summary {
@@ -231,4 +235,54 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
+}
+
+.conv-box {
+  padding: 0.65rem 0.75rem;
+  background: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.conv-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.conv-presets {
+  display: inline-flex;
+  gap: 0.35rem;
+  flex-wrap: wrap;
+}
+
+.conv-chip {
+  padding: 0.16rem 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-trang);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.conv-chip.is-active {
+  background: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.conv-preview {
+  font-size: 0.78rem;
+  color: var(--color-xanh-dam);
+  background: var(--color-trang);
+  border: 1px dashed var(--color-xanh-dam);
+  border-radius: var(--radius-sm);
+  padding: 0.35rem 0.6rem;
 }

@@ -325,17 +325,60 @@ export class ContractGridTab implements OnInit {
       });
   }
 
-  terminateRow(row: GridRow): void {
+  // ---- Drawer Thanh lý hợp đồng & Thôi việc ----
+  readonly isTerminateDrawerOpen = signal(false);
+  readonly terminateTarget = signal<ContractItem | null>(null);
+  readonly terminateDate = signal(new Date().toISOString().slice(0, 10));
+  readonly terminateReason = signal('');
+
+  openTerminateDrawer(row: GridRow): void {
     const raw = row['_raw'] as ContractItem;
+    const currentEmpId = this.session.user()?.employeeId;
+    if (currentEmpId && raw.employeeId === currentEmpId) {
+      this.toastService.warning('Không thể tự thanh lý hợp đồng của chính tài khoản đang đăng nhập.');
+      return;
+    }
+    this.terminateTarget.set(raw);
+    this.terminateDate.set(new Date().toISOString().slice(0, 10));
+    this.terminateReason.set('');
+    this.isTerminateDrawerOpen.set(true);
+  }
+
+  submitTerminateDrawer(): void {
+    const target = this.terminateTarget();
+    if (!target || this.isSubmitting()) return;
+    if (!this.terminateDate().trim()) {
+      this.toastService.warning('Vui lòng chọn ngày thanh lý / nghỉ việc.');
+      return;
+    }
+    if (!this.terminateReason().trim()) {
+      this.toastService.warning('Vui lòng nhập lý do thanh lý hợp đồng.');
+      return;
+    }
+
+    this.isSubmitting.set(true);
     this.contractApi
-      .submitContractChange(buildTerminateContractPayload(raw, this.isDirectApprover()))
+      .submitContractChange(
+        buildTerminateContractPayload(
+          target,
+          this.isDirectApprover(),
+          this.terminateDate(),
+          this.terminateReason(),
+        ),
+      )
       .subscribe({
         next: (res) => {
+          this.isSubmitting.set(false);
+          this.isTerminateDrawerOpen.set(false);
+          this.terminateTarget.set(null);
           this.toastService.success(res.message);
           this.loadContracts();
           this.loadSummary();
         },
-        error: (err: Error) => this.toastService.error(err.message),
+        error: (err: Error) => {
+          this.isSubmitting.set(false);
+          this.toastService.error(err.message);
+        },
       });
   }
 

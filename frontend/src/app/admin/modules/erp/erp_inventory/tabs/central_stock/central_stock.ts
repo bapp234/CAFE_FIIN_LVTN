@@ -22,7 +22,7 @@ import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
-export type InventoryItemType = 'GOODS' | 'MATERIAL';
+export type InventoryItemType = 'GOODS' | 'MATERIAL' | 'SUPPLY';
 
 export interface CentralInventoryItem {
   ingredientId: number;
@@ -39,7 +39,19 @@ export interface CentralInventoryItem {
 }
 
 export function getItemTypeLabel(itemType: string | undefined): string {
-  return (itemType || '').toUpperCase() === 'GOODS' ? 'Hàng bán & Kho' : 'Vật tư nội bộ';
+  switch ((itemType || '').toUpperCase()) {
+    case 'GOODS': return 'Hàng bán thẳng';
+    case 'SUPPLY': return 'Vật tư & Bao bì';
+    default: return 'Nguyên liệu';
+  }
+}
+
+function getDefaultGroupByType(itemType: InventoryItemType): string {
+  switch (itemType) {
+    case 'GOODS': return 'Hàng bán & Kho';
+    case 'SUPPLY': return 'Vật tư & Bao bì';
+    default: return 'Nguyên liệu pha chế';
+  }
 }
 
 export function getStockStatusLabel(status: string | undefined): string {
@@ -52,9 +64,8 @@ export function getStockStatusLabel(status: string | undefined): string {
 
 const CENTRAL_STOCK_COLUMNS: GridColumn[] = [
   { key: 'ingredientCode', label: 'MÃ KHO', type: 'code', width: '7.5rem', align: 'center', sortable: true, mono: true },
-  { key: 'ingredientName', label: 'TÊN HÀNG HÓA / VẬT TƯ', minWidth: '14rem', sortable: true, bold: true },
-  { key: 'itemTypeLabel', label: 'LOẠI HÀNG', width: '11.5rem', align: 'center', sortable: true, filterable: true },
-  { key: 'categoryGroup', label: 'NHÓM', width: '9.5rem', sortable: true, filterable: true },
+  { key: 'ingredientName', label: 'TÊN HÀNG HÓA / VẬT TƯ', minWidth: '15rem', sortable: true, bold: true },
+  { key: 'itemTypeLabel', label: 'LOẠI HÀNG', width: '10.5rem', align: 'center', sortable: true, filterable: true },
   { key: 'unit', label: 'ĐVT', width: '5.5rem', align: 'center', filterable: true },
   { key: 'currentStock', label: 'TỒN KHO TỔNG', type: 'number', align: 'right', width: '8.5rem', sortable: true, bold: true },
   { key: 'reorderLevel', label: 'CẢNH BÁO', type: 'number', align: 'right', width: '7rem', sortable: true },
@@ -195,7 +206,9 @@ export class CentralStockTab implements OnInit {
       );
       this.items.set(
         (res.data ?? []).map((r) => {
-          const itemType = String(r['itemType'] ?? 'MATERIAL').toUpperCase() === 'GOODS' ? 'GOODS' : 'MATERIAL';
+          const rawType = String(r['itemType'] ?? 'MATERIAL').toUpperCase();
+          const itemType: InventoryItemType =
+            rawType === 'GOODS' ? 'GOODS' : rawType === 'SUPPLY' ? 'SUPPLY' : 'MATERIAL';
           const stock = Number(r['currentStock'] ?? 0);
           const reorder = Number(r['reorderLevel'] ?? 0);
           const status = (r['status'] as CentralInventoryItem['status'])
@@ -205,7 +218,7 @@ export class CentralStockTab implements OnInit {
             ingredientCode: String(r['ingredientCode'] ?? ''),
             ingredientName: String(r['ingredientName'] ?? ''),
             itemType,
-            categoryGroup: String(r['categoryGroup'] ?? (itemType === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu')),
+            categoryGroup: String(r['categoryGroup'] ?? getDefaultGroupByType(itemType)),
             unit: String(r['unit'] ?? ''),
             currentStock: stock,
             reorderLevel: reorder,
@@ -254,8 +267,8 @@ export class CentralStockTab implements OnInit {
     this.formCode.set('');
     this.formName.set('');
     this.formItemType.set('MATERIAL');
-    this.formCategoryGroup.set('Vật tư nội bộ');
-    this.formUnit.set('Gram');
+    this.formCategoryGroup.set('Nguyên liệu pha chế');
+    this.formUnit.set('gam');
     this.formCurrentStock.set(0);
     this.formReorderLevel.set(10);
     this.formAverageCost.set(0);
@@ -284,9 +297,9 @@ export class CentralStockTab implements OnInit {
 
   onSelectItemType(type: InventoryItemType): void {
     this.formItemType.set(type);
+    this.formCategoryGroup.set(getDefaultGroupByType(type));
     if (!this.editingId()) {
-      this.formCategoryGroup.set(type === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu');
-      this.formUnit.set(type === 'GOODS' ? 'Gói' : 'Gram');
+      this.formUnit.set(type === 'MATERIAL' ? 'gam' : 'Cái');
     }
   }
 
@@ -314,7 +327,7 @@ export class CentralStockTab implements OnInit {
             ingredientCode: code,
             ingredientName: name,
             itemType: this.formItemType(),
-            categoryGroup: this.formCategoryGroup().trim() || (this.formItemType() === 'GOODS' ? 'Hàng bán thẳng' : 'Nguyên liệu'),
+            categoryGroup: this.formCategoryGroup().trim() || getDefaultGroupByType(this.formItemType()),
             unit,
             currentStock: Number(this.formCurrentStock()) || 0,
             reorderLevel: Number(this.formReorderLevel()) || 0,

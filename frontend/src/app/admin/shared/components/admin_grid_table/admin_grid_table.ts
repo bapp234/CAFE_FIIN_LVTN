@@ -434,10 +434,14 @@ export class AdminGridTableComponent {
   });
 
   readonly openFilterOptions = computed<string[]>(() => {
+    const col = this.openFilterCol();
     const all = this.openFilterAllOptions();
     const q = this.filterSearchText().trim().toLowerCase();
-    if (!q) return all;
-    return all.filter((opt) => opt.toLowerCase().includes(q));
+    if (!q || !col) return all;
+    return all.filter((opt) => {
+      const label = this.getFilterOptionLabel(col, opt).toLowerCase();
+      return label.includes(q) || opt.toLowerCase().includes(q);
+    });
   });
 
   private readonly filteredRows = computed<GridRow[]>(() => {
@@ -623,13 +627,21 @@ export class AdminGridTableComponent {
     return (this.effectiveFilters()[key] ?? []).includes(value);
   }
 
+  getFilterOptionLabel(col: ResolvedColumn, value: string): string {
+    return col.filterOptionLabels?.[value] ?? col.badgeMap?.[value]?.label ?? value;
+  }
+
   toggleFilterValue(col: ResolvedColumn, value: string): void {
     const key = col.filterKey ?? col.key;
     const currentMap = { ...this.effectiveFilters() };
     const existing = currentMap[key] ?? [];
-    const nextVals = existing.includes(value)
-      ? existing.filter((v) => v !== value)
-      : [...existing, value];
+    const nextVals = col.filterSingle
+      ? existing.includes(value)
+        ? []
+        : [value]
+      : existing.includes(value)
+        ? existing.filter((v) => v !== value)
+        : [...existing, value];
 
     if (nextVals.length === 0) {
       delete currentMap[key];
@@ -641,6 +653,9 @@ export class AdminGridTableComponent {
       this.localFilters.set(currentMap);
     }
     this.filterChange.emit(currentMap);
+    if (col.filterSingle) {
+      this.closeFilterMenu();
+    }
   }
 
   clearColumnFilter(col: ResolvedColumn): void {

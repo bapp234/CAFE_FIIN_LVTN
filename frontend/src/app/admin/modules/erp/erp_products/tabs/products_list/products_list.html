@@ -230,7 +230,7 @@
           <div class="pm-variants-table">
             <div class="pm-v-header is-simple" [class.show-stock]="formTrackInventory()">
               <span>Size</span>
-              <span class="t-right">Giá bán (₫)</span>
+              <span class="t-right">Giá bán (VND)</span>
               @if (formTrackInventory()) {
                 <span class="t-right">Tồn kho (chỉ đọc)</span>
                 <span class="t-right">Giá vốn TB (chỉ đọc)</span>
@@ -246,9 +246,9 @@
                 <input type="number" min="0" class="pm-input is-num" [(ngModel)]="v.basePrice" />
                 @if (formTrackInventory()) {
                   <span class="pm-cost-chip">{{ v.currentStock | number: '1.0-2' }}</span>
-                  <span class="pm-cost-chip">{{ v.averageCost | number: '1.0-0' }} ₫</span>
+                  <span class="pm-cost-chip">{{ v.averageCost | number: '1.0-0' }} VND</span>
                 } @else {
-                  <span class="pm-cost-chip">{{ getVariantLiveBomCost(v) | number: '1.0-0' }} ₫</span>
+                  <span class="pm-cost-chip">{{ getVariantLiveBomCost(v) | number: '1.0-0' }} VND</span>
                 }
                 @if (!formTrackInventory() && formVariants().length > 1) {
                   <button type="button" class="pm-del-btn" (click)="removeVariant(v.localId)" aria-label="Xóa size">

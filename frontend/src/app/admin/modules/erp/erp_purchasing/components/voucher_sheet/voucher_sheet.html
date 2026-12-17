@@ -5,7 +5,7 @@
       <div class="toolbar-left">
         <span class="status-pill" [attr.data-status]="status()">
           @switch (status()) {
-            @case ('Draft') { 1. Soạn RFQ }
+            @case ('Draft') { 1. Soạn yêu cầu }
             @case ('SentRfq') { 2. Chờ NCC báo giá }
             @case ('Quoted') { 3. NCC đã báo giá }
             @case ('Ordered') { 4. Chờ kiểm nhận 01-VT }
@@ -14,12 +14,12 @@
           }
         </span>
 
-        <!-- BỘ CHỌN MÀU MỰC LIÊN CHỨNG TỪ CHUẨN VN -->
-        <div class="ink-switcher" title="Chọn màu mực liên chứng từ">
-          <button type="button" class="ink-btn is-blue" [class.is-active]="inkTheme() === 'blue'" (click)="inkTheme.set('blue')">Liên 1 (Xanh)</button>
-          <button type="button" class="ink-btn is-red" [class.is-active]="inkTheme() === 'red'" (click)="inkTheme.set('red')">Liên 2 (Đỏ)</button>
-          <button type="button" class="ink-btn is-mono" [class.is-active]="inkTheme() === 'mono'" (click)="inkTheme.set('mono')">Đen trắng</button>
-        </div>
+        @if (status() === 'SentRfq' && selectedSupplier()?.email) {
+          <span class="recipient-chip" title="Email nhà cung cấp đã nhận liên kết báo giá 72h">
+            <svg lucideMail aria-hidden="true"></svg>
+            <span>Đã gửi: {{ selectedSupplier()?.email }}</span>
+          </span>
+        }
 
         @if (computedTotals().requiresNonCash && !isRfqStage()) {
           <span class="tax-alert-chip">HĐ ≥ 5tr · Bắt buộc CK (Luật GTGT 48/2024)</span>
@@ -46,36 +46,57 @@
           </app-admin-button>
         }
 
+        <!-- CHỈ BƯỚC 2 (SENT RFQ): GỬI LẠI EMAIL, SAO CHÉP LINK DỰ PHÒNG HOẶC HỦY PHIẾU -->
+        @if (status() === 'SentRfq') {
+          <app-admin-button [disabled]="isSaving()" (clicked)="approveOrder('Cancel')">
+            <span>Hủy phiếu</span>
+          </app-admin-button>
+          <app-admin-button title="Cấp lại liên kết 72h mới và gửi lại email cho NCC" [disabled]="isSaving()" (clicked)="resendMagicLink()">
+            <svg lucideSend aria-hidden="true"></svg><span>Gửi lại email</span>
+          </app-admin-button>
+          @if (quoteUrl()) {
+            <app-admin-button title="Sao chép liên kết báo giá 72h (dự phòng gửi Zalo)" (clicked)="copyMagicLink()">
+              <svg lucideCopy aria-hidden="true"></svg>
+            </app-admin-button>
+          }
+        }
+
         <!-- CHỈ BƯỚC 3 (QUOTED): SAU KHI NCC BÁO GIÁ MỚI HIỆN NÚT XÁC NHẬN ĐẶT HÀNG -->
         @if (isQuotedStage()) {
           <app-admin-button [disabled]="isSaving()" (clicked)="approveOrder('Cancel')">
             <span>Hủy phiếu</span>
           </app-admin-button>
           <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="approveOrder('Approve')">
-            <svg lucideShieldCheck aria-hidden="true"></svg><span>Xác nhận Đặt hàng (PO)</span>
+            <svg lucideShieldCheck aria-hidden="true"></svg><span>Xác nhận Đặt hàng</span>
           </app-admin-button>
         }
 
         <!-- CHỈ BƯỚC 4 (ORDERED): KIỂM NHẬN HÀNG & IMPORT XML HÓA ĐƠN ĐIỆN TỬ -->
         @if (isReceivingMode()) {
+          <app-admin-button [disabled]="isSaving()" (clicked)="approveOrder('Cancel')">
+            <span>Hủy phiếu</span>
+          </app-admin-button>
           <app-admin-button title="Import XML Hóa đơn điện tử chuẩn Tổng cục Thuế" (clicked)="xmlFile.click()">
             <svg lucideFileCode aria-hidden="true"></svg><span>Import XML HĐĐT</span>
           </app-admin-button>
           <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="confirmReceive01VT()">
-            <svg lucidePackageCheck aria-hidden="true"></svg><span>Ký số &amp; Nhập kho (01-VT)</span>
+            <svg lucidePackageCheck aria-hidden="true"></svg><span>Xác nhận Nhập kho (01-VT)</span>
           </app-admin-button>
         }
 
-        <!-- CHỈ BƯỚC 5 (RECEIVED): THANH TOÁN CÔNG NỢ NCC -->
-        @if (status() === 'Received' && computedTotals().remainingDebt > 0) {
+        <!-- THANH TOÁN CÔNG NỢ NCC (SAU KHI ĐẶT HÀNG / KIỂM NHẬN) -->
+        @if (canRecordPayment()) {
           <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="openPaymentBox()">
-            <svg lucideCreditCard aria-hidden="true"></svg><span>Thanh toán NCC</span>
+            <svg lucideCreditCard aria-hidden="true"></svg>
+            <span>Thanh toán NCC</span>
           </app-admin-button>
         }
 
-        <app-admin-button title="In / Xuất PDF chuẩn A4" (clicked)="printVoucher()">
-          <svg lucidePrinter aria-hidden="true"></svg><span>In / PDF</span>
-        </app-admin-button>
+        @if (!isRfqStage()) {
+          <app-admin-button title="In / Xuất PDF chuẩn A4" (clicked)="printVoucher()">
+            <svg lucidePrinter aria-hidden="true"></svg><span>In / PDF</span>
+          </app-admin-button>
+        }
 
         <button type="button" class="close-x-btn" (click)="close(true)" aria-label="Đóng">
           <svg lucideX aria-hidden="true"></svg>
@@ -83,22 +104,9 @@
       </div>
     </div>
 
-    <!-- MAGIC LINK BANNER (CHỈ HIỆN KHI ĐANG CHỜ NCC BÁO GIÁ) -->
-    @if (quoteUrl() && status() === 'SentRfq') {
-      <div class="magic-link-bar no-print">
-        <div class="magic-link-info">
-          <strong>Link gửi NCC phản hồi báo giá (dùng 1 lần):</strong>
-          <a [href]="quoteUrl()" target="_blank" rel="noopener">{{ quoteUrl() }}</a>
-        </div>
-        <app-admin-button bgColor="var(--color-xanh-duong)" textColor="var(--color-trang)" (clicked)="copyMagicLink()">
-          <svg lucideCopy aria-hidden="true"></svg><span>Copy Link gửi Email / Zalo</span>
-        </app-admin-button>
-      </div>
-    }
-
     <!-- TỜ PHIẾU SỐNG A4 CHUẨN PHÁP LÝ VIỆT NAM -->
-    <div class="a4-scroll-wrap">
-      <div class="a4-paper" [attr.data-ink]="inkTheme()" id="fiin-voucher-a4">
+    <div class="a4-scroll-wrap" [class.hide-on-payment-print]="activePrintPayment() !== null">
+      <div class="a4-paper" id="fiin-voucher-a4">
         <div class="a4-double-frame">
           <!-- PHẦN ĐẦU CHỨNG TỪ -->
           <div class="paper-top-row">
@@ -112,17 +120,15 @@
             @if (isVoucher01VT()) {
               <!-- CHỈ HIỆN MẪU 01-VT KHI LÀ PHIẾU NHẬP KHO -->
               <div class="form-code-block">
-                <div class="form-code-title">Mẫu số 01 - VT</div>
-                <div class="form-code-sub">(Ban hành kèm theo Thông tư số 99/2025/TT-BTC</div>
-                <div class="form-code-sub">ngày ... của Bộ trưởng Bộ Tài chính)</div>
-                <div class="copy-tag">{{ copyLabel() }}</div>
+                <div class="form-code-title">Mẫu số: 01 - VT</div>
+                <div class="form-code-sub">(Kèm theo Thông tư số 99/2025/TT-BTC</div>
+                <div class="form-code-sub">ngày 27 tháng 10 năm 2025 của Bộ trưởng Bộ Tài chính)</div>
               </div>
             } @else {
               <!-- TIÊU NGỮ HÀNH CHÍNH / THƯƠNG MẠI VN CHO RFQ & PO -->
               <div class="form-code-block">
                 <div class="form-code-title">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
                 <div class="motto-line">Độc lập - Tự do - Hạnh phúc</div>
-                <div class="copy-tag">{{ copyLabel() }}</div>
               </div>
             }
           </div>
@@ -136,7 +142,7 @@
               <div class="title-number">
                 Số: <b>{{ receiptCode() || poCode() || '(Tự động cấp khi lưu)' }}</b>
                 @if (receiptCode() && poCode()) {
-                  <span> · Theo PO: {{ poCode() }}</span>
+                  <span> · Theo phiếu: {{ poCode() }}</span>
                 }
               </div>
             </div>
@@ -166,12 +172,43 @@
           <div class="paper-meta-grid">
             <div class="meta-pair">
               <label>{{ isVoucher01VT() ? '- Đơn vị cung cấp:' : '- Kính gửi Nhà cung cấp:' }}</label>
-              <select class="paper-input" [disabled]="!isDraftEditable()" [ngModel]="supplierId()" (ngModelChange)="supplierId.set(+$event)">
-                @for (s of suppliers(); track s.supplierId) {
-                  <option [value]="s.supplierId">{{ s.supplierName }}{{ s.taxCode ? ' · MST: ' + s.taxCode : '' }}</option>
-                }
-              </select>
+              @if (isDraftEditable()) {
+                <app-admin-combo-box
+                  #supplierCombo
+                  class="paper-supplier-combo no-print"
+                  [options]="supplierComboOptions()"
+                  [value]="selectedSupplierValue()"
+                  placeholder="Chọn nhà cung cấp..."
+                  searchPlaceholder="Tìm tên, nhóm hoặc MST..."
+                  ariaLabel="Chọn nhà cung cấp"
+                  (valueChange)="onSupplierSelected($event)"
+                />
+                <span class="paper-static print-only">
+                  {{ selectedSupplier()?.supplierName }}{{ selectedSupplier()?.taxCode ? ' · MST: ' + selectedSupplier()?.taxCode : '' }}
+                </span>
+              } @else {
+                <span class="paper-static">
+                  <b>{{ selectedSupplier()?.supplierName }}</b>{{ selectedSupplier()?.taxCode ? ' · MST: ' + selectedSupplier()?.taxCode : '' }}
+                </span>
+              }
             </div>
+
+            @if (!isVoucher01VT()) {
+              <div class="meta-two-col">
+                <div class="meta-pair">
+                  <label>- Email nhận báo giá:</label>
+                  @if (selectedSupplier()?.email) {
+                    <span class="paper-static paper-email-ok">{{ selectedSupplier()?.email }}</span>
+                  } @else {
+                    <span class="paper-static paper-email-missing">Chưa có Email (cập nhật ở tab Nhà cung cấp)</span>
+                  }
+                </div>
+                <div class="meta-pair">
+                  <label>- Nhóm đối tác:</label>
+                  <span class="paper-static">{{ selectedSupplier()?.categoryGroup || '—' }}</span>
+                </div>
+              </div>
+            }
 
             <div class="meta-two-col">
               <div class="meta-pair">
@@ -179,22 +216,16 @@
                 <span class="paper-static">Kho tổng Cà Phê Fiin (Q.1, TP.HCM)</span>
               </div>
               <div class="meta-pair">
-                <label>- Ngày giao dự kiến:</label>
+                <label>{{ isRfqStage() ? '- Ngày mong muốn nhận:' : '- Ngày giao dự kiến:' }}</label>
                 <input type="date" class="paper-input" [readonly]="!isDraftEditable()" [ngModel]="expectedDeliveryDate()" (ngModelChange)="expectedDeliveryDate.set($event)" />
               </div>
             </div>
 
             <!-- CHỈ HIỆN KHỐI HÓA ĐƠN ĐIỆN TỬ & NGƯỜI GIAO HÀNG Ở GIAI ĐOẠN 01-VT -->
             @if (isVoucher01VT()) {
-              <div class="meta-two-col">
-                <div class="meta-pair">
-                  <label>- Họ và tên người giao hàng:</label>
-                  <input type="text" class="paper-input" [readonly]="isLocked()" placeholder="Nhập họ tên người giao..." [ngModel]="deliveryPersonName()" (ngModelChange)="deliveryPersonName.set($event)" />
-                </div>
-                <div class="meta-pair">
-                  <label>- Mã tra cứu / Mã CQT:</label>
-                  <input type="text" class="paper-input" [readonly]="isLocked()" placeholder="Mã cơ quan thuế..." [ngModel]="invoiceLookupCode()" (ngModelChange)="invoiceLookupCode.set($event)" />
-                </div>
+              <div class="meta-pair">
+                <label>- Họ và tên người giao hàng:</label>
+                <input type="text" class="paper-input" [readonly]="isLocked()" placeholder="Nhập họ tên tài xế / nhân viên giao hàng..." [ngModel]="deliveryPersonName()" (ngModelChange)="deliveryPersonName.set($event)" />
               </div>
 
               <div class="meta-two-col">
@@ -228,20 +259,25 @@
                 </tr>
               </thead>
               <tbody>
-                @for (line of lines(); track $index; let idx = $index) {
+                @for (line of lines(); track line._key; let idx = $index) {
                   <tr>
                     <td class="t-center">{{ idx + 1 }}</td>
                     <td>
                       @if (isDraftEditable()) {
-                        <div class="item-cell-stack">
-                          <select class="variant-quick-pick no-print" [ngModel]="line.variantId" (ngModelChange)="onVariantSelect(idx, $event)">
-                            <option [ngValue]="null">-- Gõ hàng mới hoặc chọn nhanh từ kho --</option>
-                            @for (v of purchasableVariants(); track v.variantId) {
-                              <option [ngValue]="v.variantId">[{{ v.productCode }}] {{ v.productName }} ({{ v.unit }})</option>
-                            }
-                          </select>
-                          <input type="text" class="cell-input" placeholder="Nhập tên, quy cách mặt hàng..." [(ngModel)]="line.itemName" (ngModelChange)="touchLines()" />
-                        </div>
+                        <app-admin-combo-box
+                          class="paper-item-combo no-print"
+                          [options]="itemComboOptions()"
+                          [value]="getLineComboValue(line)"
+                          [allowAdd]="true"
+                          placeholder="Chọn mặt hàng của NCC hoặc + thêm mới..."
+                          searchPlaceholder="Tìm mặt hàng của NCC hoặc trong kho..."
+                          addLabel="Thêm mặt hàng mới"
+                          addPlaceholder="Nhập tên, quy cách mặt hàng mới..."
+                          ariaLabel="Chọn hoặc thêm mặt hàng cần báo giá"
+                          (valueChange)="onLineItemSelected(idx, $event)"
+                          (optionAdded)="onLineItemAdded(idx, $event)"
+                        />
+                        <b class="print-only">{{ line.itemName }}</b>
                       } @else {
                         <b>{{ line.itemName }}</b>
                       }
@@ -273,39 +309,81 @@
               </div>
             }
           } @else {
-            <!-- BẢNG 8 CỘT CHUẨN BÁO GIÁ / PHIẾU NHẬP KHO MẪU 01-VT -->
+            <!-- BẢNG CHUẨN MẪU 01-VT (THÔNG TƯ 99/2025/TT-BTC · BỔ SUNG CỘT THUẾ GTGT) -->
             <table class="paper-table">
+              <colgroup>
+                <col style="width: 42px" />
+                <col />
+                <col style="width: 64px" />
+                <col style="width: 48px" />
+                @if (isVoucher01VT()) {
+                  <col style="width: 56px" />
+                  <col style="width: 58px" />
+                } @else {
+                  <col style="width: 66px" />
+                }
+                <col style="width: 88px" />
+                <col style="width: 52px" />
+                <col style="width: 100px" />
+              </colgroup>
               <thead>
                 <tr>
-                  <th rowspan="2" style="width: 32px">STT</th>
-                  <th rowspan="2">Tên, nhãn hiệu, quy cách, phẩm chất vật tư, hàng hóa</th>
-                  <th rowspan="2" style="width: 52px">ĐVT</th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">STT</th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">Tên, nhãn hiệu, quy cách, phẩm chất vật tư, dụng cụ, sản phẩm, hàng hóa</th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">Mã số</th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">ĐVT</th>
                   @if (isVoucher01VT()) {
                     <th colspan="2">Số lượng</th>
                   } @else {
-                    <th rowspan="2" style="width: 68px">Số lượng</th>
+                    <th>Số lượng</th>
                   }
-                  <th rowspan="2" style="width: 92px">Đơn giá<br /><small>(chưa VAT)</small></th>
-                  <th rowspan="2" style="width: 62px">Thuế<br />GTGT</th>
-                  <th rowspan="2" style="width: 105px">Thành tiền<br /><small>(gồm VAT)</small></th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">Đơn giá<br /><small>(chưa VAT)</small></th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">Thuế<br />GTGT</th>
+                  <th [attr.rowspan]="isVoucher01VT() ? 2 : null">Thành tiền<br /><small>(chưa VAT)</small></th>
                 </tr>
                 @if (isVoucher01VT()) {
                   <tr>
-                    <th style="width: 60px">Chứng từ</th>
-                    <th style="width: 64px">Thực nhập</th>
+                    <th>Theo chứng từ</th>
+                    <th>Thực nhập</th>
                   </tr>
                 }
+                <tr class="col-code-row">
+                  <th>A</th>
+                  <th>B</th>
+                  <th>C</th>
+                  <th>D</th>
+                  @if (isVoucher01VT()) {
+                    <th>1</th>
+                    <th>2</th>
+                    <th>3</th>
+                    <th>4</th>
+                    <th>5</th>
+                  } @else {
+                    <th>1</th>
+                    <th>2</th>
+                    <th>3</th>
+                    <th>4</th>
+                  }
+                </tr>
               </thead>
               <tbody>
-                @for (line of lines(); track $index; let idx = $index) {
-                  <tr>
+                @for (line of lines(); track line._key; let idx = $index) {
+                  <tr [class.is-unavailable-line]="line.isUnavailable">
                     <td class="t-center">{{ idx + 1 }}</td>
-                    <td><b>{{ line.itemName }}</b></td>
+                    <td>
+                      <b>{{ line.itemName }}</b>
+                      @if (line.isUnavailable) {
+                        <div class="unavail-tag">NCC báo hết hàng{{ line.unavailableReason ? ': ' + line.unavailableReason : '' }}</div>
+                      }
+                    </td>
+                    <td class="t-center muted-cell">{{ line.variantCode || '—' }}</td>
                     <td class="t-center">{{ line.unit }}</td>
                     <td class="t-right">{{ line.orderedQty | number:'1.0-2' }}</td>
                     @if (isVoucher01VT()) {
                       <td class="t-right">
-                        @if (isReceivingMode()) {
+                        @if (line.isUnavailable) {
+                          <span class="muted-cell">0</span>
+                        } @else if (isReceivingMode()) {
                           <input type="number" class="cell-input t-right is-receive-highlight" min="0" step="0.1" [(ngModel)]="line.receivedQty" (ngModelChange)="touchLines()" />
                         } @else {
                           <b>{{ line.receivedQty | number:'1.0-2' }}</b>
@@ -313,23 +391,23 @@
                       </td>
                     }
                     <!-- ĐƠN GIÁ CHƯA VAT READ-ONLY (CHỐT THEO BÁO GIÁ NCC / HÓA ĐƠN) -->
-                    <td class="t-right">{{ line.unitPrice | number:'1.0-0' }}</td>
-                    <td class="t-center">{{ line.vatPercent }}%</td>
-                    <td class="t-right t-bold">{{ getLineTotal(line) | number:'1.0-0' }}</td>
+                    <td class="t-right">{{ line.isUnavailable ? '—' : (line.unitPrice | number:'1.0-0') }}</td>
+                    <td class="t-center">{{ line.isUnavailable ? '—' : (line.vatPercent + '%') }}</td>
+                    <td class="t-right t-bold">{{ line.isUnavailable ? '0' : (getLineNetTotal(line) | number:'1.0-0') }}</td>
                   </tr>
                 }
               </tbody>
               <tfoot>
                 <tr>
-                  <td [attr.colspan]="isVoucher01VT() ? 7 : 6" class="t-right">Cộng tiền hàng (chưa thuế GTGT — tính giá vốn kho):</td>
+                  <td [attr.colspan]="isVoucher01VT() ? 8 : 7" class="t-right">Cộng tiền hàng (chưa thuế GTGT — tính giá vốn kho):</td>
                   <td class="t-right t-bold">{{ computedTotals().subTotal | number:'1.0-0' }}</td>
                 </tr>
                 <tr>
-                  <td [attr.colspan]="isVoucher01VT() ? 7 : 6" class="t-right">Tiền thuế GTGT đầu vào (TK 1331):</td>
+                  <td [attr.colspan]="isVoucher01VT() ? 8 : 7" class="t-right">Tiền thuế GTGT đầu vào (TK 1331):</td>
                   <td class="t-right t-bold">{{ computedTotals().taxAmount | number:'1.0-0' }}</td>
                 </tr>
                 <tr class="grand-total-row">
-                  <td [attr.colspan]="isVoucher01VT() ? 7 : 6" class="t-right">TỔNG CỘNG TIỀN THANH TOÁN:</td>
+                  <td [attr.colspan]="isVoucher01VT() ? 8 : 7" class="t-right">CỘNG TỔNG TIỀN THANH TOÁN:</td>
                   <td class="t-right t-bold">{{ computedTotals().totalAmount | number:'1.0-0' }}</td>
                 </tr>
               </tfoot>
@@ -351,28 +429,65 @@
             }
             <div class="meta-pair" style="margin-top: 3px">
               <label>- Ghi chú:</label>
-              <input type="text" class="paper-input" [readonly]="isLocked()" placeholder="Điều kiện giao nhận / thanh toán..." [ngModel]="notes()" (ngModelChange)="notes.set($event)" />
+              <input type="text" class="paper-input" [readonly]="!isDraftEditable() && !isReceivingMode()" placeholder="Điều kiện giao nhận / thanh toán..." [ngModel]="notes()" (ngModelChange)="notes.set($event)" />
             </div>
           </div>
 
-          <!-- LỊCH SỬ THANH TOÁN (NẾU CÓ) -->
+          <!-- LỊCH SỬ THANH TOÁN & CHỨNG TỪ CHI (NẾU CÓ) -->
           @if (payments().length > 0) {
             <div class="paper-payments-box no-print">
               <div class="pay-box-title">
-                Lịch sử thanh toán NCC (Đã trả: <b>{{ paidAmount() | number:'1.0-0' }} đ</b> · Còn nợ: <b>{{ computedTotals().remainingDebt | number:'1.0-0' }} đ</b>)
+                Lịch sử thanh toán NCC · Đã trả: <b>{{ paidAmount() | number:'1.0-0' }} đ</b> · Còn nợ: <b style="color: var(--color-do)">{{ computedTotals().remainingDebt | number:'1.0-0' }} đ</b>
               </div>
-              @for (p of payments(); track p.paymentId) {
-                <div class="pay-row">
-                  <span>{{ p.paymentMethod === 'BankTransfer' ? 'Chuyển khoản' : 'Tiền mặt' }}</span>
-                  <span>UNC: <b>{{ p.paymentRefCode || '—' }}</b></span>
-                  <span><b>{{ p.amount | number:'1.0-0' }} đ</b></span>
-                  <span>{{ p.notes || '' }}</span>
-                </div>
-              }
+              <table class="pay-history-table">
+                <thead>
+                  <tr>
+                    <th>Số chứng từ</th>
+                    <th>Thời gian</th>
+                    <th>Hình thức &amp; Mã GD</th>
+                    <th class="t-right">Số tiền</th>
+                    <th class="t-center">Biên lai</th>
+                    <th class="t-center">Chứng từ</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (p of payments(); track p.paymentId) {
+                    <tr>
+                      <td><b>{{ p.voucherCode || ('#' + p.paymentId) }}</b></td>
+                      <td>{{ formatStampDate(p.paidAt, true) }}</td>
+                      <td>
+                        <div>{{ p.paymentMethod === 'BankTransfer' ? 'Chuyển khoản (TK 112)' : 'Tiền mặt (TK 111)' }}</div>
+                        @if (p.paymentRefCode) {
+                          <div class="pay-sub-meta">UNC/GD: <b>{{ p.paymentRefCode }}</b></div>
+                        }
+                        @if (p.notes) {
+                          <div class="pay-sub-meta">{{ p.notes }}</div>
+                        }
+                      </td>
+                      <td class="t-right t-bold">{{ p.amount | number:'1.0-0' }} đ</td>
+                      <td class="t-center">
+                        @if (p.proofUrl) {
+                          <a class="pay-link-btn" [href]="p.proofUrl" target="_blank" rel="noopener">
+                            <svg lucideExternalLink aria-hidden="true"></svg><span>Xem</span>
+                          </a>
+                        } @else {
+                          <span class="muted-cell">—</span>
+                        }
+                      </td>
+                      <td class="t-center">
+                        <button type="button" class="pay-voucher-btn" (click)="openPaymentVoucher(p)">
+                          <svg lucideFileText aria-hidden="true"></svg>
+                          <span>{{ p.paymentMethod === 'BankTransfer' ? 'In UNC' : 'Phiếu chi' }}</span>
+                        </button>
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
           }
 
-          <!-- Ô CHỮ KÝ + CON DẤU CHỮ KÝ ĐIỆN TỬ CHUẨN VIỆT NAM -->
+          <!-- Ô CHỮ KÝ & XÁC NHẬN CHỨNG TỪ -->
           <div class="paper-signatures" [class.is-two-sig]="!isVoucher01VT()">
             @if (isVoucher01VT()) {
               <div class="sig-col">
@@ -380,10 +495,10 @@
                 <div class="sig-hint">(Ký, họ tên)</div>
                 @if (status() === 'Received') {
                   <div class="e-stamp">
-                    <div class="e-stamp-valid">✓ Signature Valid</div>
-                    <div>Ký bởi: <b>CÔNG TY TNHH CÀ PHÊ FIIN</b></div>
+                    <div class="e-stamp-valid">✓ Đã lập phiếu</div>
+                    <div><b>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</b></div>
                     <div>MST: 0318999888</div>
-                    <div>Ngày ký: {{ formatStampDate(receivedAt()) }}</div>
+                    <div>Thời gian: {{ formatStampDate(receivedAt(), true) }}</div>
                   </div>
                 }
               </div>
@@ -400,48 +515,48 @@
                 @if (status() === 'Received') {
                   <div class="e-stamp">
                     <div class="e-stamp-valid">✓ Đã kiểm nhận</div>
-                    <div>Kho tổng FiinCoffee</div>
-                    <div>Ngày: {{ formatStampDate(receivedAt()) }}</div>
+                    <div>Kho tổng Cà Phê Fiin</div>
+                    <div>Thời gian: {{ formatStampDate(receivedAt(), true) }}</div>
                   </div>
                 }
               </div>
               <div class="sig-col">
                 <div class="sig-role">Kế toán trưởng / Giám đốc</div>
-                <div class="sig-hint">(Ký điện tử, đóng dấu)</div>
+                <div class="sig-hint">(Ký, họ tên)</div>
                 @if (status() === 'Received') {
                   <div class="e-stamp">
-                    <div class="e-stamp-valid">✓ Signature Valid</div>
-                    <div>Ký bởi: <b>CÔNG TY TNHH CÀ PHÊ FIIN</b></div>
+                    <div class="e-stamp-valid">✓ Đã phê duyệt</div>
+                    <div><b>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</b></div>
                     <div>Số: {{ receiptCode() }}</div>
-                    <div>Ngày ký: {{ formatStampDate(receivedAt()) }}</div>
+                    <div>Thời gian: {{ formatStampDate(receivedAt(), true) }}</div>
                   </div>
                 }
               </div>
             } @else {
-              <!-- CHỨNG TỪ THƯƠNG MẠI (RFQ / BÁO GIÁ): 2 BÊN ĐẠI DIỆN KÝ ĐIỆN TỬ -->
+              <!-- CHỨNG TỪ THƯƠNG MẠI (YÊU CẦU / BÁO GIÁ): 2 BÊN XÁC NHẬN -->
               <div class="sig-col">
                 <div class="sig-role">ĐẠI DIỆN NHÀ CUNG CẤP</div>
-                <div class="sig-hint">(Ký điện tử xác nhận báo giá)</div>
+                <div class="sig-hint">(Xác nhận báo giá)</div>
                 @if (quotedAt()) {
                   <div class="e-stamp">
-                    <div class="e-stamp-valid">✓ Signature Valid</div>
-                    <div>Ký bởi: <b>{{ selectedSupplier()?.supplierName }}</b></div>
+                    <div class="e-stamp-valid">✓ Đã gửi báo giá trực tuyến</div>
+                    <div><b>{{ selectedSupplier()?.supplierName }}</b></div>
                     @if (selectedSupplier()?.taxCode) { <div>MST: {{ selectedSupplier()?.taxCode }}</div> }
-                    <div>Ngày ký: {{ formatStampDate(quotedAt()) }}</div>
+                    <div>Thời gian: {{ formatStampDate(quotedAt(), true) }}</div>
                   </div>
                 } @else {
-                  <div class="sig-wait">(Chờ NCC xác nhận qua Magic Link)</div>
+                  <div class="sig-wait">(Chờ NCC xác nhận qua liên kết báo giá)</div>
                 }
               </div>
               <div class="sig-col">
                 <div class="sig-role">ĐẠI DIỆN BÊN MUA (CÀ PHÊ FIIN)</div>
-                <div class="sig-hint">(Ký điện tử, đóng dấu)</div>
+                <div class="sig-hint">(Người lập yêu cầu)</div>
                 @if (status() !== 'Draft') {
                   <div class="e-stamp">
-                    <div class="e-stamp-valid">✓ Signature Valid</div>
-                    <div>Ký bởi: <b>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</b></div>
+                    <div class="e-stamp-valid">✓ Đã phát hành yêu cầu</div>
+                    <div><b>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</b></div>
                     <div>MST: 0318999888</div>
-                    <div>Ngày ký: {{ formatStampDate(createdAt()) }}</div>
+                    <div>Thời gian: {{ formatStampDate(createdAt(), false) }}</div>
                   </div>
                 }
               </div>
@@ -451,48 +566,301 @@
       </div>
     </div>
   </div>
-</div>
 
-<!-- POPUP THANH TOÁN CÔNG NỢ NCC -->
-@if (showPayModal()) {
-  <div class="pay-modal-backdrop no-print" (click)="showPayModal.set(false)">
-    <div class="pay-modal-card" (click)="$event.stopPropagation()">
-      <div class="pay-modal-head">
-        <h3>Ghi nhận thanh toán Nhà cung cấp</h3>
-        <button type="button" class="close-x-btn" (click)="showPayModal.set(false)"><svg lucideX aria-hidden="true"></svg></button>
+  <!-- MODAL THANH TOÁN CÔNG NỢ NCC (TÁI SỬ DỤNG AdminModal · VIETQR TỰ ĐIỀN APP NGÂN HÀNG) -->
+  <div class="supplier-confirm-layer no-print" (click)="$event.stopPropagation()">
+    <app-admin-modal
+      [isOpen]="showPayModal()"
+      mode="form"
+      size="lg"
+      variant="primary"
+      title="Thanh toán công nợ Nhà cung cấp"
+      [subtitle]="(selectedSupplier()?.supplierName || '') + ' · Phiếu ' + (receiptCode() || poCode())"
+      confirmText="Xác nhận đã thanh toán"
+      cancelText="Hủy bỏ"
+      [isLoading]="isSaving()"
+      (confirm)="submitPayment()"
+      (cancel)="showPayModal.set(false)"
+    >
+      <div class="pay-summary-strip">
+        <div><span>Tổng phải trả: </span><b>{{ computedTotals().totalAmount | number:'1.0-0' }} đ</b></div>
+        <div><span>Đã thanh toán: </span><b style="color: var(--color-xanh-dam)">{{ paidAmount() | number:'1.0-0' }} đ</b></div>
+        <div><span>Còn nợ: </span><b style="color: var(--color-do)">{{ computedTotals().remainingDebt | number:'1.0-0' }} đ</b></div>
       </div>
-      <div class="pay-modal-body">
-        @if (computedTotals().requiresNonCash && payMethod() === 'Cash') {
-          <div class="non-cash-warning">
-            Cảnh báo Luật Thuế GTGT 48/2024/QH15: Hóa đơn từ 5.000.000đ trở lên thanh toán tiền mặt sẽ KHÔNG được khấu trừ thuế GTGT đầu vào!
+
+      <div class="pay-two-col">
+        <!-- CỘT TRÁI: SỐ TIỀN, PHƯƠNG THỨC & BIÊN LAI TÙY CHỌN -->
+        <div class="pay-form-col">
+          <div class="pay-field">
+            <label class="f-label">Số tiền thanh toán (đ) *</label>
+            <input type="number" class="f-input is-money" min="1000" [max]="computedTotals().remainingDebt" [ngModel]="payAmount()" (ngModelChange)="payAmount.set(+$event)" />
+            <div class="pay-words-hint">{{ paymentAmountInWords(payAmount()) }}</div>
           </div>
-        }
-        <label class="f-label">Số tiền thanh toán (đ)</label>
-        <input type="number" class="f-input" [ngModel]="payAmount()" (ngModelChange)="payAmount.set(+$event)" />
 
-        <label class="f-label">Phương thức thanh toán</label>
-        <select class="f-input" [ngModel]="payMethod()" (ngModelChange)="payMethod.set($event)">
-          <option value="BankTransfer">Chuyển khoản ngân hàng (Ủy nhiệm chi)</option>
-          <option value="Cash">Tiền mặt</option>
-        </select>
+          <div class="pay-field">
+            <label class="f-label">Phương thức &amp; Hạch toán</label>
+            <div class="pay-method-tabs">
+              <button
+                type="button"
+                class="method-tab"
+                [class.is-active]="payMethod() === 'BankTransfer'"
+                (click)="payMethod.set('BankTransfer')"
+              >
+                Chuyển khoản (Nợ 331 / Có 112)
+              </button>
+              <button
+                type="button"
+                class="method-tab"
+                [class.is-active]="payMethod() === 'Cash'"
+                (click)="payMethod.set('Cash')"
+              >
+                Tiền mặt (Nợ 331 / Có 111)
+              </button>
+            </div>
+          </div>
 
-        @if (payMethod() === 'BankTransfer') {
-          <label class="f-label">Số Ủy nhiệm chi / Mã giao dịch ngân hàng *</label>
-          <input type="text" class="f-input" placeholder="VD: UNC-VCB-20261206-01" [ngModel]="payRefCode()" (ngModelChange)="payRefCode.set($event)" />
-          @if (selectedSupplier()?.bankAccountNo) {
-            <div class="bank-hint">TK NCC: {{ selectedSupplier()?.bankName }} · {{ selectedSupplier()?.bankAccountNo }} · {{ selectedSupplier()?.bankAccountHolder }}</div>
+          @if (computedTotals().requiresNonCash && payMethod() === 'Cash') {
+            <div class="non-cash-warning">
+              <div>Cảnh báo Luật Thuế GTGT 48/2024/QH15: Hóa đơn từ 5.000.000đ thanh toán tiền mặt sẽ <b>KHÔNG được khấu trừ thuế GTGT đầu vào</b>.</div>
+              <label class="risk-check-row">
+                <input type="checkbox" [ngModel]="cashRiskConfirmed()" (ngModelChange)="cashRiskConfirmed.set($event)" />
+                <span>Tôi xác nhận hiểu rõ rủi ro thuế GTGT khi chi tiền mặt.</span>
+              </label>
+            </div>
           }
-        }
 
-        <label class="f-label">Ghi chú</label>
-        <input type="text" class="f-input" placeholder="Nội dung chuyển khoản..." [ngModel]="payNotes()" (ngModelChange)="payNotes.set($event)" />
+          <div class="pay-field">
+            <label class="f-label">Ảnh chụp biên lai chuyển khoản (tùy chọn)</label>
+            <input #proofFile type="file" accept=".jpg,.jpeg,.png,.webp,.pdf" hidden (change)="onUploadPaymentProof($event)" />
+            @if (payProofUrl()) {
+              <div class="proof-preview-card">
+                @if (!isPdfUrl(payProofUrl())) {
+                  <img class="proof-thumb" [src]="payProofUrl()" alt="Biên lai thanh toán" />
+                } @else {
+                  <div class="proof-pdf-badge">PDF</div>
+                }
+                <div class="proof-meta">
+                  <div class="proof-name">{{ payProofFileName() || 'Chứng từ đã tải lên' }}</div>
+                  <div class="proof-actions">
+                    <a [href]="payProofUrl()" target="_blank" rel="noopener">Mở xem</a>
+                    <button type="button" (click)="clearPaymentProof()">Xóa</button>
+                  </div>
+                </div>
+              </div>
+            } @else {
+              <button type="button" class="proof-upload-btn" [disabled]="isUploadingProof()" (click)="proofFile.click()">
+                <svg lucideUpload aria-hidden="true"></svg>
+                <span>{{ isUploadingProof() ? 'Đang tải chứng từ...' : 'Đính kèm ảnh biên lai / PDF (tối đa 10MB)' }}</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <!-- CỘT PHẢI: THẺ VIETQR CHUYỂN KHOẢN NAPAS 24/7 -->
+        <div class="pay-qr-col">
+          @if (payMethod() === 'BankTransfer') {
+            <div class="vietqr-card">
+              <div class="vietqr-head">Quét VietQR · Tự điền số tiền &amp; nội dung</div>
+              @if (vietQrUrl(); as qrSrc) {
+                <div class="vietqr-img-wrap">
+                  <img [src]="qrSrc" alt="Mã VietQR thanh toán nhà cung cấp" class="vietqr-img" />
+                </div>
+                <div class="vietqr-rows">
+                  <div class="vqr-row">
+                    <span>Ngân hàng:</span>
+                    <b>{{ selectedSupplier()?.bankName }}</b>
+                  </div>
+                  <div class="vqr-row">
+                    <span>Số TK:</span>
+                    <div class="vqr-copy-val">
+                      <b>{{ selectedSupplier()?.bankAccountNo }}</b>
+                      <button type="button" class="mini-copy-btn" (click)="copyPaymentText(selectedSupplier()?.bankAccountNo, 'Số tài khoản')" title="Sao chép">
+                        <svg lucideCopy aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  </div>
+                  <div class="vqr-row">
+                    <span>Chủ TK:</span>
+                    <b>{{ selectedSupplier()?.bankAccountHolder || selectedSupplier()?.supplierName }}</b>
+                  </div>
+                  <div class="vqr-row">
+                    <span>Nội dung tự điền:</span>
+                    <div class="vqr-copy-val">
+                      <b>{{ payTransferMemo() }}</b>
+                      <button type="button" class="mini-copy-btn" (click)="copyPaymentText(payTransferMemo(), 'Nội dung chuyển khoản')" title="Sao chép">
+                        <svg lucideCopy aria-hidden="true"></svg>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              } @else {
+                <div class="vietqr-missing">
+                  <b>Chưa thể tạo mã VietQR</b>
+                  <p>Nhà cung cấp chưa có đầy đủ <b>Tên ngân hàng</b> và <b>Số tài khoản</b> hợp lệ. Hãy cập nhật ở tab <b>Nhà cung cấp</b> để tạo QR quét tự động.</p>
+                </div>
+              }
+            </div>
+          } @else {
+            <div class="cash-voucher-preview">
+              <div class="vietqr-head">Xem trước Phiếu Chi (Mẫu 02-TT)</div>
+              <div class="cash-meta-list">
+                <div><span>Đơn vị nhận:</span> <b>{{ selectedSupplier()?.supplierName }}</b></div>
+                <div><span>Định khoản:</span> <b>Nợ TK 331 · Có TK 111</b></div>
+                <div><span>Số tiền chi:</span> <b style="color: var(--color-do)">{{ payAmount() | number:'1.0-0' }} đ</b></div>
+                <div><span>Bằng chữ:</span> <i>{{ paymentAmountInWords(payAmount()) }}</i></div>
+              </div>
+              <div class="cash-tip">Sau khi xác nhận, hệ thống tự cấp mã <b>PC-YYYYMM-xxxx</b> và cho phép in Phiếu chi chuẩn A4 (Thông tư 99/2025/TT-BTC).</div>
+            </div>
+          }
+        </div>
       </div>
-      <div class="pay-modal-foot">
-        <app-admin-button (clicked)="showPayModal.set(false)"><span>Hủy</span></app-admin-button>
-        <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSaving()" (clicked)="submitPayment()">
-          <svg lucideCheck aria-hidden="true"></svg><span>Xác nhận thanh toán</span>
-        </app-admin-button>
+    </app-admin-modal>
+  </div>
+
+  <!-- MODAL XEM & IN PHIẾU CHI MẪU 02-TT / ỦY NHIỆM CHI (A4) -->
+  @if (activePrintPayment(); as p) {
+    <div class="payment-voucher-overlay" (click)="closePaymentVoucher()">
+      <div class="payment-voucher-shell" (click)="$event.stopPropagation()">
+        <div class="pv-toolbar no-print">
+          <b>{{ p.paymentMethod === 'BankTransfer' ? 'ỦY NHIỆM CHI / XÁC NHẬN THANH TOÁN' : 'PHIẾU CHI (MẪU SỐ 02-TT)' }} · {{ p.voucherCode }}</b>
+          <div class="pv-toolbar-actions">
+            @if (p.proofUrl) {
+              <a class="pv-proof-link" [href]="p.proofUrl" target="_blank" rel="noopener">
+                <svg lucideExternalLink aria-hidden="true"></svg><span>Mở biên lai đính kèm</span>
+              </a>
+            }
+            <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="printVoucher()">
+              <svg lucidePrinter aria-hidden="true"></svg><span>In / Xuất PDF</span>
+            </app-admin-button>
+            <button type="button" class="close-x-btn" (click)="closePaymentVoucher()" aria-label="Đóng">
+              <svg lucideX aria-hidden="true"></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="pv-paper-scroll">
+          <div class="a4-paper payment-a4-paper" id="fiin-payment-voucher-a4">
+            <div class="a4-double-frame">
+              <div class="paper-top-row">
+                <div class="company-block">
+                  <div class="company-name">CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</div>
+                  <div>Mã số thuế: <b>0318999888</b></div>
+                  <div>Địa chỉ: 128 Nguyễn Du, P. Bến Thành, Q.1, TP.HCM</div>
+                </div>
+                <div class="form-code-block">
+                  <div class="form-code-title">{{ p.paymentMethod === 'BankTransfer' ? 'Mẫu số: UNC-B2B' : 'Mẫu số: 02 - TT' }}</div>
+                  <div class="form-code-sub">(Ban hành theo Thông tư số 99/2025/TT-BTC</div>
+                  <div class="form-code-sub">của Bộ trưởng Bộ Tài chính)</div>
+                </div>
+              </div>
+
+              <div class="paper-title-row has-acct">
+                <div class="title-spacer"></div>
+                <div class="title-center">
+                  <h1>{{ p.paymentMethod === 'BankTransfer' ? 'CHỨNG TỪ ỦY NHIỆM CHI' : 'PHIẾU CHI' }}</h1>
+                  <div class="title-date">Ngày lập: {{ formatStampDate(p.paidAt, true) }}</div>
+                  <div class="title-number">Số: <b>{{ p.voucherCode || ('#' + p.paymentId) }}</b></div>
+                </div>
+                <div class="accounting-box">
+                  <div class="acct-line"><span>Nợ TK:</span> <b>331 (Phải trả NCC)</b></div>
+                  <div class="acct-line"><span>Có TK:</span> <b>{{ p.paymentMethod === 'BankTransfer' ? '112 (TG Ngân hàng)' : '111 (Tiền mặt)' }}</b></div>
+                </div>
+              </div>
+
+              <div class="paper-meta-grid">
+                <div class="meta-pair">
+                  <label>- Đơn vị thụ hưởng (NCC):</label>
+                  <span class="paper-static"><b>{{ selectedSupplier()?.supplierName }}</b>{{ selectedSupplier()?.taxCode ? ' · MST: ' + selectedSupplier()?.taxCode : '' }}</span>
+                </div>
+                <div class="meta-pair">
+                  <label>- Địa chỉ:</label>
+                  <span class="paper-static">{{ selectedSupplier()?.address || '—' }}</span>
+                </div>
+                @if (p.paymentMethod === 'BankTransfer') {
+                  <div class="meta-pair">
+                    <label>- Tài khoản nhận tiền:</label>
+                    <span class="paper-static">
+                      <b>{{ selectedSupplier()?.bankAccountNo || '—' }}</b> · {{ selectedSupplier()?.bankName || '—' }}
+                      {{ selectedSupplier()?.bankAccountHolder ? ' (' + selectedSupplier()?.bankAccountHolder + ')' : '' }}
+                    </span>
+                  </div>
+                  <div class="meta-pair">
+                    <label>- Số UNC / Mã giao dịch:</label>
+                    <span class="paper-static"><b>{{ p.paymentRefCode || '—' }}</b></span>
+                  </div>
+                }
+                <div class="meta-pair">
+                  <label>- Lý do chi:</label>
+                  <span class="paper-static">{{ p.notes || ('Thanh toán công nợ phiếu ' + (receiptCode() || poCode())) }}</span>
+                </div>
+                <div class="meta-pair">
+                  <label>- Số tiền:</label>
+                  <span class="paper-static"><b>{{ p.amount | number:'1.0-0' }} đồng</b></span>
+                </div>
+                <div class="meta-pair">
+                  <label>- Viết bằng chữ:</label>
+                  <span class="paper-static words-italic"><b>{{ paymentAmountInWords(p.amount) }}</b></span>
+                </div>
+                <div class="meta-pair">
+                  <label>- Kèm theo chứng từ gốc:</label>
+                  <span class="paper-static">
+                    Phiếu {{ receiptCode() || poCode() }}{{ invoiceNumber() ? ' · HĐĐT số ' + invoiceNumber() + ' ký hiệu ' + invoiceSerial() : '' }}
+                  </span>
+                </div>
+              </div>
+
+              @if (p.proofUrl && !isPdfUrl(p.proofUrl)) {
+                <div class="pv-attached-proof">
+                  <div class="pv-proof-caption">Bản sao biên lai chuyển khoản đính kèm:</div>
+                  <img [src]="p.proofUrl" alt="Biên lai chuyển khoản" />
+                </div>
+              }
+
+              <div class="paper-signatures pv-five-sigs">
+                <div class="sig-col">
+                  <div class="sig-role">Giám đốc</div>
+                  <div class="sig-hint">(Ký, họ tên, đóng dấu)</div>
+                  <div class="e-stamp">
+                    <div class="e-stamp-valid">✓ Đã duyệt chi</div>
+                    <div>CÔNG TY TNHH CÀ PHÊ FIIN SÀI GÒN</div>
+                    <div>{{ formatStampDate(p.paidAt, true) }}</div>
+                  </div>
+                </div>
+                <div class="sig-col">
+                  <div class="sig-role">Kế toán trưởng</div>
+                  <div class="sig-hint">(Ký, họ tên)</div>
+                </div>
+                <div class="sig-col">
+                  <div class="sig-role">Người lập phiếu</div>
+                  <div class="sig-hint">(Ký, họ tên)</div>
+                </div>
+                <div class="sig-col">
+                  <div class="sig-role">Thủ quỹ</div>
+                  <div class="sig-hint">(Ký, họ tên)</div>
+                </div>
+                <div class="sig-col">
+                  <div class="sig-role">Người nhận tiền</div>
+                  <div class="sig-hint">(Ký, họ tên)</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
+  }
+
+  <!-- MODAL XÁC NHẬN ĐỔI NHÀ CUNG CẤP (TÁI SỬ DỤNG AdminModal) -->
+  <div class="supplier-confirm-layer no-print" (click)="$event.stopPropagation()">
+    <app-admin-modal
+      [isOpen]="pendingSupplierId() !== null"
+      title="Đổi nhà cung cấp?"
+      [message]="supplierSwitchConfirmMessage()"
+      variant="warning"
+      confirmText="Đổi nhà cung cấp"
+      cancelText="Giữ nguyên"
+      (confirm)="confirmSupplierSwitch()"
+      (cancel)="cancelSupplierSwitch()"
+    />
   </div>
-}
+</div>

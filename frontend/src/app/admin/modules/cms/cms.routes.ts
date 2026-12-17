@@ -89,6 +89,14 @@ export const CMS_ROUTES: Routes = [
       import('./cms_pages/tabs/section_manager/section_manager').then((m) => m.CmsSectionManagerTab),
   },
   {
+    path: 'so-nhat-ky',
+    title: 'Sổ Nhật Ký 3D · CMS',
+    canActivate: [adminPermissionGuard],
+    data: { module: 'cms', menuPath: 'so-nhat-ky', permission: 'CMS_PAGES' },
+    loadComponent: () =>
+      import('./cms_diary_book/cms_diary_book').then((m) => m.CmsDiaryBook),
+  },
+  {
     path: 'san-pham',
     title: 'Sản phẩm hiển thị · CMS',
     canActivate: [adminPermissionGuard],

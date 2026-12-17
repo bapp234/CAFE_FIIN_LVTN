@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { LucideCheck, LucideCopy } from '@lucide/angular';
-import { Voucher } from '../../pages/page_home/home';
+import type { Voucher } from '../../pages/page_home/home_models';
 import { CardFrameComponent } from '../../components/card_frame/card_frame';
 
 @Component({

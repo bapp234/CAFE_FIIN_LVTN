@@ -34,39 +34,48 @@
     [showIndex]="true"
     indexLabel="STT"
     [frozenCount]="3"
-    actionsLabel="Xóa"
-    actionsWidth="4.25rem"
     [cellTemplates]="{
       supplierCode: codeTpl,
       supplierName: nameTpl,
+      categoryGroup: categoryTpl,
       taxCode: taxTpl,
       contactPerson: contactTpl,
       phone: phoneTpl,
+      email: emailTpl,
       bankName: bankNameTpl,
       bankAccountNo: bankNoTpl,
       address: addrTpl,
+      catalog: catalogTpl,
       currentDebt: debtTpl,
       isActive: activeTpl
     }"
-  >
-    <ng-template #actions let-row>
-      <button type="button" class="row-action-btn is-danger" title="Xóa NCC" (click)="confirmDelete(row)">
-        <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
-      </button>
-    </ng-template>
-  </app-admin-grid-table>
+  />
 </div>
 
 <ng-template #codeTpl let-row="row">
   @let item = getRaw(row);
-  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input type="text" class="ghost-input is-code" placeholder="NCC..." [(ngModel)]="item.supplierCode" (ngModelChange)="markDirty(item)" />
-  </div>
+  <span class="code-readonly">{{ item.supplierCode }}</span>
 </ng-template>
 <ng-template #nameTpl let-row="row">
   @let item = getRaw(row);
   <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
-    <input type="text" class="ghost-input is-name" placeholder="Tên nhà cung cấp..." [(ngModel)]="item.supplierName" (ngModelChange)="markDirty(item)" />
+    <input type="text" class="ghost-input is-name" placeholder="Tên nhà cung cấp..." [(ngModel)]="item.supplierName" (ngModelChange)="onSupplierNameOrGroupChange(item)" />
+  </div>
+</ng-template>
+<ng-template #categoryTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
+    <app-admin-combo-box
+      class="cell-combo"
+      [options]="categoryComboOptions()"
+      [value]="item.categoryGroup"
+      [allowAdd]="true"
+      addLabel="Thêm nhóm mới"
+      addPlaceholder="Tên nhóm NCC..."
+      ariaLabel="Chọn nhóm nhà cung cấp"
+      (valueChange)="onCategoryChanged(item, $event)"
+      (optionAdded)="onCategoryOptionAdded(item, $event)"
+    />
   </div>
 </ng-template>
 <ng-template #taxTpl let-row="row">
@@ -87,10 +96,28 @@
     <input type="text" class="ghost-input" [(ngModel)]="item.phone" (ngModelChange)="markDirty(item)" />
   </div>
 </ng-template>
+<ng-template #emailTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
+    <input type="email" class="ghost-input" placeholder="ncc@gmail.com" [(ngModel)]="item.email" (ngModelChange)="markDirty(item)" />
+  </div>
+</ng-template>
 <ng-template #bankNameTpl let-row="row">
   @let item = getRaw(row);
-  <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
-    <input type="text" class="ghost-input" placeholder="Vietcombank..." [(ngModel)]="item.bankName" (ngModelChange)="markDirty(item)" />
+  <div class="cell-excel-wrap" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew" (click)="$event.stopPropagation()">
+    <app-admin-combo-box
+      class="cell-combo"
+      [options]="bankComboOptions()"
+      [value]="item.bankName"
+      placeholder="Chọn ngân hàng..."
+      searchPlaceholder="Tìm tên hoặc mã (VCB, TCB...)"
+      [allowAdd]="true"
+      addLabel="Thêm ngân hàng mới"
+      addPlaceholder="Tên ngân hàng..."
+      ariaLabel="Chọn ngân hàng"
+      (valueChange)="onBankChanged(item, $event)"
+      (optionAdded)="onBankOptionAdded(item, $event)"
+    />
   </div>
 </ng-template>
 <ng-template #bankNoTpl let-row="row">
@@ -103,6 +130,19 @@
   @let item = getRaw(row);
   <div class="cell-excel-wrap" (click)="$event.stopPropagation()">
     <input type="text" class="ghost-input" [(ngModel)]="item.address" (ngModelChange)="markDirty(item)" />
+  </div>
+</ng-template>
+<ng-template #catalogTpl let-row="row">
+  @let item = getRaw(row);
+  <div class="cell-catalog-wrap" (click)="$event.stopPropagation()">
+    @if (item.supplierId) {
+      <button type="button" class="catalog-trigger-btn" (click)="openCatalog(item)" title="Xem và quản lý danh mục mặt hàng NCC cung cấp">
+        <svg lucidePackage aria-hidden="true"></svg>
+        <span>{{ item.activeItemCount }}/{{ item.totalItemCount }}</span>
+      </button>
+    } @else {
+      <span class="catalog-unsaved">Lưu trước</span>
+    }
   </div>
 </ng-template>
 <ng-template #debtTpl let-row="row">
@@ -126,13 +166,78 @@
   </div>
 }
 
-<app-admin-modal
-  [isOpen]="deleteTarget() !== null"
-  title="Xác nhận xóa Nhà cung cấp"
-  [message]="'Bạn có chắc chắn muốn xóa NCC ' + (deleteTarget()?.supplierName ?? '') + ' không?'"
-  confirmText="Xóa"
-  cancelText="Hủy"
-  variant="danger"
-  (confirm)="executeDelete()"
-  (cancel)="deleteTarget.set(null)"
-/>
+@if (catalogSupplier(); as sup) {
+  <div class="catalog-backdrop" (click)="closeCatalog()">
+    <div class="catalog-modal" (click)="$event.stopPropagation()">
+      <div class="catalog-head">
+        <div>
+          <h3>Danh mục mặt hàng · {{ sup.supplierName }}</h3>
+          <div class="catalog-sub">Mã: {{ sup.supplierCode }} · Ẩn món chỉ áp dụng cho phiếu mới, giữ nguyên lịch sử phiếu cũ.</div>
+        </div>
+        <button type="button" class="catalog-close-btn" (click)="closeCatalog()" aria-label="Đóng">
+          <svg lucideX aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="catalog-toolbar">
+        <div class="catalog-filters">
+          <button type="button" class="filter-chip" [class.is-active]="catalogFilter() === 'all'" (click)="catalogFilter.set('all')">Tất cả ({{ catalogItems().length }})</button>
+          <button type="button" class="filter-chip" [class.is-active]="catalogFilter() === 'active'" (click)="catalogFilter.set('active')">Đang bán</button>
+          <button type="button" class="filter-chip" [class.is-active]="catalogFilter() === 'hidden'" (click)="catalogFilter.set('hidden')">Đã ẩn</button>
+        </div>
+
+        <div class="catalog-add-row">
+          <input type="text" class="cat-input is-grow" placeholder="Tên, quy cách mặt hàng..." [ngModel]="newItemName()" (ngModelChange)="newItemName.set($event)" />
+          <input type="text" class="cat-input is-unit" placeholder="ĐVT" [ngModel]="newItemUnit()" (ngModelChange)="newItemUnit.set($event)" />
+          <input type="text" class="cat-input is-note" placeholder="Ghi chú (tùy chọn)" [ngModel]="newItemNotes()" (ngModelChange)="newItemNotes.set($event)" />
+          <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isSavingCatalog()" (clicked)="addCatalogItem()">
+            <svg lucidePlus aria-hidden="true"></svg><span>Thêm món</span>
+          </app-admin-button>
+        </div>
+      </div>
+
+      <div class="catalog-body">
+        @if (isLoadingCatalog()) {
+          <div class="catalog-empty">Đang tải danh mục mặt hàng...</div>
+        } @else if (filteredCatalogItems().length === 0) {
+          <div class="catalog-empty">Chưa có mặt hàng nào trong mục này.</div>
+        } @else {
+          <table class="catalog-table">
+            <thead>
+              <tr>
+                <th style="width: 44px">STT</th>
+                <th>Tên mặt hàng</th>
+                <th style="width: 82px">ĐVT</th>
+                <th style="width: 96px">Mã kho</th>
+                <th>Ghi chú</th>
+                <th style="width: 110px">Trạng thái</th>
+                <th style="width: 96px">Thao tác</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (it of filteredCatalogItems(); track it.supplierItemId; let idx = $index) {
+                <tr [class.is-hidden-row]="!it.isActive">
+                  <td class="t-c">{{ idx + 1 }}</td>
+                  <td><b>{{ it.itemName }}</b></td>
+                  <td class="t-c">{{ it.unit }}</td>
+                  <td class="t-c">{{ it.variantCode || 'Chưa gắn' }}</td>
+                  <td>{{ it.notes || '—' }}</td>
+                  <td class="t-c">
+                    <span class="cat-status" [class.is-off]="!it.isActive">
+                      {{ it.isActive ? 'Đang bán' : 'Đã ẩn' }}
+                    </span>
+                  </td>
+                  <td class="t-c">
+                    <button type="button" class="cat-toggle-btn" [disabled]="isSavingCatalog()" (click)="toggleCatalogItemActive(it)">
+                      {{ it.isActive ? 'Ẩn món' : 'Bật lại' }}
+                    </button>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+      </div>
+    </div>
+  </div>
+}

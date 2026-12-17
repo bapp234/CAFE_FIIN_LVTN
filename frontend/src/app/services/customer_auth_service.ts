@@ -188,7 +188,7 @@ export class CustomerAuthService {
   async loadMe(): Promise<CustomerAuthUser | null> {
     try {
       const res = await firstValueFrom(
-        this.http.get<ApiResponse<CustomerAuthUser>>(`${this.baseUrl}/me`, {
+        this.http.get<ApiResponse<CustomerAuthUser>>(`${this.baseUrl}/me?portal=customer`, {
           withCredentials: true,
           headers: this.getSessionHeaders(),
         }),
@@ -263,7 +263,7 @@ export class CustomerAuthService {
     try {
       await firstValueFrom(
         this.http.post(
-          `${this.baseUrl}/logout`,
+          `${this.baseUrl}/logout?portal=customer`,
           {},
           { withCredentials: true, headers: this.getSessionHeaders() },
         ),

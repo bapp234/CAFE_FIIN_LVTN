@@ -39,15 +39,68 @@ public sealed class PublicSupplierQuoteController(IErpOperationsRepository repo)
         if (req.Items is null || req.Items.Count == 0)
             return BadRequest(ApiResponse.Fail("Vui lòng nhập ít nhất 1 dòng báo giá."));
 
+        var (normalizedReq, validationError) = NormalizeAndValidateQuote(req);
+        if (validationError is not null)
+            return BadRequest(ApiResponse.Fail(validationError));
+
         try
         {
-            var result = await repo.SubmitPublicSupplierQuoteAsync(token.Trim(), req);
+            var result = await repo.SubmitPublicSupplierQuoteAsync(token.Trim(), normalizedReq);
             return Ok(ApiResponse<object>.Ok(result, "Đã gửi báo giá thành công. Đường dẫn báo giá đã được đóng."));
         }
         catch (Exception ex) when (ex.GetType().Name == "SqlException")
         {
             return MapTokenError(ex.Message);
         }
+    }
+
+    private static (SubmitPublicQuoteRequest Normalized, string? Error) NormalizeAndValidateQuote(SubmitPublicQuoteRequest req)
+    {
+        var seenIds = new HashSet<int>();
+        var normalizedItems = new List<SubmitPublicQuoteItemDto>(req.Items.Count);
+
+        foreach (var item in req.Items)
+        {
+            if (item.PoItemId <= 0 || !seenIds.Add(item.PoItemId))
+                return (req, "Danh sách dòng báo giá chứa mã dòng không hợp lệ hoặc bị trùng lặp.");
+
+            if (item.IsUnavailable)
+            {
+                // Ép UnitPrice = 0 cho dòng NCC báo hết hàng, giữ nguyên dòng làm Audit Trail
+                var reason = string.IsNullOrWhiteSpace(item.UnavailableReason)
+                    ? "NCC báo hết hàng / ngừng cung cấp"
+                    : item.UnavailableReason.Trim();
+                if (reason.Length > 250)
+                    return (req, "Lý do hết hàng không được vượt quá 250 ký tự.");
+
+                normalizedItems.Add(item with
+                {
+                    UnitPrice = 0m,
+                    UnavailableReason = reason,
+                    Notes = string.IsNullOrWhiteSpace(item.Notes) ? null : item.Notes.Trim()
+                });
+            }
+            else
+            {
+                if (item.UnitPrice <= 0m)
+                    return (req, "Các mặt hàng còn cung cấp phải nhập đơn giá (chưa VAT) lớn hơn 0.");
+
+                normalizedItems.Add(item with
+                {
+                    UnavailableReason = null,
+                    Notes = string.IsNullOrWhiteSpace(item.Notes) ? null : item.Notes.Trim()
+                });
+            }
+        }
+
+        // Khóa bảo mật: không cho phép link công khai tự ghi đè thông tin tài khoản ngân hàng NCC (tránh giả mạo STK nhận VietQR)
+        return (req with
+        {
+            BankName = null,
+            BankAccountNo = null,
+            BankAccountHolder = null,
+            Items = normalizedItems
+        }, null);
     }
 
     private IActionResult MapTokenError(string message) => message switch

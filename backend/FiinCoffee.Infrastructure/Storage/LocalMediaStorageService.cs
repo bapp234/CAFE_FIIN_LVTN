@@ -6,12 +6,12 @@ public class LocalMediaStorageService : IMediaStorageService
 {
     private static readonly HashSet<string> AllowedExtensions = new(StringComparer.OrdinalIgnoreCase)
     {
-        ".webp", ".jpg", ".jpeg", ".png", ".gif"
+        ".webp", ".jpg", ".jpeg", ".png", ".gif", ".pdf"
     };
 
     private static readonly HashSet<string> AllowedSubFolders = new(StringComparer.OrdinalIgnoreCase)
     {
-        "cms", "articles", "banners", "about", "hero", "products"
+        "cms", "articles", "banners", "about", "hero", "products", "payments"
     };
 
     private readonly string _basePublicAssetsPath;
@@ -41,7 +41,7 @@ public class LocalMediaStorageService : IMediaStorageService
         var ext = Path.GetExtension(originalFileName);
         if (string.IsNullOrWhiteSpace(ext) || !AllowedExtensions.Contains(ext))
         {
-            throw new ArgumentException("Chỉ hỗ trợ định dạng ảnh .webp, .jpg, .jpeg, .png, .gif.");
+            throw new ArgumentException("Chỉ hỗ trợ định dạng tệp .webp, .jpg, .jpeg, .png, .gif, .pdf.");
         }
 
         var rawFolder = Path.GetFileName(subFolder?.Trim() ?? string.Empty).ToLowerInvariant();

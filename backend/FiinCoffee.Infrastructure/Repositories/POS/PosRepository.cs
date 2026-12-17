@@ -71,7 +71,8 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
                 BranchId = branchId,
                 request.EnableFloorMap,
                 request.AllowMultiOrderPerTable,
-                request.EnableKds
+                request.EnableKds,
+                request.EnableAutoKdsSimulation
             },
             commandType: CommandType.StoredProcedure);
     }
@@ -163,6 +164,12 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
                 request.TerminalType,
                 request.PrinterMode,
                 PrinterAddress = NormalizeSearch(request.PrinterAddress),
+                PaperSize = string.IsNullOrWhiteSpace(request.PaperSize) ? "K80" : request.PaperSize.Trim().ToUpperInvariant(),
+                request.AutoPrintReceipt,
+                request.AutoPrintSticker,
+                ReceiptWifiName = NormalizeSearch(request.ReceiptWifiName),
+                ReceiptWifiPassword = NormalizeSearch(request.ReceiptWifiPassword),
+                ReceiptFooterNote = NormalizeSearch(request.ReceiptFooterNote),
                 VietQrBankBin = NormalizeSearch(request.VietQrBankBin),
                 VietQrAccountNo = NormalizeSearch(request.VietQrAccountNo),
                 VietQrAccountName = NormalizeSearch(request.VietQrAccountName),
@@ -170,6 +177,15 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
             },
             commandType: CommandType.StoredProcedure);
         return rows.AsList();
+    }
+
+    public async Task DeleteTerminalAsync(int terminalId)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_POS_DeleteTerminal",
+            new { TerminalId = terminalId },
+            commandType: CommandType.StoredProcedure);
     }
 
     public async Task<PosActivationCodeResultDto> GenerateActivationCodeAsync(
@@ -217,12 +233,97 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<PosBoundTerminalDto?> ResolveTerminalByDeviceTokenAsync(string deviceTokenHash)
+    public async Task<PosBoundTerminalDto?> ResolveTerminalByDeviceTokenAsync(string deviceTokenHash, string? hardwareId = null)
     {
         using var conn = CreateConnection();
         return await conn.QueryFirstOrDefaultAsync<PosBoundTerminalDto>(
             "dbo.sp_POS_ResolveTerminalByDeviceToken",
-            new { DeviceTokenHash = deviceTokenHash },
+            new { DeviceTokenHash = deviceTokenHash, HardwareId = NormalizeSearch(hardwareId) },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task TouchLastSyncedAsync(int terminalId, string? lastIpAddress, string? appVersion)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_POS_TouchLastSynced",
+            new
+            {
+                TerminalId = terminalId,
+                LastIpAddress = NormalizeSearch(lastIpAddress),
+                AppVersion = NormalizeSearch(appVersion)
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<List<PosPairingRequestDto>> GetPendingPairingRequestsAsync()
+    {
+        using var conn = CreateConnection();
+        var rows = await conn.QueryAsync<PosPairingRequestDto>(
+            "dbo.sp_POS_GetPendingPairingRequests",
+            commandType: CommandType.StoredProcedure);
+        return rows.AsList();
+    }
+
+    public async Task<PosPairingRequestDto> CreatePairingRequestAsync(
+        string pairingCode,
+        string hardwareId,
+        string machineName,
+        string? appVersion,
+        string? ipAddress,
+        DateTime expiresAt)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosPairingRequestDto>(
+            "dbo.sp_POS_CreatePairingRequest",
+            new
+            {
+                PairingCode = pairingCode,
+                HardwareId = hardwareId,
+                MachineName = machineName,
+                AppVersion = NormalizeSearch(appVersion),
+                IpAddress = NormalizeSearch(ipAddress),
+                ExpiresAt = expiresAt
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task ApprovePairingRequestAsync(
+        int pairingRequestId,
+        int terminalId,
+        string deviceTokenHash,
+        string issuedDeviceToken,
+        int? approvedBy)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_POS_ApprovePairingRequest",
+            new
+            {
+                PairingRequestId = pairingRequestId,
+                TerminalId = terminalId,
+                DeviceTokenHash = deviceTokenHash,
+                IssuedDeviceToken = issuedDeviceToken,
+                ApprovedBy = approvedBy
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task RejectPairingRequestAsync(int pairingRequestId, int? rejectedBy)
+    {
+        using var conn = CreateConnection();
+        await conn.ExecuteAsync(
+            "dbo.sp_POS_RejectPairingRequest",
+            new { PairingRequestId = pairingRequestId, RejectedBy = rejectedBy },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<PosPairingClaimResultDto> ClaimPairingResultAsync(string pairingCode, string hardwareId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosPairingClaimResultDto>(
+            "dbo.sp_POS_ClaimPairingResult",
+            new { PairingCode = pairingCode, HardwareId = hardwareId },
             commandType: CommandType.StoredProcedure);
     }
 
@@ -289,6 +390,42 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
         return await conn.QueryFirstAsync(
             "dbo.sp_POS_RespondOnlineOrder",
             new { OrderId = orderId, Action = action, Reason = reason, PerformedByUserId = performedByUserId ?? 1 },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<List<PosKdsQueueOrderDto>> GetKdsQueueAsync(int branchId)
+    {
+        using var conn = CreateConnection();
+        using var grid = await conn.QueryMultipleAsync(
+            "dbo.sp_POS_GetKdsQueue",
+            new { BranchId = branchId },
+            commandType: CommandType.StoredProcedure);
+
+        var orders = (await grid.ReadAsync<PosKdsQueueOrderDto>()).AsList();
+        var items = (await grid.ReadAsync<PosKdsQueueItemDto>()).AsList();
+
+        var itemsByOrder = items.GroupBy(i => i.OrderId).ToDictionary(g => g.Key, g => g.ToList());
+        foreach (var o in orders)
+        {
+            if (itemsByOrder.TryGetValue(o.OrderId, out var list))
+                o.Items = list;
+        }
+
+        return orders;
+    }
+
+    public async Task<PosKdsStatusResultDto> UpdateKdsStatusAsync(int branchId, int orderId, int? orderItemId, string nextStatus)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosKdsStatusResultDto>(
+            "dbo.sp_POS_UpdateKdsStatus",
+            new
+            {
+                BranchId = branchId,
+                OrderId = orderId,
+                OrderItemId = orderItemId,
+                NextStatus = nextStatus
+            },
             commandType: CommandType.StoredProcedure);
     }
 }

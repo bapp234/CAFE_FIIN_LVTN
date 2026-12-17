@@ -1,107 +1,364 @@
 @reference "../../../styles.css";
 
-/* Voucher, Cart & Orders tabs */
-.commerce-section {
-  margin-top: 1.25rem;
-}
-
-.subsection-heading {
-  margin: 0 0 0.75rem;
-  font-family: var(--font-heading);
-  font-size: 1rem;
-  font-weight: 700;
-  color: var(--color-nau-dam);
-}
-
-.voucher-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  gap: 0.85rem;
-}
-
-.voucher-card {
-  padding: 0.9rem 1rem;
-  background-color: var(--color-trang);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-md);
+/* ==========================================================================
+   VOUCHERS, CART, ORDERS & VIETQR MODAL (AIRY, REFINED & FULL-WIDTH)
+   ========================================================================== */
+.points-banner {
   display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-}
-
-.voucher-card.is-used {
-  opacity: 0.65;
-}
-
-.voucher-card-top {
-  display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 1.25rem;
+  flex-wrap: wrap;
+  padding: 1.25rem 1.5rem;
+  margin-bottom: 2rem;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+  border-left: 4px solid var(--color-xanh-dam);
+  border-radius: var(--radius-md);
 }
 
-.voucher-code-badge {
-  padding: 0.2rem 0.55rem;
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-do);
-  background-color: var(--color-be-card);
-  border: 1px dashed var(--color-do);
+.points-banner-left {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+}
+
+.points-icon-box {
+  width: 3rem;
+  height: 3rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--color-xanh-nhat);
+  color: var(--color-xanh-dam);
   border-radius: var(--radius-sm);
 }
 
-.voucher-points-pill,
-.voucher-status-pill {
-  font-size: 0.75rem;
-  font-weight: 600;
+.points-icon {
+  width: 1.45rem;
+  height: 1.45rem;
+}
+
+.points-caption {
+  display: block;
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--color-xanh-dam);
+}
+
+.points-total {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 1.75rem;
+  font-weight: 700;
+  line-height: 1.15;
+  color: var(--color-do);
+}
+
+.points-equiv {
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
   color: var(--color-nau-xam);
 }
 
+.commerce-section {
+  margin-bottom: 2.1rem;
+}
+
+.commerce-section:last-child {
+  margin-bottom: 0;
+}
+
+.subsection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.subsection-heading {
+  margin: 0;
+  font-family: var(--font-heading);
+  font-size: 1.12rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.subsection-badge {
+  padding: 0.18rem 0.6rem;
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+}
+
+/* ==========================================================================
+   AIRY SAIGON VOUCHER TICKETS (BRIGHT CREAM STUB + CRISP 4px ACCENT BAR)
+   ========================================================================== */
+.voucher-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.15rem;
+}
+
+.voucher-ticket {
+  display: flex;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-left: 4px solid var(--color-do);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: border-color 160ms ease, transform 160ms ease;
+}
+
+.voucher-ticket:hover {
+  border-color: var(--color-xanh-dam);
+  transform: translateY(-2px);
+}
+
+.voucher-ticket--owned {
+  border-left-color: var(--color-xanh-dam);
+}
+
+.voucher-ticket--free {
+  border-left-color: var(--color-xanh-nhat);
+}
+
+.voucher-ticket--points {
+  border-left-color: var(--color-do);
+}
+
+.voucher-ticket.is-used {
+  opacity: 0.58;
+  border-left-color: var(--color-nau-nhat);
+}
+
+.ticket-stub {
+  width: 132px;
+  flex-shrink: 0;
+  padding: 1.05rem 0.8rem;
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+  border-right: 1px dashed var(--color-vien-co);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.35rem;
+}
+
+.stub-tag {
+  padding: 0.14rem 0.48rem;
+  background-color: var(--color-trang);
+  color: var(--color-nau-xam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  white-space: nowrap;
+}
+
+.voucher-ticket--owned .stub-tag {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.voucher-ticket--free .stub-tag {
+  background-color: var(--color-xanh-nhat);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-den);
+}
+
+.voucher-ticket--points .stub-tag {
+  background-color: var(--color-be);
+  border-color: var(--color-nau-dat);
+  color: var(--color-do);
+}
+
+.stub-val {
+  font-family: var(--font-display);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--color-do);
+}
+
+.voucher-ticket--owned .stub-val,
+.voucher-ticket--free .stub-val {
+  color: var(--color-xanh-dam);
+}
+
+.stub-min {
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  color: var(--color-nau-xam);
+  line-height: 1.25;
+}
+
+.ticket-body {
+  flex: 1;
+  padding: 1rem 1.15rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.38rem;
+  min-width: 0;
+}
+
+.ticket-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.voucher-code-badge {
+  padding: 0.16rem 0.5rem;
+  background-color: var(--color-be-card);
+  color: var(--color-do);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.voucher-status-pill {
+  padding: 0.14rem 0.5rem;
+  background-color: var(--color-be);
+  color: var(--color-nau-xam);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 700;
+}
+
 .voucher-status-pill.is-available {
+  background-color: var(--color-xanh-nhat);
+  color: var(--color-den);
+}
+
+.voucher-free-pill {
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
+  font-weight: 700;
   color: var(--color-xanh-dam);
 }
 
 .voucher-title {
-  margin: 0;
-  font-size: 0.95rem;
+  margin: 0.1rem 0 0;
+  font-family: var(--font-heading);
+  font-size: 1rem;
   font-weight: 700;
-  color: var(--color-nau-dam);
+  line-height: 1.3;
+  color: var(--color-den);
 }
 
 .voucher-meta {
   margin: 0;
+  font-family: var(--font-ui);
   font-size: 0.8rem;
+  line-height: 1.45;
   color: var(--color-nau-xam);
 }
 
 .voucher-card-actions {
   margin-top: auto;
-  padding-top: 0.4rem;
+  padding-top: 0.6rem;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
 }
 
-.cart-list,
-.orders-list {
+.btn-use-voucher {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.44rem 0.85rem;
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.btn-use-voucher:hover {
+  background-color: var(--color-do);
+}
+
+.btn-redeem-solid {
+  padding: 0.45rem 0.9rem;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  border: 0;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.btn-redeem-solid:hover:not(:disabled) {
+  background-color: var(--color-do-hover);
+}
+
+.btn-redeem-solid--free {
+  background-color: var(--color-xanh-dam);
+}
+
+.btn-redeem-solid--free:hover:not(:disabled) {
+  background-color: var(--color-do);
+}
+
+.btn-redeem-solid:disabled {
+  background-color: var(--color-be-card);
+  color: var(--color-nau-xam);
+  border: 1px solid var(--color-vien-co);
+  cursor: not-allowed;
+}
+
+/* ==========================================================================
+   CART & CHECKOUT
+   ========================================================================== */
+.cart-list {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
+  margin-bottom: 1.5rem;
 }
 
 .cart-row-card {
   display: flex;
   align-items: center;
-  gap: 0.85rem;
-  padding: 0.75rem 0.9rem;
-  background-color: var(--color-trang);
+  gap: 0.95rem;
+  padding: 0.85rem 1rem;
+  background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
 }
 
 .cart-row-thumb {
-  width: 3.25rem;
-  height: 3.25rem;
-  object-fit: cover;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--color-vien-co);
+  width: 3.6rem;
+  height: 3.6rem;
+  flex-shrink: 0;
 }
 
 .cart-row-info {
@@ -111,38 +368,50 @@
 
 .cart-row-title {
   margin: 0 0 0.2rem;
-  font-size: 0.95rem;
+  font-family: var(--font-heading);
+  font-size: 0.96rem;
+  color: var(--color-den);
+}
+
+.size-tag {
+  padding: 0.08rem 0.35rem;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.7rem;
   font-weight: 700;
-  color: var(--color-nau-dam);
+  color: var(--color-nau-xam);
 }
 
 .cart-row-sub {
   margin: 0;
+  font-family: var(--font-ui);
   font-size: 0.8rem;
   color: var(--color-nau-xam);
 }
 
 .cart-row-total {
-  font-size: 0.95rem;
-  font-weight: 700;
+  font-family: var(--font-display);
+  font-size: 1.2rem;
   color: var(--color-do);
+  white-space: nowrap;
 }
 
 .checkout-summary-box {
-  margin-top: 1.25rem;
-  padding: 1.1rem;
-  background-color: var(--color-trang);
+  padding: 1.35rem;
+  background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 1rem;
+  gap: 1.25rem;
 }
 
 .checkout-controls {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 0.85rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
 }
 
 .checkout-field {
@@ -151,155 +420,228 @@
   gap: 0.35rem;
 }
 
+.checkout-field-full {
+  grid-column: 1 / -1;
+}
+
 .checkout-label {
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: var(--color-nau-xam);
 }
 
 .checkout-select {
-  padding: 0.55rem 0.75rem;
-  font-family: var(--font-ui);
-  font-size: 0.875rem;
+  height: 2.65rem;
+  padding: 0 0.75rem;
+  background-color: var(--color-trang);
   color: var(--color-den);
-  background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
 }
 
 .checkout-totals {
+  padding-top: 0.9rem;
+  border-top: 1px dashed var(--color-vien-co);
   display: flex;
   flex-direction: column;
-  gap: 0.4rem;
-  padding-top: 0.75rem;
-  border-top: 1px dashed var(--color-vien-co);
+  gap: 0.45rem;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
 }
 
 .total-line {
   display: flex;
   justify-content: space-between;
-  font-size: 0.875rem;
   color: var(--color-nau-xam);
 }
 
 .discount-text {
   color: var(--color-xanh-dam);
-  font-weight: 600;
+  font-weight: 700;
 }
 
 .total-line-grand {
   margin-top: 0.35rem;
-  padding-top: 0.45rem;
+  padding-top: 0.6rem;
   border-top: 1px solid var(--color-vien-co);
   font-size: 1rem;
-  color: var(--color-nau-dam);
+  color: var(--color-den);
+}
+
+.total-line-grand strong {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  color: var(--color-do);
+}
+
+/* ==========================================================================
+   ORDERS TRACKING CARDS
+   ========================================================================== */
+.orders-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
 }
 
 .order-card {
-  padding: 1rem;
-  background-color: var(--color-trang);
+  padding: 1.2rem 1.35rem;
+  background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md);
   display: flex;
   flex-direction: column;
-  gap: 0.55rem;
+  gap: 0.75rem;
 }
 
-.order-card-head,
-.order-card-foot {
+.order-card-head {
   display: flex;
-  justify-content: space-between;
   align-items: center;
+  justify-content: space-between;
   gap: 0.75rem;
   flex-wrap: wrap;
 }
 
+.order-head-left {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  flex-wrap: wrap;
+}
+
 .order-code {
-  font-size: 0.95rem;
-  color: var(--color-nau-dam);
-  margin-right: 0.6rem;
+  padding: 0.16rem 0.55rem;
+  background-color: var(--color-trang);
+  color: var(--color-do);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 800;
 }
 
 .order-date {
-  font-size: 0.78rem;
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
   color: var(--color-nau-xam);
 }
 
 .order-status-badge {
-  padding: 0.25rem 0.6rem;
-  font-size: 0.75rem;
-  font-weight: 700;
+  padding: 0.2rem 0.55rem;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--color-vien-co);
-  background-color: var(--color-be-card);
-  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 700;
+  background-color: var(--color-be);
+  color: var(--color-den);
 }
 
 .order-status-badge.is-pending {
-  color: var(--color-do);
-  border-color: var(--color-do);
+  background-color: var(--color-vang-chanh);
+  color: var(--color-den);
 }
 
 .order-status-badge.is-processing {
-  color: var(--color-nau-dat);
-  border-color: var(--color-nau-dat);
+  background-color: var(--color-xanh-nhat);
+  color: var(--color-den);
 }
 
 .order-status-badge.is-completed {
-  color: var(--color-xanh-dam);
-  border-color: var(--color-xanh-dam);
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
 }
 
 .order-status-badge.is-cancelled {
-  opacity: 0.7;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.order-step-rail {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 0.45rem;
+}
+
+.step-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  padding: 0.34rem 0.45rem;
+  background-color: var(--color-trang);
+  color: var(--color-nau-nhat);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+}
+
+.step-dot.is-done {
+  background-color: var(--color-xanh-nhat);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-den);
+  font-weight: 700;
+}
+
+.step-ico {
+  width: 0.78rem;
+  height: 0.78rem;
+  flex-shrink: 0;
 }
 
 .order-items-summary {
   margin: 0;
-  font-size: 0.875rem;
+  font-family: var(--font-ui);
+  font-size: 0.86rem;
+  line-height: 1.5;
   color: var(--color-den);
+}
+
+.order-card-foot {
+  padding-top: 0.75rem;
+  border-top: 1px dashed var(--color-vien-co);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.85rem;
+  flex-wrap: wrap;
 }
 
 .order-amounts {
   display: flex;
   align-items: center;
-  gap: 0.65rem;
+  gap: 0.6rem;
   flex-wrap: wrap;
-  font-size: 0.85rem;
-  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
 }
 
-.order-discount-tag,
-.order-payment-tag {
-  font-size: 0.75rem;
-  padding: 0.15rem 0.45rem;
-  border-radius: var(--radius-sm);
-  background-color: var(--color-be-card);
-  color: var(--color-xanh-dam);
-}
-
-.btn-danger-outline,
-.btn-warning-outline {
-  padding: 0.4rem 0.8rem;
-  font-size: 0.8rem;
-  font-weight: 600;
-  border-radius: var(--radius-sm);
+.order-discount-tag {
+  padding: 0.12rem 0.45rem;
   background-color: var(--color-trang);
-  cursor: pointer;
+  color: var(--color-xanh-dam);
+  border: 1px solid var(--color-xanh-nhat);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
-.btn-danger-outline {
-  color: var(--color-do);
-  border: 1px solid var(--color-do);
+.order-payment-tag {
+  padding: 0.12rem 0.45rem;
+  background-color: var(--color-trang);
+  color: var(--color-nau-xam);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 700;
 }
 
-.btn-warning-outline {
-  color: var(--color-nau-dat);
-  border: 1px solid var(--color-nau-dat);
-}
-
-.checkout-field-full {
-  grid-column: 1 / -1;
+.order-payment-tag.is-paid {
+  color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
 }
 
 .order-actions {
@@ -310,25 +652,68 @@
 }
 
 .btn-pay-qr {
-  padding: 0.42rem 0.9rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--color-trang);
+  padding: 0.45rem 0.85rem;
   background-color: var(--color-xanh-dam);
-  border: 1px solid var(--color-xanh-dam);
+  color: var(--color-trang);
+  border: 0;
   border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
 .btn-pay-qr:hover {
-  opacity: 0.92;
+  background-color: var(--color-do);
 }
 
+.btn-danger-outline,
+.btn-warning-outline {
+  padding: 0.42rem 0.8rem;
+  background-color: var(--color-trang);
+  border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.76rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.btn-danger-outline {
+  color: var(--color-do);
+  border: 1px solid var(--color-do);
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background-color: var(--color-do);
+  color: var(--color-trang);
+}
+
+.btn-warning-outline {
+  color: var(--color-nau-dat);
+  border: 1px solid var(--color-nau-dat);
+}
+
+.btn-warning-outline:hover:not(:disabled) {
+  background-color: var(--color-nau-dat);
+  color: var(--color-trang);
+}
+
+.order-cancel-note {
+  margin: 0;
+  padding: 0.5rem 0.75rem;
+  background-color: var(--color-trang);
+  border-left: 3px solid var(--color-do);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  color: var(--color-nau-xam);
+}
+
+/* VietQR Modal */
 .pay-modal-backdrop {
   position: fixed;
   inset: 0;
   z-index: 80;
-  background-color: rgba(44, 24, 16, 0.58);
+  background-color: rgba(35, 31, 28, 0.48);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -337,142 +722,153 @@
 
 .pay-modal-card {
   width: 100%;
-  max-width: 34rem;
+  max-width: 680px;
   background-color: var(--color-trang);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md);
-  box-shadow: 0 20px 50px rgba(44, 24, 16, 0.28);
   overflow: hidden;
 }
 
 .pay-modal-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 1rem;
-  padding: 1rem 1.25rem;
+  padding: 1.15rem 1.4rem;
   background-color: var(--color-be-card);
+  color: var(--color-den);
   border-bottom: 1px solid var(--color-vien-co);
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
 }
 
 .pay-modal-kicker {
   margin: 0 0 0.2rem;
-  font-size: 0.7rem;
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  color: var(--color-do);
+  font-family: var(--font-ui);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--color-xanh-dam);
 }
 
 .pay-modal-title {
   margin: 0;
   font-family: var(--font-heading);
-  font-size: 1.05rem;
-  color: var(--color-nau-dam);
+  font-size: 1.2rem;
+  color: var(--color-den);
 }
 
 .pay-modal-close {
-  border: none;
-  background: transparent;
-  font-size: 1.1rem;
-  color: var(--color-nau-xam);
+  width: 2rem;
+  height: 2rem;
+  background-color: var(--color-trang);
+  color: var(--color-den);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 0.2rem 0.4rem;
+}
+
+.pay-modal-close:hover {
+  border-color: var(--color-do);
+  color: var(--color-do);
 }
 
 .pay-modal-body {
-  padding: 1.15rem 1.25rem;
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
+  padding: 1.35rem;
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 1.25rem;
   align-items: center;
 }
 
 .pay-qr-frame {
-  padding: 0.5rem;
-  background-color: var(--color-trang);
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-}
-
-.pay-qr-img {
-  display: block;
-  width: 14rem;
-  max-width: 100%;
-  height: auto;
-}
-
-.pay-bank-info {
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-  gap: 0.45rem;
-  padding: 0.85rem 1rem;
+  aspect-ratio: 1 / 1;
   background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-sm);
+  padding: 0.5rem;
+}
+
+.pay-qr-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.pay-bank-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  font-family: var(--font-ui);
+  font-size: 0.84rem;
 }
 
 .pay-info-row {
   display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.75rem;
-  font-size: 0.84rem;
+  flex-direction: column;
+  gap: 0.12rem;
+  padding-bottom: 0.5rem;
+  border-bottom: 1px dashed var(--color-vien-co);
+}
+
+.pay-info-row span {
+  font-size: 0.72rem;
   color: var(--color-nau-xam);
 }
 
-.pay-info-row strong {
-  color: var(--color-nau-dam);
-  text-align: right;
-}
-
-.pay-info-amount {
-  margin-top: 0.35rem;
-  padding-top: 0.45rem;
-  border-top: 1px dashed var(--color-vien-co);
-  font-size: 0.95rem;
-}
-
 .pay-info-amount strong {
+  font-family: var(--font-display);
+  font-size: 1.45rem;
   color: var(--color-do);
-  font-size: 1.05rem;
 }
 
 .pay-modal-foot {
+  padding: 1rem 1.4rem;
+  background-color: var(--color-be-card);
+  border-top: 1px solid var(--color-vien-co);
   display: flex;
   justify-content: flex-end;
   gap: 0.75rem;
-  padding: 0.9rem 1.25rem;
-  border-top: 1px solid var(--color-vien-co);
-  background-color: var(--color-trang);
   flex-wrap: wrap;
 }
 
 .btn-pay-confirm {
-  padding: 0.55rem 1.15rem;
-  font-size: 0.875rem;
-  font-weight: 700;
-  color: var(--color-trang);
+  padding: 0.6rem 1.2rem;
   background-color: var(--color-do);
-  border: 1px solid var(--color-do);
+  color: var(--color-trang);
+  border: 0;
   border-radius: var(--radius-sm);
+  font-family: var(--font-ui);
+  font-size: 0.82rem;
+  font-weight: 700;
   cursor: pointer;
 }
 
-.btn-pay-confirm:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
+.btn-pay-confirm:hover:not(:disabled) {
+  background-color: var(--color-do-hover);
 }
 
-.order-cancel-note {
-  margin: 0;
-  font-size: 0.78rem;
-  color: var(--color-do);
-  font-style: italic;
-}
-
-@media (max-width: 640px) {
-  .checkout-controls {
+@media (max-width: 860px) {
+  .voucher-grid,
+  .checkout-controls,
+  .pay-modal-body {
     grid-template-columns: 1fr;
+  }
+
+  .order-step-rail {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}
+
+@media (max-width: 520px) {
+  .voucher-ticket {
+    flex-direction: column;
+  }
+
+  .ticket-stub {
+    width: 100%;
+    flex-direction: row;
+    justify-content: space-between;
+    border-right: 0;
+    border-bottom: 1px dashed var(--color-vien-co);
+    padding: 0.75rem 1rem;
   }
 }

@@ -1,84 +1,26 @@
 <div class="products-page-wrapper">
-  <!-- 1. HEADER CHÍNH DÙNG CHUNG -->
-  <app-widget-header [isSidebarOpen]="false" (toggleSidebar)="navigateToHome()"></app-widget-header>
+  <!-- 1 & 2. CỤM HEADER + THANH LỌC THỰC ĐƠN GHIM CỐ ĐỊNH SÁT NHAU KHI CUỘN -->
+  <div class="products-sticky-chrome">
+    <app-widget-header [isSidebarOpen]="false" (toggleSidebar)="navigateToHome()"></app-widget-header>
 
-  <!-- 2. THANH ĐIỀU HƯỚNG & BỘ LỌC 1 HÀNG GỌN -->
-  <section class="menu-filter-dock">
-    <div class="products-container dock-inner">
-      <div class="dock-top-meta">
-        <nav class="products-breadcrumb" aria-label="Đường dẫn trang">
-          <ol class="breadcrumb-list">
-            <li><a routerLink="/" class="breadcrumb-link">Trang chủ</a></li>
-            <li class="breadcrumb-sep">/</li>
-            <li><a routerLink="/home" class="breadcrumb-link">Cửa hàng</a></li>
-            <li class="breadcrumb-sep">/</li>
-            <li class="breadcrumb-current" aria-current="page">Thực đơn</li>
-          </ol>
-        </nav>
-
-        <span class="items-counter">
-          <strong>{{ filteredProducts().length }}</strong> sản phẩm
-        </span>
-      </div>
-
-      <!-- 1 thanh ngang gọn: Danh mục DB + Tìm theo tên + Sắp xếp -->
-      <div class="menu-toolbar-row">
-        <div class="toolbar-categories">
-          <button type="button" class="scroll-nav-btn" (click)="scrollCategories('left')"
-            aria-label="Cuộn danh mục sang trái">
-            <svg lucideChevronLeft class="nav-arrow-svg"></svg>
-          </button>
-
-          <div #categoryTrack class="category-tabs-bar" role="tablist" aria-label="Danh mục sản phẩm">
-            @for (cat of categories(); track cat.id) {
-            <button type="button" role="tab" [attr.aria-selected]="selectedCategory() === cat.id"
-              class="cat-tab-pill" [class.is-active]="selectedCategory() === cat.id"
-              (click)="onCategorySelect(cat.id)">
-              <span class="cat-tab-label">{{ cat.name }}</span>
-              <span class="cat-tab-badge">{{ getCategoryCount(cat.id) }}</span>
-            </button>
-            }
-          </div>
-
-          <button type="button" class="scroll-nav-btn" (click)="scrollCategories('right')"
-            aria-label="Cuộn danh mục sang phải">
-            <svg lucideChevronRight class="nav-arrow-svg"></svg>
-          </button>
-        </div>
-
-        <div class="toolbar-controls">
-          <div class="search-input-box">
-            <svg lucideSearch class="search-lead-svg"></svg>
-            <input type="search" class="search-text-field" placeholder="Tìm theo tên sản phẩm..."
-              [value]="searchQuery()" (input)="onSearchInput($event)" aria-label="Tìm theo tên sản phẩm" />
-            @if (searchQuery()) {
-            <button type="button" class="search-clear-btn" (click)="clearSearch()" aria-label="Xóa từ khóa tìm kiếm">
-              <svg lucideX class="search-clear-svg"></svg>
-            </button>
-            }
-          </div>
-
-          <div class="sort-select-box">
-            <select id="product-sort-select" class="sort-select-field" [value]="selectedSort()"
-              (change)="onSortSelect($event)" aria-label="Sắp xếp sản phẩm">
-              <option value="newest">Mới nhất</option>
-              <option value="price-asc">Giá: Thấp &rarr; Cao</option>
-              <option value="price-desc">Giá: Cao &rarr; Thấp</option>
-              <option value="name-asc">Tên: A &rarr; Z</option>
-            </select>
-            <svg lucideChevronDown class="sort-chevron-svg"></svg>
-          </div>
-
-          @if (hasActiveFilters()) {
-          <button type="button" class="btn-reset-inline" (click)="resetAllFilters()">
-            <svg lucideRotateCcw class="reset-svg"></svg>
-            <span>Đặt lại</span>
+    <section class="menu-filter-dock">
+      <div class="products-container dock-bar-row">
+        <div class="category-tabs-bar" role="tablist" aria-label="Danh mục sản phẩm">
+          @for (cat of categories(); track cat.id) {
+          <button type="button" role="tab" [attr.aria-selected]="selectedCategory() === cat.id"
+            class="cat-tab-pill" [class.is-active]="selectedCategory() === cat.id"
+            (click)="onCategorySelect(cat.id)">
+            <span class="cat-active-dot" aria-hidden="true"></span>
+            <span class="cat-tab-label">{{ cat.name }}</span>
           </button>
           }
         </div>
       </div>
-    </div>
-  </section>
+      @if (isSwitching()) {
+        <div class="dock-loading-bar" aria-hidden="true"></div>
+      }
+    </section>
+  </div>
 
   <!-- 3. LƯỚI SẢN PHẨM -->
   <main class="products-main-layout">
@@ -88,7 +30,7 @@
         <p class="empty-suggestion">Đang tải thực đơn...</p>
       </div>
       } @else if (filteredProducts().length > 0) {
-      <div class="products-grid-catalog">
+      <div class="products-grid-catalog" [class.is-switching]="isSwitching()" [attr.data-tick]="switchTick()">
         @for (product of filteredProducts(); track product.id) {
         <article class="catalog-product-card" [class.is-soldout]="product.isSoldOut"
           (click)="goToDetail(product)" role="button" tabindex="0" (keydown.enter)="goToDetail(product)">

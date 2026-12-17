@@ -24,6 +24,8 @@ public sealed partial class PosController(
 {
     private const string DeviceCookieName = "FiinPosDevice";
     private const string DeviceHeaderName = "X-Pos-Device-Token";
+    private const string HardwareHeaderName = "X-Pos-Hardware-Id";
+    private const string AppVersionHeaderName = "X-Pos-App-Version";
 
     [GeneratedRegex(@"^\d{4,6}$")]
     private static partial Regex PinFormatRegex();
@@ -58,11 +60,31 @@ public sealed partial class PosController(
         return $"{new string(chars, 0, 4)}-{new string(chars, 4, 4)}";
     }
 
+    private string? ReadHardwareId()
+        => Request.Headers.TryGetValue(HardwareHeaderName, out var h)
+            ? h.FirstOrDefault()?.Trim()
+            : null;
+
+    private string? ReadAppVersion()
+        => Request.Headers.TryGetValue(AppVersionHeaderName, out var v)
+            ? v.FirstOrDefault()?.Trim()
+            : null;
+
+    private static string GeneratePairingCodeString()
+    {
+        const string alphabet = "23456789ABCDEFGHJKLMNPQRSTUVWXYZ";
+        var bytes = RandomNumberGenerator.GetBytes(6);
+        var chars = new char[6];
+        for (var i = 0; i < 6; i++)
+            chars[i] = alphabet[bytes[i] % alphabet.Length];
+        return new string(chars);
+    }
+
     private async Task<PosBoundTerminalDto?> ResolveBoundTerminalAsync()
     {
         var rawToken = ReadRawDeviceToken();
         if (string.IsNullOrWhiteSpace(rawToken)) return null;
-        return await repo.ResolveTerminalByDeviceTokenAsync(HashDeviceToken(rawToken));
+        return await repo.ResolveTerminalByDeviceTokenAsync(HashDeviceToken(rawToken), ReadHardwareId());
     }
 
     private bool CanManagePosInfrastructure()
@@ -157,7 +179,7 @@ public sealed partial class PosController(
             {
                 success = false,
                 code = "DEVICE_NOT_ACTIVATED",
-                message = "Thiết bị chưa được kích hoạt. Vui lòng nhập mã kích hoạt từ ERP -> Thiết bị & Kết nối POS."
+                message = "Thiết bị chưa được ghép nối. Vui lòng ghép nối thiết bị từ ERP · Thiết lập POS."
             });
         }
 
@@ -264,6 +286,15 @@ public sealed partial class PosController(
     [HttpGet("bootstrap")]
     public async Task<IActionResult> GetBootstrap([FromQuery] string? terminalCode = null)
     {
+        var bound = await ResolveBoundTerminalAsync();
+        if (bound != null)
+        {
+            await repo.TouchLastSyncedAsync(
+                bound.TerminalId,
+                HttpContext.Connection.RemoteIpAddress?.ToString(),
+                ReadAppVersion());
+        }
+
         var (branchId, resolvedTerminalCode) = await ResolvePosScopeAsync(terminalCode);
         if (branchId <= 0)
             return BadRequest(ApiResponse.Fail("Chưa xác định chi nhánh cho máy POS. Vui lòng tạo chi nhánh & kích hoạt máy trong ERP."));
@@ -316,6 +347,35 @@ public sealed partial class PosController(
         var (branchId, _) = await ResolvePosScopeAsync();
         var result = await repo.CompleteHandoffAsync(branchId, orderId);
         return Ok(ApiResponse<PosOrderActionResultDto?>.Ok(result, "Xác nhận giao món & trả thẻ bàn thành công."));
+    }
+
+    [HttpGet("kds/queue")]
+    public async Task<IActionResult> GetKdsQueue()
+    {
+        var (branchId, _) = await ResolvePosScopeAsync();
+        if (branchId <= 0)
+            return BadRequest(ApiResponse.Fail("Chưa xác định chi nhánh cho màn hình KDS."));
+
+        var queue = await repo.GetKdsQueueAsync(branchId);
+        return Ok(ApiResponse<List<PosKdsQueueOrderDto>>.Ok(queue));
+    }
+
+    [HttpPut("kds/orders/{orderId:int}/status")]
+    public async Task<IActionResult> UpdateKdsStatus(int orderId, [FromBody] PosUpdateKdsStatusRequest request)
+    {
+        if (orderId <= 0)
+            return BadRequest(ApiResponse.Fail("Mã đơn hàng không hợp lệ."));
+
+        var nextStatus = (request?.NextStatus ?? string.Empty).Trim();
+        if (nextStatus is not ("Sent" or "Preparing" or "Ready"))
+            return BadRequest(ApiResponse.Fail("Trạng thái KDS chỉ chấp nhận Sent, Preparing hoặc Ready."));
+
+        var (branchId, _) = await ResolvePosScopeAsync();
+        if (branchId <= 0)
+            return BadRequest(ApiResponse.Fail("Chưa xác định chi nhánh cho màn hình KDS."));
+
+        var updated = await repo.UpdateKdsStatusAsync(branchId, orderId, request?.OrderItemId, nextStatus);
+        return Ok(ApiResponse<PosKdsStatusResultDto>.Ok(updated, "Đã cập nhật trạng thái pha chế KDS."));
     }
 
     [HttpGet("online-orders")]
@@ -401,16 +461,33 @@ public sealed partial class PosController(
         return Ok(ApiResponse<List<PosTerminalManageDto>>.Ok(updatedList, "Lưu cấu hình máy POS thành công."));
     }
 
+    [HttpDelete("terminals/{terminalId:int}")]
+    public async Task<IActionResult> DeleteTerminal(int terminalId)
+    {
+        if (!CanManagePosInfrastructure())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền xóa máy POS."));
+
+        try
+        {
+            await repo.DeleteTerminalAsync(terminalId);
+            return Ok(ApiResponse.Ok("Đã xóa máy POS thành công."));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpPost("terminals/{terminalId:int}/activation-code")]
     public async Task<IActionResult> GenerateActivationCode(int terminalId, [FromQuery] bool revokeExisting = true)
     {
         if (!CanManagePosInfrastructure())
-            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền cấp mã kích hoạt máy POS."));
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền cấp mã kết nối máy POS."));
 
         var code = GenerateActivationCodeString();
-        var expiresAt = DateTime.Now.AddHours(24);
+        var expiresAt = DateTime.Now.AddMinutes(15);
         var result = await repo.GenerateActivationCodeAsync(terminalId, code, expiresAt, revokeExisting);
-        return Ok(ApiResponse<PosActivationCodeResultDto>.Ok(result, "Đã sinh mã kích hoạt thiết bị (hiệu lực 24 giờ)."));
+        return Ok(ApiResponse<PosActivationCodeResultDto>.Ok(result, "Đã tạo mã kết nối máy POS (hiệu lực 15 phút)."));
     }
 
     [HttpPost("terminals/{terminalId:int}/revoke")]
@@ -420,7 +497,98 @@ public sealed partial class PosController(
             return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền thu hồi thiết bị POS."));
 
         await repo.RevokeTerminalDeviceAsync(terminalId);
-        return Ok(ApiResponse.Ok("Đã thu hồi kết nối thiết bị. Máy POS sẽ yêu cầu kích hoạt lại."));
+        return Ok(ApiResponse.Ok("Đã ngắt kết nối thiết bị. Ở lần đồng bộ kế tiếp máy POS sẽ tự khóa và yêu cầu ghép nối lại."));
+    }
+
+    // ---- GHÉP NỐI 2 CHIỀU KHÓA PHẦN CỨNG (OFFLINE-FIRST: WPF <-> WEB ADMIN) ----
+
+    [HttpPost("pairing/request")]
+    [AllowAnonymous]
+    public async Task<IActionResult> CreatePairingRequest([FromBody] PosCreatePairingRequestDto request)
+    {
+        if (string.IsNullOrWhiteSpace(request.HardwareId) || string.IsNullOrWhiteSpace(request.MachineName))
+            return BadRequest(ApiResponse.Fail("Thiếu định danh phần cứng hoặc tên máy POS."));
+
+        var code = GeneratePairingCodeString();
+        var expiresAt = DateTime.Now.AddMinutes(10);
+        var ip = HttpContext.Connection.RemoteIpAddress?.ToString();
+
+        var created = await repo.CreatePairingRequestAsync(
+            code,
+            request.HardwareId.Trim(),
+            request.MachineName.Trim(),
+            request.AppVersion,
+            ip,
+            expiresAt);
+
+        return Ok(ApiResponse<PosPairingRequestDto>.Ok(created, "Đã gửi yêu cầu ghép nối. Vui lòng chờ Quản trị viên phê duyệt trên Web Admin."));
+    }
+
+    [HttpGet("pairing/poll")]
+    [AllowAnonymous]
+    public async Task<IActionResult> PollPairingResult([FromQuery] string pairingCode, [FromQuery] string hardwareId)
+    {
+        if (string.IsNullOrWhiteSpace(pairingCode) || string.IsNullOrWhiteSpace(hardwareId))
+            return BadRequest(ApiResponse.Fail("Thiếu mã ghép nối hoặc định danh phần cứng."));
+
+        var result = await repo.ClaimPairingResultAsync(pairingCode.Trim(), hardwareId.Trim());
+        if (string.Equals(result.Status, "Approved", StringComparison.OrdinalIgnoreCase)
+            && !string.IsNullOrWhiteSpace(result.DeviceToken))
+        {
+            Response.Cookies.Append(DeviceCookieName, result.DeviceToken, new CookieOptions
+            {
+                HttpOnly = true,
+                SameSite = Request.IsHttps ? SameSiteMode.None : SameSiteMode.Lax,
+                Secure = Request.IsHttps,
+                Expires = DateTimeOffset.UtcNow.AddDays(365),
+                Path = "/"
+            });
+        }
+        return Ok(ApiResponse<PosPairingClaimResultDto>.Ok(result));
+    }
+
+    [HttpGet("pairing/pending")]
+    public async Task<IActionResult> GetPendingPairingRequests()
+    {
+        if (!CanManagePosInfrastructure())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền xem yêu cầu ghép nối POS."));
+
+        var list = await repo.GetPendingPairingRequestsAsync();
+        return Ok(ApiResponse<List<PosPairingRequestDto>>.Ok(list));
+    }
+
+    [HttpPost("pairing/{pairingRequestId:int}/approve")]
+    public async Task<IActionResult> ApprovePairingRequest(int pairingRequestId, [FromBody] PosApprovePairingRequestDto request)
+    {
+        if (!CanManagePosInfrastructure())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền phê duyệt ghép nối POS."));
+
+        if (request.TerminalId <= 0)
+            return BadRequest(ApiResponse.Fail("Vui lòng chọn máy POS đích cần gắn thiết bị."));
+
+        var rawDeviceToken = WebEncoders.Base64UrlEncode(RandomNumberGenerator.GetBytes(32));
+        var tokenHash = HashDeviceToken(rawDeviceToken);
+        var actorId = GetCurrentUserId();
+
+        await repo.ApprovePairingRequestAsync(
+            pairingRequestId,
+            request.TerminalId,
+            tokenHash,
+            rawDeviceToken,
+            actorId > 0 ? actorId : null);
+
+        return Ok(ApiResponse.Ok("Đã phê duyệt ghép nối và khóa phần cứng thiết bị thành công."));
+    }
+
+    [HttpPost("pairing/{pairingRequestId:int}/reject")]
+    public async Task<IActionResult> RejectPairingRequest(int pairingRequestId)
+    {
+        if (!CanManagePosInfrastructure())
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền từ chối yêu cầu ghép nối POS."));
+
+        var actorId = GetCurrentUserId();
+        await repo.RejectPairingRequestAsync(pairingRequestId, actorId > 0 ? actorId : null);
+        return Ok(ApiResponse.Ok("Đã từ chối yêu cầu ghép nối thiết bị."));
     }
 
     [HttpGet("store-configs")]

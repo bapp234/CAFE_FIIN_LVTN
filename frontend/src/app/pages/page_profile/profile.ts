@@ -3,14 +3,19 @@ import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
 import { firstValueFrom } from 'rxjs';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
+  LucideArrowRight,
+  LucideAward,
+  LucideCheck,
   LucideCoins,
   LucideKeyRound,
   LucideLogOut,
   LucideMapPin,
   LucidePackage,
   LucidePlus,
+  LucideRefreshCw,
+  LucideShieldCheck,
   LucideShoppingBag,
   LucideTicket,
   LucideTrash2,
@@ -45,8 +50,11 @@ import {
   canRequestOrderReturn,
   computeEstimatedDiscount,
   extractHttpErrorMessage,
+  formatVoucherShort,
   formatVnd,
   getOrderStatusLabel,
+  getOrderStepIndex,
+  isPercentDiscount,
 } from './profile.helpers';
 
 @Component({
@@ -56,6 +64,7 @@ import {
     CommonModule,
     FormsModule,
     ReactiveFormsModule,
+    RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
     MediaFrameComponent,
@@ -73,6 +82,11 @@ import {
     LucidePackage,
     LucidePlus,
     LucideTrash2,
+    LucideArrowRight,
+    LucideAward,
+    LucideCheck,
+    LucideRefreshCw,
+    LucideShieldCheck,
   ],
   templateUrl: './profile.html',
   styleUrls: ['./profile.css', './profile.forms.css', './profile.commerce.css'],
@@ -98,6 +112,8 @@ export class PageProfile implements OnInit {
   readonly cartCount = this.orderService.cartCount;
   readonly cartItems = this.orderService.cartItems;
   readonly cartSubtotal = this.orderService.cartSubtotal;
+  readonly cartPairCount = this.orderService.cartPairCount;
+  readonly cartPairDiscount = this.orderService.cartPairDiscount;
   readonly wallet = this.orderService.wallet;
   readonly myOrders = this.orderService.myOrders;
   readonly selectedOrderType = signal<'OnlineDelivery' | 'OnlinePickUp'>('OnlineDelivery');
@@ -126,7 +142,7 @@ export class PageProfile implements OnInit {
   );
 
   readonly estimatedTotal = computed(() =>
-    Math.max(0, this.cartSubtotal() - this.estimatedDiscount() + this.estimatedShipping())
+    Math.max(0, this.cartSubtotal() - this.cartPairDiscount() - this.estimatedDiscount() + this.estimatedShipping())
   );
 
   readonly addresses = signal<AddressDraft[]>([]);
@@ -161,6 +177,44 @@ export class PageProfile implements OnInit {
   readonly tierLabel = computed(() => {
     const tier = this.profile()?.membershipTier || 'Standard';
     return TIER_LABELS[tier] || tier;
+  });
+
+  readonly userInitials = computed(() => {
+    const name = (this.profile()?.fullName || this.profile()?.username || 'F').trim();
+    const parts = name.split(/\s+/).filter(Boolean);
+    if (parts.length >= 2) {
+      return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    }
+    return name.slice(0, 2).toUpperCase();
+  });
+
+  readonly memberProgress = computed(() => {
+    const p = this.profile();
+    const spent = p?.totalSpent ?? 0;
+    const thresholds = [
+      { key: 'Standard', min: 0 },
+      { key: 'Silver', min: 1_000_000 },
+      { key: 'Gold', min: 5_000_000 },
+      { key: 'VIP', min: 15_000_000 },
+    ];
+    let idx = 0;
+    for (let i = thresholds.length - 1; i >= 0; i--) {
+      if (spent >= thresholds[i].min) {
+        idx = i;
+        break;
+      }
+    }
+    const cur = thresholds[idx];
+    const next = idx < thresholds.length - 1 ? thresholds[idx + 1] : null;
+    if (!next) {
+      return { percent: 100, caption: 'Đã đạt hạng cao nhất' };
+    }
+    const pct = Math.min(100, Math.round(((spent - cur.min) / Math.max(1, next.min - cur.min)) * 100));
+    const rem = Math.max(0, next.min - spent);
+    return {
+      percent: pct,
+      caption: `Còn ${formatVnd(rem)} lên ${next.key}`,
+    };
   });
 
   readonly profileForm = this.fb.nonNullable.group({
@@ -520,6 +574,12 @@ export class PageProfile implements OnInit {
     void this.router.navigateByUrl('/san-pham');
   }
 
+  applyVoucherToCart(customerVoucherId: number): void {
+    this.selectedCustomerVoucherId.set(customerVoucherId);
+    this.setTab('cart');
+    this.successMsg.set('Đã chọn sẵn voucher cho giỏ hàng của bạn.');
+  }
+
   async redeemVoucher(voucherId: number): Promise<void> {
     this.redeemingVoucherId.set(voucherId);
     this.errorMsg.set('');
@@ -605,6 +665,9 @@ export class PageProfile implements OnInit {
   }
 
   readonly orderStatusLabel = getOrderStatusLabel;
+  readonly orderStepIndex = getOrderStepIndex;
+  readonly isPercent = isPercentDiscount;
+  readonly formatDiscountShort = formatVoucherShort;
   readonly canCancelDirectly = canCancelOrderDirectly;
   readonly canRequestReturn = canRequestOrderReturn;
   readonly formatCurrency = formatVnd;

@@ -1,0 +1,317 @@
+<div class="diary-admin-shell">
+  <app-admin-sub-header variant="card" ariaLabel="Quản lý nội dung Sổ Nhật Ký 3D">
+    <div start class="diary-sub-left">
+      <span class="diary-title-pill">
+        <svg lucideBookOpen [size]="16" aria-hidden="true"></svg>
+        <span>Sổ Nhật Ký 3D ({{ draftBook().pages.length }} trang)</span>
+      </span>
+
+      <app-admin-button
+        title="Mở cài đặt bìa và tiêu đề cuốn sổ"
+        (clicked)="showBookSettings.set(!showBookSettings())"
+      >
+        <span>{{ showBookSettings() ? 'Ẩn cài đặt sổ' : 'Cài đặt bìa sổ' }}</span>
+      </app-admin-button>
+
+      <app-admin-button title="Tải lại từ máy chủ" [disabled]="isLoading()" (clicked)="loadDiaryConfig()">
+        <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+        <span>Tải lại</span>
+      </app-admin-button>
+    </div>
+
+    <div end class="diary-sub-right">
+      <app-admin-button
+        title="Thêm một trang mới vào cuối cuốn sổ"
+        [disabled]="!canAddPage()"
+        (clicked)="addPage()"
+      >
+        <svg lucidePlus [size]="15" aria-hidden="true"></svg>
+        <span>Thêm trang</span>
+      </app-admin-button>
+
+      <app-admin-button
+        variant="primary"
+        title="Lưu cấu hình cuốn sổ lên Website"
+        [disabled]="isSaving() || isLoading()"
+        (clicked)="saveBook()"
+      >
+        <svg lucideSave [size]="15" aria-hidden="true"></svg>
+        <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu xuất bản' }}</span>
+      </app-admin-button>
+    </div>
+  </app-admin-sub-header>
+
+  @if (showBookSettings()) {
+    <section class="diary-book-meta-bar" aria-label="Cài đặt chung cuốn sổ">
+      <label class="diary-field">
+        <span>Tiêu đề mục</span>
+        <input
+          type="text"
+          [ngModel]="draftBook().heading"
+          (ngModelChange)="updateBookField('heading', $event)"
+        />
+      </label>
+
+      <label class="diary-field">
+        <span>Dòng gợi ý lật</span>
+        <input
+          type="text"
+          [ngModel]="draftBook().cueText"
+          (ngModelChange)="updateBookField('cueText', $event)"
+        />
+      </label>
+
+      <label class="diary-field diary-field-sm">
+        <span>Màu bìa</span>
+        <input
+          type="color"
+          [ngModel]="draftBook().coverColor"
+          (ngModelChange)="updateBookField('coverColor', $event)"
+        />
+      </label>
+
+      <label class="diary-field diary-field-sm">
+        <span>Màu giấy</span>
+        <input
+          type="color"
+          [ngModel]="draftBook().paperColor"
+          (ngModelChange)="updateBookField('paperColor', $event)"
+        />
+      </label>
+
+      <label class="diary-field diary-field-sm">
+        <span>Màu ruy-băng</span>
+        <input
+          type="color"
+          [ngModel]="draftBook().ribbonColor"
+          (ngModelChange)="updateBookField('ribbonColor', $event)"
+        />
+      </label>
+    </section>
+  }
+
+  <div class="diary-workspace">
+    <!-- CỘT TRÁI: DANH SÁCH TRANG + FORM SỬA BỐ CỤC / CHỮ / ẢNH -->
+    <aside class="diary-editor-pane">
+      <div class="diary-pages-strip" role="tablist" aria-label="Danh sách trang nhật ký">
+        @for (p of draftBook().pages; track p.id; let i = $index) {
+          <div
+            class="diary-page-chip"
+            [class.is-selected]="selectedPageIndex() === i"
+            (click)="selectPage(i)"
+          >
+            <div class="diary-page-chip-info">
+              <strong>{{ p.year || '----' }}</strong>
+              <span>{{ p.pageNo }}</span>
+            </div>
+
+            <div class="diary-page-chip-actions" (click)="$event.stopPropagation()">
+              <button
+                type="button"
+                class="chip-icon-btn"
+                title="Đưa lên trước"
+                [disabled]="i === 0"
+                (click)="movePage(i, -1)"
+              >
+                <svg lucideArrowUp [size]="13" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="chip-icon-btn"
+                title="Đưa xuống sau"
+                [disabled]="i === draftBook().pages.length - 1"
+                (click)="movePage(i, 1)"
+              >
+                <svg lucideArrowDown [size]="13" aria-hidden="true"></svg>
+              </button>
+              <button
+                type="button"
+                class="chip-icon-btn chip-icon-danger"
+                title="Xóa trang này"
+                [disabled]="!canDeletePage()"
+                (click)="removePage(i)"
+              >
+                <svg lucideTrash2 [size]="13" aria-hidden="true"></svg>
+              </button>
+            </div>
+          </div>
+        }
+      </div>
+
+      <div class="diary-form-card">
+        <div class="diary-form-row-2">
+          <label class="diary-field">
+            <span>Năm / Cột mốc</span>
+            <input
+              type="text"
+              maxlength="12"
+              [ngModel]="activePage().year"
+              (ngModelChange)="updateActivePageField('year', $event)"
+            />
+          </label>
+
+          <label class="diary-field">
+            <span>Nhãn tem đỏ</span>
+            <input
+              type="text"
+              maxlength="24"
+              [ngModel]="activePage().stampText"
+              (ngModelChange)="updateActivePageField('stampText', $event)"
+            />
+          </label>
+        </div>
+
+        <label class="diary-field">
+          <span>Bố cục trang</span>
+          <select
+            [ngModel]="activePage().layout"
+            (ngModelChange)="updateActiveLayout($event)"
+          >
+            @for (opt of layoutOptions; track opt.value) {
+              <option [value]="opt.value">{{ opt.label }}</option>
+            }
+          </select>
+        </label>
+
+        <label class="diary-field">
+          <span>Tiêu đề trang</span>
+          <input
+            type="text"
+            maxlength="90"
+            [ngModel]="activePage().title"
+            (ngModelChange)="updateActivePageField('title', $event)"
+          />
+        </label>
+
+        <label class="diary-field">
+          <span>Nội dung câu chuyện</span>
+          <textarea
+            rows="4"
+            maxlength="420"
+            [ngModel]="activePage().detail"
+            (ngModelChange)="updateActivePageField('detail', $event)"
+          ></textarea>
+        </label>
+
+        <div class="diary-form-row-2">
+          <label class="diary-field">
+            <span>Dòng chân trang</span>
+            <input
+              type="text"
+              maxlength="70"
+              [ngModel]="activePage().highlight"
+              (ngModelChange)="updateActivePageField('highlight', $event)"
+            />
+          </label>
+
+          <label class="diary-field">
+            <span>Ghi chú dưới ảnh</span>
+            <input
+              type="text"
+              maxlength="90"
+              [ngModel]="activePage().handwrittenNote"
+              (ngModelChange)="updateActivePageField('handwrittenNote', $event)"
+            />
+          </label>
+        </div>
+
+        <div class="diary-media-picker-row">
+          <div class="diary-thumb-box">
+            @if (resolvePreviewImage(activePage().imageUrl)) {
+              <img [src]="resolvePreviewImage(activePage().imageUrl)" [alt]="activePage().title" />
+            }
+          </div>
+
+          <div class="diary-media-controls">
+            <label class="diary-field">
+              <span>Đường dẫn ảnh</span>
+              <input
+                type="text"
+                [ngModel]="activePage().imageUrl"
+                (ngModelChange)="updateActivePageField('imageUrl', $event)"
+              />
+            </label>
+            <button type="button" class="diary-pick-btn" (click)="openMediaPicker()">
+              <svg lucideImage [size]="15" aria-hidden="true"></svg>
+              <span>Chọn từ Kho Media</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CỘT PHẢI: XEM TRƯỚC CUỐN SỔ THREE.JS 3D TRỰC TIẾP -->
+    <section class="diary-preview-pane" aria-label="Xem trước cuốn sổ 3D">
+      <div class="diary-preview-head">
+        <strong>Xem trước trực tiếp 3D</strong>
+        <span>Kéo mép trang để kiểm tra lật sổ</span>
+      </div>
+
+      <div class="diary-preview-stage">
+        <app-widget-diary-book-3d
+          [book]="draftBook()"
+          [activePageIndex]="selectedPageIndex()"
+          [interactiveOnly]="true"
+          (pageChange)="selectPage($event)"
+        />
+      </div>
+    </section>
+  </div>
+</div>
+
+@if (mediaModalOpen()) {
+  <div class="diary-modal-backdrop" (click)="closeMediaPicker()">
+    <div class="diary-modal-panel" (click)="$event.stopPropagation()">
+      <div class="diary-modal-header">
+        <strong>Chọn ảnh từ Kho Media CMS</strong>
+        <button type="button" class="chip-icon-btn" (click)="closeMediaPicker()" aria-label="Đóng">
+          <svg lucideX [size]="16" aria-hidden="true"></svg>
+        </button>
+      </div>
+
+      <div class="diary-modal-filters">
+        <select
+          [ngModel]="mediaFolder()"
+          (ngModelChange)="mediaFolder.set($event); loadMediaFiles()"
+        >
+          <option value="products">Sản phẩm (products)</option>
+          <option value="hero">Hero / Ấn phẩm</option>
+          <option value="cms">CMS chung</option>
+          <option value="articles">Bài viết</option>
+          <option value="banners">Banner</option>
+          <option value="all">Tất cả thư mục</option>
+        </select>
+
+        <input
+          type="text"
+          placeholder="Tìm tên tệp..."
+          [ngModel]="mediaSearch()"
+          (ngModelChange)="mediaSearch.set($event)"
+          (keyup.enter)="loadMediaFiles()"
+        />
+
+        <button type="button" class="diary-pick-btn" (click)="loadMediaFiles()">Lọc</button>
+      </div>
+
+      <div class="diary-media-grid">
+        @if (mediaLoading()) {
+          <div class="diary-media-empty">Đang tải thư viện ảnh...</div>
+        } @else if (mediaFiles().length === 0) {
+          <div class="diary-media-empty">Không có ảnh trong thư mục này.</div>
+        } @else {
+          @for (file of mediaFiles(); track file.url) {
+            <button
+              type="button"
+              class="diary-media-item"
+              [class.is-current]="activePage().imageUrl === file.url"
+              (click)="pickMediaUrl(file.url)"
+            >
+              <img [src]="resolvePreviewImage(file.url)" [alt]="file.fileName" loading="lazy" />
+              <span>{{ file.fileName }}</span>
+            </button>
+          }
+        }
+      </div>
+    </div>
+  </div>
+}
