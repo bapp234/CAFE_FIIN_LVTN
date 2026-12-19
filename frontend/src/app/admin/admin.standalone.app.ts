@@ -1,4 +1,5 @@
 import { isPlatformBrowser } from '@angular/common';
+import { HttpClient } from '@angular/common/http';
 import { Component, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
 import {
   NavigationCancel,
@@ -9,6 +10,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { AppLoaderService } from '../services/app_loader_service';
+import { initGlobalCmsInspector } from '../core/cms_inline_editor';
 import { WidgetGlobalLoader } from '../widgets/widget_global_loader/globalLoader';
 
 /**
@@ -26,6 +28,7 @@ import { WidgetGlobalLoader } from '../widgets/widget_global_loader/globalLoader
 })
 export class AdminStandaloneApp {
   private readonly router = inject(Router);
+  private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
   private readonly appLoader = inject(AppLoaderService);
@@ -49,6 +52,7 @@ export class AdminStandaloneApp {
         }
       });
       this.destroyRef.onDestroy(() => sub.unsubscribe());
+      initGlobalCmsInspector(this.http, this.router, this.destroyRef);
     }
   }
 }

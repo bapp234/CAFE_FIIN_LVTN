@@ -11,7 +11,6 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
-import { TAB_SESSION_STORAGE_KEY } from '../../admin/core/admin_session';
 import { buildAdminUrl, resolveAdminOrigin } from '../../core/api_config';
 import {
   LucideArrowLeft,
@@ -126,6 +125,14 @@ export class WidgetOdooCmsOverlay implements OnInit {
 
   onSwitchPage(targetPath: string): void {
     if (!targetPath) return;
+    if (this.router.url.split('?')[0].replace(/\/+$/, '') === '/admin/cms/live-editor') {
+      void this.router.navigate([], {
+        queryParams: { page: targetPath },
+        queryParamsHandling: 'merge',
+      });
+      return;
+    }
+
     const keepEdit = this.editor.isEditMode();
     void this.router.navigate([targetPath], {
       queryParams: keepEdit ? { cmsEdit: '1' } : undefined,
@@ -134,13 +141,13 @@ export class WidgetOdooCmsOverlay implements OnInit {
 
   openAdminCms(): void {
     this.editor.setEditMode(false);
+    if (this.router.url.split('?')[0].replace(/\/+$/, '') === '/admin/cms/live-editor') {
+      void this.router.navigateByUrl('/admin/cms/trang-va-section');
+      return;
+    }
+
     if (resolveAdminOrigin()) {
-      const tabToken =
-        typeof window !== 'undefined' && window.sessionStorage
-          ? window.sessionStorage.getItem(TAB_SESSION_STORAGE_KEY)
-          : null;
-      const hash = tabToken ? `#cmsToken=${encodeURIComponent(tabToken)}` : '';
-      window.location.href = `${buildAdminUrl('/admin/cms/trang-va-section')}${hash}`;
+      window.location.href = buildAdminUrl('/admin/cms/trang-va-section');
       return;
     }
     void this.router.navigate(['/admin/cms/trang-va-section']);

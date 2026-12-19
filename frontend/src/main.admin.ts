@@ -3,8 +3,11 @@ import { inject, provideAppInitializer, provideBrowserGlobalErrorListeners } fro
 import { bootstrapApplication } from '@angular/platform-browser';
 import { provideRouter, Routes } from '@angular/router';
 import { adminAuthInterceptor } from './app/admin/core/admin_auth_interceptor';
-import { AdminSession, TAB_SESSION_STORAGE_KEY } from './app/admin/core/admin_session';
+import { AdminSession } from './app/admin/core/admin_session';
 import { AdminStandaloneApp } from './app/admin/admin.standalone.app';
+import { setFiinBuildTarget } from './app/core/api_config';
+
+setFiinBuildTarget('admin-standalone');
 
 const STANDALONE_ADMIN_ROUTES: Routes = [
   { path: '', pathMatch: 'full', redirectTo: 'admin' },
@@ -30,19 +33,6 @@ bootstrapApplication(AdminStandaloneApp, {
     provideBrowserGlobalErrorListeners(),
     provideRouter(STANDALONE_ADMIN_ROUTES),
     provideHttpClient(withFetch(), withInterceptors([adminAuthInterceptor])),
-    provideAppInitializer(() => {
-      if (typeof window !== 'undefined') {
-        const m = window.location.hash.match(/(?:^#|&)cmsToken=([^&]+)/);
-        if (m?.[1]) {
-          try {
-            window.sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, decodeURIComponent(m[1]));
-          } catch {
-            // ignore storage errors
-          }
-          window.history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-      }
-      return inject(AdminSession).restoreSession();
-    }),
+    provideAppInitializer(() => inject(AdminSession).restoreSession()),
   ],
 }).catch((err) => console.error(err));

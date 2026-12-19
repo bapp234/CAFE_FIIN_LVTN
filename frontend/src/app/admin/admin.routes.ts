@@ -4,6 +4,7 @@ import {
   adminGuestGuard,
   adminHomeGuard,
   adminModuleGuard,
+  adminPermissionGuard,
 } from './core/admin_guards';
 import { AdminLayout } from './layout/admin_layout/admin_layout';
 import { AdminForbidden } from './pages/admin_forbidden/admin_forbidden';
@@ -18,6 +19,17 @@ export const ADMIN_ROUTES: Routes = [
     canActivate: [adminGuestGuard],
     data: { portal: 'admin' },
     title: 'Đăng nhập Quản trị · Cà Phê Fiin',
+  },
+  {
+    path: 'cms/live-editor',
+    canMatch: [adminModuleGuard],
+    canActivate: [adminAuthGuard, adminPermissionGuard],
+    data: { module: 'cms', permission: 'CMS_PAGES' },
+    loadComponent: () =>
+      import('./modules/cms/cms_pages/live_editor/cms_live_editor').then(
+        (m) => m.CmsLiveEditor,
+      ),
+    title: 'Trình sửa Web trực tiếp · CMS',
   },
   {
     path: '',
