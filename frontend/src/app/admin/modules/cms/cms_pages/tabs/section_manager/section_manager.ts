@@ -16,6 +16,7 @@ import {
   LucideTrash2,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
+import { buildStorefrontUrl, resolveStorefrontOrigin } from '../../../../../../core/api_config';
 import {
   CmsOverridesMap,
   normalizeOverrideEntry,
@@ -318,10 +319,18 @@ export class CmsSectionManagerTab implements OnInit {
   }
 
   openOdooLiveEdit(path: string): void {
+    if (resolveStorefrontOrigin()) {
+      window.location.href = buildStorefrontUrl(path, 'cmsEdit=1');
+      return;
+    }
     void this.router.navigate([path], { queryParams: { cmsEdit: '1' } });
   }
 
   openLivePreview(path: string): void {
+    if (resolveStorefrontOrigin()) {
+      window.open(buildStorefrontUrl(path), '_blank', 'noopener,noreferrer');
+      return;
+    }
     void this.router.navigate([path]);
   }
 

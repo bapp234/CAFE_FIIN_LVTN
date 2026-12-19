@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
+import { buildStorefrontUrl } from '../../../../../../core/api_config';
 import {
   LucideArrowLeft,
   LucideCheck,
@@ -555,7 +556,7 @@ export class CmsArticleEditorPage implements OnInit {
   openPublicArticle(): void {
     const slug = this.formSlug().trim();
     if (!slug) return;
-    window.open(`/tin-tuc/${slug}`, '_blank', 'noopener,noreferrer');
+    window.open(buildStorefrontUrl(`/tin-tuc/${slug}`), '_blank', 'noopener,noreferrer');
   }
 
   goBack(): void {

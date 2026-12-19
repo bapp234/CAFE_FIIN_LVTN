@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { buildStorefrontUrl } from '../../../../../../core/api_config';
 import {
   LucideExternalLink,
   LucideRotateCcw,
@@ -166,7 +167,7 @@ export class CmsArticleListTab implements OnInit {
   }
 
   openPublicArticle(slug: string): void {
-    window.open(`/tin-tuc/${slug}`, '_blank', 'noopener,noreferrer');
+    window.open(buildStorefrontUrl(`/tin-tuc/${slug}`), '_blank', 'noopener,noreferrer');
   }
 
   // ---- XÓA NHIỀU BÀI VIẾT ----

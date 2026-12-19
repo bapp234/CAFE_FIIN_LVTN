@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
+import { buildStorefrontUrl } from '../../../../../core/api_config';
 import {
   LucideCalendar,
   LucideClock,
@@ -88,7 +89,7 @@ export class CmsKanbanCardComponent {
 
   onOpenPublic(event: MouseEvent): void {
     event.stopPropagation();
-    window.open(`/tin-tuc/${this.article().slug}`, '_blank', 'noopener,noreferrer');
+    window.open(buildStorefrontUrl(`/tin-tuc/${this.article().slug}`), '_blank', 'noopener,noreferrer');
   }
 
   onDragStart(event: DragEvent): void {

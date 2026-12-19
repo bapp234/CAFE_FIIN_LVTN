@@ -11,6 +11,7 @@ import {
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { Router } from '@angular/router';
+import { buildAdminUrl, resolveAdminOrigin } from '../../core/api_config';
 import {
   LucideArrowLeft,
   LucideChevronRight,
@@ -132,6 +133,10 @@ export class WidgetOdooCmsOverlay implements OnInit {
 
   openAdminCms(): void {
     this.editor.setEditMode(false);
+    if (resolveAdminOrigin()) {
+      window.location.href = buildAdminUrl('/admin/cms/trang-va-section');
+      return;
+    }
     void this.router.navigate(['/admin/cms/trang-va-section']);
   }
 

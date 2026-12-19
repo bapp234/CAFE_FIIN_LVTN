@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, computed, inject, input } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
+import { buildStorefrontUrl } from '../../../../../core/api_config';
 import {
   LucideExternalLink,
   LucideEye,
@@ -97,7 +98,7 @@ export class CmsRecentArticlesCardComponent {
   }
 
   openPublicArticle(slug: string): void {
-    window.open(`/tin-tuc/${slug}`, '_blank', 'noopener,noreferrer');
+    window.open(buildStorefrontUrl(`/tin-tuc/${slug}`), '_blank', 'noopener,noreferrer');
   }
 
   navigateToEdit(art: CmsArticleListItemDto): void {

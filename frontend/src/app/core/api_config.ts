@@ -10,6 +10,8 @@ export interface FiinPosDesktopRuntime {
 
 export interface FiinAppRuntimeConfig {
   apiOrigin?: string;
+  storefrontOrigin?: string;
+  adminOrigin?: string;
 }
 
 function resolveApiOrigin(): string {
@@ -50,4 +52,36 @@ export function resolveBackendUrl(pathOrUrl: string | null | undefined): string 
     return normalized;
   }
   return `${API_ORIGIN}${normalized}`;
+}
+
+export function resolveStorefrontOrigin(): string {
+  const g = globalThis as { __FIIN_APP_CONFIG__?: FiinAppRuntimeConfig; location?: Location };
+  const configured = g.__FIIN_APP_CONFIG__?.storefrontOrigin?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  if (g.location?.hostname === 'fiincoffee-admin.pages.dev') {
+    return 'https://fiincoffee-storefront.pages.dev';
+  }
+  return '';
+}
+
+export function resolveAdminOrigin(): string {
+  const g = globalThis as { __FIIN_APP_CONFIG__?: FiinAppRuntimeConfig; location?: Location };
+  const configured = g.__FIIN_APP_CONFIG__?.adminOrigin?.trim();
+  if (configured) return configured.replace(/\/+$/, '');
+  if (g.location?.hostname === 'fiincoffee-storefront.pages.dev') {
+    return 'https://fiincoffee-admin.pages.dev';
+  }
+  return '';
+}
+
+export function buildStorefrontUrl(path: string, query?: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  const origin = resolveStorefrontOrigin();
+  const suffix = query ? (normalized.includes('?') ? `&${query}` : `?${query}`) : '';
+  return `${origin}${normalized}${suffix}`;
+}
+
+export function buildAdminUrl(path: string): string {
+  const normalized = path.startsWith('/') ? path : `/${path}`;
+  return `${resolveAdminOrigin()}${normalized}`;
 }

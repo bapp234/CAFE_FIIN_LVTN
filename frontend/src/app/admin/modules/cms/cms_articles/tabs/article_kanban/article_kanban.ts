@@ -1,6 +1,7 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
+import { buildStorefrontUrl } from '../../../../../../core/api_config';
 import {
   LucideCalendar,
   LucideCalendarClock,
@@ -489,7 +490,7 @@ export class CmsArticleKanbanTab implements OnInit {
   }
 
   openPublicArticle(slug: string): void {
-    window.open(`/tin-tuc/${slug}`, '_blank', 'noopener,noreferrer');
+    window.open(buildStorefrontUrl(`/tin-tuc/${slug}`), '_blank', 'noopener,noreferrer');
   }
 
   navigateToEdit(article: CmsArticleListItemDto): void {
