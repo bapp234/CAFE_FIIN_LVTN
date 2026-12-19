@@ -15,12 +15,10 @@ namespace FiinCoffee.Api.Controllers.CMS;
 public class CmsAdminController : ControllerBase
 {
     private readonly ICmsAdminRepository _adminRepo;
-    private readonly IMediaStorageService _mediaStorage;
 
-    public CmsAdminController(ICmsAdminRepository adminRepo, IMediaStorageService mediaStorage)
+    public CmsAdminController(ICmsAdminRepository adminRepo)
     {
         _adminRepo = adminRepo;
-        _mediaStorage = mediaStorage;
     }
 
     [HttpGet("dashboard")]
@@ -247,17 +245,22 @@ public class CmsAdminController : ControllerBase
 
     [HttpGet("media")]
     public async Task<IActionResult> ListMedia(
+        [FromServices] IMediaStorageService mediaStorage,
         [FromQuery] string? folder = null,
         [FromQuery] string? search = null,
         CancellationToken cancellationToken = default)
     {
-        var items = await _mediaStorage.ListImagesAsync(folder, search, cancellationToken);
+        var items = await mediaStorage.ListImagesAsync(folder, search, cancellationToken);
         return Ok(ApiResponse<IReadOnlyList<MediaFileDto>>.Ok(items));
     }
 
     [HttpPost("media/upload")]
     [RequestSizeLimit(10 * 1024 * 1024)] // Tối đa 10MB
-    public async Task<IActionResult> UploadMedia(IFormFile file, [FromQuery] string folder = "cms", CancellationToken cancellationToken = default)
+    public async Task<IActionResult> UploadMedia(
+        [FromServices] IMediaStorageService mediaStorage,
+        IFormFile file,
+        [FromQuery] string folder = "cms",
+        CancellationToken cancellationToken = default)
     {
         if (file == null || file.Length == 0)
         {
@@ -265,19 +268,22 @@ public class CmsAdminController : ControllerBase
         }
 
         await using var stream = file.OpenReadStream();
-        var relativeUrl = await _mediaStorage.SaveImageAsync(stream, file.FileName, folder, cancellationToken);
+        var relativeUrl = await mediaStorage.SaveImageAsync(stream, file.FileName, folder, cancellationToken);
         return Ok(ApiResponse<object>.Ok(new { url = relativeUrl }, "Tải ảnh lên thành công."));
     }
 
     [HttpDelete("media")]
-    public async Task<IActionResult> DeleteMedia([FromQuery] string url, CancellationToken cancellationToken = default)
+    public async Task<IActionResult> DeleteMedia(
+        [FromServices] IMediaStorageService mediaStorage,
+        [FromQuery] string url,
+        CancellationToken cancellationToken = default)
     {
         if (string.IsNullOrWhiteSpace(url))
         {
             return BadRequest(ApiResponse.Fail("Thiếu đường dẫn tệp ảnh cần xóa."));
         }
 
-        var deleted = await _mediaStorage.DeleteImageAsync(url, cancellationToken);
+        var deleted = await mediaStorage.DeleteImageAsync(url, cancellationToken);
         if (!deleted)
         {
             return NotFound(ApiResponse.Fail("Không tìm thấy tệp ảnh trên máy chủ."));
