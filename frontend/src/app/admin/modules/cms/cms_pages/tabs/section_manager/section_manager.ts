@@ -16,6 +16,7 @@ import {
   LucideTrash2,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
+import { TAB_SESSION_STORAGE_KEY } from '../../../../../core/admin_session';
 import { buildStorefrontUrl, resolveStorefrontOrigin } from '../../../../../../core/api_config';
 import {
   CmsOverridesMap,
@@ -320,7 +321,12 @@ export class CmsSectionManagerTab implements OnInit {
 
   openOdooLiveEdit(path: string): void {
     if (resolveStorefrontOrigin()) {
-      window.location.href = buildStorefrontUrl(path, 'cmsEdit=1');
+      const tabToken =
+        typeof window !== 'undefined' && window.sessionStorage
+          ? window.sessionStorage.getItem(TAB_SESSION_STORAGE_KEY)
+          : null;
+      const hash = tabToken ? `#cmsToken=${encodeURIComponent(tabToken)}` : '';
+      window.location.href = `${buildStorefrontUrl(path, 'cmsEdit=1')}${hash}`;
       return;
     }
     void this.router.navigate([path], { queryParams: { cmsEdit: '1' } });

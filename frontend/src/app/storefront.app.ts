@@ -9,7 +9,7 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { AdminSession } from './admin/core/admin_session';
+import { AdminSession, TAB_SESSION_STORAGE_KEY } from './admin/core/admin_session';
 import { initGlobalCmsInspector } from './core/cms_inline_editor';
 import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
@@ -71,6 +71,15 @@ export class StorefrontStandaloneApp {
       this.destroyRef.onDestroy(() => sub.unsubscribe());
 
       initGlobalCmsInspector(this.http, this.router, this.destroyRef);
+      const hashMatch = window.location.hash.match(/(?:^#|&)cmsToken=([^&]+)/);
+      if (hashMatch?.[1]) {
+        try {
+          window.sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, decodeURIComponent(hashMatch[1]));
+        } catch {
+          // ignore storage errors
+        }
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
       void this.adminSession.restoreSession();
     }
   }
