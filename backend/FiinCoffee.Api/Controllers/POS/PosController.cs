@@ -16,7 +16,7 @@ namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
 [Route("api/v1/pos")]
-[Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+[Authorize(AuthenticationSchemes = "PosOrStaffCookie")]
 public sealed partial class PosController(
     IPosRepository repo,
     IAuthRepository authRepo,
@@ -237,9 +237,9 @@ public sealed partial class PosController(
         foreach (var perm in permissions)
             claims.Add(new Claim("permission", perm));
 
-        var identity = new ClaimsIdentity(claims, CookieAuthenticationDefaults.AuthenticationScheme);
+        var identity = new ClaimsIdentity(claims, "PosCookie");
         await HttpContext.SignInAsync(
-            CookieAuthenticationDefaults.AuthenticationScheme,
+            "PosCookie",
             new ClaimsPrincipal(identity),
             new AuthenticationProperties
             {
@@ -275,7 +275,7 @@ public sealed partial class PosController(
     [AllowAnonymous]
     public async Task<IActionResult> LogoutPos()
     {
-        await HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+        await HttpContext.SignOutAsync("PosCookie");
         return Ok(ApiResponse.Ok("Đã khóa phiên nhân viên trên máy POS."));
     }
 

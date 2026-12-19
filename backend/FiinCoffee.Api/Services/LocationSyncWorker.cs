@@ -32,9 +32,10 @@ public sealed class LocationSyncWorker : BackgroundService
 
         while (!stoppingToken.IsCancellationRequested)
         {
+            var isManualTrigger = false;
             try
             {
-                await SyncFromSourceAsync(stoppingToken);
+                await SyncFromSourceAsync(forceSync: isManualTrigger, stoppingToken);
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -54,7 +55,10 @@ public sealed class LocationSyncWorker : BackgroundService
 
                 if (completed == triggerTask)
                 {
-                    break;
+                    // Khi admin bấm đồng bộ tay qua API, chạy cưỡng bức ngay cả khi DB đã có dữ liệu
+                    await SyncFromSourceAsync(forceSync: true, stoppingToken);
+                    remaining = totalInterval;
+                    continue;
                 }
 
                 remaining -= chunk;
@@ -62,8 +66,30 @@ public sealed class LocationSyncWorker : BackgroundService
         }
     }
 
-    private async Task SyncFromSourceAsync(CancellationToken ct)
+    private async Task SyncFromSourceAsync(bool forceSync, CancellationToken ct)
     {
+        var connString = _config.GetConnectionString("DefaultConnection");
+        if (string.IsNullOrWhiteSpace(connString))
+        {
+            _logger.LogWarning("Chưa cấu hình ConnectionStrings:DefaultConnection.");
+            return;
+        }
+
+        if (!forceSync)
+        {
+            await using var probeConn = new SqlConnection(connString);
+            var counts = await probeConn.QueryFirstOrDefaultAsync<(int Provinces, int Wards)>(
+                "SELECT (SELECT COUNT(*) FROM dbo.Provinces) AS Provinces, (SELECT COUNT(*) FROM dbo.Wards) AS Wards;",
+                commandTimeout: 30);
+
+            if (counts.Provinces >= 60 && counts.Wards >= 9000)
+            {
+                _logger.LogInformation("Danh mục khu vực hành chính đã sẵn sàng ({Provinces} tỉnh, {Wards} phường/xã) — bỏ qua đồng bộ nặng khi khởi động.",
+                    counts.Provinces, counts.Wards);
+                return;
+            }
+        }
+
         var provincesUrl = _config["LocationSync:ProvincesUrl"];
         if (string.IsNullOrWhiteSpace(provincesUrl))
         {
@@ -111,11 +137,12 @@ public sealed class LocationSyncWorker : BackgroundService
         var provincesJson = JsonSerializer.Serialize(provincesList);
         var wardsJson = JsonSerializer.Serialize(wardsList);
 
-        await using var conn = new SqlConnection(_config.GetConnectionString("DefaultConnection"));
+        await using var conn = new SqlConnection(connString);
         await conn.ExecuteAsync(
             "dbo.sp_ADDR_SyncLocations",
             new { ProvincesJson = provincesJson, WardsJson = wardsJson },
-            commandType: CommandType.StoredProcedure);
+            commandType: CommandType.StoredProcedure,
+            commandTimeout: 180);
 
         _logger.LogInformation("Đồng bộ danh mục khu vực hành chính thành công ({Provinces} tỉnh, {Wards} phường/xã).",
             provincesList.Count, wardsList.Count);

@@ -184,6 +184,65 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Bạn không có quyền thực hiện thao tác này."));
             },
         };
+    })
+    .AddCookie("PosCookie", options =>
+    {
+        // Tách riêng Cookie POS (/pos) khỏi Cookie Admin (fiin_auth_session) để mở song song không ghi đè quyền Admin
+        options.Cookie.Name = "fiin_pos_session";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = cookieSameSite;
+        options.Cookie.SecurePolicy = cookieSecurePolicy;
+        options.ExpireTimeSpan = TimeSpan.FromHours(12);
+        options.SlidingExpiration = true;
+
+        options.Events = new CookieAuthenticationEvents
+        {
+            OnValidatePrincipal = async ctx =>
+            {
+                var userIdStr = ctx.Principal?.FindFirstValue(ClaimTypes.NameIdentifier);
+                if (!int.TryParse(userIdStr, out var userId))
+                {
+                    ctx.RejectPrincipal();
+                    return;
+                }
+
+                var repo = ctx.HttpContext.RequestServices.GetRequiredService<IAuthRepository>();
+                var record = await repo.GetUserByIdAsync(userId);
+                if (record == null || !record.IsActive || string.Equals(record.EmployeeStatus, "resigned", StringComparison.OrdinalIgnoreCase))
+                {
+                    ctx.RejectPrincipal();
+                    return;
+                }
+
+                var cookieToken = ctx.Principal?.FindFirstValue("session_token");
+                if (string.IsNullOrWhiteSpace(record.ActiveSessionToken) ||
+                    !string.Equals(record.ActiveSessionToken, cookieToken, StringComparison.Ordinal))
+                {
+                    ctx.RejectPrincipal();
+                }
+            },
+            OnRedirectToLogin = async ctx =>
+            {
+                if (ctx.Response.HasStarted) return;
+                ctx.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                ctx.Response.ContentType = "application/json; charset=utf-8";
+                await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Phiên POS chưa được đăng nhập PIN hoặc đã hết hạn."));
+            },
+            OnRedirectToAccessDenied = async ctx =>
+            {
+                if (ctx.Response.HasStarted) return;
+                ctx.Response.StatusCode = StatusCodes.Status403Forbidden;
+                ctx.Response.ContentType = "application/json; charset=utf-8";
+                await ctx.Response.WriteAsJsonAsync(ApiResponse.Fail("Bạn không có quyền thao tác quầy POS này."));
+            },
+        };
+    })
+    .AddPolicyScheme("PosOrStaffCookie", "POS hoặc Admin Cookie", options =>
+    {
+        options.ForwardDefaultSelector = ctx =>
+            ctx.Request.Cookies.ContainsKey("fiin_pos_session")
+                ? "PosCookie"
+                : CookieAuthenticationDefaults.AuthenticationScheme;
     });
 
 builder.Services.AddAuthorization(options =>
