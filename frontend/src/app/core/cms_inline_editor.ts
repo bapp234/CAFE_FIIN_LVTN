@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { computed, DestroyRef, inject, Injectable, signal } from '@angular/core';
-import { NavigationEnd, Router } from '@angular/router';
-import { filter, firstValueFrom } from 'rxjs';
+import { NavigationEnd, NavigationStart, Router } from '@angular/router';
+import { firstValueFrom } from 'rxjs';
 import { CmsAdminService } from '../admin/modules/cms/services/cms_admin_service';
 import { API_V1_URL, resolveBackendUrl } from './api_config';
 
@@ -85,6 +85,31 @@ const TAG_LABELS: Record<string, string> = {
 };
 
 const PREVIEW_SESSION_KEY = 'fiin_cms_preview_active';
+
+const CMS_LIVE_EDITOR_PAGE_PATHS = new Set([
+  '/',
+  '/home',
+  '/san-pham',
+  '/tin-tuc',
+  '/uu-dai',
+  '/chinh-sach-doi-tra',
+  '/landing-cms',
+]);
+
+export function resolveCmsEditorPagePath(pathname: string, routerUrl: string): string {
+  const routePath = (pathname || '/').replace(/\/+$/, '') || '/';
+  if (routePath !== '/admin/cms/live-editor') return pathname || '/';
+
+  const selectedPage = new URL(routerUrl, 'http://cms-editor.local').searchParams.get('page');
+  return selectedPage && CMS_LIVE_EDITOR_PAGE_PATHS.has(selectedPage) ? selectedPage : '/';
+}
+
+export function resolveCmsEditorNavigationPath(url: string): string | null {
+  if (!url.startsWith('/') || url.startsWith('//')) return null;
+
+  const path = new URL(url, 'http://cms-editor.local').pathname.replace(/\/+$/, '') || '/';
+  return CMS_LIVE_EDITOR_PAGE_PATHS.has(path) ? path : null;
+}
 
 export function resolvePageGroupFromPath(pathname: string): string {
   const clean = (pathname || '/').split('?')[0].split('#')[0].replace(/\/+$/, '') || '/';
@@ -580,10 +605,16 @@ export class CmsLiveEditorService {
     this.initialized = true;
 
     const handleRouteChange = () => {
-      const path = window.location.pathname || '/';
+      const browserPath = window.location.pathname || '/';
+      const path = resolveCmsEditorPagePath(browserPath, this.router.url);
       this.currentPath.set(path);
 
-      if (path.startsWith('/admin') || path.startsWith('/staff') || path.startsWith('/pos')) {
+      const isAdminEditorRoute = browserPath.replace(/\/+$/, '') === '/admin/cms/live-editor';
+      if (
+        (browserPath.startsWith('/admin') && !isAdminEditorRoute) ||
+        browserPath.startsWith('/staff') ||
+        browserPath.startsWith('/pos')
+      ) {
         if (this.isEditMode()) {
           this.setEditMode(false);
         }
@@ -596,9 +627,21 @@ export class CmsLiveEditorService {
       void this.loadOverridesForCurrentRoute(pageGroup);
     };
 
-    const navSub = this.router.events
-      .pipe(filter((e): e is NavigationEnd => e instanceof NavigationEnd))
-      .subscribe(() => handleRouteChange());
+    const navSub = this.router.events.subscribe((event) => {
+      if (event instanceof NavigationStart) {
+        const isAdminEditorRoute =
+          window.location.pathname.replace(/\/+$/, '') === '/admin/cms/live-editor';
+        const previewPath = resolveCmsEditorNavigationPath(event.url);
+        if (isAdminEditorRoute && previewPath !== null) {
+          const targetUrl = this.router.parseUrl(event.url);
+          void this.router.navigate(['/admin/cms/live-editor'], {
+            queryParams: { ...targetUrl.queryParams, page: previewPath },
+          });
+        }
+      } else if (event instanceof NavigationEnd) {
+        handleRouteChange();
+      }
+    });
 
     // Capture listeners cho cả Live Mode (xử lý data-cms-href) và Edit Mode (chặn click + chọn phần tử)
     const onMouseMove = (event: MouseEvent) => this.handleMouseMove(event);
@@ -1009,6 +1052,23 @@ export class CmsLiveEditorService {
 
     // 1. LIVE MODE (không bật Edit Mode): xử lý link/button đã được đổi đường dẫn bằng CMS (data-cms-href)
     if (!this.isEditMode()) {
+      const isAdminEditorRoute =
+        window.location.pathname.replace(/\/+$/, '') === '/admin/cms/live-editor';
+      const internalLink = raw?.closest('a[href]') as HTMLAnchorElement | null;
+      const previewPath =
+        isAdminEditorRoute && internalLink
+          ? resolveCmsEditorNavigationPath(internalLink.getAttribute('href') || '')
+          : null;
+      if (internalLink && previewPath !== null && !isEditorUi(internalLink)) {
+        event.preventDefault();
+        event.stopPropagation();
+        event.stopImmediatePropagation();
+        void this.router.navigate(['/admin/cms/live-editor'], {
+          queryParams: { page: previewPath },
+        });
+        return;
+      }
+
       const overrideLink = raw?.closest('[data-cms-href]') as HTMLElement | null;
       if (overrideLink && !isEditorUi(overrideLink)) {
         const href = sanitizeCmsHref(overrideLink.dataset['cmsHref'] || '');

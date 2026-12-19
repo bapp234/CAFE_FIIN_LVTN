@@ -14,6 +14,20 @@ export interface FiinAppRuntimeConfig {
   adminOrigin?: string;
 }
 
+export type FiinBuildTarget = 'combined' | 'admin-standalone';
+
+type FiinBuildRuntime = typeof globalThis & {
+  __FIIN_BUILD_TARGET__?: FiinBuildTarget;
+};
+
+export function setFiinBuildTarget(target: FiinBuildTarget): void {
+  (globalThis as FiinBuildRuntime).__FIIN_BUILD_TARGET__ = target;
+}
+
+export function isAdminStandaloneBuild(): boolean {
+  return (globalThis as FiinBuildRuntime).__FIIN_BUILD_TARGET__ === 'admin-standalone';
+}
+
 function resolveApiOrigin(): string {
   const g = globalThis as {
     __FIIN_POS_DESKTOP__?: FiinPosDesktopRuntime;
@@ -68,6 +82,9 @@ export function resolveAdminOrigin(): string {
   const g = globalThis as { __FIIN_APP_CONFIG__?: FiinAppRuntimeConfig; location?: Location };
   const configured = g.__FIIN_APP_CONFIG__?.adminOrigin?.trim();
   if (configured) return configured.replace(/\/+$/, '');
+  if (g.location?.hostname === 'fiincoffee-admin.pages.dev') {
+    return g.location.origin;
+  }
   if (g.location?.hostname === 'fiincoffee-storefront.pages.dev') {
     return 'https://fiincoffee-admin.pages.dev';
   }

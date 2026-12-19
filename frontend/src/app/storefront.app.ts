@@ -1,6 +1,6 @@
 import { isPlatformBrowser } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
-import { Component, computed, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
+import { Component, DestroyRef, inject, PLATFORM_ID } from '@angular/core';
 import {
   NavigationCancel,
   NavigationEnd,
@@ -9,12 +9,10 @@ import {
   Router,
   RouterOutlet,
 } from '@angular/router';
-import { AdminSession, TAB_SESSION_STORAGE_KEY } from './admin/core/admin_session';
 import { initGlobalCmsInspector } from './core/cms_inline_editor';
 import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
 import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader';
-import { WidgetOdooCmsOverlay } from './widgets/widget_odoo_cms_overlay/odooCmsOverlay';
 
 /**
  * Root component độc lập cho Website Khách Hàng (fiincoffee-storefront).
@@ -23,14 +21,11 @@ import { WidgetOdooCmsOverlay } from './widgets/widget_odoo_cms_overlay/odooCmsO
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, WidgetCartDrawer, WidgetGlobalLoader, WidgetOdooCmsOverlay],
+  imports: [RouterOutlet, WidgetCartDrawer, WidgetGlobalLoader],
   template: `
     <app-widget-global-loader />
     <router-outlet />
     <app-widget-cart-drawer />
-    @if (canUseOdooCms()) {
-      <app-odoo-cms-overlay />
-    }
   `,
 })
 export class StorefrontStandaloneApp {
@@ -38,13 +33,7 @@ export class StorefrontStandaloneApp {
   private readonly http = inject(HttpClient);
   private readonly destroyRef = inject(DestroyRef);
   private readonly platformId = inject(PLATFORM_ID);
-  private readonly adminSession = inject(AdminSession);
   private readonly appLoader = inject(AppLoaderService);
-
-  protected readonly canUseOdooCms = computed(() => {
-    if (!this.adminSession.user()) return false;
-    return this.adminSession.hasPermission('CMS_PAGES') || this.adminSession.can('cms');
-  });
 
   constructor() {
     if (isPlatformBrowser(this.platformId)) {
@@ -69,18 +58,7 @@ export class StorefrontStandaloneApp {
         }
       });
       this.destroyRef.onDestroy(() => sub.unsubscribe());
-
       initGlobalCmsInspector(this.http, this.router, this.destroyRef);
-      const hashMatch = window.location.hash.match(/(?:^#|&)cmsToken=([^&]+)/);
-      if (hashMatch?.[1]) {
-        try {
-          window.sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, decodeURIComponent(hashMatch[1]));
-        } catch {
-          // ignore storage errors
-        }
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-      void this.adminSession.restoreSession();
     }
   }
 }
