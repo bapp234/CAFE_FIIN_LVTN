@@ -1,6 +1,7 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { RouterLink, RouterLinkActive } from '@angular/router';
 import { LucideExternalLink } from '@lucide/angular';
+import { buildStorefrontUrl } from '../../../core/api_config';
 import { AdminModule } from '../../core/admin_modules';
 import { AdminIconComponent } from '../../shared/components/admin_icon/admin_icon';
 
@@ -24,6 +25,7 @@ export class AdminSidebarComponent {
   readonly isOpen = input<boolean>(false);
 
   readonly closed = output<void>();
+  protected readonly websiteUrl = buildStorefrontUrl('/');
 
   protected linkFor(path: string): string[] {
     return this.isStaffPortal() ? ['/staff', path] : ['/admin', this.module().key, path];
