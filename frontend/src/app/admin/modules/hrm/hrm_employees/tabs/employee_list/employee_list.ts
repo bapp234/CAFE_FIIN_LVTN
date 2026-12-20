@@ -13,6 +13,7 @@ import { DecimalPipe } from '@angular/common';
 import {
   LucideDownload,
   LucideFileText,
+  LucidePencil,
   LucideRotateCcw,
   LucideUpload,
   LucideUserPlus,
@@ -27,6 +28,8 @@ import { EmployeeImportItem, EmployeeImportPreviewResult } from '../../../models
 import { HrmEmployeeApi, EmployeeSimpleItem } from '../../../services/hrm_employee_api';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import {
@@ -58,6 +61,7 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     DecimalPipe,
     LucideDownload,
     LucideFileText,
+    LucidePencil,
     LucideRotateCcw,
     LucideUpload,
     LucideUserPlus,
@@ -66,6 +70,8 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     AdminSubHeaderComponent,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
     AdminSelectionBarComponent,
     AdminGridTableComponent,
   ],
@@ -109,6 +115,10 @@ export class EmployeeList {
     })),
   );
   readonly selectedEmployeeCodes = signal<string[]>([]);
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeCodes().includes(String(row['code']));
+  }
 
   // ---- Xuất Excel (.xlsx) ----
   readonly isExporting = signal(false);

@@ -379,6 +379,10 @@
 
 
 
+.mobile-load-more {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .sub-header-stripe,
   .stripe-left,
@@ -412,19 +416,47 @@
     box-sizing: border-box;
   }
 
-  .unprovisioned-grid-container app-admin-grid-table,
-  .unprovisioned-grid-container ::ng-deep .gt-card {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  .unprovisioned-grid-container > app-admin-grid-table {
+    display: none;
   }
 
-  .unprovisioned-grid-container ::ng-deep .gt-viewport {
+  .mobile-load-more {
+    display: flex;
+    justify-content: center;
+    padding: 0.5rem 0 1rem;
+  }
+
+  .unprov-mobile-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .unprov-mobile-field {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 600;
+    color: var(--color-nau-xam);
     min-width: 0;
-    max-width: 100%;
+  }
+
+  .unprov-mobile-field .cell-ghost-input {
+    width: 100%;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    border: 1px solid var(--color-vien-co);
+    background-color: var(--color-be-card);
+  }
+
+  .floating-action-bar {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: calc(64px + env(safe-area-inset-bottom));
+    z-index: 45;
+    margin: 0;
+    border-radius: 0;
   }
 
   .stripe-left > .sub-search-wrap {

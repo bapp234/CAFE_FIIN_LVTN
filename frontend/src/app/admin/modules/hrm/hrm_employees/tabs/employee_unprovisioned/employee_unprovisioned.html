@@ -27,20 +27,12 @@
 
     <app-admin-button
       title="Làm mới lại dữ liệu danh sách"
+      [disabled]="isLoading()"
       (clicked)="loadData()"
     >
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
-
-    <button
-      type="button"
-      class="btn-select-all-toolbar"
-      [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
-      (click)="toggleSelectAll()"
-    >
-      {{ isAllSelected() ? 'Bỏ chọn tất cả' : 'Chọn tất cả' }}
-    </button>
   </div>
 
   <div class="stripe-right">
@@ -82,6 +74,117 @@
     (rowClick)="onGridRowClick($event)"
     (scrolledToBottom)="onScrollToBottom()"
   />
+
+  <app-admin-mobile-card-list
+    [items]="tableRows()"
+    trackKey="employeeId"
+    [loading]="isLoading()"
+    loadingText="Đang nạp danh sách tài khoản chưa thiết lập từ hệ thống..."
+    emptyTitle="Toàn bộ nhân sự đã có tài khoản!"
+    emptyDescription="Tất cả nhân viên trong hệ thống đã được cấp tài khoản và phân quyền đăng nhập đầy đủ."
+    ariaLabel="Danh sách tài khoản chưa thiết lập trên điện thoại"
+  >
+    <ng-template #card let-row>
+      @let draft = getDraft(row);
+      <article
+        class="mcl-card"
+        [class.is-selected]="isRowSelected(row)"
+        (click)="onGridRowClick(row)"
+      >
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <div (click)="$event.stopPropagation()">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                ariaLabel="Chọn nhân sự cấp tài khoản"
+                (checkedChange)="onGridRowClick(row)"
+              />
+            </div>
+            <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+          </div>
+          <code class="mcl-code">{{ row['employeeCode'] }}</code>
+        </div>
+
+        <div class="mcl-meta">
+          @if (row['position']) {
+            <span class="mcl-pill is-active">{{ row['position'] }}</span>
+          }
+          @if (row['branchName']) {
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+          }
+        </div>
+
+        <div class="unprov-mobile-fields" (click)="$event.stopPropagation()">
+          <label class="unprov-mobile-field">
+            <span>Tài khoản</span>
+            <input
+              type="text"
+              class="cell-ghost-input"
+              [class.input-modified]="isUsernameModified(row)"
+              [value]="draft.username"
+              (input)="updateUsername(row['employeeId'], $any($event.target).value)"
+              placeholder="nv_..."
+            />
+          </label>
+          <label class="unprov-mobile-field">
+            <span>Mật khẩu</span>
+            <div class="cell-password-wrap">
+              <input
+                [type]="draft.showPassword ? 'text' : 'password'"
+                class="cell-ghost-input cell-password-input"
+                [class.input-modified]="isPasswordModified(row)"
+                [value]="draft.password"
+                (input)="updatePassword(row['employeeId'], $any($event.target).value)"
+                placeholder="Mật khẩu..."
+              />
+              <button
+                type="button"
+                class="btn-cell-eye"
+                [title]="draft.showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'"
+                (click)="toggleShowPassword(row['employeeId'])"
+              >
+                @if (draft.showPassword) {
+                  <svg lucideEyeOff class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                } @else {
+                  <svg lucideEye class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                }
+              </button>
+            </div>
+          </label>
+        </div>
+
+        <div class="mcl-foot" (click)="$event.stopPropagation()">
+          <span class="mcl-pill">{{ row['suggestedRoleName'] || 'Nhân viên' }}</span>
+          <div class="mcl-actions">
+            <app-admin-button
+              title="Cấp tài khoản ngay cho nhân sự này"
+              bgColor="var(--color-xanh-dam)"
+              textColor="var(--color-trang)"
+              [disabled]="!!draft.isSubmitting"
+              (clicked)="submitInlineAccount(row['_raw'] || row)"
+            >
+              @if (draft.isSubmitting) {
+                <svg lucideRotateCcw class="animate-spin" aria-hidden="true"></svg>
+                <span>Đang cấp</span>
+              } @else {
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Cấp tài khoản</span>
+              }
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  @if (hasMore() && !isLoading()) {
+    <div class="mobile-load-more">
+      <app-admin-button [disabled]="isLoadingMore()" (clicked)="onScrollToBottom()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoadingMore()" aria-hidden="true"></svg>
+        <span>{{ isLoadingMore() ? 'Đang tải thêm...' : 'Tải thêm nhân sự' }}</span>
+      </app-admin-button>
+    </div>
+  }
 
   <!-- THANH HÀNH ĐỘNG NỔI Ở ĐÁY BẢNG (FLOATING ACTION BAR) -->
   @if (selectedEmployeeIds().length > 0 || hasUnsavedChanges()) {

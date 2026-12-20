@@ -8,8 +8,8 @@
         (searched)="onSearchChange($event)"
       />
     </div>
-    <app-admin-button title="Làm mới danh sách" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới danh sách" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -76,11 +76,82 @@
     (scrolledToBottom)="onScrollToBottom()"
   />
 
+  <app-admin-mobile-card-list
+    [items]="employeeRows()"
+    trackKey="code"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách nhân sự..."
+    emptyTitle="Chưa có nhân viên nào"
+    emptyDescription="Thử đổi từ khóa tìm kiếm hoặc thêm nhân viên mới."
+    ariaLabel="Danh sách nhân sự trên điện thoại"
+  >
+    <ng-template #card let-row>
+      <article
+        class="mcl-card"
+        [class.is-selected]="isRowSelected(row)"
+        (click)="onRowClick(row)"
+      >
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <div (click)="$event.stopPropagation()">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                ariaLabel="Chọn nhân sự"
+                (checkedChange)="onRowClick(row)"
+              />
+            </div>
+            <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+          </div>
+          <code class="mcl-code">{{ row['code'] }}</code>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill is-active">{{ row['position'] }}</span>
+          <span class="mcl-pill">{{ row['branchName'] }}</span>
+          @if (row['phone'] && row['phone'] !== '—') {
+            <span class="mcl-pill">{{ row['phone'] }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <div class="mcl-meta">
+            <span class="mcl-pill">{{ row['contractName'] }}</span>
+            @if (row['hourlyRate'] > 0) {
+              <span class="mcl-pill">{{ row['hourlyRate'] | number }} đ/giờ</span>
+            }
+          </div>
+
+          <div class="mcl-actions" (click)="$event.stopPropagation()">
+            <app-admin-button
+              title="Mở hồ sơ nhân sự"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="onRowDblClick(row)"
+            >
+              <svg lucidePencil aria-hidden="true"></svg>
+              <span>Chi tiết</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  @if (hasMore() && !isLoading()) {
+    <div class="mobile-load-more">
+      <app-admin-button [disabled]="isLoadingMore()" (clicked)="onScrollToBottom()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoadingMore()" aria-hidden="true"></svg>
+        <span>{{ isLoadingMore() ? 'Đang tải thêm...' : 'Tải thêm nhân sự' }}</span>
+      </app-admin-button>
+    </div>
+  }
+
   <app-admin-selection-bar
     [visible]="selectedEmployeeCodes().length > 0"
     [selectedCount]="selectedEmployeeCodes().length"
     [totalCount]="employeeRows().length"
     itemLabel="nhân sự"
+    clearLabel="Bỏ chọn"
     [showEdit]="true"
     [showApply]="false"
     ariaLabel="Thanh thao tác nhân sự đã chọn"

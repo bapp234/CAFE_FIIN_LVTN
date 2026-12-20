@@ -22,10 +22,12 @@ import {
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import {
   AdminComboBoxComponent,
   ComboOption,
 } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import {
   AdminGridTableComponent,
@@ -69,9 +71,11 @@ export type { InlineAccountDraft } from './employee_unprovisioned_helpers';
     LucideRotateCcw,
     LucideUserPlus,
     AdminButtonComponent,
+    AdminCheckboxComponent,
     AdminComboBoxComponent,
     AdminSearchBoxComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminModal,
   ],
 })
@@ -116,6 +120,10 @@ export class EmployeeUnprovisioned {
 
   // ---- Danh sách chọn nhiều (Bulk Action) ----
   readonly selectedEmployeeIds = signal<number[]>([]);
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeIds().includes(Number(row['employeeId']));
+  }
 
   // ---- Modal xác nhận cấp tài khoản ----
   readonly isBulkModalOpen = signal(false);
