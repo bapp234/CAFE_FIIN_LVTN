@@ -20,8 +20,8 @@
       ariaLabel="Lọc thư mục Media"
       (valueChange)="folderFilter.set($event); loadMedia()"
     />
-    <app-admin-button title="Tải lại Kho Media" (clicked)="loadMedia()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại Kho Media" [disabled]="isLoading()" (clicked)="loadMedia()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
     </app-admin-button>
 
     <input #pickerUpload type="file" accept="image/*" style="display: none" (change)="onFileUpload($event)" />

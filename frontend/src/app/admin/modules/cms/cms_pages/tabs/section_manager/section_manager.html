@@ -13,8 +13,8 @@
       [disabled]="isLoading()"
       (clicked)="loadOverrideStats()"
     >
-      <svg lucideRotateCcw aria-hidden="true"></svg>
-      <span>{{ isLoading() ? 'Đang tải...' : 'Làm mới' }}</span>
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
     </app-admin-button>
   </div>
 

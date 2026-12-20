@@ -58,9 +58,16 @@
   outline-offset: 1px;
 }
 
+@keyframes ab-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .ab:disabled {
   opacity: 0.55;
   cursor: not-allowed;
+  pointer-events: none;
 }
 
 /* Icon được truyền vào từ bên ngoài: cùng kích thước, màu theo chữ của nút */
@@ -69,4 +76,9 @@
   width: 0.875rem;
   height: 0.875rem;
   color: currentColor;
+}
+
+.ab ::ng-deep svg.animate-spin {
+  animation: ab-spin 0.85s linear infinite;
+  transform-origin: center;
 }

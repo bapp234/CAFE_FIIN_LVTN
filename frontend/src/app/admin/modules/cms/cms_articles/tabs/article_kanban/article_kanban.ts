@@ -22,6 +22,7 @@ import {
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -79,6 +80,7 @@ const STATUS_LABELS: Record<KanbanStatus, string> = {
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
     AdminDrawer,
     AdminModal,
     LucideRotateCcw,

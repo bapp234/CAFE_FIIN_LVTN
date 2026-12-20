@@ -5,8 +5,8 @@
         (searched)="searchQuery.set($event)" />
     </div>
 
-    <app-admin-button title="Tải lại danh sách chuyên mục" (clicked)="loadCategories()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại danh sách chuyên mục" [disabled]="isLoading()" (clicked)="loadCategories()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>

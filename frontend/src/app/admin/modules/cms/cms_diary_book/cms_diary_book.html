@@ -14,7 +14,7 @@
       </app-admin-button>
 
       <app-admin-button title="Tải lại từ máy chủ" [disabled]="isLoading()" (clicked)="loadDiaryConfig()">
-        <svg lucideRotateCcw [size]="15" aria-hidden="true"></svg>
+        <svg lucideRotateCcw [size]="15" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
         <span>Tải lại</span>
       </app-admin-button>
     </div>

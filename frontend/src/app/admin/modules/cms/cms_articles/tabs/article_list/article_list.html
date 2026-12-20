@@ -4,8 +4,8 @@
       <app-admin-search-box placeholder="Tìm tiêu đề, tóm tắt, tác giả..." ariaLabel="Tìm kiếm bài viết"
         (searched)="searchQuery.set($event); refreshTab()" />
     </div>
-    <app-admin-button title="Tải lại danh sách bài viết" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại danh sách bài viết" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>

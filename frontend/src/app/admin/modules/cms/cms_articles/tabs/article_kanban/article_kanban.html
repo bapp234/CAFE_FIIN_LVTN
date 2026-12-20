@@ -224,6 +224,68 @@
                 </div>
               }
             </div>
+
+            <app-admin-mobile-card-list
+              [items]="group.items"
+              trackKey="articleId"
+              [ariaLabel]="'Danh sách bài viết ' + group.label"
+            >
+              <ng-template #card let-art>
+                @let isScheduled = (art.effectiveStatus || art.status) === 'Scheduled';
+                <article class="mcl-card" (click)="openPreview(art)">
+                  <div class="mcl-head">
+                    <h4 class="mcl-title">{{ art.title }}</h4>
+                    <code class="mcl-code">
+                      {{ art.publishedAt ? (art.publishedAt | date: 'HH:mm dd/MM') : 'Chưa hẹn' }}
+                    </code>
+                  </div>
+
+                  <div class="mcl-meta">
+                    <span class="mcl-pill" [class.is-active]="!isScheduled">
+                      {{ isScheduled ? 'Đã lên lịch' : 'Đã xuất bản' }}
+                    </span>
+                    @if (art.categoryName) {
+                      <span class="mcl-pill">{{ art.categoryName }}</span>
+                    }
+                    <span class="mcl-pill">{{ art.authorName || 'Ban biên tập Fiin' }}</span>
+                  </div>
+
+                  <div class="mcl-foot" (click)="$event.stopPropagation()">
+                    <div class="mcl-actions">
+                      @if (isScheduled) {
+                        <app-admin-button
+                          title="Đổi giờ hẹn đăng"
+                          bgColor="var(--color-do)"
+                          textColor="var(--color-trang)"
+                          (clicked)="openScheduleModal(art)"
+                        >
+                          <svg lucideClock aria-hidden="true"></svg>
+                          <span>Đổi giờ</span>
+                        </app-admin-button>
+                      }
+                      <app-admin-button
+                        title="Xem nhanh bài viết"
+                        bgColor="var(--color-do)"
+                        textColor="var(--color-trang)"
+                        (clicked)="openPreview(art)"
+                      >
+                        <svg lucideEye aria-hidden="true"></svg>
+                        <span>Xem</span>
+                      </app-admin-button>
+                      <app-admin-button
+                        title="Chỉnh sửa bài viết"
+                        bgColor="var(--color-do)"
+                        textColor="var(--color-trang)"
+                        (clicked)="navigateToEdit(art)"
+                      >
+                        <svg lucidePencil aria-hidden="true"></svg>
+                        <span>Sửa</span>
+                      </app-admin-button>
+                    </div>
+                  </div>
+                </article>
+              </ng-template>
+            </app-admin-mobile-card-list>
           </section>
         }
       </div>
