@@ -109,6 +109,7 @@ const PAGE_FRAGMENT_SHADER = /* glsl */ `
     vec3 color = tex.rgb * vShade * dynamicDarken;
 
     gl_FragColor = vec4(color, 1.0);
+    #include <colorspace_fragment>
   }
 `;
 
