@@ -72,16 +72,56 @@ export class CmsMedia implements OnInit {
   readonly items = signal<CmsMediaFileDto[]>([]);
   readonly availableFolders = signal<string[]>([]);
   readonly folderFilter = signal<string>('all');
+  readonly uploadFolder = signal<string>('cms');
   readonly searchQuery = signal<string>('');
 
   readonly selectedUrls = signal<string[]>([]);
   readonly previewItem = signal<CmsMediaFileDto | null>(null);
   readonly pendingDeleteItems = signal<CmsMediaFileDto[]>([]);
 
-  readonly folderOptions = computed<ComboOption[]>(() => [
-    { value: 'all', label: 'Tất cả thư mục' },
-    ...this.availableFolders().map((folder) => ({ value: folder, label: folder })),
-  ]);
+  readonly standardFolderOptions: ComboOption[] = [
+    { value: 'cms', label: 'Chung (CMS)' },
+    { value: 'articles', label: 'Bài viết' },
+    { value: 'banners', label: 'Banner quảng bá' },
+    { value: 'products', label: 'Sản phẩm' },
+    { value: 'hero', label: 'Hero & Đầu trang' },
+    { value: 'about', label: 'Album & Sổ 3D' },
+  ];
+
+  private readonly folderLabelMap: Record<string, string> = {
+    cms: 'Chung (CMS)',
+    articles: 'Bài viết',
+    banners: 'Banner quảng bá',
+    products: 'Sản phẩm',
+    hero: 'Hero & Đầu trang',
+    about: 'Album & Sổ 3D',
+    payments: 'Thanh toán',
+  };
+
+  readonly folderOptions = computed<ComboOption[]>(() => {
+    const known = new Set(this.standardFolderOptions.map((o) => o.value));
+    const extras = this.availableFolders()
+      .filter((f) => !known.has(f))
+      .map((f) => ({ value: f, label: this.getFolderLabel(f) }));
+    return [
+      { value: 'all', label: 'Tất cả thư mục' },
+      ...this.standardFolderOptions,
+      ...extras,
+    ];
+  });
+
+  getFolderLabel(folder: string | null | undefined): string {
+    const key = (folder || '').trim().toLowerCase();
+    return this.folderLabelMap[key] || folder || 'Chung (CMS)';
+  }
+
+  onFolderFilterChange(value: string): void {
+    this.folderFilter.set(value);
+    if (value !== 'all') {
+      this.uploadFolder.set(value);
+    }
+    void this.loadMedia();
+  }
 
   readonly columns: GridColumn[] = [
     { key: 'fileName', label: 'Tệp hình ảnh', minWidth: '18rem', editable: true },
@@ -143,7 +183,7 @@ export class CmsMedia implements OnInit {
     const files = Array.from(input.files || []);
     if (files.length === 0) return;
 
-    const targetFolder = this.folderFilter() !== 'all' ? this.folderFilter() : 'cms';
+    const targetFolder = this.uploadFolder() || 'cms';
     this.isUploading.set(true);
     let okCount = 0;
     for (const file of files) {
@@ -158,7 +198,7 @@ export class CmsMedia implements OnInit {
     this.isUploading.set(false);
     input.value = '';
     if (okCount > 0) {
-      this.toast.success(`Đã tải lên thành công ${okCount} tệp vào thư mục "${targetFolder}".`);
+      this.toast.success(`Đã tải lên thành công ${okCount} tệp vào "${this.getFolderLabel(targetFolder)}".`);
       await this.loadMedia();
     }
   }

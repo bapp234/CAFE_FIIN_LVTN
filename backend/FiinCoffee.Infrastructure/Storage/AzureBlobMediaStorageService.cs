@@ -96,9 +96,12 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
         CancellationToken cancellationToken = default)
     {
         var requested = Path.GetFileName(subFolder?.Trim() ?? string.Empty).ToLowerInvariant();
-        string? prefix = !string.IsNullOrEmpty(requested)
+        var hasSpecificFolder = !string.IsNullOrEmpty(requested)
             && requested != "all"
-            && AllowedSubFolders.Contains(requested)
+            && AllowedSubFolders.Contains(requested);
+        // Ảnh sản phẩm seed có thể nằm ở root container (không có prefix thư mục),
+        // nên khi lọc "products" hoặc "all" sẽ quét toàn bộ container rồi lọc theo folder chuẩn.
+        string? prefix = hasSpecificFolder && requested != "products"
             ? $"{requested}/"
             : null;
 
@@ -112,15 +115,20 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
             cancellationToken: cancellationToken))
         {
             var parts = blob.Name.Split('/', 2, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length != 2)
+            if (parts.Length == 0)
             {
                 continue;
             }
 
-            var folder = parts[0].ToLowerInvariant();
-            var fileName = Path.GetFileName(parts[1]);
+            var folder = parts.Length == 2 ? parts[0].ToLowerInvariant() : "products";
+            var fileName = Path.GetFileName(parts.Length == 2 ? parts[1] : parts[0]);
             var ext = Path.GetExtension(fileName);
             if (!AllowedSubFolders.Contains(folder) || !AllowedExtensions.Contains(ext))
+            {
+                continue;
+            }
+
+            if (hasSpecificFolder && !string.Equals(folder, requested, StringComparison.OrdinalIgnoreCase))
             {
                 continue;
             }

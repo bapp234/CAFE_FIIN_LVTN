@@ -58,7 +58,7 @@
             @if (activeUrl() === item.url) {
               <span class="mp-check"><svg lucideCheck aria-hidden="true"></svg></span>
             }
-            <span class="mp-folder-pill">{{ item.folder }}</span>
+            <span class="mp-folder-pill">{{ getFolderLabel(item.folder) }}</span>
           </div>
           <div class="mp-meta">
             <span class="mp-name" [title]="item.fileName">{{ item.fileName }}</span>

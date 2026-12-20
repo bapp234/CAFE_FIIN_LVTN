@@ -51,13 +51,18 @@ export class CmsMediaPickerModalComponent {
 
   readonly folderOptions: ComboOption[] = [
     { value: 'all', label: 'Tất cả thư mục' },
-    { value: 'products', label: 'Sản phẩm hiển thị' },
+    { value: 'products', label: 'Sản phẩm' },
     { value: 'articles', label: 'Bài viết' },
     { value: 'banners', label: 'Banner quảng bá' },
     { value: 'hero', label: 'Hero & Đầu trang' },
-    { value: 'about', label: 'Album & Giới thiệu' },
+    { value: 'about', label: 'Album & Sổ 3D' },
     { value: 'cms', label: 'Chung (CMS)' },
   ];
+
+  getFolderLabel(folder: string): string {
+    const found = this.folderOptions.find((o) => o.value === (folder || '').toLowerCase());
+    return found ? found.label : folder || 'Chung (CMS)';
+  }
 
   constructor() {
     effect(() => {
@@ -92,7 +97,8 @@ export class CmsMediaPickerModalComponent {
 
     this.isUploading.set(true);
     try {
-      const targetFolder = this.folderFilter() === 'all' ? 'cms' : this.folderFilter();
+      const fallbackFolder = this.defaultFolder() && this.defaultFolder() !== 'all' ? this.defaultFolder() : 'cms';
+      const targetFolder = this.folderFilter() === 'all' ? fallbackFolder : this.folderFilter();
       const res = await firstValueFrom(this.cmsService.uploadMedia(file, targetFolder));
       if (res.success && res.data?.url) {
         this.toast.success('Đã tải ảnh mới lên Kho Media.');

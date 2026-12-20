@@ -11,7 +11,7 @@ import {
   LucideRotateCcw,
   LucideSave,
   LucideTrash2,
-  LucideX,
+  LucideUpload,
 } from '@lucide/angular';
 import { resolveBackendUrl } from '../../../../core/api_config';
 import {
@@ -30,9 +30,13 @@ import {
 } from '../../../../entities/diary_book_models';
 import { WidgetDiaryBook3d } from '../../../../widgets/widget_diary_book_3d/diaryBook3d';
 import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
+import {
+  AdminComboBoxComponent,
+  ComboOption,
+} from '../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
-import { CmsMediaFileDto } from '../models/cms_models';
+import { CmsMediaPickerModalComponent } from '../components/cms_media_picker_modal/cms_media_picker_modal';
 import { CmsAdminService } from '../services/cms_admin_service';
 
 @Component({
@@ -42,6 +46,8 @@ import { CmsAdminService } from '../services/cms_admin_service';
     FormsModule,
     AdminSubHeaderComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    CmsMediaPickerModalComponent,
     WidgetDiaryBook3d,
     LucideArrowUp,
     LucideArrowDown,
@@ -51,7 +57,7 @@ import { CmsAdminService } from '../services/cms_admin_service';
     LucideRotateCcw,
     LucideSave,
     LucideTrash2,
-    LucideX,
+    LucideUpload,
   ],
   templateUrl: './cms_diary_book.html',
   styleUrl: './cms_diary_book.css',
@@ -61,12 +67,16 @@ export class CmsDiaryBook implements OnInit {
   private readonly cmsAdminService = inject(CmsAdminService);
   private readonly toast = inject(AdminToastService);
 
-  readonly layoutOptions = DIARY_LAYOUT_OPTIONS;
+  readonly layoutOptions: ComboOption[] = DIARY_LAYOUT_OPTIONS.map((o) => ({
+    value: o.value,
+    label: o.label,
+  }));
   readonly minPages = DIARY_BOOK_MIN_PAGES;
   readonly maxPages = DIARY_BOOK_MAX_PAGES;
 
   readonly isLoading = signal(false);
   readonly isSaving = signal(false);
+  readonly isUploadingImage = signal(false);
   readonly showBookSettings = signal(false);
 
   readonly draftBook = signal<DiaryBookConfig>(cloneDiaryBookConfig(DEFAULT_DIARY_BOOK_CONFIG));
@@ -74,10 +84,6 @@ export class CmsDiaryBook implements OnInit {
 
   // Kho chọn ảnh từ CMS Media Library
   readonly mediaModalOpen = signal(false);
-  readonly mediaLoading = signal(false);
-  readonly mediaFolder = signal<string>('products');
-  readonly mediaSearch = signal<string>('');
-  readonly mediaFiles = signal<CmsMediaFileDto[]>([]);
 
   readonly activePage = computed<DiaryBookPage>(() => {
     const pages = this.draftBook().pages;
@@ -275,32 +281,39 @@ export class CmsDiaryBook implements OnInit {
     }
   }
 
-  async openMediaPicker(): Promise<void> {
+  openMediaPicker(): void {
     this.mediaModalOpen.set(true);
-    await this.loadMediaFiles();
   }
 
   closeMediaPicker(): void {
     this.mediaModalOpen.set(false);
   }
 
-  async loadMediaFiles(): Promise<void> {
-    this.mediaLoading.set(true);
-    try {
-      const res = await firstValueFrom(
-        this.cmsAdminService.listMedia(this.mediaFolder(), this.mediaSearch()),
-      );
-      this.mediaFiles.set(res?.success && Array.isArray(res.data) ? res.data : []);
-    } catch {
-      this.mediaFiles.set([]);
-    } finally {
-      this.mediaLoading.set(false);
-    }
-  }
-
   pickMediaUrl(url: string): void {
     this.updateActivePageField('imageUrl', url);
     this.mediaModalOpen.set(false);
+  }
+
+  async onDirectImageSelected(event: Event): Promise<void> {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+
+    this.isUploadingImage.set(true);
+    try {
+      const res = await firstValueFrom(this.cmsAdminService.uploadMedia(file, 'about'));
+      if (res?.success && res.data?.url) {
+        this.updateActivePageField('imageUrl', res.data.url);
+        this.toast.success('Đã tải ảnh lên và gắn vào trang sổ.');
+      } else {
+        this.toast.error(res?.message || 'Tải ảnh lên thất bại.');
+      }
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Lỗi tải ảnh lên máy chủ.');
+    } finally {
+      this.isUploadingImage.set(false);
+      input.value = '';
+    }
   }
 
   resolvePreviewImage(url: string): string {

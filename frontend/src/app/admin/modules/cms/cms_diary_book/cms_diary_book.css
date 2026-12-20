@@ -227,7 +227,14 @@
 .diary-media-controls {
   display: flex;
   flex-direction: column;
+  gap: 0.45rem;
+}
+
+.diary-media-btn-row {
+  display: flex;
+  align-items: center;
   gap: 0.4rem;
+  flex-wrap: wrap;
 }
 
 .diary-pick-btn {
