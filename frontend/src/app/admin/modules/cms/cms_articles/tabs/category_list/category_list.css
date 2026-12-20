@@ -139,29 +139,28 @@
 }
 
 @media (max-width: 768px) {
-  .stripe-left {
-    width: 100%;
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.5rem;
+  .stripe-left,
+  .stripe-right {
+    display: contents !important;
   }
 
   .sub-search-wrap {
+    flex: 1 0 100%;
     width: 100%;
     max-width: 100%;
+    order: 1;
   }
 
-  .stripe-right {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-    gap: 0.5rem;
+  .stripe-left > app-admin-button {
+    order: 2;
   }
 
-  .stripe-right ::ng-deep app-admin-button .ab {
-    width: 100%;
-    justify-content: center;
+  .stripe-right > app-admin-button {
+    order: 3;
+  }
+
+  .stripe-right > app-admin-button:last-child {
+    margin-left: auto;
   }
 
   /* Ẩn 2 cột phụ STT & ID trên mobile để giảm tối đa kéo ngang (Desktop giữ nguyên 100%) */
