@@ -314,10 +314,6 @@
       </div>
     }
   </div>
-
-  <div footer class="pv-footer">
-    <app-admin-button (clicked)="closeVaultPicker()"><span>Đóng</span></app-admin-button>
-  </div>
 </app-admin-drawer>
 
 <app-admin-drawer
@@ -501,14 +497,13 @@
     </div>
   }
 
-  <div footer class="pv-footer">
-    <app-admin-button (clicked)="closePreview()"><span>Đóng</span></app-admin-button>
-    @if (previewArticle(); as art) {
-      @if (art.canEdit !== false) {
+  @if (previewArticle(); as art) {
+    @if (art.canEdit !== false) {
+      <div footer class="pv-footer">
         <app-admin-button variant="primary" (clicked)="navigateToEdit(art)">
           <span>Mở trình soạn thảo đầy đủ</span>
         </app-admin-button>
-      }
+      </div>
     }
-  </div>
+  }
 </app-admin-drawer>

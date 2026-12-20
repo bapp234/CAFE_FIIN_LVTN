@@ -16,6 +16,15 @@
   gap: 0.5rem;
 }
 
+:host ::ng-deep app-admin-sub-header .admin-sub-header {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+:host ::ng-deep app-admin-sub-header .stripe-left {
+  flex: 0 1 auto;
+}
+
 .sub-search-wrap {
   width: 14rem;
 }
