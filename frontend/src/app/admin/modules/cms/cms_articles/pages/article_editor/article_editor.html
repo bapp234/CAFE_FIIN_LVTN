@@ -13,6 +13,21 @@
   </div>
 
   <div end class="stripe-right">
+    <div class="cover-control" role="group" aria-label="Ảnh bìa bài viết">
+      @if (!isLoading() && effectiveThumbnailUrl()) {
+        @if (coverPreviewErrorUrl() !== effectiveThumbnailUrl()) {
+        <img class="cover-thumbnail" [src]="effectiveThumbnailUrl()" alt="Ảnh bìa bài viết"
+          (error)="coverPreviewErrorUrl.set(effectiveThumbnailUrl())" />
+        } @else {
+        <span class="cover-error" role="status">Không tải được ảnh bìa</span>
+        }
+      }
+      <app-admin-button [disabled]="isLoading() || isSaving()" (clicked)="openCoverPicker()">
+        <svg lucideImage aria-hidden="true"></svg>
+        <span>{{ effectiveThumbnailUrl() ? 'Đổi ảnh bìa' : 'Chọn ảnh bìa' }}</span>
+      </app-admin-button>
+    </div>
+
     <div class="mode-switch" role="tablist" aria-label="Các thẻ soạn thảo bài viết">
       <button type="button" role="tab" class="mode-btn" [class.is-active]="activeTab() === 'write'"
         [attr.aria-selected]="activeTab() === 'write'" (click)="setActiveTab('write')">
@@ -155,8 +170,9 @@
 
 <!-- DRAWER CHỌN ẢNH TỪ KHO MEDIA -->
 <app-cms-media-picker-modal
-  [isOpen]="imgState.isMediaPickerOpen()"
+  [isOpen]="isCoverPickerOpen() || imgState.isMediaPickerOpen()"
+  [selectedUrl]="isCoverPickerOpen() ? effectiveThumbnailUrl() : ''"
   defaultFolder="articles"
-  (picked)="imgState.onMediaPicked($event)"
-  (closed)="imgState.closeMediaPicker()"
+  (picked)="onMediaPicked($event)"
+  (closed)="closeMediaPicker()"
 />

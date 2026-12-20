@@ -16,6 +16,7 @@ import {
   LucideArrowLeft,
   LucideCheck,
   LucideEye,
+  LucideImage,
   LucidePencil,
   LucideSave,
 } from '@lucide/angular';
@@ -82,6 +83,7 @@ type ArticleStatusValue = CmsArticleStatus;
     LucideCheck,
     LucideSave,
     LucideEye,
+    LucideImage,
     LucidePencil,
     AdminSubHeaderComponent,
     AdminButtonComponent,
@@ -107,6 +109,8 @@ export class CmsArticleEditorPage implements OnInit {
   readonly isHtmlMode = signal<boolean>(false);
   readonly previewViewport = signal<'desktop' | 'mobile'>('desktop');
   readonly previewImgError = signal<boolean>(false);
+  readonly isCoverPickerOpen = signal<boolean>(false);
+  readonly coverPreviewErrorUrl = signal<string>('');
 
   // Word-style view & formatting controls
   readonly pageLayout = signal<'full' | 'page'>('page');
@@ -419,6 +423,27 @@ export class CmsArticleEditorPage implements OnInit {
 
   private restoreSelection(): void {
     restoreRangeToCanvas(this.editorCanvas()?.nativeElement, this.savedRange);
+  }
+
+  openCoverPicker(): void {
+    if (this.isLoading() || this.isSaving()) return;
+    this.imgState.closeMediaPicker();
+    this.isCoverPickerOpen.set(true);
+  }
+
+  onMediaPicked(url: string): void {
+    if (this.isCoverPickerOpen()) {
+      this.formThumbnailUrl.set(url);
+      this.coverPreviewErrorUrl.set('');
+      this.previewImgError.set(false);
+    } else {
+      this.imgState.onMediaPicked(url);
+    }
+  }
+
+  closeMediaPicker(): void {
+    this.isCoverPickerOpen.set(false);
+    this.imgState.closeMediaPicker();
   }
 
   // ---- CHÈN LIÊN KẾT ----
