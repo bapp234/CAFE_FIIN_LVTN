@@ -2,11 +2,8 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
-  effect,
   input,
   output,
-  signal,
-  untracked,
 } from '@angular/core';
 import { LucideCheck, LucidePencil } from '@lucide/angular';
 import { AdminButtonComponent } from '../admin_button/admin_button';
@@ -56,10 +53,7 @@ export class AdminSelectionBarComponent {
   readonly edit = output<void>();
   readonly apply = output<void>();
 
-  /** Giữ thanh mở kể cả khi bỏ tích chọn hết; chỉ đóng khi bấm Hủy hoặc gọi close(). */
-  private readonly stayedOpen = signal(false);
-
-  readonly isRendered = computed<boolean>(() => this.visible() || this.stayedOpen());
+  readonly isRendered = computed<boolean>(() => this.visible());
 
   readonly isAllSelected = computed<boolean>(
     () => this.totalCount() > 0 && this.selectedCount() >= this.totalCount(),
@@ -76,20 +70,10 @@ export class AdminSelectionBarComponent {
     () => this.applyDisabled() || this.selectedCount() === 0,
   );
 
-  constructor() {
-    effect(() => {
-      if (this.visible()) {
-        untracked(() => this.stayedOpen.set(true));
-      }
-    });
-  }
-
   onToggleSelectAll(checked: boolean): void {
     if (checked) {
       this.selectAll.emit();
     } else {
-      // Bỏ tích chọn tất cả: giữ thanh đang mở, chỉ bỏ chọn các dòng
-      this.stayedOpen.set(true);
       this.deselectAll.emit();
       this.clear.emit();
     }
@@ -97,13 +81,13 @@ export class AdminSelectionBarComponent {
 
   onCancel(): void {
     if (this.clearDisabled()) return;
-    this.stayedOpen.set(false);
     this.cancel.emit();
     this.clear.emit();
   }
 
-  /** Cho phép trang cha chủ động đóng thanh sau khi thực thi xong tác vụ hàng loạt. */
+  /** Giữ tương thích nếu trang cha có gọi close(). */
   close(): void {
-    this.stayedOpen.set(false);
+    this.cancel.emit();
+    this.clear.emit();
   }
 }
