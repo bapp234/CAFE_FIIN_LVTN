@@ -43,6 +43,8 @@ export class CmsKanbanColumnComponent {
   readonly previewArticle = output<CmsArticleListItemDto>();
   readonly rescheduleArticle = output<CmsArticleListItemDto>();
   readonly returnToVault = output<CmsArticleListItemDto>();
+  readonly requestCollaboration = output<CmsArticleListItemDto>();
+  readonly manageCollaborators = output<CmsArticleListItemDto>();
   readonly dragStarted = output<KanbanStatus>();
   readonly dragEnded = output<void>();
 

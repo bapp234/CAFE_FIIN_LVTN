@@ -1,7 +1,13 @@
+import { HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
 import { firstValueFrom } from 'rxjs';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { CmsArticleCategoryDto, CmsArticleDetailDto, SaveCmsArticleRequest } from '../../../models/cms_models';
+import {
+  CmsArticleCategoryDto,
+  CmsArticleDetailDto,
+  SaveCmsArticleCollaborationContentRequest,
+  SaveCmsArticleRequest,
+} from '../../../models/cms_models';
 import { CmsAdminService } from '../../../services/cms_admin_service';
 import { escapeHtmlText } from './article_editor_helpers';
 
@@ -33,7 +39,7 @@ export async function fetchEditableArticleDetail(
       return null;
     }
     const d = res.data;
-    if (d.canEdit === false) {
+    if (d.canEdit === false && !d.isWorkflowCollaborator) {
       toast.warning('Bạn không có quyền chỉnh sửa bài viết của tác giả khác.');
       onInvalid();
       return null;
@@ -73,6 +79,7 @@ export async function submitArticleSaveRequest(
   toast: AdminToastService,
   router: Router,
   req: SaveCmsArticleRequest,
+  onConflict?: (version: number | undefined, message: string) => void,
 ): Promise<boolean> {
   try {
     const res = await firstValueFrom(cmsService.saveArticle(req));
@@ -92,9 +99,43 @@ export async function submitArticleSaveRequest(
     void router.navigate(['/admin/cms/bai-viet/quy-trinh-xuat-ban']);
     return true;
   } catch (err: any) {
+    const conflict = getArticleContentConflict(err);
+    if (conflict) {
+      onConflict?.(conflict.contentVersion, conflict.message);
+      return false;
+    }
     toast.error(err?.error?.message || 'Lỗi khi lưu bài viết.');
     return false;
   }
+}
+
+export async function submitCollaborationContentRequest(
+  cmsService: CmsAdminService,
+  request: SaveCmsArticleCollaborationContentRequest & { articleId: number },
+): Promise<number> {
+  const { articleId, ...body } = request;
+  const res = await firstValueFrom(cmsService.saveArticleCollaborationContent(articleId, body));
+  if (!res.success || !res.data || !Number.isInteger(res.data.contentVersion) || res.data.contentVersion < 1) {
+    throw new Error(res.message || 'Máy chủ chưa trả phiên bản nội dung mới.');
+  }
+  return res.data.contentVersion;
+}
+
+export function getArticleContentConflict(
+  error: unknown,
+): { contentVersion?: number; message: string } | null {
+  if (!(error instanceof HttpErrorResponse) || error.status !== 409) return null;
+  const body = isRecord(error.error) ? error.error : {};
+  const data = isRecord(body['data']) ? body['data'] : {};
+  const contentVersion = data['contentVersion'];
+  return {
+    contentVersion: typeof contentVersion === 'number' ? contentVersion : undefined,
+    message: typeof body['message'] === 'string' ? body['message'] : 'Bài viết đã được cập nhật bởi người khác.',
+  };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null;
 }
 
 export function navigateBackFromEditor(router: Router, isEditMode: boolean, status: string): void {

@@ -265,10 +265,10 @@ public class CmsAdminRepository : BaseRepository, ICmsAdminRepository
         return article;
     }
 
-    public async Task<(int SavedArticleId, string SavedSlug, string Message)> SaveArticleAsync(int userId, SaveCmsArticleRequest request)
+    public async Task<CmsArticleSaveResultDto> SaveArticleAsync(int userId, SaveCmsArticleRequest request)
     {
         using var conn = CreateConnection();
-        var row = await conn.QuerySingleAsync<SaveArticleRow>(
+        return await conn.QuerySingleAsync<CmsArticleSaveResultDto>(
             "dbo.sp_CMS_Admin_SaveArticle",
             new
             {
@@ -288,11 +288,10 @@ public class CmsAdminRepository : BaseRepository, ICmsAdminRepository
                 request.IsFeatured,
                 Status = string.IsNullOrWhiteSpace(request.Status) ? "Draft" : request.Status.Trim(),
                 request.PublishedAt,
-                request.IsActive
+                request.IsActive,
+                request.ExpectedContentVersion
             },
             commandType: CommandType.StoredProcedure);
-
-        return (row.SavedArticleId, row.SavedSlug, row.Message);
     }
 
     public async Task<string> DeleteArticleAsync(int userId, int articleId)
@@ -305,20 +304,20 @@ public class CmsAdminRepository : BaseRepository, ICmsAdminRepository
         return row.Message;
     }
 
-    public async Task<string> ChangeArticleStatusAsync(int userId, int articleId, ChangeArticleStatusRequest request)
+    public async Task<CmsArticleStatusChangeResultDto> ChangeArticleStatusAsync(int userId, int articleId, ChangeArticleStatusRequest request)
     {
         using var conn = CreateConnection();
-        var row = await conn.QuerySingleAsync<MessageRow>(
+        return await conn.QuerySingleAsync<CmsArticleStatusChangeResultDto>(
             "dbo.sp_CMS_Admin_ChangeArticleStatus",
             new
             {
                 UserId = userId,
                 ArticleId = articleId,
                 NewStatus = request.NewStatus.Trim(),
-                request.PublishedAt
+                request.PublishedAt,
+                request.ExpectedContentVersion
             },
             commandType: CommandType.StoredProcedure);
-        return row.Message;
     }
 
     public async Task<CmsArticleCollaboratorsResponseDto> GetArticleCollaboratorsAsync(int userId, int articleId)
@@ -359,6 +358,127 @@ public class CmsAdminRepository : BaseRepository, ICmsAdminRepository
             new { UserId = userId, ArticleId = articleId, TargetUserId = targetUserId },
             commandType: CommandType.StoredProcedure);
         return row.Message;
+    }
+
+    public async Task<CmsCollaborationOperationResultDto> RequestArticleCollaborationAsync(int userId, int articleId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<CmsCollaborationOperationResultDto>(
+            "dbo.sp_CMS_Collab_RequestArticle",
+            new { UserId = userId, ArticleId = articleId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<PagedResult<CmsArticleCollaborationRequestDto>> GetArticleCollaborationRequestsAsync(
+        int userId,
+        int articleId,
+        int page = 1,
+        int pageSize = 20,
+        string? status = null)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_CMS_Collab_GetRequests",
+            new
+            {
+                UserId = userId,
+                ArticleId = articleId,
+                Page = page < 1 ? 1 : page,
+                PageSize = pageSize < 1 ? 20 : pageSize,
+                Status = NormalizeFilter(status)
+            },
+            commandType: CommandType.StoredProcedure);
+
+        var meta = await multi.ReadFirstOrDefaultAsync<PaginationMetaRow>() ?? new PaginationMetaRow();
+        var items = (await multi.ReadAsync<CmsArticleCollaborationRequestDto>()).ToList();
+
+        return new PagedResult<CmsArticleCollaborationRequestDto>(
+            items,
+            meta.TotalCount,
+            meta.CurrentPage,
+            meta.PageSize);
+    }
+
+    public async Task<CmsCollaborationOperationResultDto> TransitionArticleCollaborationRequestAsync(
+        int userId,
+        int articleId,
+        long requestId,
+        string newStatus)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<CmsCollaborationOperationResultDto>(
+            "dbo.sp_CMS_Collab_TransitionRequest",
+            new
+            {
+                UserId = userId,
+                ArticleId = articleId,
+                RequestId = requestId,
+                NewStatus = newStatus
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<CmsArticleCollaboratorDto>> GetArticleCollaborationMembersAsync(int userId, int articleId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryAsync<CmsArticleCollaboratorDto>(
+            "dbo.sp_CMS_Collab_GetCollaborators",
+            new { UserId = userId, ArticleId = articleId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<CmsArticleCollaborationSummaryDto>> GetArticleCollaborationSummariesAsync(int userId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryAsync<CmsArticleCollaborationSummaryDto>(
+            "dbo.sp_CMS_Collab_GetKanbanSummaries",
+            new { UserId = userId },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<PagedResult<CmsMyCollaborationArticleDto>> GetMyCollaborationArticlesAsync(
+        int userId,
+        int page = 1,
+        int pageSize = 20)
+    {
+        using var conn = CreateConnection();
+        using var multi = await conn.QueryMultipleAsync(
+            "dbo.sp_CMS_Collab_GetMyArticles",
+            new
+            {
+                UserId = userId,
+                Page = page < 1 ? 1 : page,
+                PageSize = pageSize < 1 ? 20 : pageSize
+            },
+            commandType: CommandType.StoredProcedure);
+
+        var meta = await multi.ReadFirstOrDefaultAsync<PaginationMetaRow>() ?? new PaginationMetaRow();
+        var items = (await multi.ReadAsync<CmsMyCollaborationArticleDto>()).ToList();
+
+        return new PagedResult<CmsMyCollaborationArticleDto>(
+            items,
+            meta.TotalCount,
+            meta.CurrentPage,
+            meta.PageSize);
+    }
+
+    public async Task<CmsCollaborationOperationResultDto> SaveArticleCollaborationContentAsync(
+        int userId,
+        int articleId,
+        SaveCmsArticleCollaborationContentRequest request)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<CmsCollaborationOperationResultDto>(
+            "dbo.sp_CMS_Collab_SaveContent",
+            new
+            {
+                UserId = userId,
+                ArticleId = articleId,
+                request.Content,
+                request.ThumbnailUrl,
+                request.ExpectedContentVersion
+            },
+            commandType: CommandType.StoredProcedure);
     }
 
     #endregion
@@ -472,12 +592,6 @@ public class CmsAdminRepository : BaseRepository, ICmsAdminRepository
     private sealed class SaveCategoryRow : MessageRow
     {
         public int SavedCategoryId { get; set; }
-    }
-
-    private sealed class SaveArticleRow : MessageRow
-    {
-        public int SavedArticleId { get; set; }
-        public string SavedSlug { get; set; } = string.Empty;
     }
 
     private sealed class SavePlacementRow : MessageRow

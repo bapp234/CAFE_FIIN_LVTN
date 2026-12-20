@@ -98,7 +98,13 @@ export interface CmsArticleListItemDto {
   isOwner?: boolean;
   canEdit?: boolean;
   canGrantAccess?: boolean;
+  contentVersion?: number;
   collaboratorCount?: number;
+  isWorkflowCollaborator?: boolean;
+  myCollaborationStatus?: CmsArticleCollaborationStatus | null;
+  canManageCollaborators?: boolean;
+  pendingRequestCount?: number;
+  collaborators?: CmsArticleCollaboratorPreviewDto[];
   createdAt: string;
   updatedAt?: string;
 }
@@ -114,6 +120,8 @@ export interface CmsRelatedProductDto {
 
 export interface CmsArticleDetailDto extends CmsArticleListItemDto {
   content: string;
+  contentVersion: number;
+  isWorkflowCollaborator: boolean;
   relatedProductIds?: string;
   relatedProducts: CmsRelatedProductDto[];
 }
@@ -134,6 +142,56 @@ export interface SaveCmsArticleRequest {
   isFeatured: boolean;
   status: CmsArticleStatus;
   publishedAt?: string;
+  expectedContentVersion?: number;
+}
+
+export type CmsArticleCollaborationStatus = 'Pending' | 'Approved' | 'Rejected' | 'Revoked';
+
+export type CmsArticleCollaborationTransitionStatus = 'Approved' | 'Rejected' | 'Revoked';
+
+export interface CmsArticleCollaboratorPreviewDto {
+  userId: number;
+  fullName: string;
+}
+
+export interface CmsArticleCollaborationSummaryDto {
+  articleId: number;
+  contentVersion: number;
+  myCollaborationStatus: CmsArticleCollaborationStatus | null;
+  canManageCollaborators: boolean;
+  pendingRequestCount: number;
+  collaboratorCount: number;
+  collaboratorsJson: string;
+}
+
+export interface CmsArticleCollaborationRequestDto {
+  requestId: number;
+  articleId: number;
+  requesterUserId: number;
+  requesterUsername: string;
+  requesterFullName: string;
+  status: CmsArticleCollaborationStatus;
+  requestedAt: string;
+  processedByUserId?: number;
+  processorFullName?: string;
+  processedAt?: string;
+}
+
+export interface CmsMyCollaborationArticleDto {
+  articleId: number;
+  title: string;
+  slug: string;
+  status: CmsArticleStatus | string;
+  thumbnailUrl: string;
+  contentVersion: number;
+  canEditContent: boolean;
+  approvedAt?: string;
+}
+
+export interface SaveCmsArticleCollaborationContentRequest {
+  content: string;
+  thumbnailUrl: string;
+  expectedContentVersion: number;
 }
 
 export interface CmsArticleCollaboratorDto {

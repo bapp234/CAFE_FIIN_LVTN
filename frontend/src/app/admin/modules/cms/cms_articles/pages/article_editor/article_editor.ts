@@ -18,16 +18,20 @@ import {
   LucideEye,
   LucideImage,
   LucidePencil,
+  LucideRefreshCw,
   LucideSave,
 } from '@lucide/angular';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { CmsMediaPickerModalComponent } from '../../../components/cms_media_picker_modal/cms_media_picker_modal';
 import {
   CmsArticleCategoryDto,
+  CmsArticleDetailDto,
   CmsArticleStatus,
+  SaveCmsArticleCollaborationContentRequest,
   SaveCmsArticleRequest,
 } from '../../../models/cms_models';
 import { CmsAdminService } from '../../../services/cms_admin_service';
@@ -59,8 +63,10 @@ import {
 import { ArticleEditorImageState } from './article_editor_image';
 import {
   fetchEditableArticleDetail,
+  getArticleContentConflict,
   loadInitialArticleResources,
   navigateBackFromEditor,
+  submitCollaborationContentRequest,
   submitArticleSaveRequest,
 } from './article_editor_io';
 import { ArticleSaveModalPayload, CmsArticleEditorModalsComponent } from './article_editor_modals';
@@ -85,8 +91,10 @@ type ArticleStatusValue = CmsArticleStatus;
     LucideEye,
     LucideImage,
     LucidePencil,
+    LucideRefreshCw,
     AdminSubHeaderComponent,
     AdminButtonComponent,
+    AdminModal,
     CmsMediaPickerModalComponent,
     CmsArticleEditorModalsComponent,
     CmsArticleEditorPreviewComponent,
@@ -111,6 +119,12 @@ export class CmsArticleEditorPage implements OnInit {
   readonly previewImgError = signal<boolean>(false);
   readonly isCoverPickerOpen = signal<boolean>(false);
   readonly coverPreviewErrorUrl = signal<string>('');
+  readonly isWorkflowCollaborator = signal<boolean>(false);
+  readonly contentVersion = signal<number | null>(null);
+  readonly conflictMessage = signal<string>('');
+  readonly conflictContentVersion = signal<number | null>(null);
+  readonly isConflictReloadOpen = signal<boolean>(false);
+  readonly isReloadingLatest = signal<boolean>(false);
 
   // Word-style view & formatting controls
   readonly pageLayout = signal<'full' | 'page'>('page');
@@ -160,6 +174,11 @@ export class CmsArticleEditorPage implements OnInit {
   private savedRange: Range | null = null;
 
   readonly isEditMode = computed<boolean>(() => this.articleId() !== null);
+  readonly isCollaboratorEditor = computed<boolean>(() => this.isWorkflowCollaborator() && !this.isOwner());
+  readonly canEditArticleContent = computed<boolean>(() => {
+    if (!this.isCollaboratorEditor()) return true;
+    return ['Draft', 'PendingReview'].includes(this.formStatus());
+  });
 
   readonly categoryOptions = computed<ComboOption[]>(() => {
     const currentCatId = Number(this.formCategoryId());
@@ -232,7 +251,16 @@ export class CmsArticleEditorPage implements OnInit {
     const loaded = await fetchEditableArticleDetail(this.cmsService, this.toast, id, () => this.goBack());
     if (!loaded) return;
     const { detail: d, mergedContent } = loaded;
+    this.applyArticleDetail(d, mergedContent);
+  }
+
+  private applyArticleDetail(
+    d: CmsArticleDetailDto,
+    mergedContent: string,
+  ): void {
     this.isOwner.set(d.isOwner !== false);
+    this.isWorkflowCollaborator.set(d.isWorkflowCollaborator);
+    this.contentVersion.set(d.contentVersion);
     this.formTitle.set(d.title);
     this.formSlug.set(d.slug);
     this.slugManuallyEdited.set(true);
@@ -426,7 +454,7 @@ export class CmsArticleEditorPage implements OnInit {
   }
 
   openCoverPicker(): void {
-    if (this.isLoading() || this.isSaving()) return;
+    if (this.isLoading() || this.isSaving() || !this.canEditArticleContent()) return;
     this.imgState.closeMediaPicker();
     this.isCoverPickerOpen.set(true);
   }
@@ -470,7 +498,7 @@ export class CmsArticleEditorPage implements OnInit {
   }
 
   openSaveModal(overrideStatus?: ArticleStatusValue): void {
-    if (this.isSaving() || this.isLoading()) return;
+    if (this.isSaving() || this.isLoading() || this.isCollaboratorEditor()) return;
 
     const targetStatus = overrideStatus ?? (this.isEditMode() ? this.formStatus() : 'InVault');
     const isDraft = targetStatus === 'Draft' || targetStatus === 'Archived';
@@ -502,6 +530,7 @@ export class CmsArticleEditorPage implements OnInit {
   }
 
   async onSaveConfirmed(payload: ArticleSaveModalPayload): Promise<void> {
+    if (this.isCollaboratorEditor()) return;
     this.formTitle.set(payload.title);
     this.formAuthorName.set(payload.author);
     this.formCategoryId.set(String(payload.categoryId));
@@ -517,6 +546,10 @@ export class CmsArticleEditorPage implements OnInit {
 
   async saveArticle(overrideStatus?: ArticleStatusValue, explicitTitle?: string): Promise<void> {
     if (this.isSaving()) return;
+    if (this.isCollaboratorEditor()) {
+      await this.saveCollaboratorContent();
+      return;
+    }
 
     const title = (explicitTitle ?? this.extractedTitle() ?? this.formTitle()).trim();
     const content = this.formContent().trim();
@@ -548,7 +581,8 @@ export class CmsArticleEditorPage implements OnInit {
       }
     }
 
-    const req: SaveCmsArticleRequest = buildSaveArticlePayload({
+    const req: SaveCmsArticleRequest = {
+      ...buildSaveArticlePayload({
       articleId: this.articleId(),
       title,
       slug: this.formSlug(),
@@ -564,18 +598,99 @@ export class CmsArticleEditorPage implements OnInit {
       isFeatured: this.formIsFeatured(),
       status,
       publishedAt: this.formPublishedAt(),
-    });
+      }),
+      expectedContentVersion: this.contentVersion() ?? undefined,
+    };
 
     let ok = false;
     this.isSaving.set(true);
     try {
-      ok = await submitArticleSaveRequest(this.cmsService, this.toast, this.router, req);
+      ok = await submitArticleSaveRequest(
+        this.cmsService,
+        this.toast,
+        this.router,
+        req,
+        (version, message) => {
+          this.conflictContentVersion.set(version ?? null);
+          this.conflictMessage.set(message);
+        },
+      );
     } finally {
       this.isSaving.set(false);
     }
     if (ok) {
       this.modals()?.closeSaveModal();
     }
+  }
+
+  private async saveCollaboratorContent(): Promise<void> {
+    if (!this.canEditArticleContent()) {
+      this.toast.warning('Cộng tác viên chỉ được sửa bài ở trạng thái Nháp hoặc Chờ duyệt.');
+      return;
+    }
+
+    const articleId = this.articleId();
+    const expectedContentVersion = this.contentVersion();
+    if (!articleId || expectedContentVersion === null || expectedContentVersion < 1) {
+      this.toast.error('Không tìm thấy phiên bản nội dung để lưu an toàn.');
+      return;
+    }
+
+    const request: SaveCmsArticleCollaborationContentRequest = {
+      content: this.formContent().trim(),
+      thumbnailUrl: this.effectiveThumbnailUrl(),
+      expectedContentVersion,
+    };
+
+    this.isSaving.set(true);
+    try {
+      const newVersion = await submitCollaborationContentRequest(this.cmsService, { ...request, articleId });
+      this.contentVersion.set(newVersion);
+      this.clearContentConflict();
+      this.toast.success('Đã lưu nội dung và ảnh bìa bài viết.');
+    } catch (error) {
+      const conflict = getArticleContentConflict(error);
+      if (conflict) {
+        this.conflictContentVersion.set(conflict.contentVersion ?? null);
+        this.conflictMessage.set(conflict.message);
+      } else {
+        this.toast.error(error instanceof Error ? error.message : 'Không thể lưu nội dung cộng tác.');
+      }
+    } finally {
+      this.isSaving.set(false);
+    }
+  }
+
+  openConflictReloadConfirmation(): void {
+    if (this.isReloadingLatest() || !this.conflictMessage()) return;
+    this.isConflictReloadOpen.set(true);
+  }
+
+  closeConflictReloadConfirmation(): void {
+    if (this.isReloadingLatest()) return;
+    this.isConflictReloadOpen.set(false);
+  }
+
+  async confirmReloadLatestContent(): Promise<void> {
+    const id = this.articleId();
+    if (!id || !this.isConflictReloadOpen() || this.isReloadingLatest()) return;
+    this.isReloadingLatest.set(true);
+    try {
+      const loaded = await fetchEditableArticleDetail(this.cmsService, this.toast, id, () => this.goBack());
+      if (!loaded) return;
+      this.applyArticleDetail(loaded.detail, loaded.mergedContent);
+      this.syncCanvasFromSignal();
+      this.clearContentConflict();
+      this.isConflictReloadOpen.set(false);
+      this.toast.info('Đã tải phiên bản mới nhất của bài viết.');
+    } finally {
+      this.isReloadingLatest.set(false);
+    }
+  }
+
+  private clearContentConflict(): void {
+    this.conflictMessage.set('');
+    this.conflictContentVersion.set(null);
   }
 
   openPublicArticle(): void {

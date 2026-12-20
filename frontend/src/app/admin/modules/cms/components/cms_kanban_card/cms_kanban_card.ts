@@ -8,6 +8,8 @@ import {
   LucideEye,
   LucidePencil,
   LucideUser,
+  LucideUserPlus,
+  LucideUsers,
 } from '@lucide/angular';
 import { CmsArticleListItemDto } from '../../models/cms_models';
 
@@ -27,6 +29,8 @@ export type KanbanStatus = 'PendingReview' | 'Scheduled' | 'Published' | 'Archiv
     LucidePencil,
     LucideExternalLink,
     LucideUser,
+    LucideUserPlus,
+    LucideUsers,
   ],
 })
 export class CmsKanbanCardComponent {
@@ -37,10 +41,18 @@ export class CmsKanbanCardComponent {
   readonly previewArticle = output<CmsArticleListItemDto>();
   readonly rescheduleArticle = output<CmsArticleListItemDto>();
   readonly returnToVault = output<CmsArticleListItemDto>();
+  readonly requestCollaboration = output<CmsArticleListItemDto>();
+  readonly manageCollaborators = output<CmsArticleListItemDto>();
   readonly dragStarted = output<KanbanStatus>();
   readonly dragEnded = output<void>();
 
   readonly isDragging = signal<boolean>(false);
+  readonly canEditArticle = computed<boolean>(() => {
+    const article = this.article();
+    const status = article.effectiveStatus || article.status;
+    return article.canEdit !== false ||
+      (article.myCollaborationStatus === 'Approved' && ['Draft', 'PendingReview'].includes(status));
+  });
 
   readonly isOverdueSchedule = computed<boolean>(() => {
     if (this.currentStatus() !== 'Scheduled') return false;
@@ -67,6 +79,13 @@ export class CmsKanbanCardComponent {
     return `Còn ${diffDays} ngày`;
   });
 
+  collaboratorInitials(fullName: string): string {
+    const parts = fullName.trim().split(/\s+/).filter(Boolean);
+    if (parts.length === 0) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toLocaleUpperCase('vi');
+    return `${parts[0][0]}${parts[parts.length - 1][0]}`.toLocaleUpperCase('vi');
+  }
+
   onEdit(event: MouseEvent): void {
     event.stopPropagation();
     this.editArticle.emit(this.article());
@@ -85,6 +104,16 @@ export class CmsKanbanCardComponent {
   onReturnToVault(event: MouseEvent): void {
     event.stopPropagation();
     this.returnToVault.emit(this.article());
+  }
+
+  onRequestCollaboration(event: MouseEvent): void {
+    event.stopPropagation();
+    this.requestCollaboration.emit(this.article());
+  }
+
+  onManageCollaborators(event: MouseEvent): void {
+    event.stopPropagation();
+    this.manageCollaborators.emit(this.article());
   }
 
   onOpenPublic(event: MouseEvent): void {

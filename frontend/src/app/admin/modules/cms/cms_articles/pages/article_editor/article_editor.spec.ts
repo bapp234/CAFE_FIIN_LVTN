@@ -1,10 +1,12 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { HttpErrorResponse } from '@angular/common/http';
 import { By } from '@angular/platform-browser';
 import { ActivatedRoute, Router, convertToParamMap } from '@angular/router';
-import { of } from 'rxjs';
+import { of, throwError } from 'rxjs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { CmsMediaPickerModalComponent } from '../../../components/cms_media_picker_modal/cms_media_picker_modal';
+import { CmsArticleDetailDto } from '../../../models/cms_models';
 import { CmsAdminService } from '../../../services/cms_admin_service';
 import { CmsArticleEditorPage } from './article_editor';
 
@@ -12,21 +14,52 @@ describe('Article cover selection', () => {
   let fixture: ComponentFixture<CmsArticleEditorPage>;
   let page: CmsArticleEditorPage;
   const saveArticle = vi.fn(() => of({ success: true, data: { articleId: 42, slug: 'test' } }));
+  const saveCollaborationContent = vi.fn(() => of({ success: true, data: { contentVersion: 9 } }));
+  let latestArticle: CmsArticleDetailDto;
   const initialContent = '<h1>Bài viết thử nghiệm</h1><p>Nội dung được giữ nguyên.</p>';
 
   beforeEach(async () => {
     saveArticle.mockClear();
+    saveCollaborationContent.mockClear();
+    latestArticle = {
+      articleId: 42,
+      title: 'Bài viết mới nhất',
+      slug: 'bai-viet-moi-nhat',
+      categoryId: 1,
+      categoryName: 'Tin tức',
+      summary: 'Tóm tắt',
+      thumbnailUrl: '/uploads/articles/latest.webp',
+      authorName: 'Chủ bài',
+      readTimeMinutes: 1,
+      isFeatured: false,
+      status: 'Draft',
+      viewCount: 0,
+      createdAt: '',
+      content: '<h1>Bài viết mới nhất</h1><p>Bản mới.</p>',
+      relatedProducts: [],
+      contentVersion: 9,
+      isOwner: false,
+      isWorkflowCollaborator: true,
+      canEdit: true,
+    };
     await TestBed.configureTestingModule({
       imports: [CmsArticleEditorPage],
       providers: [
         { provide: ActivatedRoute, useValue: { snapshot: { paramMap: convertToParamMap({}) } } },
         { provide: Router, useValue: { navigate: vi.fn().mockResolvedValue(true) } },
-        { provide: AdminToastService, useValue: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } },
+        { provide: AdminToastService, useValue: {
+          success: vi.fn(),
+          error: vi.fn(),
+          warning: vi.fn(),
+          info: vi.fn(),
+        } },
         { provide: CmsAdminService, useValue: {
           getCategories: () => of({ success: true, data: [{ categoryId: 1, categoryName: 'Tin tức', isActive: true }] }),
           getProductPool: () => of({ success: true, data: [] }),
           listMedia: () => of({ success: true, data: [] }),
+          getArticleById: () => of({ success: true, data: latestArticle }),
           saveArticle,
+          saveArticleCollaborationContent: saveCollaborationContent,
           refreshMyDraftCount: vi.fn().mockResolvedValue(0),
         } },
       ],
@@ -46,6 +79,15 @@ describe('Article cover selection', () => {
 
   function openCover(): void {
     (fixture.nativeElement.querySelector('.cover-control button') as HTMLButtonElement).click();
+    fixture.detectChanges();
+  }
+
+  function enableCollaboratorMode(): void {
+    page.articleId.set(42);
+    page.isOwner.set(false);
+    page.isWorkflowCollaborator.set(true);
+    page.contentVersion.set(8);
+    page.formStatus.set('Draft');
     fixture.detectChanges();
   }
 
@@ -137,5 +179,90 @@ describe('Article cover selection', () => {
       expect(page.isCoverPickerOpen()).toBe(false);
       busy.set(false);
     }
+  });
+
+  it('lets an approved collaborator save only body content and cover with the expected version', async () => {
+    enableCollaboratorMode();
+    page.formContent.set(initialContent);
+    page.formThumbnailUrl.set('/uploads/articles/collaborator-cover.webp');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.collaborator-save-button')).not.toBeNull();
+    expect(fixture.nativeElement.querySelector('.owner-save-actions')).toBeNull();
+    expect(fixture.nativeElement.querySelector('.wysiwyg-canvas').getAttribute('contenteditable')).toBe('true');
+
+    await page.saveArticle();
+
+    expect(saveCollaborationContent).toHaveBeenCalledWith(42, {
+      content: initialContent,
+      thumbnailUrl: '/uploads/articles/collaborator-cover.webp',
+      expectedContentVersion: 8,
+    });
+    expect(saveArticle).not.toHaveBeenCalled();
+  });
+
+  it('keeps unsaved collaborator content after a 409 and only replaces it after confirming reload', async () => {
+    enableCollaboratorMode();
+    page.formContent.set('<h1>Chưa lưu</h1><p>Nội dung cần giữ.</p>');
+    saveCollaborationContent.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Bài viết đã được cập nhật.', data: { contentVersion: 9 } },
+          }),
+      ),
+    );
+    fixture.detectChanges();
+
+    await page.saveArticle();
+    fixture.detectChanges();
+
+    expect(page.formContent()).toContain('Nội dung cần giữ.');
+    expect(fixture.nativeElement.querySelector('.conflict-banner').textContent).toContain('Bài viết đã được cập nhật');
+
+    (fixture.nativeElement.querySelector('.conflict-reload-btn') as HTMLButtonElement).click();
+    fixture.detectChanges();
+    expect(page.formContent()).toContain('Nội dung cần giữ.');
+
+    (fixture.nativeElement.querySelector('.modal-wrapper .btn-confirm') as HTMLButtonElement).click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(page.formContent()).toContain('Bản mới.');
+    expect(page.contentVersion()).toBe(9);
+  });
+
+  it('locks collaborator editing when the article is not Draft or PendingReview', () => {
+    enableCollaboratorMode();
+    page.formStatus.set('Published');
+    fixture.detectChanges();
+
+    expect(fixture.nativeElement.querySelector('.wysiwyg-canvas').getAttribute('contenteditable')).toBe('false');
+    expect(
+      (fixture.nativeElement.querySelector('.collaborator-save-button button') as HTMLButtonElement).disabled,
+    ).toBe(true);
+  });
+
+  it('sends the owner content version and preserves form data after a 409', async () => {
+    page.articleId.set(42);
+    page.contentVersion.set(8);
+    page.formContent.set('<h1>Chưa lưu</h1><p>Nội dung của chủ bài.</p>');
+    saveArticle.mockImplementation(() =>
+      throwError(
+        () =>
+          new HttpErrorResponse({
+            status: 409,
+            error: { message: 'Bài viết đã thay đổi.', data: { contentVersion: 9 } },
+          }),
+      ),
+    );
+
+    await page.saveArticle('Draft');
+    fixture.detectChanges();
+
+    expect(saveArticle).toHaveBeenCalledWith(expect.objectContaining({ expectedContentVersion: 8 }));
+    expect(page.formContent()).toContain('Nội dung của chủ bài.');
+    expect(fixture.nativeElement.querySelector('.conflict-banner').textContent).toContain('Bài viết đã thay đổi.');
   });
 });

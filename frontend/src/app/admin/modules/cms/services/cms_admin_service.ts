@@ -5,10 +5,15 @@ import {
   ApiResponse,
   CmsAdminDashboardDto,
   CmsArticleCategoryDto,
+  CmsArticleCollaborationRequestDto,
+  CmsArticleCollaborationSummaryDto,
   CmsArticleCollaboratorsResponseDto,
   CmsArticleDetailDto,
   CmsArticleListItemDto,
   CmsArticleScope,
+  CmsArticleCollaborationTransitionStatus,
+  CmsArticleCollaboratorDto,
+  CmsMyCollaborationArticleDto,
   CmsBannerDto,
   CmsMediaFileDto,
   CmsPlacementDto,
@@ -16,6 +21,7 @@ import {
   CmsSubscriberDto,
   PagedResult,
   SaveCmsArticleCategoryRequest,
+  SaveCmsArticleCollaborationContentRequest,
   SaveCmsArticleRequest,
   SaveCmsBannerRequest,
   SaveCmsPlacementRequest,
@@ -135,6 +141,71 @@ export class CmsAdminService {
     );
   }
 
+  getArticleCollaborationSummaries(): Observable<ApiResponse<CmsArticleCollaborationSummaryDto[]>> {
+    return this.http.get<ApiResponse<CmsArticleCollaborationSummaryDto[]>>(
+      `${this.baseUrl}/articles/collaboration-summary`,
+    );
+  }
+
+  getMyCollaborations(
+    page: number = 1,
+    pageSize: number = 20,
+  ): Observable<ApiResponse<PagedResult<CmsMyCollaborationArticleDto>>> {
+    const params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    return this.http.get<ApiResponse<PagedResult<CmsMyCollaborationArticleDto>>>(
+      `${this.baseUrl}/articles/my-collaborations`,
+      { params },
+    );
+  }
+
+  requestArticleCollaboration(articleId: number): Observable<ApiResponse<{ outcome: string; status?: string }>> {
+    return this.http.post<ApiResponse<{ outcome: string; status?: string }>>(
+      `${this.baseUrl}/articles/${articleId}/collaboration-requests`,
+      {},
+    );
+  }
+
+  getArticleCollaborationRequests(
+    articleId: number,
+    page: number = 1,
+    pageSize: number = 20,
+    status?: string,
+  ): Observable<ApiResponse<PagedResult<CmsArticleCollaborationRequestDto>>> {
+    let params = new HttpParams().set('page', String(page)).set('pageSize', String(pageSize));
+    if (status) params = params.set('status', status);
+    return this.http.get<ApiResponse<PagedResult<CmsArticleCollaborationRequestDto>>>(
+      `${this.baseUrl}/articles/${articleId}/collaboration-requests`,
+      { params },
+    );
+  }
+
+  transitionArticleCollaborationRequest(
+    articleId: number,
+    requestId: number,
+    newStatus: CmsArticleCollaborationTransitionStatus,
+  ): Observable<ApiResponse<{ outcome: string; status?: string }>> {
+    return this.http.patch<ApiResponse<{ outcome: string; status?: string }>>(
+      `${this.baseUrl}/articles/${articleId}/collaboration-requests/${requestId}`,
+      { newStatus },
+    );
+  }
+
+  getArticleCollaborationMembers(articleId: number): Observable<ApiResponse<CmsArticleCollaboratorDto[]>> {
+    return this.http.get<ApiResponse<CmsArticleCollaboratorDto[]>>(
+      `${this.baseUrl}/articles/${articleId}/collaboration-members`,
+    );
+  }
+
+  saveArticleCollaborationContent(
+    articleId: number,
+    request: SaveCmsArticleCollaborationContentRequest,
+  ): Observable<ApiResponse<{ articleId: number; status: string; contentVersion: number }>> {
+    return this.http.patch<ApiResponse<{ articleId: number; status: string; contentVersion: number }>>(
+      `${this.baseUrl}/articles/${articleId}/collaboration-content`,
+      request,
+    );
+  }
+
   grantArticleCollaborator(articleId: number, targetUserId: number): Observable<ApiResponse<void>> {
     return this.http.post<ApiResponse<void>>(`${this.baseUrl}/articles/${articleId}/collaborators`, {
       targetUserId,
@@ -151,15 +222,38 @@ export class CmsAdminService {
     return this.http.get<ApiResponse<CmsArticleDetailDto>>(`${this.baseUrl}/articles/${articleId}`);
   }
 
-  saveArticle(request: SaveCmsArticleRequest): Observable<ApiResponse<{ articleId: number; slug: string }>> {
-    return this.http.post<ApiResponse<{ articleId: number; slug: string }>>(`${this.baseUrl}/articles`, request);
+  async getArticleContentVersion(articleId: number): Promise<number> {
+    const res = await firstValueFrom(this.getArticleById(articleId));
+    const version = res.data?.contentVersion;
+    if (!res.success || !res.data || typeof version !== 'number' || !Number.isInteger(version) || version < 1) {
+      throw new Error(res.message || 'Không thể xác định phiên bản nội dung bài viết.');
+    }
+    return version;
   }
 
-  changeArticleStatus(articleId: number, status: string, publishedAt?: string): Observable<ApiResponse<void>> {
-    return this.http.patch<ApiResponse<void>>(`${this.baseUrl}/articles/${articleId}/status`, {
-      newStatus: status,
-      publishedAt: publishedAt || null,
-    });
+  saveArticle(
+    request: SaveCmsArticleRequest,
+  ): Observable<ApiResponse<{ articleId: number; slug: string; contentVersion?: number }>> {
+    return this.http.post<ApiResponse<{ articleId: number; slug: string; contentVersion?: number }>>(
+      `${this.baseUrl}/articles`,
+      request,
+    );
+  }
+
+  changeArticleStatus(
+    articleId: number,
+    status: string,
+    publishedAt?: string,
+    expectedContentVersion?: number,
+  ): Observable<ApiResponse<{ articleId: number; status: string; contentVersion?: number }>> {
+    return this.http.patch<ApiResponse<{ articleId: number; status: string; contentVersion?: number }>>(
+      `${this.baseUrl}/articles/${articleId}/status`,
+      {
+        newStatus: status,
+        publishedAt: publishedAt || null,
+        expectedContentVersion,
+      },
+    );
   }
 
   deleteArticle(articleId: number): Observable<ApiResponse<void>> {

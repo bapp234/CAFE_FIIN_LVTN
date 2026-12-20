@@ -25,7 +25,7 @@
       <button type="button" class="ec-icon-btn" title="Xem nhanh nội dung" (click)="onPreview($event)">
         <svg lucideEye aria-hidden="true"></svg>
       </button>
-      @if (article().canEdit !== false) {
+      @if (canEditArticle()) {
         <button type="button" class="ec-icon-btn" title="Chỉnh sửa bài viết" (click)="onEdit($event)">
           <svg lucidePencil aria-hidden="true"></svg>
         </button>
@@ -94,4 +94,54 @@
       }
     }
   </footer>
+
+  @if (article().collaborators?.length || article().canManageCollaborators || article().isOwner === false) {
+    <div class="ec-collab-row">
+      @if (article().collaborators?.length) {
+        <div class="ec-collab-avatars" aria-label="Cộng tác viên">
+          @for (member of article().collaborators; track member.userId) {
+            <span class="ec-collab-avatar" [title]="member.fullName">
+              {{ collaboratorInitials(member.fullName) }}
+            </span>
+          }
+        </div>
+      }
+
+      @if (article().isOwner === false) {
+        @switch (article().myCollaborationStatus) {
+          @case ('Pending') {
+            <span class="ec-collab-state" data-status="pending">Đang chờ duyệt</span>
+          }
+          @case ('Approved') {
+            <span class="ec-collab-state" data-status="approved">Đang cộng tác</span>
+          }
+          @case ('Rejected') {
+            <span class="ec-collab-state" data-status="rejected">Đã từ chối</span>
+            <button type="button" class="ec-collab-request-btn" (click)="onRequestCollaboration($event)">
+              <svg lucideUserPlus aria-hidden="true"></svg>
+              <span>Xin làm cộng tác viên</span>
+            </button>
+          }
+          @default {
+            <button type="button" class="ec-collab-request-btn" (click)="onRequestCollaboration($event)">
+              <svg lucideUserPlus aria-hidden="true"></svg>
+              <span>Xin làm cộng tác viên</span>
+            </button>
+          }
+        }
+      }
+
+      @if (article().canManageCollaborators) {
+        <button type="button" class="ec-collab-manage-btn" (click)="onManageCollaborators($event)">
+          <svg lucideUsers aria-hidden="true"></svg>
+          <span>Quản lý cộng tác viên</span>
+          @if (article().pendingRequestCount) {
+            <span class="ec-collab-pending-count" aria-label="{{ article().pendingRequestCount }} yêu cầu chờ">
+              {{ article().pendingRequestCount }}
+            </span>
+          }
+        </button>
+      }
+    </div>
+  }
 </article>

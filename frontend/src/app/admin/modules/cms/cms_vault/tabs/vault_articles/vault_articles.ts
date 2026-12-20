@@ -214,7 +214,13 @@ export class CmsVaultArticlesTab implements OnInit {
     let okCount = 0;
     for (const item of targets) {
       try {
-        const res = await firstValueFrom(this.cmsService.changeArticleStatus(item.articleId, 'Draft'));
+        const expectedContentVersion =
+          item.contentVersion && item.contentVersion > 0
+            ? item.contentVersion
+            : await this.cmsService.getArticleContentVersion(item.articleId);
+        const res = await firstValueFrom(
+          this.cmsService.changeArticleStatus(item.articleId, 'Draft', undefined, expectedContentVersion),
+        );
         if (res.success) okCount++;
       } catch (err: any) {
         this.toast.error(err?.error?.message || `Không thể chuyển "${item.title}" về nháp.`);

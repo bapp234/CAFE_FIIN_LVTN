@@ -33,12 +33,34 @@ public interface ICmsAdminRepository
         int pageSize = 20,
         string? scope = null);
     Task<CmsArticleDetailDto?> GetArticleByIdAsync(int userId, int articleId);
-    Task<(int SavedArticleId, string SavedSlug, string Message)> SaveArticleAsync(int userId, SaveCmsArticleRequest request);
+    Task<CmsArticleSaveResultDto> SaveArticleAsync(int userId, SaveCmsArticleRequest request);
     Task<string> DeleteArticleAsync(int userId, int articleId);
-    Task<string> ChangeArticleStatusAsync(int userId, int articleId, ChangeArticleStatusRequest request);
+    Task<CmsArticleStatusChangeResultDto> ChangeArticleStatusAsync(int userId, int articleId, ChangeArticleStatusRequest request);
     Task<CmsArticleCollaboratorsResponseDto> GetArticleCollaboratorsAsync(int userId, int articleId);
     Task<string> GrantArticleCollaboratorAsync(int userId, int articleId, int targetUserId);
     Task<string> RevokeArticleCollaboratorAsync(int userId, int articleId, int targetUserId);
+    Task<CmsCollaborationOperationResultDto> RequestArticleCollaborationAsync(int userId, int articleId);
+    Task<PagedResult<CmsArticleCollaborationRequestDto>> GetArticleCollaborationRequestsAsync(
+        int userId,
+        int articleId,
+        int page = 1,
+        int pageSize = 20,
+        string? status = null);
+    Task<CmsCollaborationOperationResultDto> TransitionArticleCollaborationRequestAsync(
+        int userId,
+        int articleId,
+        long requestId,
+        string newStatus);
+    Task<IEnumerable<CmsArticleCollaboratorDto>> GetArticleCollaborationMembersAsync(int userId, int articleId);
+    Task<IEnumerable<CmsArticleCollaborationSummaryDto>> GetArticleCollaborationSummariesAsync(int userId);
+    Task<PagedResult<CmsMyCollaborationArticleDto>> GetMyCollaborationArticlesAsync(
+        int userId,
+        int page = 1,
+        int pageSize = 20);
+    Task<CmsCollaborationOperationResultDto> SaveArticleCollaborationContentAsync(
+        int userId,
+        int articleId,
+        SaveCmsArticleCollaborationContentRequest request);
 
     // Static Pages
     Task<IEnumerable<CmsStaticPageDto>> GetStaticPagesAsync(int userId);

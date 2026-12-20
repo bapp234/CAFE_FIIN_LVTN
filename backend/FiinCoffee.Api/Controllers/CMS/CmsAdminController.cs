@@ -146,15 +146,47 @@ public class CmsAdminController : ControllerBase
     [HttpPost("articles")]
     public async Task<IActionResult> SaveArticle([FromBody] SaveCmsArticleRequest request)
     {
-        var (articleId, slug, message) = await _adminRepo.SaveArticleAsync(User.GetUserId(), request);
-        return Ok(ApiResponse<object>.Ok(new { articleId, slug }, message));
+        var result = await _adminRepo.SaveArticleAsync(User.GetUserId(), request);
+        var data = new
+        {
+            articleId = result.SavedArticleId,
+            slug = result.SavedSlug,
+            contentVersion = result.ContentVersion
+        };
+
+        if (result.IsConflict)
+        {
+            return Conflict(new ApiResponse<object>
+            {
+                Success = false,
+                Message = result.Message,
+                Data = data
+            });
+        }
+
+        return Ok(ApiResponse<object>.Ok(data, result.Message));
     }
 
     [HttpPatch("articles/{articleId:int}/status")]
     public async Task<IActionResult> ChangeArticleStatus(int articleId, [FromBody] ChangeArticleStatusRequest request)
     {
-        var message = await _adminRepo.ChangeArticleStatusAsync(User.GetUserId(), articleId, request);
-        return Ok(ApiResponse.Ok(message));
+        var result = await _adminRepo.ChangeArticleStatusAsync(User.GetUserId(), articleId, request);
+        if (result.IsConflict)
+        {
+            return Conflict(new ApiResponse<CmsArticleStatusChangeResultDto>
+            {
+                Success = false,
+                Message = result.Message,
+                Data = result
+            });
+        }
+
+        return Ok(ApiResponse<object>.Ok(new
+        {
+            articleId = result.ArticleId,
+            status = result.UpdatedStatus,
+            contentVersion = result.ContentVersion
+        }, result.Message));
     }
 
     [HttpDelete("articles/{articleId:int}")]
@@ -183,6 +215,69 @@ public class CmsAdminController : ControllerBase
     {
         var message = await _adminRepo.RevokeArticleCollaboratorAsync(User.GetUserId(), articleId, targetUserId);
         return Ok(ApiResponse.Ok(message));
+    }
+
+    [HttpGet("articles/collaboration-summary")]
+    public async Task<IActionResult> GetArticleCollaborationSummaries()
+    {
+        var data = await _adminRepo.GetArticleCollaborationSummariesAsync(User.GetUserId());
+        return Ok(ApiResponse<IEnumerable<CmsArticleCollaborationSummaryDto>>.Ok(data));
+    }
+
+    [HttpGet("articles/my-collaborations")]
+    public async Task<IActionResult> GetMyCollaborationArticles(
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20)
+    {
+        var data = await _adminRepo.GetMyCollaborationArticlesAsync(User.GetUserId(), page, pageSize);
+        return Ok(ApiResponse<PagedResult<CmsMyCollaborationArticleDto>>.Ok(data));
+    }
+
+    [HttpPost("articles/{articleId:int}/collaboration-requests")]
+    public async Task<IActionResult> RequestArticleCollaboration(int articleId)
+    {
+        var result = await _adminRepo.RequestArticleCollaborationAsync(User.GetUserId(), articleId);
+        return CollaborationResult(result);
+    }
+
+    [HttpGet("articles/{articleId:int}/collaboration-requests")]
+    public async Task<IActionResult> GetArticleCollaborationRequests(
+        int articleId,
+        [FromQuery] int page = 1,
+        [FromQuery] int pageSize = 20,
+        [FromQuery] string? status = null)
+    {
+        var data = await _adminRepo.GetArticleCollaborationRequestsAsync(
+            User.GetUserId(), articleId, page, pageSize, status);
+        return Ok(ApiResponse<PagedResult<CmsArticleCollaborationRequestDto>>.Ok(data));
+    }
+
+    [HttpPatch("articles/{articleId:int}/collaboration-requests/{requestId:long}")]
+    public async Task<IActionResult> TransitionArticleCollaborationRequest(
+        int articleId,
+        long requestId,
+        [FromBody] TransitionCmsArticleCollaborationRequest request)
+    {
+        var result = await _adminRepo.TransitionArticleCollaborationRequestAsync(
+            User.GetUserId(), articleId, requestId, request.NewStatus);
+        return CollaborationResult(result);
+    }
+
+    [HttpGet("articles/{articleId:int}/collaboration-members")]
+    public async Task<IActionResult> GetArticleCollaborationMembers(int articleId)
+    {
+        var data = await _adminRepo.GetArticleCollaborationMembersAsync(User.GetUserId(), articleId);
+        return Ok(ApiResponse<IEnumerable<CmsArticleCollaboratorDto>>.Ok(data));
+    }
+
+    [HttpPatch("articles/{articleId:int}/collaboration-content")]
+    public async Task<IActionResult> SaveArticleCollaborationContent(
+        int articleId,
+        [FromBody] SaveCmsArticleCollaborationContentRequest request)
+    {
+        var result = await _adminRepo.SaveArticleCollaborationContentAsync(
+            User.GetUserId(), articleId, request);
+        return CollaborationResult(result);
     }
 
     #endregion
@@ -293,4 +388,28 @@ public class CmsAdminController : ControllerBase
     }
 
     #endregion
+
+    private IActionResult CollaborationResult(CmsCollaborationOperationResultDto result)
+    {
+        var statusCode = result.Outcome switch
+        {
+            "Created" => StatusCodes.Status201Created,
+            "Updated" or "Saved" => StatusCodes.Status200OK,
+            "IneligibleEmployee" or "NotApproved" or "Forbidden" => StatusCodes.Status403Forbidden,
+            "NotFound" => StatusCodes.Status404NotFound,
+            "InvalidInput" => StatusCodes.Status400BadRequest,
+            "Duplicate" or "Conflict" or "InvalidTransition" or "StatusBlocked"
+                or "CannotRequestOwnArticle" or "ArticleNotOnKanban"
+                or "NoResponsibleUser" or "RequesterIneligible" => StatusCodes.Status409Conflict,
+            _ => throw new InvalidOperationException(
+                $"Unexpected CMS collaboration outcome '{result.Outcome}'.")
+        };
+
+        return StatusCode(statusCode, new ApiResponse<CmsCollaborationOperationResultDto>
+        {
+            Success = statusCode < StatusCodes.Status400BadRequest,
+            Message = result.Message,
+            Data = result
+        });
+    }
 }

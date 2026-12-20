@@ -216,3 +216,97 @@
   border-color: var(--color-xanh-duong);
   color: var(--color-xanh-duong);
 }
+
+.ec-collab-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  padding-top: 0.3rem;
+}
+
+.ec-collab-avatars {
+  display: inline-flex;
+  align-items: center;
+  margin-right: auto;
+}
+
+.ec-collab-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.45rem;
+  height: 1.45rem;
+  margin-left: -0.2rem;
+  border: 1px solid var(--color-trang);
+  border-radius: 50%;
+  background-color: var(--color-be);
+  color: var(--color-nau-dam);
+  font-size: 0.58rem;
+  font-weight: 700;
+}
+
+.ec-collab-avatar:first-child {
+  margin-left: 0;
+}
+
+.ec-collab-state,
+.ec-collab-request-btn,
+.ec-collab-manage-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 1.55rem;
+  padding: 0.1rem 0.4rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-trang);
+  color: var(--color-nau-xam);
+  font-size: 0.62rem;
+  font-weight: 600;
+  line-height: 1.2;
+  text-align: left;
+}
+
+.ec-collab-request-btn,
+.ec-collab-manage-btn {
+  cursor: pointer;
+}
+
+.ec-collab-request-btn:hover,
+.ec-collab-manage-btn:hover {
+  border-color: var(--color-nau-dat);
+  color: var(--color-nau-dam);
+}
+
+.ec-collab-request-btn svg,
+.ec-collab-manage-btn svg {
+  width: 0.72rem;
+  height: 0.72rem;
+  flex-shrink: 0;
+}
+
+.ec-collab-state[data-status='approved'] {
+  border-color: var(--color-xanh-dam);
+  color: var(--color-xanh-dam);
+}
+
+.ec-collab-state[data-status='rejected'] {
+  border-color: var(--color-do);
+  color: var(--color-do);
+}
+
+.ec-collab-pending-count {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1rem;
+  height: 1rem;
+  padding: 0 0.2rem;
+  border-radius: 9999px;
+  background-color: var(--color-do);
+  color: var(--color-trang);
+  font-size: 0.58rem;
+  font-weight: 700;
+}

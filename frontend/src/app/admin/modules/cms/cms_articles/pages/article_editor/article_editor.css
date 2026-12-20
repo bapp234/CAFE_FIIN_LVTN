@@ -24,6 +24,66 @@
   gap: 0.55rem;
 }
 
+.owner-save-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.55rem;
+}
+
+.conflict-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.5rem 1rem;
+  padding: 0.65rem 0.8rem;
+  border: 1px solid var(--color-do);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-size: 0.76rem;
+}
+
+.conflict-banner > div {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.65rem;
+}
+
+.conflict-banner strong {
+  color: var(--color-do);
+}
+
+.conflict-reload-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.conflict-reload-btn:hover {
+  border-color: var(--color-nau-dat);
+  background-color: var(--color-be);
+}
+
+.conflict-reload-btn svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
 :host ::ng-deep app-admin-sub-header .stripe-right {
   max-width: 100%;
 }

@@ -57,7 +57,9 @@ public class CmsArticleListItemDto
     public int? CreatedBy { get; set; }
     public string? CreatorUsername { get; set; }
     public string? CreatorFullName { get; set; }
+    public int ContentVersion { get; set; }
     public bool IsOwner { get; set; }
+    public bool IsWorkflowCollaborator { get; set; }
     public bool CanEdit { get; set; }
     public bool CanGrantAccess { get; set; }
     public int CollaboratorCount { get; set; }
@@ -121,6 +123,9 @@ public class SaveCmsArticleRequest
     public string Status { get; set; } = "Draft";
     public DateTime? PublishedAt { get; set; }
     public bool IsActive { get; set; } = true;
+
+    [Range(1, int.MaxValue)]
+    public int? ExpectedContentVersion { get; set; }
 }
 
 public class ChangeArticleStatusRequest
@@ -128,6 +133,93 @@ public class ChangeArticleStatusRequest
     [Required]
     public string NewStatus { get; set; } = "Published";
     public DateTime? PublishedAt { get; set; }
+
+    [Range(1, int.MaxValue)]
+    public int? ExpectedContentVersion { get; set; }
+}
+
+public class CmsArticleSaveResultDto
+{
+    public int SavedArticleId { get; set; }
+    public string SavedSlug { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public int? ContentVersion { get; set; }
+    public bool IsConflict { get; set; }
+}
+
+public class CmsArticleStatusChangeResultDto
+{
+    public int ArticleId { get; set; }
+    public string UpdatedStatus { get; set; } = string.Empty;
+    public string Message { get; set; } = string.Empty;
+    public int? ContentVersion { get; set; }
+    public bool IsConflict { get; set; }
+}
+
+public class SaveCmsArticleCollaborationContentRequest
+{
+    [Required]
+    public string Content { get; set; } = string.Empty;
+
+    [MaxLength(500)]
+    public string ThumbnailUrl { get; set; } = string.Empty;
+
+    [Range(1, int.MaxValue)]
+    public int ExpectedContentVersion { get; set; }
+}
+
+public class TransitionCmsArticleCollaborationRequest
+{
+    [Required]
+    [RegularExpression("^(Approved|Rejected|Revoked)$")]
+    public string NewStatus { get; set; } = string.Empty;
+}
+
+public class CmsCollaborationOperationResultDto
+{
+    public string Outcome { get; set; } = string.Empty;
+    public long? RequestId { get; set; }
+    public int? ArticleId { get; set; }
+    public string? Status { get; set; }
+    public int? ContentVersion { get; set; }
+    public string Message { get; set; } = string.Empty;
+}
+
+public class CmsArticleCollaborationRequestDto
+{
+    public long RequestId { get; set; }
+    public int ArticleId { get; set; }
+    public int RequesterUserId { get; set; }
+    public string RequesterUsername { get; set; } = string.Empty;
+    public string RequesterFullName { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public DateTime RequestedAt { get; set; }
+    public int? ProcessedByUserId { get; set; }
+    public string? ProcessorFullName { get; set; }
+    public DateTime? ProcessedAt { get; set; }
+}
+
+public class CmsArticleCollaborationSummaryDto
+{
+    public int ArticleId { get; set; }
+    public int ContentVersion { get; set; }
+    public string? MyCollaborationStatus { get; set; }
+    public bool CanManageCollaborators { get; set; }
+    public int PendingRequestCount { get; set; }
+    public int CollaboratorCount { get; set; }
+    public string CollaboratorsJson { get; set; } = "[]";
+}
+
+public class CmsMyCollaborationArticleDto
+{
+    public int ArticleId { get; set; }
+    public string Title { get; set; } = string.Empty;
+    public string Slug { get; set; } = string.Empty;
+    public string Status { get; set; } = string.Empty;
+    public string ThumbnailUrl { get; set; } = string.Empty;
+    public int ContentVersion { get; set; }
+    public bool CanEditContent { get; set; }
+    public DateTime? ApprovedAt { get; set; }
 }
 
 public class CmsArticleCollaboratorDto

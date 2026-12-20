@@ -3,6 +3,8 @@
   "include": [
     "src/**/*.d.ts",
     "src/app/core/cms_inline_editor.spec.ts",
-    "src/app/admin/modules/cms/cms_articles/pages/article_editor/article_editor.spec.ts"
+    "src/app/admin/modules/cms/cms_articles/pages/article_editor/article_editor.spec.ts",
+    "src/app/admin/modules/cms/services/cms_admin_service.spec.ts",
+    "src/app/admin/modules/cms/components/cms_kanban_card/cms_kanban_card.spec.ts"
   ]
 }

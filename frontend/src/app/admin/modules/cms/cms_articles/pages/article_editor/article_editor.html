@@ -22,7 +22,10 @@
         <span class="cover-error" role="status">Không tải được ảnh bìa</span>
         }
       }
-      <app-admin-button [disabled]="isLoading() || isSaving()" (clicked)="openCoverPicker()">
+      <app-admin-button
+        [disabled]="isLoading() || isSaving() || !canEditArticleContent()"
+        (clicked)="openCoverPicker()"
+      >
         <svg lucideImage aria-hidden="true"></svg>
         <span>{{ effectiveThumbnailUrl() ? 'Đổi ảnh bìa' : 'Chọn ảnh bìa' }}</span>
       </app-admin-button>
@@ -41,29 +44,74 @@
       </button>
     </div>
 
-    @if (!isEditMode() || formStatus() === 'Draft') {
-    <app-admin-button title="Nhập thông tin và lưu vào Kho lưu nháp cá nhân" [disabled]="isSaving() || isLoading()"
-      (clicked)="openSaveModal('Draft')">
-      <svg lucideSave aria-hidden="true"></svg>
-      <span>Lưu nháp</span>
-    </app-admin-button>
-
-    @if (!isEditMode() || isOwner()) {
-    <app-admin-button title="Nhập thông tin và đẩy bài viết vào Kho bài viết" bgColor="var(--color-do)"
-      textColor="var(--color-trang)" [disabled]="isSaving() || isLoading()" (clicked)="openSaveModal('InVault')">
-      <svg lucideCheck aria-hidden="true"></svg>
-      <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu vào Kho' }}</span>
-    </app-admin-button>
-    }
+    @if (isCollaboratorEditor()) {
+      <app-admin-button
+        class="collaborator-save-button"
+        title="Lưu nội dung và ảnh bìa bài viết"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        [disabled]="isSaving() || isLoading() || !canEditArticleContent()"
+        (clicked)="saveArticle()"
+      >
+        <svg lucideSave aria-hidden="true"></svg>
+        <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu nội dung' }}</span>
+      </app-admin-button>
     } @else {
-    <app-admin-button title="Cập nhật thông tin và nội dung bài viết" bgColor="var(--color-do)"
-      textColor="var(--color-trang)" [disabled]="isSaving() || isLoading()" (clicked)="openSaveModal()">
-      <svg lucideCheck aria-hidden="true"></svg>
-      <span>{{ isSaving() ? 'Đang lưu...' : 'Cập nhật bài viết' }}</span>
-    </app-admin-button>
+      <div class="owner-save-actions">
+        @if (!isEditMode() || formStatus() === 'Draft') {
+          <app-admin-button
+            title="Nhập thông tin và lưu vào Kho lưu nháp cá nhân"
+            [disabled]="isSaving() || isLoading()"
+            (clicked)="openSaveModal('Draft')"
+          >
+            <svg lucideSave aria-hidden="true"></svg>
+            <span>Lưu nháp</span>
+          </app-admin-button>
+
+          @if (!isEditMode() || isOwner()) {
+            <app-admin-button
+              title="Nhập thông tin và đẩy bài viết vào Kho bài viết"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              [disabled]="isSaving() || isLoading()"
+              (clicked)="openSaveModal('InVault')"
+            >
+              <svg lucideCheck aria-hidden="true"></svg>
+              <span>{{ isSaving() ? 'Đang lưu...' : 'Lưu vào Kho' }}</span>
+            </app-admin-button>
+          }
+        } @else {
+          <app-admin-button
+            title="Cập nhật thông tin và nội dung bài viết"
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            [disabled]="isSaving() || isLoading()"
+            (clicked)="openSaveModal()"
+          >
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>{{ isSaving() ? 'Đang lưu...' : 'Cập nhật bài viết' }}</span>
+          </app-admin-button>
+        }
+      </div>
     }
   </div>
 </app-admin-sub-header>
+
+@if (conflictMessage()) {
+  <div class="conflict-banner" role="alert">
+    <div>
+      <strong>Nội dung đã được cập nhật ở phiên khác.</strong>
+      <span>{{ conflictMessage() }}</span>
+      @if (conflictContentVersion()) {
+        <span>Phiên bản mới: {{ conflictContentVersion() }}</span>
+      }
+    </div>
+    <button type="button" class="conflict-reload-btn" (click)="openConflictReloadConfirmation()">
+      <svg lucideRefreshCw aria-hidden="true"></svg>
+      <span>Tải bản mới</span>
+    </button>
+  </div>
+}
 
 @if (isLoading()) {
 <div class="studio-loading">
@@ -71,6 +119,7 @@
 </div>
 } @else if (activeTab() === 'write') {
 <main class="studio-canvas-pane">
+  @if (!isCollaboratorEditor() || canEditArticleContent()) {
   <app-cms-article-editor-ribbon
     [isHtmlMode]="isHtmlMode()"
     [isUploadingImage]="imgState.isUploading()"
@@ -106,17 +155,20 @@
     (imgDescChange)="imgState.onDescChange($event)"
     (removeImage)="imgState.remove()"
   />
+  }
 
   <!-- BÀN LÀM VIỆC + TỜ GIẤY TRẮNG TỰ DO HOÀN TOÀN NHƯ WORD -->
   <div class="paper-desk" [class.is-page-layout]="pageLayout() === 'page'">
     <article class="doc-paper" [style.zoom]="zoomPercent() / 100">
       @if (!isHtmlMode()) {
-      <div #editorCanvas class="wysiwyg-canvas" contenteditable="true" role="textbox" aria-multiline="true"
+      <div #editorCanvas class="wysiwyg-canvas" [attr.contenteditable]="canEditArticleContent() ? 'true' : 'false'"
+        role="textbox" aria-multiline="true"
         aria-label="Trang soạn thảo bài viết"
         (input)="onCanvasInput()" (keydown)="onCanvasKeydown($event)" (mousedown)="imgState.onCanvasMousedown($event)"
         (click)="imgState.onCanvasClick($event)" (keyup)="refreshActiveFormats()" (mouseup)="refreshActiveFormats()"></div>
       } @else {
-      <textarea rows="22" class="html-source-textarea" aria-label="Mã HTML bài viết" [ngModel]="formContent()"
+      <textarea rows="22" class="html-source-textarea" aria-label="Mã HTML bài viết"
+        [readonly]="!canEditArticleContent()" [ngModel]="formContent()"
         (ngModelChange)="formContent.set($event)"></textarea>
       }
     </article>
@@ -175,4 +227,16 @@
   defaultFolder="articles"
   (picked)="onMediaPicked($event)"
   (closed)="closeMediaPicker()"
+/>
+
+<app-admin-modal
+  [isOpen]="isConflictReloadOpen()"
+  title="Tải phiên bản mới của bài viết?"
+  message="Thao tác này sẽ thay thế nội dung chưa lưu bằng phiên bản mới nhất."
+  confirmText="Tải bản mới"
+  cancelText="Giữ nội dung hiện tại"
+  variant="warning"
+  [isLoading]="isReloadingLatest()"
+  (confirm)="confirmReloadLatestContent()"
+  (cancel)="closeConflictReloadConfirmation()"
 />

@@ -58,6 +58,11 @@
       <span>Chọn từ Kho</span>
     </app-admin-button>
 
+    <app-admin-button title="Mở danh sách bài đang cộng tác" (clicked)="openMyCollaborations()">
+      <svg lucideUsers aria-hidden="true"></svg>
+      <span>Bài đang cộng tác</span>
+    </app-admin-button>
+
     <app-admin-button
       title="Soạn bài viết mới"
       (clicked)="navigateToCreate()"
@@ -83,6 +88,8 @@
         (editArticle)="navigateToEdit($event)"
         (previewArticle)="openPreview($event)"
         (returnToVault)="returnArticleToVault($event)"
+        (requestCollaboration)="requestArticleCollaboration($event)"
+        (manageCollaborators)="openCollaborationManager($event)"
         (dragStarted)="onCardDragStart($event)"
         (dragEnded)="onCardDragEnd()"
       />
@@ -98,6 +105,8 @@
         (editArticle)="navigateToEdit($event)"
         (previewArticle)="openPreview($event)"
         (rescheduleArticle)="openScheduleModal($event)"
+        (requestCollaboration)="requestArticleCollaboration($event)"
+        (manageCollaborators)="openCollaborationManager($event)"
         (dragStarted)="onCardDragStart($event)"
         (dragEnded)="onCardDragEnd()"
       />
@@ -112,6 +121,8 @@
         (articleDropped)="handleArticleDropped($event)"
         (editArticle)="navigateToEdit($event)"
         (previewArticle)="openPreview($event)"
+        (requestCollaboration)="requestArticleCollaboration($event)"
+        (manageCollaborators)="openCollaborationManager($event)"
         (dragStarted)="onCardDragStart($event)"
         (dragEnded)="onCardDragEnd()"
       />
@@ -126,6 +137,8 @@
         (articleDropped)="handleArticleDropped($event)"
         (editArticle)="navigateToEdit($event)"
         (previewArticle)="openPreview($event)"
+        (requestCollaboration)="requestArticleCollaboration($event)"
+        (manageCollaborators)="openCollaborationManager($event)"
         (dragStarted)="onCardDragStart($event)"
         (dragEnded)="onCardDragEnd()"
       />
@@ -306,6 +319,117 @@
     <app-admin-button (clicked)="closeVaultPicker()"><span>Đóng</span></app-admin-button>
   </div>
 </app-admin-drawer>
+
+<app-admin-drawer
+  [isOpen]="isMyCollaborationsDrawerOpen()"
+  title="Bài đang cộng tác"
+  subtitle="Các bài đã duyệt cộng tác, gồm cả bản nháp"
+  width="32rem"
+  (close)="closeMyCollaborations()"
+>
+  @if (isLoadingMyCollaborations()) {
+    <div class="collab-drawer-state" role="status">Đang tải bài đang cộng tác...</div>
+  } @else if (myCollaborations().length === 0) {
+    <div class="collab-drawer-state" role="status">Bạn chưa có bài viết đang cộng tác.</div>
+  } @else {
+    <div class="collab-drawer-list">
+      @for (article of myCollaborations(); track article.articleId) {
+        <article class="collab-drawer-item">
+          <div class="collab-drawer-copy">
+            <h3>{{ article.title }}</h3>
+            <span class="collab-drawer-status">{{ article.status === 'Draft' ? 'Bản nháp' : 'Chờ duyệt' }}</span>
+          </div>
+          <button
+            type="button"
+            class="collab-drawer-open"
+            [disabled]="!article.canEditContent"
+            (click)="openMyCollaborationArticle(article)"
+          >
+            <svg lucidePencil aria-hidden="true"></svg>
+            <span>Mở bài</span>
+          </button>
+        </article>
+      }
+    </div>
+  }
+  <div footer class="pv-footer">
+    <app-admin-button (clicked)="closeMyCollaborations()"><span>Đóng</span></app-admin-button>
+  </div>
+</app-admin-drawer>
+
+<app-admin-modal
+  [isOpen]="isCollaborationManagerOpen()"
+  [title]="'Cộng tác viên: ' + (selectedCollaborationArticle()?.title || '')"
+  subtitle="Duyệt yêu cầu hoặc thu hồi quyền cộng tác cho bài viết này"
+  mode="form"
+  size="lg"
+  [hideFooter]="true"
+  [isLoading]="isSavingCollaborationRequest()"
+  (cancel)="closeCollaborationManager()"
+>
+  @if (isLoadingCollaborationManager()) {
+    <div class="collab-manager-state" role="status">Đang tải yêu cầu và cộng tác viên...</div>
+  } @else {
+    <div class="collab-manager-sections">
+      <section class="collab-manager-section">
+        <h3>Yêu cầu chờ duyệt <span>{{ pendingCollaborationRequests().length }}</span></h3>
+        @for (request of pendingCollaborationRequests(); track request.requestId) {
+          <article class="collab-manager-row">
+            <div class="collab-manager-person">
+              <strong>{{ request.requesterFullName }}</strong>
+              <span>{{ request.requestedAt | date: 'dd/MM/yyyy HH:mm' }}</span>
+            </div>
+            <div class="collab-manager-actions">
+              <button
+                type="button"
+                class="collab-manager-action is-approve"
+                [disabled]="isSavingCollaborationRequest()"
+                (click)="transitionCollaborationRequest(request, 'Approved')"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Duyệt</span>
+              </button>
+              <button
+                type="button"
+                class="collab-manager-action is-reject"
+                [disabled]="isSavingCollaborationRequest()"
+                (click)="transitionCollaborationRequest(request, 'Rejected')"
+              >
+                <svg lucideX aria-hidden="true"></svg>
+                <span>Từ chối</span>
+              </button>
+            </div>
+          </article>
+        } @empty {
+          <p class="collab-manager-empty">Không có yêu cầu đang chờ.</p>
+        }
+      </section>
+
+      <section class="collab-manager-section">
+        <h3>Đang cộng tác <span>{{ collaborationMembers().length }}</span></h3>
+        @for (member of collaborationMembers(); track member.userId) {
+          <article class="collab-manager-row">
+            <div class="collab-manager-person">
+              <strong>{{ member.fullName }}</strong>
+              <span>{{ member.username }}</span>
+            </div>
+            <button
+              type="button"
+              class="collab-manager-action is-reject"
+              [disabled]="isSavingCollaborationRequest()"
+              (click)="revokeCollaborationMember(member)"
+            >
+              <svg lucideX aria-hidden="true"></svg>
+              <span>Thu hồi</span>
+            </button>
+          </article>
+        } @empty {
+          <p class="collab-manager-empty">Chưa có cộng tác viên được duyệt.</p>
+        }
+      </section>
+    </div>
+  }
+</app-admin-modal>
 
 <!-- DRAWER XEM TRƯỚC NHANH (SHARED ADMIN-DRAWER) -->
 <app-admin-drawer

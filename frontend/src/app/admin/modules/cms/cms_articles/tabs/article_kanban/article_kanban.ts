@@ -16,6 +16,9 @@ import {
   LucidePlus,
   LucideRotateCcw,
   LucideSmartphone,
+  LucideCheck,
+  LucideUsers,
+  LucideX,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
@@ -31,7 +34,14 @@ import { AdminToastService } from '../../../../../shared/services/admin_toast_se
 import { KanbanStatus } from '../../../components/cms_kanban_card/cms_kanban_card';
 import { CmsKanbanColumnComponent } from '../../../components/cms_kanban_column/cms_kanban_column';
 import { CmsScheduleModalComponent } from '../../../components/cms_schedule_modal/cms_schedule_modal';
-import { CmsArticleCategoryDto, CmsArticleListItemDto } from '../../../models/cms_models';
+import {
+  CmsArticleCategoryDto,
+  CmsArticleCollaborationRequestDto,
+  CmsArticleCollaboratorDto,
+  CmsArticleCollaboratorPreviewDto,
+  CmsArticleListItemDto,
+  CmsMyCollaborationArticleDto,
+} from '../../../models/cms_models';
 import { CmsAdminService } from '../../../services/cms_admin_service';
 
 export interface TimelineGroup {
@@ -84,6 +94,9 @@ const STATUS_LABELS: Record<KanbanStatus, string> = {
     LucideImageOff,
     LucideFolderInput,
     LucidePlus,
+    LucideCheck,
+    LucideUsers,
+    LucideX,
   ],
 })
 export class CmsArticleKanbanTab implements OnInit {
@@ -125,6 +138,24 @@ export class CmsArticleKanbanTab implements OnInit {
   readonly previewArticle = signal<CmsArticleListItemDto | null>(null);
   readonly previewViewport = signal<'desktop' | 'mobile'>('desktop');
   readonly previewImgError = signal<boolean>(false);
+
+  readonly isMyCollaborationsDrawerOpen = signal<boolean>(false);
+  readonly isLoadingMyCollaborations = signal<boolean>(false);
+  readonly myCollaborations = signal<CmsMyCollaborationArticleDto[]>([]);
+
+  readonly isCollaborationManagerOpen = signal<boolean>(false);
+  readonly isLoadingCollaborationManager = signal<boolean>(false);
+  readonly isSavingCollaborationRequest = signal<boolean>(false);
+  readonly selectedCollaborationArticle = signal<CmsArticleListItemDto | null>(null);
+  readonly collaborationRequests = signal<CmsArticleCollaborationRequestDto[]>([]);
+  readonly approvedCollaborationRequests = signal<CmsArticleCollaborationRequestDto[]>([]);
+  readonly collaborationMembers = signal<CmsArticleCollaboratorDto[]>([]);
+  readonly pendingCollaborationRequests = computed(() =>
+    this.collaborationRequests().filter((request) => request.status === 'Pending'),
+  );
+  readonly activeCollaborationRequests = computed(() =>
+    this.approvedCollaborationRequests().filter((request) => request.status === 'Approved'),
+  );
 
   readonly categoryOptions = computed<ComboOption[]>(() => {
     const list: ComboOption[] = [{ value: '0', label: 'Tất cả chuyên mục' }];
@@ -260,16 +291,215 @@ export class CmsArticleKanbanTab implements OnInit {
   async loadArticles(): Promise<void> {
     this.isLoading.set(true);
     try {
-      const res = await firstValueFrom(
-        this.cmsService.getArticles(undefined, undefined, undefined, 1, 150, 'KANBAN'),
-      );
-      if (res.success && res.data) {
-        this.articles.set(res.data.items || []);
+      const [articlesRes, summariesRes] = await Promise.all([
+        firstValueFrom(this.cmsService.getArticles(undefined, undefined, undefined, 1, 150, 'KANBAN')),
+        firstValueFrom(this.cmsService.getArticleCollaborationSummaries()),
+      ]);
+      if (!articlesRes.success || !articlesRes.data) {
+        this.toast.error(articlesRes.message || 'Không thể tải danh sách bài viết Kanban.');
+        return;
       }
+
+      const articles = articlesRes.data.items || [];
+      if (!summariesRes.success || !summariesRes.data) {
+        this.articles.set(articles);
+        this.toast.error(summariesRes.message || 'Không thể tải trạng thái cộng tác bài viết.');
+        return;
+      }
+
+      const summaryByArticleId = new Map(summariesRes.data.map((summary) => [summary.articleId, summary]));
+      this.articles.set(
+        articles.map((article) => {
+          const summary = summaryByArticleId.get(article.articleId);
+          if (!summary) return article;
+          return {
+            ...article,
+            contentVersion: summary.contentVersion,
+            myCollaborationStatus: summary.myCollaborationStatus,
+            isWorkflowCollaborator: summary.myCollaborationStatus === 'Approved',
+            canManageCollaborators: summary.canManageCollaborators,
+            pendingRequestCount: summary.pendingRequestCount,
+            collaboratorCount: summary.collaboratorCount,
+            collaborators: this.parseCollaboratorPreviews(summary.collaboratorsJson),
+          };
+        }),
+      );
     } catch (err: any) {
       this.toast.error(err?.error?.message || 'Không thể tải danh sách bài viết Kanban.');
     } finally {
       this.isLoading.set(false);
+    }
+  }
+
+  private parseCollaboratorPreviews(json: string): CmsArticleCollaboratorPreviewDto[] {
+    const items = JSON.parse(json) as Array<{ UserId: number; FullName: string }>;
+    return items.map((item) => ({ userId: item.UserId, fullName: item.FullName }));
+  }
+
+  private async getExpectedContentVersion(article: CmsArticleListItemDto): Promise<number> {
+    if (article.contentVersion && article.contentVersion > 0) return article.contentVersion;
+    return this.cmsService.getArticleContentVersion(article.articleId);
+  }
+
+  async openMyCollaborations(): Promise<void> {
+    this.isMyCollaborationsDrawerOpen.set(true);
+    this.isLoadingMyCollaborations.set(true);
+    try {
+      const res = await firstValueFrom(this.cmsService.getMyCollaborations(1, 100));
+      if (!res.success || !res.data) {
+        this.toast.error(res.message || 'Không thể tải danh sách bài đang cộng tác.');
+        return;
+      }
+      this.myCollaborations.set(res.data.items || []);
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể tải danh sách bài đang cộng tác.');
+    } finally {
+      this.isLoadingMyCollaborations.set(false);
+    }
+  }
+
+  closeMyCollaborations(): void {
+    this.isMyCollaborationsDrawerOpen.set(false);
+  }
+
+  openMyCollaborationArticle(article: CmsMyCollaborationArticleDto): void {
+    if (!article.canEditContent || !['Draft', 'PendingReview'].includes(article.status)) {
+      this.toast.warning('Bài viết này hiện không cho phép cộng tác viên chỉnh sửa.');
+      return;
+    }
+    this.closeMyCollaborations();
+    void this.router.navigate(['/admin/cms/bai-viet/soan-thao', article.articleId]);
+  }
+
+  async requestArticleCollaboration(article: CmsArticleListItemDto): Promise<void> {
+    if (article.isOwner === true || article.myCollaborationStatus === 'Pending' || article.myCollaborationStatus === 'Approved') {
+      return;
+    }
+
+    try {
+      const res = await firstValueFrom(this.cmsService.requestArticleCollaboration(article.articleId));
+      if (!res.success) {
+        this.toast.error(res.message || 'Không thể gửi yêu cầu cộng tác.');
+        return;
+      }
+      this.toast.success('Đã gửi yêu cầu cộng tác cho người phụ trách bài viết.');
+      await this.loadArticles();
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể gửi yêu cầu cộng tác.');
+    }
+  }
+
+  async openCollaborationManager(article: CmsArticleListItemDto): Promise<void> {
+    if (!article.canManageCollaborators) return;
+    this.selectedCollaborationArticle.set(article);
+    this.isCollaborationManagerOpen.set(true);
+    await this.loadCollaborationManagerData(article.articleId);
+  }
+
+  closeCollaborationManager(): void {
+    if (this.isSavingCollaborationRequest()) return;
+    this.isCollaborationManagerOpen.set(false);
+    this.selectedCollaborationArticle.set(null);
+  }
+
+  private async loadCollaborationManagerData(articleId: number): Promise<void> {
+    this.isLoadingCollaborationManager.set(true);
+    try {
+      const [pendingRes, approvedRes, membersRes] = await Promise.all([
+        firstValueFrom(this.cmsService.getArticleCollaborationRequests(articleId, 1, 100, 'Pending')),
+        firstValueFrom(this.cmsService.getArticleCollaborationRequests(articleId, 1, 100, 'Approved')),
+        firstValueFrom(this.cmsService.getArticleCollaborationMembers(articleId)),
+      ]);
+      if (!pendingRes.success || !pendingRes.data || !approvedRes.success || !approvedRes.data || !membersRes.success || !membersRes.data) {
+        throw new Error(
+          pendingRes.message || approvedRes.message || membersRes.message || 'Không thể tải danh sách cộng tác viên.',
+        );
+      }
+      this.collaborationRequests.set(pendingRes.data.items || []);
+      this.approvedCollaborationRequests.set(approvedRes.data.items || []);
+      this.collaborationMembers.set(membersRes.data);
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || err?.message || 'Không thể tải danh sách cộng tác viên.');
+    } finally {
+      this.isLoadingCollaborationManager.set(false);
+    }
+  }
+
+  async transitionCollaborationRequest(
+    request: CmsArticleCollaborationRequestDto,
+    newStatus: 'Approved' | 'Rejected' | 'Revoked',
+  ): Promise<void> {
+    const article = this.selectedCollaborationArticle();
+    if (!article || this.isSavingCollaborationRequest()) return;
+    this.isSavingCollaborationRequest.set(true);
+    try {
+      const res = await firstValueFrom(
+        this.cmsService.transitionArticleCollaborationRequest(article.articleId, request.requestId, newStatus),
+      );
+      if (!res.success) {
+        this.toast.error(res.message || 'Không thể cập nhật yêu cầu cộng tác.');
+        return;
+      }
+      this.toast.success(
+        newStatus === 'Approved'
+          ? `Đã duyệt ${request.requesterFullName} cộng tác.`
+          : newStatus === 'Rejected'
+            ? 'Đã từ chối yêu cầu cộng tác.'
+            : 'Đã thu hồi quyền cộng tác.',
+      );
+      await this.loadCollaborationManagerData(article.articleId);
+      await this.loadArticles();
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể cập nhật yêu cầu cộng tác.');
+    } finally {
+      this.isSavingCollaborationRequest.set(false);
+    }
+  }
+
+  async revokeCollaborationMember(member: CmsArticleCollaboratorDto): Promise<void> {
+    const article = this.selectedCollaborationArticle();
+    if (!article || this.isSavingCollaborationRequest()) return;
+    const request = this.activeCollaborationRequests().find((item) => item.requesterUserId === member.userId);
+    this.isSavingCollaborationRequest.set(true);
+    try {
+      if (request) {
+        const transition = await firstValueFrom(
+          this.cmsService.transitionArticleCollaborationRequest(article.articleId, request.requestId, 'Revoked'),
+        );
+        if (!transition.success) {
+          this.toast.error(transition.message || 'Không thể thu hồi quyền cộng tác.');
+          return;
+        }
+        const membersRes = await firstValueFrom(this.cmsService.getArticleCollaborationMembers(article.articleId));
+        if (!membersRes.success || !membersRes.data) {
+          throw new Error(membersRes.message || 'Không thể xác minh danh sách cộng tác viên.');
+        }
+        if (membersRes.data.some((activeMember) => activeMember.userId === member.userId)) {
+          const legacyRevoke = await firstValueFrom(
+            this.cmsService.revokeArticleCollaborator(article.articleId, member.userId),
+          );
+          if (!legacyRevoke.success) {
+            this.toast.error(legacyRevoke.message || 'Không thể thu hồi quyền cộng tác cũ.');
+            return;
+          }
+        }
+      } else {
+        const legacyRevoke = await firstValueFrom(
+          this.cmsService.revokeArticleCollaborator(article.articleId, member.userId),
+        );
+        if (!legacyRevoke.success) {
+          this.toast.error(legacyRevoke.message || 'Không thể thu hồi quyền cộng tác.');
+          return;
+        }
+      }
+
+      this.toast.success(`Đã thu hồi quyền cộng tác của ${member.fullName}.`);
+      await this.loadCollaborationManagerData(article.articleId);
+      await this.loadArticles();
+    } catch (err: any) {
+      this.toast.error(err?.error?.message || 'Không thể thu hồi quyền cộng tác.');
+    } finally {
+      this.isSavingCollaborationRequest.set(false);
     }
   }
 
@@ -299,8 +529,9 @@ export class CmsArticleKanbanTab implements OnInit {
     if (this.pullingArticleId() !== null) return;
     this.pullingArticleId.set(article.articleId);
     try {
+      const expectedContentVersion = await this.getExpectedContentVersion(article);
       const res = await firstValueFrom(
-        this.cmsService.changeArticleStatus(article.articleId, 'PendingReview'),
+        this.cmsService.changeArticleStatus(article.articleId, 'PendingReview', undefined, expectedContentVersion),
       );
       if (res.success) {
         this.toast.success(`Đã đưa "${article.title}" từ Kho lên cột Chờ duyệt.`);
@@ -320,8 +551,9 @@ export class CmsArticleKanbanTab implements OnInit {
     if (this.isSavingStatus()) return;
     this.isSavingStatus.set(true);
     try {
+      const expectedContentVersion = await this.getExpectedContentVersion(article);
       const res = await firstValueFrom(
-        this.cmsService.changeArticleStatus(article.articleId, 'InVault'),
+        this.cmsService.changeArticleStatus(article.articleId, 'InVault', undefined, expectedContentVersion),
       );
       if (res.success) {
         this.toast.success(`Đã trả "${article.title}" về Kho bài viết.`);
@@ -451,10 +683,21 @@ export class CmsArticleKanbanTab implements OnInit {
     );
 
     try {
+      const expectedContentVersion = await this.getExpectedContentVersion(article);
       const res = await firstValueFrom(
-        this.cmsService.changeArticleStatus(article.articleId, newStatus, publishedAt),
+        this.cmsService.changeArticleStatus(article.articleId, newStatus, publishedAt, expectedContentVersion),
       );
       if (res.success) {
+        const updatedContentVersion = res.data?.contentVersion;
+        if (updatedContentVersion !== undefined) {
+          this.articles.update((list) =>
+            list.map((item) =>
+              item.articleId === article.articleId
+                ? { ...item, contentVersion: updatedContentVersion }
+                : item,
+            ),
+          );
+        }
         this.toast.success(
           `Đã chuyển "${article.title}" sang ${STATUS_LABELS[newStatus] || newStatus}.`,
         );
@@ -494,7 +737,10 @@ export class CmsArticleKanbanTab implements OnInit {
   }
 
   navigateToEdit(article: CmsArticleListItemDto): void {
-    if (article.canEdit === false) {
+    const isApprovedContentCollaborator =
+      article.myCollaborationStatus === 'Approved' &&
+      ['Draft', 'PendingReview'].includes(article.effectiveStatus || article.status);
+    if (article.canEdit === false && !isApprovedContentCollaborator) {
       this.toast.warning('Bạn không có quyền chỉnh sửa bài viết của tác giả khác.');
       return;
     }

@@ -352,3 +352,150 @@
   color: var(--color-nau-xam);
 }
 
+.collab-drawer-state,
+.collab-manager-state {
+  padding: 1.25rem;
+  color: var(--color-nau-xam);
+  font-size: 0.82rem;
+  text-align: center;
+}
+
+.collab-drawer-list,
+.collab-manager-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.collab-drawer-item,
+.collab-manager-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.7rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-trang);
+}
+
+.collab-drawer-copy,
+.collab-manager-person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  min-width: 0;
+}
+
+.collab-drawer-copy h3,
+.collab-manager-person strong {
+  margin: 0;
+  color: var(--color-nau-dam);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.collab-drawer-status,
+.collab-manager-person span {
+  color: var(--color-nau-nhat);
+  font-size: 0.7rem;
+}
+
+.collab-drawer-open,
+.collab-manager-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  min-height: 1.9rem;
+  padding: 0.25rem 0.55rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-be-card);
+  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.collab-drawer-open:hover:not(:disabled),
+.collab-manager-action:hover:not(:disabled) {
+  border-color: var(--color-nau-dat);
+  background-color: var(--color-be);
+}
+
+.collab-drawer-open:disabled,
+.collab-manager-action:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.collab-drawer-open svg,
+.collab-manager-action svg {
+  width: 0.8rem;
+  height: 0.8rem;
+}
+
+.collab-manager-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.collab-manager-section h3 {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  color: var(--color-nau-dam);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.collab-manager-section h3 span {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.15rem;
+  padding: 0 0.25rem;
+  border-radius: 9999px;
+  background-color: var(--color-be);
+  color: var(--color-nau-xam);
+  font-size: 0.65rem;
+}
+
+.collab-manager-actions {
+  display: flex;
+  gap: 0.35rem;
+}
+
+.collab-manager-action.is-approve {
+  color: var(--color-xanh-dam);
+}
+
+.collab-manager-action.is-reject {
+  color: var(--color-do);
+}
+
+.collab-manager-empty {
+  margin: 0;
+  padding: 0.55rem;
+  color: var(--color-nau-nhat);
+  font-size: 0.74rem;
+}
+
+@media (max-width: 520px) {
+  .collab-drawer-item,
+  .collab-manager-row {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .collab-manager-actions {
+    width: 100%;
+  }
+}
+
