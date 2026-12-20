@@ -1,0 +1,40 @@
+name: CMS Header Regression
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - 'frontend/src/app/core/**'
+      - 'frontend/src/app/components/**'
+      - 'frontend/src/app/widgets/**'
+      - 'frontend/tests/**'
+      - 'frontend/tsconfig*.json'
+      - 'frontend/package*.json'
+      - '.github/workflows/cms-header-regression.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cms-header-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  regression-and-combined-build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: CMS regression tests
+        run: npm run test:ci -- --ts-config=tsconfig.cms.spec.json --include=src/app/core/cms_inline_editor.spec.ts
+      - name: Combined build
+        run: npm run build
