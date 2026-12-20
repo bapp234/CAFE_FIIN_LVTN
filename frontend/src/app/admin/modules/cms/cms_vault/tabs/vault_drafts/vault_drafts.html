@@ -11,36 +11,27 @@
   </div>
 
   <div end class="stripe-right">
+    <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)" (clicked)="pushSelectedToVault()">
+      <svg lucideFolderInput aria-hidden="true"></svg>
+      <span>Lưu vào Kho</span>
+    </app-admin-button>
+
     @if (singleSelectedDraft(); as single) {
-    <app-admin-button title="Chuyển đến trang soạn thảo để sửa bản nháp" (clicked)="navigateToEdit(single)">
+    <app-admin-button title="Chuyển đến trang soạn thảo để sửa bản nháp" bgColor="var(--color-do)"
+      textColor="var(--color-trang)" (clicked)="navigateToEdit(single)">
       <svg lucidePencil aria-hidden="true"></svg>
       <span>Sửa</span>
     </app-admin-button>
 
     @if (single.canGrantAccess) {
-    <app-admin-button title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác"
-      (clicked)="openCollaboratorsModal(single)">
+    <app-admin-button title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác" bgColor="var(--color-do)"
+      textColor="var(--color-trang)" (clicked)="openCollaboratorsModal(single)">
       <svg lucideUserPlus aria-hidden="true"></svg>
       <span>Cấp quyền</span>
     </app-admin-button>
     }
     }
-
-
-    <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
-      textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
-      <svg lucideFolderInput aria-hidden="true"></svg>
-      <span>
-        {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
-        }}
-      </span>
-    </app-admin-button>
-
-    <app-admin-button title="Xóa bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
-      (clicked)="openDeleteConfirm()">
-      <svg lucideTrash aria-hidden="true"></svg>
-      <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
-    </app-admin-button>
 
     <app-admin-button title="Soạn bài viết mới" bgColor="var(--color-do)" textColor="var(--color-trang)"
       (clicked)="navigateToCreate()">
@@ -111,7 +102,12 @@
 
           <div class="mcl-actions" (click)="$event.stopPropagation()">
             @if (item.canGrantAccess) {
-              <app-admin-button title="Cấp quyền sửa nháp" (clicked)="openCollaboratorsModal(item)">
+              <app-admin-button
+                title="Cấp quyền sửa nháp"
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openCollaboratorsModal(item)"
+              >
                 <svg lucideUserPlus aria-hidden="true"></svg>
               </app-admin-button>
             }
@@ -131,36 +127,9 @@
   </app-admin-mobile-card-list>
 
   <app-admin-selection-bar [visible]="selectedDraftIds().length > 0" [selectedCount]="selectedDraftIds().length"
-    [totalCount]="drafts().length" itemLabel="bản nháp" ariaLabel="Thanh thao tác bản nháp đã chọn"
+    [totalCount]="drafts().length" itemLabel="bản nháp" clearLabel="Bỏ chọn" ariaLabel="Thanh thao tác bản nháp đã chọn"
     (selectAll)="toggleSelectAll()" (clear)="clearSelection()">
-    @if (singleSelectedDraft(); as single) {
     <ng-container actions>
-      <app-admin-button title="Mở trình soạn thảo viết tiếp" bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)" (clicked)="navigateToEdit(single)">
-        <svg lucidePencil aria-hidden="true"></svg>
-        <span>Viết tiếp</span>
-      </app-admin-button>
-
-      @if (single.canGrantAccess) {
-      <app-admin-button title="Cấp quyền chỉnh sửa bản nháp này cho nhân sự khác" bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)" (clicked)="openCollaboratorsModal(single)">
-        <svg lucideUserPlus aria-hidden="true"></svg>
-        <span>Cấp quyền</span>
-      </app-admin-button>
-      }
-    </ng-container>
-    }
-
-    <ng-container actions>
-      <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
-        textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
-        <svg lucideFolderInput aria-hidden="true"></svg>
-        <span>
-          {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
-          }}
-        </span>
-      </app-admin-button>
-
       <app-admin-button title="Xóa vĩnh viễn bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
         (clicked)="openDeleteConfirm()">
         <svg lucideTrash aria-hidden="true"></svg>

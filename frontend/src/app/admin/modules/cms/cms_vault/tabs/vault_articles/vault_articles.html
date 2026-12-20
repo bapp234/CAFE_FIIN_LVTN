@@ -103,7 +103,12 @@
           </div>
 
           <div class="mcl-actions" (click)="$event.stopPropagation()">
-            <app-admin-button title="Xem nội dung bài viết" (clicked)="openPreview(item)">
+            <app-admin-button
+              title="Xem nội dung bài viết"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="openPreview(item)"
+            >
               <svg lucideEye aria-hidden="true"></svg>
               <span>Xem</span>
             </app-admin-button>
@@ -124,41 +129,16 @@
     </ng-template>
   </app-admin-mobile-card-list>
 
-    <app-admin-selection-bar
+  <app-admin-selection-bar
     [visible]="selectedArticleIds().length > 0"
     [selectedCount]="selectedArticleIds().length"
     [totalCount]="articles().length"
     itemLabel="bài viết"
+    clearLabel="Bỏ chọn"
     ariaLabel="Thanh thao tác bài viết trong Kho"
     (selectAll)="toggleSelectAll()"
     (clear)="clearSelection()"
   >
-    @if (singleSelectedArticle(); as single) {
-      <ng-container actions>
-        <app-admin-button
-          title="Xem nội dung bài viết"
-          bgColor="var(--color-trang)"
-          textColor="var(--color-nau-dam)"
-          (clicked)="openPreview(single)"
-        >
-          <svg lucideEye aria-hidden="true"></svg>
-          <span>Xem</span>
-        </app-admin-button>
-
-        @if (single.canEdit) {
-          <app-admin-button
-            title="Chỉnh sửa bài viết của bạn"
-            bgColor="var(--color-trang)"
-            textColor="var(--color-nau-dam)"
-            (clicked)="navigateToEdit(single)"
-          >
-            <svg lucidePencil aria-hidden="true"></svg>
-            <span>Sửa</span>
-          </app-admin-button>
-        }
-      </ng-container>
-    }
-
     @if (selectedEditableArticles().length > 0) {
       <ng-container actions>
         <app-admin-button
@@ -172,7 +152,37 @@
             {{ selectedEditableArticles().length === 1 ? 'Về nháp' : 'Về nháp (' + selectedEditableArticles().length + ')' }}
           </span>
         </app-admin-button>
+      </ng-container>
+    }
 
+    @if (singleSelectedArticle(); as single) {
+      <ng-container actions>
+        <app-admin-button
+          title="Xem nội dung bài viết"
+          bgColor="var(--color-do)"
+          textColor="var(--color-trang)"
+          (clicked)="openPreview(single)"
+        >
+          <svg lucideEye aria-hidden="true"></svg>
+          <span>Xem</span>
+        </app-admin-button>
+
+        @if (single.canEdit) {
+          <app-admin-button
+            title="Chỉnh sửa bài viết của bạn"
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            (clicked)="navigateToEdit(single)"
+          >
+            <svg lucidePencil aria-hidden="true"></svg>
+            <span>Sửa</span>
+          </app-admin-button>
+        }
+      </ng-container>
+    }
+
+    @if (selectedEditableArticles().length > 0) {
+      <ng-container actions>
         <app-admin-button
           title="Xóa bài viết khỏi Kho"
           bgColor="var(--color-do)"

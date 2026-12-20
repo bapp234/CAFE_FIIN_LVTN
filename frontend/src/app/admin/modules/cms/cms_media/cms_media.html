@@ -164,22 +164,11 @@
     [selectedCount]="selectedUrls().length"
     [totalCount]="items().length"
     itemLabel="tệp ảnh"
+    clearLabel="Bỏ chọn"
     ariaLabel="Thanh thao tác tệp ảnh đã chọn"
     (selectAll)="toggleSelectAll()"
     (clear)="clearSelection()"
   >
-    @if (singleSelectedItem(); as singleItem) {
-      <app-admin-button
-        actions
-        title="Xem chi tiết tệp ảnh đã chọn"
-        bgColor="var(--color-trang)"
-        textColor="var(--color-nau-dam)"
-        (clicked)="previewItem.set(singleItem)"
-      >
-        <svg lucideEye class="fab-icon" aria-hidden="true"></svg>
-        <span>Xem chi tiết</span>
-      </app-admin-button>
-    }
     <app-admin-button
       actions
       title="Tải xuống các tệp ảnh đã chọn"

@@ -13,24 +13,6 @@
   </div>
 
   <div end class="stripe-right">
-    <div class="cover-control" role="group" aria-label="Ảnh bìa bài viết">
-      @if (!isLoading() && effectiveThumbnailUrl()) {
-        @if (coverPreviewErrorUrl() !== effectiveThumbnailUrl()) {
-        <img class="cover-thumbnail" [src]="effectiveThumbnailUrl()" alt="Ảnh bìa bài viết"
-          (error)="coverPreviewErrorUrl.set(effectiveThumbnailUrl())" />
-        } @else {
-        <span class="cover-error" role="status">Không tải được ảnh bìa</span>
-        }
-      }
-      <app-admin-button
-        [disabled]="isLoading() || isSaving() || !canEditArticleContent()"
-        (clicked)="openCoverPicker()"
-      >
-        <svg lucideImage aria-hidden="true"></svg>
-        <span>{{ effectiveThumbnailUrl() ? 'Đổi ảnh bìa' : 'Chọn ảnh bìa' }}</span>
-      </app-admin-button>
-    </div>
-
     <div class="mode-switch" role="tablist" aria-label="Các thẻ soạn thảo bài viết">
       <button type="button" role="tab" class="mode-btn" [class.is-active]="activeTab() === 'write'"
         [attr.aria-selected]="activeTab() === 'write'" (click)="setActiveTab('write')">
@@ -48,7 +30,7 @@
       <app-admin-button
         class="collaborator-save-button"
         title="Lưu nội dung và ảnh bìa bài viết"
-        bgColor="var(--color-do)"
+        bgColor="var(--color-xanh-dam)"
         textColor="var(--color-trang)"
         [disabled]="isSaving() || isLoading() || !canEditArticleContent()"
         (clicked)="saveArticle()"
@@ -61,6 +43,8 @@
         @if (!isEditMode() || formStatus() === 'Draft') {
           <app-admin-button
             title="Nhập thông tin và lưu vào Kho lưu nháp cá nhân"
+            bgColor="var(--color-xanh-dam)"
+            textColor="var(--color-trang)"
             [disabled]="isSaving() || isLoading()"
             (clicked)="openSaveModal('Draft')"
           >
@@ -71,7 +55,7 @@
           @if (!isEditMode() || isOwner()) {
             <app-admin-button
               title="Nhập thông tin và đẩy bài viết vào Kho bài viết"
-              bgColor="var(--color-do)"
+              bgColor="var(--color-xanh-dam)"
               textColor="var(--color-trang)"
               [disabled]="isSaving() || isLoading()"
               (clicked)="openSaveModal('InVault')"
@@ -83,7 +67,7 @@
         } @else {
           <app-admin-button
             title="Cập nhật thông tin và nội dung bài viết"
-            bgColor="var(--color-do)"
+            bgColor="var(--color-xanh-dam)"
             textColor="var(--color-trang)"
             [disabled]="isSaving() || isLoading()"
             (clicked)="openSaveModal()"
@@ -94,6 +78,26 @@
         }
       </div>
     }
+
+    <div class="cover-control" role="group" aria-label="Ảnh bìa bài viết">
+      @if (!isLoading() && effectiveThumbnailUrl()) {
+        @if (coverPreviewErrorUrl() !== effectiveThumbnailUrl()) {
+        <img class="cover-thumbnail" [src]="effectiveThumbnailUrl()" alt="Ảnh bìa bài viết"
+          (error)="coverPreviewErrorUrl.set(effectiveThumbnailUrl())" />
+        } @else {
+        <span class="cover-error" role="status">Không tải được ảnh bìa</span>
+        }
+      }
+      <app-admin-button
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        [disabled]="isLoading() || isSaving() || !canEditArticleContent()"
+        (clicked)="openCoverPicker()"
+      >
+        <svg lucideImage aria-hidden="true"></svg>
+        <span>{{ effectiveThumbnailUrl() ? 'Đổi ảnh bìa' : 'Chọn ảnh bìa' }}</span>
+      </app-admin-button>
+    </div>
   </div>
 </app-admin-sub-header>
 

@@ -58,13 +58,20 @@
       <span>Từ Kho</span>
     </app-admin-button>
 
-    <app-admin-button title="Mở danh sách bài đang cộng tác" (clicked)="openMyCollaborations()">
+    <app-admin-button
+      title="Mở danh sách bài đang cộng tác"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openMyCollaborations()"
+    >
       <svg lucideUsers aria-hidden="true"></svg>
       <span>Cộng tác</span>
     </app-admin-button>
 
     <app-admin-button
       title="Soạn bài viết mới"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
       (clicked)="navigateToCreate()"
     >
       <svg lucidePlus aria-hidden="true"></svg>
