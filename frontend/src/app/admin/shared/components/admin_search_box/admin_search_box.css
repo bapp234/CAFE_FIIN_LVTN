@@ -64,3 +64,26 @@
     right: 1.3rem;
   }
 }
+@media (max-width: 768px) {
+  :host {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 10rem;
+  }
+
+  .search-box,
+  .search-input {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .search-input {
+    min-height: 44px;
+    padding-left: 0.75rem;
+    font-size: 1rem;
+  }
+
+  .search-input:focus {
+    transform: none;
+  }
+}

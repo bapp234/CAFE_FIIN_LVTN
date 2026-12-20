@@ -114,3 +114,47 @@
   color: var(--color-nau-dam, #3c2619);
   margin: 0 0.15rem;
 }
+
+@media (max-width: 768px) {
+  .admin-sub-header.is-card,
+  .admin-sub-header.is-stripe {
+    padding: 0.5rem;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+  }
+
+  .stripe-left,
+  .stripe-right,
+  :host ::ng-deep [start],
+  :host ::ng-deep [left],
+  :host ::ng-deep [end],
+  :host ::ng-deep [right],
+  :host ::ng-deep .stripe-left,
+  :host ::ng-deep .stripe-right {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    flex-shrink: 1;
+    gap: 0.5rem;
+  }
+
+  .stripe-left,
+  .stripe-right {
+    flex-basis: 100%;
+  }
+
+  :host ::ng-deep app-admin-combo-box,
+  :host ::ng-deep app-admin-search-box {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 10rem;
+  }
+
+  :host ::ng-deep .system-time-tag,
+  :host ::ng-deep .count-badge {
+    max-width: 100%;
+    white-space: normal;
+    flex-wrap: wrap;
+    overflow-wrap: anywhere;
+  }
+}

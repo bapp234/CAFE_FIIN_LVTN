@@ -60,3 +60,23 @@
 .tab-label {
   line-height: 1;
 }
+
+@media (max-width: 768px) {
+  .tabs {
+    flex-wrap: nowrap;
+    gap: 0;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+
+  .tab {
+    flex: 1 0 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 0.375rem;
+    padding: 0.5rem 0.25rem;
+    font-size: 0.75rem;
+  }
+}

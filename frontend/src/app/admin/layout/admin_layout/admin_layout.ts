@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, effect, inject, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { AdminSidebarComponent } from '../admin_sidebar/admin_sidebar';
 import { AdminTopbarComponent } from '../admin_topbar/admin_topbar';
 import { AdminNav } from '../../core/admin_nav';
@@ -19,6 +20,7 @@ export class AdminLayout {
   private readonly session = inject(AdminSession);
   private readonly nav = inject(AdminNav);
   private readonly branchService = inject(AdminBranchService);
+  private readonly router = inject(Router);
 
   protected readonly modules = this.session.allowedModules;
   protected readonly user = this.session.user;
@@ -29,6 +31,10 @@ export class AdminLayout {
   protected readonly isMenuOpen = signal(false);
 
   constructor() {
+    this.router.events.pipe(takeUntilDestroyed()).subscribe((event) => {
+      if (event instanceof NavigationEnd) this.closeMenu();
+    });
+
     effect(() => {
       if (!this.activeModule()) {
         this.isMenuOpen.set(false);

@@ -1,3 +1,5 @@
+@reference "../../../../../styles.css";
+
 /* ==========================================================================
    ADMIN GRID TABLE - bảng dữ liệu dùng chung cho toàn bộ trang admin
    Giao diện nền trắng, kẻ ngang mảnh, tiêu đề dính khi cuộn.
@@ -713,4 +715,45 @@
   border-top-color: var(--color-xanh-dam, #2f5d58);
   border-radius: 50%;
   animation: gt-spin 0.7s linear infinite;
+}
+
+@media (max-width: 768px) {
+  :host,
+  .gt-card,
+  .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .gt-viewport {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Frozen columns otherwise cover the scrollable cells on narrow screens. */
+  .gt-th.is-frozen,
+  .gt-td.is-frozen,
+  .gt-th.is-frozen-right,
+  .gt-td.is-frozen-right {
+    left: auto !important;
+    right: auto !important;
+  }
+
+  .gt-filter-footer,
+  .gt-end-content,
+  .gt-loading-more-box {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .gt-filter-popover {
+    max-width: calc(100vw - 16px);
+    max-height: calc(100dvh - 144px - env(safe-area-inset-bottom));
+  }
+
+  .gt-filter-list {
+    min-height: 0;
+    -webkit-overflow-scrolling: touch;
+  }
 }

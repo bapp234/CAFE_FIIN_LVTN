@@ -1,4 +1,4 @@
-<div class="admin-shell">
+<div class="admin-shell" [class.has-mobile-tabs]="!isStaffPortal() && modules().length > 0">
   <app-admin-toast />
   <app-admin-topbar
     [modules]="isStaffPortal() ? [] : modules()"

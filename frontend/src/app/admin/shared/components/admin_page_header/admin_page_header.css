@@ -156,3 +156,61 @@
     justify-content: space-between;
   }
 }
+
+@media (max-width: 768px) {
+  :host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .page-header {
+    gap: 0.5rem;
+    margin-bottom: 1rem;
+    overflow-wrap: anywhere;
+  }
+
+  .header-main {
+    flex-direction: column;
+    align-items: stretch;
+    flex-wrap: wrap;
+    gap: 0.625rem;
+  }
+
+  .title-group,
+  .breadcrumb-item,
+  .controls-group,
+  .action-slot,
+  .branch-selector-wrap,
+  .branch-select {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .page-title {
+    font-size: 1.25rem;
+  }
+
+  .controls-group,
+  .action-slot {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .branch-selector-wrap {
+    flex: 1 1 12rem;
+    min-height: 44px;
+  }
+
+  .branch-select {
+    width: 100%;
+    font-size: 1rem;
+  }
+
+  :host ::ng-deep [actions] {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

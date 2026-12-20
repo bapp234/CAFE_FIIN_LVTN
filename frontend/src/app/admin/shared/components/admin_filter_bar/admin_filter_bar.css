@@ -129,3 +129,46 @@
     flex: initial;
   }
 }
+
+@media (max-width: 768px) {
+  :host {
+    display: block;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .filter-bar {
+    padding: 0.625rem;
+    gap: 0.5rem;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filter-bar,
+  .filter-left,
+  .filter-right,
+  .custom-filters {
+    flex-wrap: wrap;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .search-input-wrap {
+    flex: 1 1 12rem;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .search-input {
+    min-width: 0;
+    min-height: 44px;
+    font-size: 1rem;
+  }
+
+  :host ::ng-deep .custom-filters > * {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+  }
+}

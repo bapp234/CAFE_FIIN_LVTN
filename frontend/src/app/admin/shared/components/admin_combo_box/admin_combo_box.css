@@ -1,3 +1,5 @@
+@reference "../../../../../styles.css";
+
 /* ==========================================================================
    ADMIN COMBO BOX - dùng chung cho toàn bộ trang admin
    Đồng bộ phong cách Cafe Saigon Vintage (cùng chiều cao 2rem với toolbar)
@@ -250,4 +252,46 @@
     width: 0.8125rem;
     height: 0.8125rem;
     flex-shrink: 0;
+}
+@media (max-width: 768px) {
+  :host {
+    min-width: 0;
+    max-width: 100%;
+    flex: 1 1 10rem;
+  }
+
+  .combo,
+  .combo-trigger,
+  .combo-search,
+  .combo-add-input {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .combo-trigger,
+  .combo-option,
+  .combo-search {
+    min-height: 44px;
+  }
+
+  .combo-search,
+  .combo-add-input {
+    font-size: 1rem;
+  }
+
+  .combo-panel {
+    min-width: 0 !important;
+    max-width: calc(100vw - 16px);
+    box-sizing: border-box;
+  }
+
+  .combo-list {
+    -webkit-overflow-scrolling: touch;
+    overscroll-behavior: contain;
+  }
+
+  .combo-add-form {
+    flex-wrap: wrap;
+  }
 }
