@@ -9,10 +9,14 @@
     display: block;
     width: 100%;
     min-width: 0;
+    align-self: stretch;
+    box-sizing: border-box;
     font-family: var(--font-ui);
   }
 
   .mcl-list {
+    width: 100%;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 0.65rem;
@@ -38,6 +42,9 @@
 
   /* Hệ class chuẩn tái sử dụng cho mọi màn hình dùng app-admin-mobile-card-list */
   :host ::ng-deep .mcl-card {
+    width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     display: flex;
     flex-direction: column;
     gap: 0.5rem;

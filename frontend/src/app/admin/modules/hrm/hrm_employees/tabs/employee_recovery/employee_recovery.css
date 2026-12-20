@@ -130,6 +130,8 @@
 
 @media (max-width: 768px) {
   :host {
+    width: 100%;
+    align-items: stretch;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
@@ -165,7 +167,7 @@
   }
 
   :host > app-admin-mobile-card-list {
-    display: flex;
+    display: block;
   }
 
   .mcl-desc,

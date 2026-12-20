@@ -20,6 +20,8 @@ import {
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -50,6 +52,8 @@ interface EditableContractTypeRow extends ContractType {
     LucideTrash2,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
+    AdminModal,
     AdminGridTableComponent,
   ],
 })
@@ -61,6 +65,11 @@ export class ContractSettingsTab implements OnInit {
   readonly isLoading = signal(false);
   readonly isSavingAll = signal(false);
   readonly rowsState = signal<EditableContractTypeRow[]>([]);
+  readonly mobileEditKey = signal<string | null>(null);
+  readonly mobileEditRow = computed<GridRow | null>(() => {
+    const row = this.rowsState().find((item) => item._rowKey === this.mobileEditKey());
+    return row ? { ...row, _raw: row } : null;
+  });
 
   private readonly tplCode = viewChild<TemplateRef<unknown>>('tplCode');
   private readonly tplName = viewChild<TemplateRef<unknown>>('tplName');
@@ -124,9 +133,11 @@ export class ContractSettingsTab implements OnInit {
   }
 
   loadTypes(): void {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     this.contractApi.getContractTypes().subscribe({
       next: (list) => {
+        this.mobileEditKey.set(null);
         this.rowsState.set(
           list.map((t) => ({
             ...t,
@@ -144,7 +155,7 @@ export class ContractSettingsTab implements OnInit {
     });
   }
 
-  addInlineRow(): void {
+  addInlineRow(openMobile = false): void {
     const newRow: EditableContractTypeRow = {
       contractTypeId: 0,
       contractCode: '',
@@ -160,6 +171,7 @@ export class ContractSettingsTab implements OnInit {
       _isNew: true,
     };
     this.rowsState.update((list) => [newRow, ...list]);
+    if (openMobile) this.mobileEditKey.set(newRow._rowKey);
   }
 
   patchCell(row: GridRow, field: keyof ContractType, value: unknown): void {

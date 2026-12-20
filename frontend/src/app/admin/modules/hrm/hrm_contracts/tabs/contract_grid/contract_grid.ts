@@ -29,6 +29,8 @@ import { AdminBranchService } from '../../../../../shared/services/admin_branch_
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminStatusBadge } from '../../../../../shared/components/admin_status_badge/admin_status_badge';
 import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
@@ -90,6 +92,8 @@ import {
     LucideX,
     AdminDrawer,
     AdminModal,
+    AdminMobileCardListComponent,
+    AdminStatusBadge,
     AdminFormField,
     AdminSearchBoxComponent,
     AdminButtonComponent,
@@ -117,6 +121,46 @@ export class ContractGridTab implements OnInit {
   readonly selectedTypeFilter = signal<string>('all');
   readonly selectedStatusFilter = signal<string>('all');
   readonly expiringDaysFilter = signal<string>('30');
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftEmployeeFilter = signal('all');
+  readonly draftTypeFilter = signal('all');
+  readonly draftStatusFilter = signal('all');
+  readonly draftExpiringDaysFilter = signal('30');
+  readonly activeMobileFilterCount = computed(() =>
+    Number(this.selectedEmployeeFilter() !== 'all') +
+    Number(this.selectedTypeFilter() !== 'all') +
+    Number(this.tabMode() === 'expiring'
+      ? this.expiringDaysFilter() !== '30'
+      : this.selectedStatusFilter() !== 'all')
+  );
+  readonly statusBadges = buildContractGridColumns('current', false)
+    .find((column) => column.key === 'status')!.badgeMap!;
+
+  openMobileFilter(): void {
+    this.draftEmployeeFilter.set(this.selectedEmployeeFilter());
+    this.draftTypeFilter.set(this.selectedTypeFilter());
+    this.draftStatusFilter.set(this.selectedStatusFilter());
+    this.draftExpiringDaysFilter.set(this.expiringDaysFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  resetMobileFilter(): void {
+    this.draftEmployeeFilter.set('all');
+    this.draftTypeFilter.set('all');
+    this.draftStatusFilter.set('all');
+    this.draftExpiringDaysFilter.set('30');
+  }
+
+  applyMobileFilter(): void {
+    this.selectedEmployeeFilter.set(this.draftEmployeeFilter());
+    this.selectedTypeFilter.set(this.draftTypeFilter());
+    if (this.tabMode() === 'expiring') {
+      this.expiringDaysFilter.set(this.draftExpiringDaysFilter());
+    } else {
+      this.selectedStatusFilter.set(this.draftStatusFilter());
+    }
+    this.isMobileFilterOpen.set(false);
+  }
 
   readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
@@ -270,13 +314,19 @@ export class ContractGridTab implements OnInit {
   }
 
   refresh(): void {
+    if (this.isLoading()) return;
+    const filtersChanged = !!this.searchQuery() || this.selectedEmployeeFilter() !== 'all' ||
+      this.selectedTypeFilter() !== 'all' || this.selectedStatusFilter() !== 'all';
     this.searchQuery.set('');
     this.selectedEmployeeFilter.set('all');
     this.selectedTypeFilter.set('all');
     this.selectedStatusFilter.set('all');
     this.draftEdits.set({});
-    this.loadContracts();
-    this.loadSummary();
+    // Filter changes already trigger the loading effect.
+    if (!filtersChanged) {
+      this.loadContracts();
+      this.loadSummary();
+    }
     this.toastService.success('Đã làm mới danh sách hợp đồng.');
   }
 

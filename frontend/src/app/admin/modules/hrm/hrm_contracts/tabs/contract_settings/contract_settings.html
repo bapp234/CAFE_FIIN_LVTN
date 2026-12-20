@@ -9,8 +9,8 @@
       />
     </div>
 
-    <app-admin-button title="Tải lại danh mục loại hợp đồng" (clicked)="loadTypes()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button class="refresh-button" [class.is-loading]="isLoading()" title="Tải lại danh mục loại hợp đồng" ariaLabel="Tải lại danh mục loại hợp đồng" [disabled]="isLoading()" (clicked)="loadTypes()">
+      <svg lucideRotateCcw [class.is-spinning]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
 
@@ -19,13 +19,18 @@
 
   <div class="stripe-right">
     <app-admin-button
+      class="desktop-create"
       title="Thêm dòng loại hợp đồng mới ngay trên bảng"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="addInlineRow()"
     >
       <svg lucidePlus aria-hidden="true"></svg>
       <span>Thêm dòng mới</span>
+    </app-admin-button>
+    <app-admin-button class="mobile-create" bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="addInlineRow(true)">
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Thêm loại hợp đồng</span>
     </app-admin-button>
   </div>
 </div>
@@ -137,4 +142,49 @@
       </div>
     </ng-template>
   </app-admin-grid-table>
+  <app-admin-mobile-card-list [items]="gridRows()" trackKey="_rowKey" [loading]="isLoading()"
+    ariaLabel="Danh mục loại hợp đồng" emptyTitle="Chưa có loại hợp đồng nào" emptyDescription="Nhấn Thêm loại hợp đồng để tạo mới."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-editing]="row['_dirty']">
+        <div class="mcl-head">
+          <h3 class="mcl-title">{{ row['contractName'] || 'Loại hợp đồng mới' }}</h3>
+          <span class="mcl-code">{{ row['contractCode'] || 'Chưa có mã' }}</span>
+        </div>
+        <div class="mcl-meta">
+          <span class="mcl-pill">{{ row['standardHourlyRate'] | number }} ₫/giờ</span>
+          <span class="mcl-pill">Phụ cấp: {{ row['allowance'] | number }} ₫</span>
+          <span class="mcl-pill">Tỷ lệ: {{ row['salaryPercentage'] }}%</span>
+          <span class="mcl-pill">{{ row['durationMonths'] ? row['durationMonths'] + ' tháng' : 'Không thời hạn' }}</span>
+          <span class="mcl-pill" [class.is-active]="row['isActive']">{{ row['isActive'] ? 'Đang áp dụng' : 'Ngừng áp dụng' }}</span>
+        </div>
+        <div class="mcl-foot">
+          <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="mobileEditKey.set(row['_rowKey'])">Sửa / Chi tiết</app-admin-button>
+          <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal class="mobile-editor-modal" [isOpen]="!!mobileEditRow()" title="Thiết lập loại hợp đồng"
+  mode="form" [mobileBottomSheet]="true" [hideFooter]="true" (cancel)="mobileEditKey.set(null)"
+>
+  @if (mobileEditRow(); as row) {
+    <div class="mobile-edit-fields">
+      @for (column of columns; track column.key) {
+        <label>
+          <span>{{ column.label }}</span>
+          <ng-container [ngTemplateOutlet]="cellTemplates()[column.key]"
+            [ngTemplateOutletContext]="{ $implicit: row[column.key], row: row }" />
+        </label>
+      }
+    </div>
+  }
+  <div modalFooter class="mobile-edit-footer">
+    <app-admin-button (clicked)="mobileEditKey.set(null)">Đóng</app-admin-button>
+    @if (mobileEditRow(); as row) {
+      <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="!row['_dirty'] || isLoading()" (clicked)="saveRow(row)">Lưu</app-admin-button>
+    }
+  </div>
+</app-admin-modal>

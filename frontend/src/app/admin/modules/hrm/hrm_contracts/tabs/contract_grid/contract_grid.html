@@ -25,6 +25,9 @@
       <app-admin-search-box
         placeholder="Tìm mã HĐ, mã NV, họ tên, chức vụ..."
         ariaLabel="Tìm kiếm hợp đồng"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (filterClick)="openMobileFilter()"
         (searched)="searchQuery.set($event)"
       />
     </div>
@@ -62,8 +65,8 @@
       />
     }
 
-    <app-admin-button title="Làm mới danh sách hợp đồng" (clicked)="refresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button class="refresh-button" [class.is-loading]="isLoading()" title="Làm mới danh sách hợp đồng" ariaLabel="Làm mới danh sách hợp đồng" [disabled]="isLoading()" (clicked)="refresh()">
+      <svg lucideRotateCcw [class.is-spinning]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -84,7 +87,7 @@
     @if (canProposeChange()) {
       <app-admin-button
         title="Ký hợp đồng lao động mới"
-        bgColor="var(--color-nau-dat)"
+        bgColor="var(--color-do)"
         textColor="var(--color-trang)"
         (clicked)="openCreateDrawer()"
       >
@@ -168,7 +171,70 @@
       </div>
     </ng-template>
   </app-admin-grid-table>
+  <app-admin-mobile-card-list
+    [items]="gridRows()" trackKey="contractId" [loading]="isLoading()"
+    ariaLabel="Danh sách hợp đồng lao động" emptyTitle="Không có hợp đồng phù hợp"
+    emptyDescription="Thử đổi bộ lọc hoặc ký hợp đồng mới."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-editing]="row['_dirty']">
+        <div class="mcl-head">
+          <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+          <span class="mcl-code" [title]="row['contractCode'] + ' / ' + row['employeeCode']">{{ row['contractCode'] }} / {{ row['employeeCode'] }}</span>
+        </div>
+        <div class="mcl-meta">
+          <span class="mcl-pill">{{ row['contractName'] }}</span>
+          <app-admin-status-badge
+            [label]="statusBadges[row['status']]?.label || row['status']"
+            [variant]="statusBadges[row['status']]?.variant || 'neutral'" size="sm"
+          />
+          <span class="mcl-pill">{{ row['startDate'] | date:'dd/MM/yyyy' }} – {{ row['endDateText'] }}</span>
+          <span class="mcl-pill">{{ row['hourlyRate'] | number }} ₫/giờ</span>
+          <span class="mcl-pill">Phụ cấp: {{ row['allowance'] | number }} ₫</span>
+          @if (tabMode() === 'expiring') {
+            <span class="mcl-pill">{{ row['daysLeftText'] }}</span>
+          }
+        </div>
+        <p class="mcl-desc">{{ row['position'] }} · {{ row['branchName'] }} · {{ row['actionLabel'] }}</p>
+        @if (tabMode() === 'history') {
+          <p class="mcl-desc">{{ row['approvalTrace'] }} · {{ row['note'] }}</p>
+        }
+        @if (isInlineEditableTab() && row['status'] === 'active') {
+          <label class="mobile-type-field">
+            Loại hợp đồng
+            <ng-container [ngTemplateOutlet]="tplContractType" [ngTemplateOutletContext]="{ $implicit: row['contractName'], row: row }" />
+          </label>
+        }
+        <div class="mcl-foot">
+          <ng-container [ngTemplateOutlet]="actions" [ngTemplateOutletContext]="{ $implicit: row }" />
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal
+  class="mobile-filter-modal" [isOpen]="isMobileFilterOpen()" title="Bộ lọc hợp đồng"
+  mode="form" [mobileBottomSheet]="true" [hideFooter]="true" (cancel)="isMobileFilterOpen.set(false)"
+>
+  <div class="mobile-filter-fields">
+    <app-admin-combo-box ariaLabel="Nhân sự" [options]="employeeFilterOptions()" [value]="draftEmployeeFilter()"
+      placeholder="Tất cả nhân sự" searchPlaceholder="Tìm mã NV, họ tên..." (valueChange)="draftEmployeeFilter.set($event)" />
+    <app-admin-combo-box ariaLabel="Loại hợp đồng" [options]="contractTypeFilterOptions()" [value]="draftTypeFilter()"
+      placeholder="Tất cả loại HĐ" (valueChange)="draftTypeFilter.set($event)" />
+    @if (tabMode() === 'expiring') {
+      <app-admin-combo-box ariaLabel="Thời hạn còn lại" [options]="expiringDaysOptions" [value]="draftExpiringDaysFilter()"
+        (valueChange)="draftExpiringDaysFilter.set($event)" />
+    } @else {
+      <app-admin-combo-box ariaLabel="Trạng thái hợp đồng" [options]="statusOptions" [value]="draftStatusFilter()"
+        (valueChange)="draftStatusFilter.set($event)" />
+    }
+  </div>
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilter()">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- DRAWER CHỈ DÙNG ĐỂ KÝ HỢP ĐỒNG MỚI -->
 <app-admin-drawer
