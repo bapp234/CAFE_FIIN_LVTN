@@ -7,8 +7,8 @@
         (searched)="onSearchChange($event)"
       />
     </div>
-    <app-admin-button title="Làm mới dữ liệu" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới dữ liệu" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -36,12 +36,70 @@
     (rowClick)="onGridRowClick($event)"
   />
 
+  <app-admin-mobile-card-list
+    [items]="tableRows()"
+    trackKey="employeeId"
+    [loading]="isLoading()"
+    loadingText="Đang tải dữ liệu phân quyền..."
+    emptyTitle="Chưa có nhân viên nào"
+    emptyDescription="Thử thay đổi từ khóa tìm kiếm."
+    ariaLabel="Danh sách phân quyền nhân sự trên điện thoại"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="selectedEmployeeIds().includes(row['employeeId'])">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="selectedEmployeeIds().includes(row['employeeId'])"
+              [ariaLabel]="'Chọn nhân sự ' + row['fullName']"
+              (checkedChange)="onGridRowClick(row)"
+            />
+            <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+          </div>
+          <code class="mcl-code">{{ row['employeeCode'] }}</code>
+        </div>
+        <p class="mcl-desc">{{ row['position'] }}</p>
+        <div class="mcl-meta">
+          <span class="mcl-pill">{{ row['branchName'] }}</span>
+          <span class="mcl-pill">{{ row['overrideSummary'] }}</span>
+        </div>
+        <label class="mcl-approval">
+          <span>Cấp duyệt</span>
+          <select
+            [value]="row['approvalLevel']"
+            [disabled]="updatingEmployeeIds()[row['employeeId']]"
+            (change)="onApprovalLevelChange(row['_raw'], $event)"
+          >
+            @for (opt of rowApprovalOptions; track opt.value) {
+              <option [value]="opt.value" [selected]="opt.value === row['approvalLevel']">{{ opt.label }}</option>
+            }
+          </select>
+          @if (updatingEmployeeIds()[row['employeeId']]) {
+            <span role="status">Đang lưu...</span>
+          }
+        </label>
+        <div class="mcl-foot">
+          <div class="mcl-meta">
+            <span class="mcl-pill">{{ row['primaryRoleName'] }}</span>
+          </div>
+          <div class="mcl-actions">
+            <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="openRoleModal(row['_raw'])">
+              <svg lucideShieldCheck aria-hidden="true"></svg>
+              <span>Phân quyền</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar
     [visible]="selectedEmployeeIds().length > 0"
     [selectedCount]="selectedEmployeeIds().length"
     [totalCount]="filteredEmployees().length"
     [showEdit]="true"
     editLabel="Phân quyền"
+    clearLabel="Bỏ chọn"
     [showApply]="false"
     ariaLabel="Thanh thao tác phân quyền nhân sự"
     (selectAll)="selectAll()"
@@ -246,7 +304,7 @@
             <span>Hủy</span>
           </app-admin-button>
           <app-admin-button
-            bgColor="var(--color-do)"
+            bgColor="var(--color-xanh-dam)"
             textColor="var(--color-trang)"
             [disabled]="isSavingRoles() || isModalLoading()"
             (clicked)="saveEmployeeAccess()"

@@ -1,6 +1,17 @@
 <div class="sub-header-stripe">
   <span class="count-badge">Yêu cầu: {{ items().length }}</span>
-  <app-admin-button (clicked)="loadList()" [disabled]="isLoading()">Tải lại</app-admin-button>
+  <div class="mobile-toolbar">
+    <app-admin-search-box
+      placeholder="Tìm nhân sự, email..."
+      ariaLabel="Tìm yêu cầu khôi phục mật khẩu"
+      (searched)="searchQuery.set($event)"
+    />
+    <app-admin-button title="Làm mới dữ liệu" (clicked)="loadList()" [disabled]="isLoading()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+  <app-admin-button class="desktop-refresh" (clicked)="loadList()" [disabled]="isLoading()">Tải lại</app-admin-button>
 </div>
 
 <div class="table-wrap">
@@ -59,6 +70,51 @@
     </tbody>
   </table>
 </div>
+
+<app-admin-mobile-card-list
+  [items]="filteredItems()"
+  trackKey="recoveryId"
+  [loading]="isLoading()"
+  loadingText="Đang tải yêu cầu khôi phục mật khẩu..."
+  emptyTitle="Không có yêu cầu khôi phục mật khẩu nào."
+  ariaLabel="Danh sách khôi phục mật khẩu trên điện thoại"
+>
+  <ng-template #card let-item>
+    <article class="mcl-card">
+      <div class="mcl-head">
+        <div class="mcl-head-left">
+          <h3 class="mcl-title">{{ item.fullName }}</h3>
+        </div>
+        <code class="mcl-code">{{ item.employeeCode || item.username }}</code>
+      </div>
+      <p class="mcl-desc">{{ item.username }} · {{ item.email || '—' }}</p>
+      @if (item.reason) {
+        <p class="mcl-desc">{{ item.reason }}</p>
+      }
+      <div class="mcl-meta">
+        <span class="mcl-pill">{{ item.branchName }}</span>
+        <span class="mcl-pill">{{ item.createdAt | date: 'dd/MM HH:mm' }}</span>
+      </div>
+      <div class="mcl-foot">
+        <div class="mcl-meta">
+          <span class="mcl-pill" [class.is-active]="item.status !== 'PendingApproval'">
+            {{ item.status === 'PendingApproval' ? 'Chờ duyệt' : 'Đã gửi email' }}
+          </span>
+        </div>
+        <div class="mcl-actions">
+          @if (item.status === 'PendingApproval') {
+            <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="approve(item)">
+              Duyệt &amp; Gửi Email
+            </app-admin-button>
+            <app-admin-button (clicked)="reject(item)">Từ chối</app-admin-button>
+          } @else {
+            <span class="cell-sub">Đang chờ đổi MK</span>
+          }
+        </div>
+      </div>
+    </article>
+  </ng-template>
+</app-admin-mobile-card-list>
 
 @if (devLinkModal(); as issued) {
   <app-admin-modal

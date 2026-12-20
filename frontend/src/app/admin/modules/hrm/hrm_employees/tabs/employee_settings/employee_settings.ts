@@ -20,6 +20,7 @@ import {
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
@@ -72,6 +73,7 @@ export { ROW_APPROVAL_LEVEL_OPTIONS } from './employee_settings_helpers';
     AdminSearchBoxComponent,
     AdminSelectionBarComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
   ],
 })
 export class EmployeeSettings {

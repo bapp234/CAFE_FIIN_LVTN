@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
+import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import {
   AdminAuthService,
@@ -7,6 +8,8 @@ import {
   PendingRecoveryItem,
 } from '../../../../../core/admin_auth_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 
@@ -16,13 +19,21 @@ import { AdminToastService } from '../../../../../shared/services/admin_toast_se
   styleUrl: './employee_recovery.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, AdminButtonComponent, AdminModal],
+  imports: [CommonModule, AdminButtonComponent, AdminModal, AdminMobileCardListComponent, AdminSearchBoxComponent, LucideRotateCcw],
 })
 export class EmployeeRecoveryTab implements OnInit {
   private readonly authService = inject(AdminAuthService);
   private readonly toast = inject(AdminToastService);
 
   readonly items = signal<PendingRecoveryItem[]>([]);
+  readonly searchQuery = signal('');
+  readonly filteredItems = computed(() => {
+    const query = this.searchQuery().trim().toLocaleLowerCase('vi');
+    return this.items().filter(item =>
+      [item.fullName, item.username, item.employeeCode, item.email, item.branchName, item.reason]
+        .some(value => (value ?? '').toLocaleLowerCase('vi').includes(query)),
+    );
+  });
   readonly isLoading = signal(false);
   readonly devLinkModal = signal<(ApproveRecoveryResult & { staffName: string }) | null>(null);
 
