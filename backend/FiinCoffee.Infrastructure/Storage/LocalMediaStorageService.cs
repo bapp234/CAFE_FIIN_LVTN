@@ -14,6 +14,11 @@ public class LocalMediaStorageService : IMediaStorageService
         "cms", "articles", "banners", "about", "hero", "products", "payments"
     };
 
+    private static readonly HashSet<string> CmsManagedFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cms", "articles", "banners", "about", "hero"
+    };
+
     private readonly string _basePublicAssetsPath;
 
     public LocalMediaStorageService()
@@ -80,13 +85,13 @@ public class LocalMediaStorageService : IMediaStorageService
 
         var foldersToScan = new List<string>();
         var requested = Path.GetFileName(subFolder?.Trim() ?? string.Empty).ToLowerInvariant();
-        if (!string.IsNullOrEmpty(requested) && requested != "all" && AllowedSubFolders.Contains(requested))
+        if (!string.IsNullOrEmpty(requested) && requested != "all" && CmsManagedFolders.Contains(requested))
         {
             foldersToScan.Add(requested);
         }
         else
         {
-            foldersToScan.AddRange(AllowedSubFolders);
+            foldersToScan.AddRange(CmsManagedFolders);
         }
 
         var rootFullPath = Path.GetFullPath(_basePublicAssetsPath);

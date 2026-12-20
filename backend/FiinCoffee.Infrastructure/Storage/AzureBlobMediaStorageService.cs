@@ -23,6 +23,11 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
         "cms", "articles", "banners", "about", "hero", "products", "payments"
     };
 
+    private static readonly HashSet<string> CmsManagedFolders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "cms", "articles", "banners", "about", "hero"
+    };
+
     private readonly BlobContainerClient _containerClient;
 
     public AzureBlobMediaStorageService(IConfiguration configuration)
@@ -98,10 +103,8 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
         var requested = Path.GetFileName(subFolder?.Trim() ?? string.Empty).ToLowerInvariant();
         var hasSpecificFolder = !string.IsNullOrEmpty(requested)
             && requested != "all"
-            && AllowedSubFolders.Contains(requested);
-        // Ảnh sản phẩm seed có thể nằm ở root container (không có prefix thư mục),
-        // nên khi lọc "products" hoặc "all" sẽ quét toàn bộ container rồi lọc theo folder chuẩn.
-        string? prefix = hasSpecificFolder && requested != "products"
+            && CmsManagedFolders.Contains(requested);
+        string? prefix = hasSpecificFolder
             ? $"{requested}/"
             : null;
 
@@ -115,15 +118,15 @@ public sealed class AzureBlobMediaStorageService : IMediaStorageService
             cancellationToken: cancellationToken))
         {
             var parts = blob.Name.Split('/', 2, StringSplitOptions.RemoveEmptyEntries);
-            if (parts.Length == 0)
+            if (parts.Length != 2)
             {
                 continue;
             }
 
-            var folder = parts.Length == 2 ? parts[0].ToLowerInvariant() : "products";
-            var fileName = Path.GetFileName(parts.Length == 2 ? parts[1] : parts[0]);
+            var folder = parts[0].ToLowerInvariant();
+            var fileName = Path.GetFileName(parts[1]);
             var ext = Path.GetExtension(fileName);
-            if (!AllowedSubFolders.Contains(folder) || !AllowedExtensions.Contains(ext))
+            if (!CmsManagedFolders.Contains(folder) || !AllowedExtensions.Contains(ext))
             {
                 continue;
             }

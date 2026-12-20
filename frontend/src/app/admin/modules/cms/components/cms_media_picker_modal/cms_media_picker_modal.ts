@@ -51,7 +51,6 @@ export class CmsMediaPickerModalComponent {
 
   readonly folderOptions: ComboOption[] = [
     { value: 'all', label: 'Tất cả thư mục' },
-    { value: 'products', label: 'Sản phẩm' },
     { value: 'articles', label: 'Bài viết' },
     { value: 'banners', label: 'Banner quảng bá' },
     { value: 'hero', label: 'Hero & Đầu trang' },

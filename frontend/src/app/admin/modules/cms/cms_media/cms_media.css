@@ -410,3 +410,22 @@
   font-size: 0.75rem;
   color: var(--color-nau-xam);
 }
+
+.upload-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  margin-top: 0.75rem;
+}
+
+.upload-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.upload-label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}

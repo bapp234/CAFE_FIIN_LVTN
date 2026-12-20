@@ -54,30 +54,14 @@
         <b>{{ items().length }}</b> tệp · <b>{{ totalSizeLabel() }}</b>
       </span>
 
-      <app-admin-combo-box
-        [options]="standardFolderOptions"
-        [value]="uploadFolder()"
-        width="10.5rem"
-        ariaLabel="Thư mục lưu khi tải ảnh lên"
-        (valueChange)="uploadFolder.set($event)"
-      />
-
-      <input
-        #fileInput
-        type="file"
-        accept="image/*"
-        multiple
-        style="display: none"
-        (change)="onFilesSelected($event)"
-      />
       <app-admin-button
         bgColor="var(--color-do)"
         textColor="var(--color-trang)"
         [disabled]="isUploading()"
-        (clicked)="fileInput.click()"
+        (clicked)="openUploadModal()"
       >
         <svg lucideUpload aria-hidden="true"></svg>
-        <span>{{ isUploading() ? 'Đang tải...' : 'Tải ảnh lên' }}</span>
+        <span>Tải ảnh lên</span>
       </app-admin-button>
     </div>
   </app-admin-sub-header>
@@ -310,5 +294,57 @@
         <span class="delete-item-meta">Thư mục: {{ item.folder }} · {{ formatSize(item.sizeBytes) }}</span>
       </div>
     }
+  </div>
+</app-admin-modal>
+
+<!-- MODAL TẢI ẢNH LÊN CÓ CHỌN CHỈ MỤC CMS -->
+<app-admin-modal
+  [isOpen]="uploadModalOpen()"
+  title="Tải ảnh lên Kho Media CMS"
+  message="Chọn chỉ mục lưu trữ trước khi tải ảnh lên."
+  [confirmText]="isUploading() ? 'Đang tải...' : 'Tải ảnh lên'"
+  cancelText="Hủy"
+  [isLoading]="isUploading()"
+  (confirm)="confirmUpload()"
+  (cancel)="closeUploadModal()"
+>
+  <div class="upload-modal-body">
+    <div class="upload-field">
+      <span class="upload-label">Chỉ mục lưu trữ (CMS)</span>
+      <app-admin-combo-box
+        [options]="standardFolderOptions"
+        [value]="uploadFolder()"
+        width="100%"
+        ariaLabel="Chọn chỉ mục lưu trữ CMS"
+        (valueChange)="uploadFolder.set($event)"
+      />
+    </div>
+
+    <div class="upload-field">
+      <span class="upload-label">Tệp hình ảnh</span>
+      <input
+        #modalFileInput
+        type="file"
+        accept="image/*"
+        multiple
+        style="display: none"
+        (change)="onFilesSelected($event)"
+      />
+      <app-admin-button (clicked)="modalFileInput.click()">
+        <svg lucideUpload aria-hidden="true"></svg>
+        <span>{{ pendingUploadFiles().length > 0 ? 'Chọn lại tệp (' + pendingUploadFiles().length + ')' : 'Chọn tệp từ máy...' }}</span>
+      </app-admin-button>
+
+      @if (pendingUploadFiles().length > 0) {
+        <div class="delete-list-preview">
+          @for (f of pendingUploadFiles(); track f.name + f.size) {
+            <div class="delete-item-preview">
+              <b>{{ f.name }}</b>
+              <span class="delete-item-meta">{{ formatSize(f.size) }}</span>
+            </div>
+          }
+        </div>
+      }
+    </div>
   </div>
 </app-admin-modal>

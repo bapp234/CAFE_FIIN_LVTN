@@ -362,8 +362,14 @@ public class CmsAdminController : ControllerBase
             return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp ảnh để tải lên."));
         }
 
+        var normalizedFolder = (folder ?? "cms").Trim().ToLowerInvariant();
+        if (normalizedFolder is not ("cms" or "articles" or "banners" or "about" or "hero"))
+        {
+            normalizedFolder = "cms";
+        }
+
         await using var stream = file.OpenReadStream();
-        var relativeUrl = await mediaStorage.SaveImageAsync(stream, file.FileName, folder, cancellationToken);
+        var relativeUrl = await mediaStorage.SaveImageAsync(stream, file.FileName, normalizedFolder, cancellationToken);
         return Ok(ApiResponse<object>.Ok(new { url = relativeUrl }, "Tải ảnh lên thành công."));
     }
 
@@ -376,6 +382,12 @@ public class CmsAdminController : ControllerBase
         if (string.IsNullOrWhiteSpace(url))
         {
             return BadRequest(ApiResponse.Fail("Thiếu đường dẫn tệp ảnh cần xóa."));
+        }
+
+        if (url.Contains("/products/", StringComparison.OrdinalIgnoreCase)
+            || url.Contains("/payments/", StringComparison.OrdinalIgnoreCase))
+        {
+            return BadRequest(ApiResponse.Fail("Không thể xóa tài nguyên thuộc ERP/POS từ Kho Media CMS."));
         }
 
         var deleted = await mediaStorage.DeleteImageAsync(url, cancellationToken);
