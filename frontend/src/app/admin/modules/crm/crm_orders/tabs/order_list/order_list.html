@@ -4,12 +4,15 @@
       <app-admin-search-box
         placeholder="Tìm mã đơn, tên khách, SĐT..."
         ariaLabel="Tìm kiếm đơn hàng"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
-    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách đơn hàng" (clicked)="resetFiltersAndRefresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách đơn hàng" [disabled]="isLoading()" (clicked)="resetFiltersAndRefresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -53,4 +56,114 @@
     (sortChange)="onTableSortChange($event)"
     (scrolledToBottom)="loadMore()"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Lịch sử đơn hàng trên điện thoại"
+    [items]="rows()"
+    trackKey="orderId"
+    [loading]="isLoading()"
+    emptyTitle="Không tìm thấy đơn hàng nào"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['customerName'] || 'Khách lẻ' }}</span>
+          </div>
+          <span class="mcl-code">{{ row['orderCode'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill crm-order-pill" [attr.data-status]="row['orderStatus']">
+            {{ getOrderStatusLabel(row['orderStatus']) }}
+          </span>
+          <span class="mcl-pill crm-pay-pill" [attr.data-status]="row['paymentStatus']">
+            {{ getPaymentStatusLabel(row['paymentStatus']) }}
+          </span>
+          <span class="mcl-pill">{{ getOrderTypeLabel(row['orderType']) }}</span>
+          @if (row['phoneNumber']) {
+            <span class="mcl-pill">{{ row['phoneNumber'] }}</span>
+          }
+          @if (row['createdAt']) {
+            <span class="mcl-pill">{{ row['createdAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill crm-money-pill">{{ row['totalAmount'] | number }} đ</span>
+          @if (row['discountAmount'] > 0) {
+            <span class="mcl-pill">Giảm {{ row['discountAmount'] | number }} đ</span>
+          }
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  @if (hasMore() && rows().length > 0 && !isLoading()) {
+    <div class="crm-mobile-loadmore">
+      <app-admin-button [disabled]="loadingMore()" (clicked)="loadMore()">
+        <span>{{ loadingMore() ? 'Đang tải thêm...' : 'Tải thêm đơn hàng' }}</span>
+      </app-admin-button>
+    </div>
+  }
 </div>
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc đơn hàng"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="crm-filter-sheet">
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Kênh đặt</label>
+      <app-admin-combo-box
+        [options]="mobileOrderTypeOptions"
+        [value]="draftOrderTypeFilter()"
+        width="100%"
+        ariaLabel="Lọc kênh đặt"
+        (valueChange)="draftOrderTypeFilter.set($event)"
+      />
+    </div>
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Trạng thái đơn</label>
+      <app-admin-combo-box
+        [options]="mobileOrderStatusOptions"
+        [value]="draftOrderStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc trạng thái đơn"
+        (valueChange)="draftOrderStatusFilter.set($event)"
+      />
+    </div>
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Trạng thái thanh toán</label>
+      <app-admin-combo-box
+        [options]="mobilePaymentStatusOptions"
+        [value]="draftPaymentStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc trạng thái thanh toán"
+        (valueChange)="draftPaymentStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="crm-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

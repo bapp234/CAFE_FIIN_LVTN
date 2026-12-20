@@ -1,8 +1,12 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -26,10 +30,14 @@ interface ApiResponseDto<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     LucideDownload,
     LucideRotateCcw,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -124,6 +132,105 @@ export class OrderListTab implements OnInit {
     this.sortOrder() === 'oldest' ? 'asc' : 'desc',
   );
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftOrderTypeFilter = signal('');
+  readonly draftOrderStatusFilter = signal('');
+  readonly draftPaymentStatusFilter = signal('');
+
+  readonly mobileOrderTypeOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả kênh đặt' },
+    { value: 'InStore', label: 'Tại quầy' },
+    { value: 'TakeAway', label: 'Mang đi' },
+    { value: 'OnlinePickUp', label: 'Online lấy tại quán' },
+    { value: 'OnlineDelivery', label: 'Online giao hàng' },
+  ];
+
+  readonly mobileOrderStatusOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả trạng thái đơn' },
+    { value: 'Pending', label: 'Chờ xác nhận' },
+    { value: 'Confirmed', label: 'Đã xác nhận' },
+    { value: 'Processing', label: 'Đang pha chế' },
+    { value: 'Ready', label: 'Sẵn sàng' },
+    { value: 'Delivering', label: 'Đang giao' },
+    { value: 'Completed', label: 'Hoàn tất' },
+    { value: 'Cancelled', label: 'Đã hủy' },
+  ];
+
+  readonly mobilePaymentStatusOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả thanh toán' },
+    { value: 'Unpaid', label: 'Chưa thanh toán' },
+    { value: 'Paid', label: 'Đã thanh toán' },
+    { value: 'PartiallyRefunded', label: 'Hoàn một phần' },
+    { value: 'Refunded', label: 'Đã hoàn tiền' },
+  ];
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.orderTypeFilter()) count++;
+    if (this.orderStatusFilter()) count++;
+    if (this.paymentStatusFilter()) count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftOrderTypeFilter.set(this.orderTypeFilter());
+    this.draftOrderStatusFilter.set(this.orderStatusFilter());
+    this.draftPaymentStatusFilter.set(this.paymentStatusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftOrderTypeFilter.set('');
+    this.draftOrderStatusFilter.set('');
+    this.draftPaymentStatusFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.orderTypeFilter.set(this.draftOrderTypeFilter());
+    this.orderStatusFilter.set(this.draftOrderStatusFilter());
+    this.paymentStatusFilter.set(this.draftPaymentStatusFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
+  getOrderTypeLabel(v: unknown): string {
+    switch (String(v || '')) {
+      case 'InStore': return 'Tại quầy';
+      case 'TakeAway': return 'Mang đi';
+      case 'OnlinePickUp': return 'Online lấy tại quán';
+      case 'OnlineDelivery': return 'Online giao hàng';
+      default: return String(v || '—');
+    }
+  }
+
+  getOrderStatusLabel(v: unknown): string {
+    switch (String(v || '')) {
+      case 'Pending': return 'Chờ xác nhận';
+      case 'Confirmed': return 'Đã xác nhận';
+      case 'Processing': return 'Đang pha chế';
+      case 'Ready': return 'Sẵn sàng';
+      case 'Delivering': return 'Đang giao';
+      case 'Completed': return 'Hoàn tất';
+      case 'Cancelled': return 'Đã hủy';
+      default: return String(v || '—');
+    }
+  }
+
+  getPaymentStatusLabel(v: unknown): string {
+    switch (String(v || '')) {
+      case 'Unpaid': return 'Chưa thanh toán';
+      case 'Paid': return 'Đã thanh toán';
+      case 'PartiallyRefunded': return 'Hoàn một phần';
+      case 'Refunded': return 'Đã hoàn tiền';
+      default: return String(v || '—');
+    }
+  }
+
   ngOnInit(): void {
     void this.refreshTab();
   }
@@ -141,6 +248,7 @@ export class OrderListTab implements OnInit {
   }
 
   resetFiltersAndRefresh(): void {
+    if (this.isLoading()) return;
     this.orderTypeFilter.set('');
     this.orderStatusFilter.set('');
     this.paymentStatusFilter.set('');

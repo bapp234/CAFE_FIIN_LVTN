@@ -4,12 +4,15 @@
       <app-admin-search-box
         placeholder="Tìm tên khách, SĐT, trường thay đổi..."
         ariaLabel="Tìm kiếm lịch sử chỉnh sửa"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
-    <app-admin-button title="Xóa bộ lọc cột và tải lại lịch sử chỉnh sửa" (clicked)="resetFiltersAndRefresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Xóa bộ lọc cột và tải lại lịch sử chỉnh sửa" [disabled]="isLoading()" (clicked)="resetFiltersAndRefresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -38,4 +41,80 @@
     (filterChange)="onTableFilterChange($event)"
     (sortChange)="onTableSortChange($event)"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Lịch sử chỉnh sửa khách hàng trên điện thoại"
+    [items]="rows()"
+    trackKey="auditId"
+    [loading]="isLoading()"
+    emptyTitle="Không có lịch sử chỉnh sửa nào"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['customerName'] }}</span>
+          </div>
+          <span class="mcl-code">#{{ row['auditId'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill">{{ getActionLabel(row['actionType']) }}</span>
+          @if (row['fieldChanged']) {
+            <span class="mcl-pill">{{ row['fieldChanged'] }}</span>
+          }
+          @if (row['phoneNumber']) {
+            <span class="mcl-pill">{{ row['phoneNumber'] }}</span>
+          }
+          @if (row['changedAt']) {
+            <span class="mcl-pill">{{ row['changedAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        @if (row['oldValue'] || row['newValue']) {
+          <p class="mcl-desc">{{ row['oldValue'] || '—' }} → {{ row['newValue'] || '—' }}</p>
+        }
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc lịch sử chỉnh sửa"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="crm-filter-sheet">
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Loại thay đổi</label>
+      <app-admin-combo-box
+        [options]="mobileActionOptions"
+        [value]="draftActionFilter()"
+        width="100%"
+        ariaLabel="Lọc loại thay đổi"
+        (valueChange)="draftActionFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="crm-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

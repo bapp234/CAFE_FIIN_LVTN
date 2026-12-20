@@ -5,12 +5,15 @@
         <app-admin-search-box
           placeholder="Tìm khách hàng, món, nội dung..."
           ariaLabel="Tìm kiếm đánh giá"
+          [showFilter]="true"
+          [filterActiveCount]="activeMobileFilterCount()"
           (searched)="searchQuery.set($event); refreshTab()"
+          (filterClick)="openMobileFilter()"
         />
       </div>
 
-      <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách đánh giá" (clicked)="resetFiltersAndRefresh()">
-        <svg lucideRotateCcw aria-hidden="true"></svg>
+      <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách đánh giá" [disabled]="isLoading()" (clicked)="resetFiltersAndRefresh()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
         <span>Làm mới</span>
       </app-admin-button>
     </div>
@@ -58,7 +61,124 @@
         isVisible: isVisibleTpl
       }"
     />
+
+    <app-admin-mobile-card-list
+      ariaLabel="Danh sách đánh giá khách hàng trên điện thoại"
+      [items]="gridRows()"
+      trackKey="reviewId"
+      [loading]="isLoading()"
+      emptyTitle="Không tìm thấy đánh giá nào"
+    >
+      <ng-template #card let-row>
+        @let item = getRaw(row);
+        <article class="mcl-card crm-edit-card" [class.is-dirty]="item._isDirty">
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <span class="mcl-title">{{ item.customerName }}</span>
+            </div>
+            <span class="mcl-code crm-rating-badge">{{ item.rating }} ★</span>
+          </div>
+
+          <div class="mcl-meta">
+            @if (item.productName) {
+              <span class="mcl-pill">{{ item.productName }}</span>
+            }
+            @if (item.phoneNumber) {
+              <span class="mcl-pill">{{ item.phoneNumber }}</span>
+            }
+            @if (item.createdAt) {
+              <span class="mcl-pill">{{ item.createdAt | date:'dd/MM/yyyy HH:mm' }}</span>
+            }
+          </div>
+
+          @if (item.comment) {
+            <p class="mcl-desc">{{ item.comment }}</p>
+          }
+
+          <label class="crm-m-field">
+            <span class="crm-m-lbl">Phản hồi của quán</span>
+            <input
+              type="text"
+              class="crm-m-input"
+              placeholder="Nhập phản hồi của quán..."
+              [(ngModel)]="item.adminReply"
+              (ngModelChange)="markDirty(item)"
+            />
+          </label>
+
+          <div class="mcl-foot">
+            <label class="crm-m-active">
+              <input
+                type="checkbox"
+                [(ngModel)]="item.isVisible"
+                (ngModelChange)="markDirty(item)"
+              />
+              <span>Hiển thị đánh giá</span>
+            </label>
+            <span class="mcl-code">#{{ item.reviewId }}</span>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
+
+    @if (hasMore() && rows().length > 0 && !isLoading()) {
+      <div class="crm-mobile-loadmore">
+        <app-admin-button [disabled]="loadingMore()" (clicked)="loadMore()">
+          <span>{{ loadingMore() ? 'Đang tải thêm...' : 'Tải thêm đánh giá' }}</span>
+        </app-admin-button>
+      </div>
+    }
   </div>
+
+  <app-admin-modal
+    [isOpen]="isMobileFilterOpen()"
+    [mobileBottomSheet]="true"
+    mode="form"
+    title="Bộ lọc đánh giá"
+    [hideFooter]="true"
+    (cancel)="closeMobileFilter()"
+  >
+    <div class="crm-filter-sheet">
+      <div class="crm-filter-field">
+        <label class="crm-filter-label">Số sao</label>
+        <app-admin-combo-box
+          [options]="mobileRatingOptions"
+          [value]="draftRatingFilter()"
+          width="100%"
+          ariaLabel="Lọc theo số sao"
+          (valueChange)="draftRatingFilter.set($event)"
+        />
+      </div>
+      <div class="crm-filter-field">
+        <label class="crm-filter-label">Trạng thái hiển thị</label>
+        <app-admin-combo-box
+          [options]="mobileVisibleOptions"
+          [value]="draftVisibleFilter()"
+          width="100%"
+          ariaLabel="Lọc theo hiển thị"
+          (valueChange)="draftVisibleFilter.set($event)"
+        />
+      </div>
+    </div>
+
+    <div modalFooter class="crm-filter-footer">
+      <app-admin-button
+        bgColor="var(--color-trang)"
+        textColor="var(--color-nau-dam)"
+        borderColor="var(--color-vien-co)"
+        (clicked)="resetMobileFilter()"
+      >
+        <span>Đặt lại</span>
+      </app-admin-button>
+      <app-admin-button
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        (clicked)="applyMobileFilter()"
+      >
+        <span>Áp dụng</span>
+      </app-admin-button>
+    </div>
+  </app-admin-modal>
 
   <ng-template #adminReplyTpl let-row="row">
     @let item = getRaw(row);

@@ -1,9 +1,13 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { LucideCheck, LucideDownload, LucideRotateCcw, LucideX } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -40,6 +44,7 @@ interface ApiResponseDto<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     FormsModule,
     LucideCheck,
     LucideDownload,
@@ -47,6 +52,9 @@ interface ApiResponseDto<T> {
     LucideX,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -127,6 +135,55 @@ export class CrmReviews implements OnInit {
   readonly dirtyRows = computed(() => this.rows().filter((r) => r._isDirty));
   readonly dirtyCount = computed(() => this.dirtyRows().length);
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftRatingFilter = signal('');
+  readonly draftVisibleFilter = signal('');
+
+  readonly mobileRatingOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả số sao' },
+    { value: '5', label: '5 sao ★' },
+    { value: '4', label: '4 sao ★' },
+    { value: '3', label: '3 sao ★' },
+    { value: '2', label: '2 sao ★' },
+    { value: '1', label: '1 sao ★' },
+  ];
+
+  readonly mobileVisibleOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả hiển thị' },
+    { value: 'true', label: 'Đang hiển thị' },
+    { value: 'false', label: 'Đang ẩn' },
+  ];
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.ratingFilter()) count++;
+    if (this.visibleFilter()) count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftRatingFilter.set(this.ratingFilter());
+    this.draftVisibleFilter.set(this.visibleFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftRatingFilter.set('');
+    this.draftVisibleFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.ratingFilter.set(this.draftRatingFilter());
+    this.visibleFilter.set(this.draftVisibleFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
   ngOnInit(): void {
     void this.refreshTab();
   }
@@ -143,6 +200,7 @@ export class CrmReviews implements OnInit {
   }
 
   resetFiltersAndRefresh(): void {
+    if (this.isLoading()) return;
     this.ratingFilter.set('');
     this.visibleFilter.set('');
     this.sortOrder.set('newest');

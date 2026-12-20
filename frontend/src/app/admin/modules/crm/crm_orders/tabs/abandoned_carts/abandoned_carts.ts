@@ -1,8 +1,10 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -25,9 +27,11 @@ interface ApiResponseDto<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     LucideRotateCcw,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -66,6 +70,7 @@ export class AbandonedCartsTab implements OnInit {
   }
 
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     try {
       let params = new HttpParams().set('sortOrder', this.sortOrder());

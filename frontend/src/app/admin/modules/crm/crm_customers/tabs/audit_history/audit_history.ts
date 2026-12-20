@@ -1,8 +1,12 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -26,9 +30,13 @@ interface ApiResponseDto<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     LucideRotateCcw,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -79,6 +87,51 @@ export class AuditHistoryTab implements OnInit {
     this.sortOrder() === 'oldest' ? 'asc' : 'desc',
   );
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftActionFilter = signal('');
+
+  readonly mobileActionOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả loại thay đổi' },
+    { value: 'ProfileUpdate', label: 'Sửa thông tin' },
+    { value: 'AddressUpdate', label: 'Đổi địa chỉ' },
+    { value: 'PasswordChange', label: 'Đổi mật khẩu' },
+  ];
+
+  readonly activeMobileFilterCount = computed(() => (this.actionFilter() ? 1 : 0));
+
+  openMobileFilter(): void {
+    this.draftActionFilter.set(this.actionFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftActionFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.actionFilter.set(this.draftActionFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
+  getActionLabel(type: unknown): string {
+    switch (String(type || '')) {
+      case 'ProfileUpdate':
+        return 'Sửa thông tin';
+      case 'AddressUpdate':
+        return 'Đổi địa chỉ';
+      case 'PasswordChange':
+        return 'Đổi mật khẩu';
+      default:
+        return String(type || '—');
+    }
+  }
+
   ngOnInit(): void {
     void this.refreshTab();
   }
@@ -94,6 +147,7 @@ export class AuditHistoryTab implements OnInit {
   }
 
   resetFiltersAndRefresh(): void {
+    if (this.isLoading()) return;
     this.actionFilter.set('');
     this.sortOrder.set('newest');
     void this.refreshTab();

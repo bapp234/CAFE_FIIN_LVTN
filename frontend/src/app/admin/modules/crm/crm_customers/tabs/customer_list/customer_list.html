@@ -4,12 +4,15 @@
       <app-admin-search-box
         placeholder="Tìm tên, SĐT, email, mã KH..."
         ariaLabel="Tìm kiếm khách hàng"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event); onFilterChange()"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
-    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách khách hàng" (clicked)="resetFiltersAndRefresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Xóa bộ lọc cột và tải lại danh sách khách hàng" [disabled]="isLoading()" (clicked)="resetFiltersAndRefresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -53,4 +56,116 @@
     (sortChange)="onTableSortChange($event)"
     (scrolledToBottom)="loadMore()"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách khách hàng trên điện thoại"
+    [items]="rows()"
+    trackKey="customerId"
+    [loading]="isLoading()"
+    emptyTitle="Không tìm thấy khách hàng nào"
+    emptyDescription="Thử thay đổi từ khóa tìm kiếm hoặc bộ lọc."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['fullName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['customerCode'] || row['customerId'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill crm-tier-pill" [attr.data-tier]="row['membershipTier']">
+            {{ getTierLabel(row['membershipTier']) }}
+          </span>
+          @if (row['phoneNumber']) {
+            <span class="mcl-pill">{{ row['phoneNumber'] }}</span>
+          }
+          <span class="mcl-pill">{{ row['loyaltyPoints'] | number }} điểm</span>
+          <span class="mcl-pill">{{ row['totalOrders'] | number }} đơn</span>
+        </div>
+
+        @if (row['email'] || row['defaultAddress']) {
+          <p class="mcl-desc">{{ row['defaultAddress'] || row['email'] }}</p>
+        }
+
+        <div class="mcl-foot">
+          <span class="mcl-pill crm-money-pill">{{ row['totalSpent'] | number }} đ</span>
+          @if (row['createdAt']) {
+            <span class="mcl-pill">{{ row['createdAt'] | date:'dd/MM/yyyy' }}</span>
+          }
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  @if (hasMore() && rows().length > 0 && !isLoading()) {
+    <div class="crm-mobile-loadmore">
+      <app-admin-button [disabled]="loadingMore()" (clicked)="loadMore()">
+        <span>{{ loadingMore() ? 'Đang tải thêm...' : 'Tải thêm khách hàng' }}</span>
+      </app-admin-button>
+    </div>
+  }
 </div>
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc khách hàng"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="crm-filter-sheet">
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Hạng thành viên</label>
+      <app-admin-combo-box
+        [options]="mobileTierOptions()"
+        [value]="draftTierFilter()"
+        width="100%"
+        ariaLabel="Lọc hạng thành viên"
+        (valueChange)="draftTierFilter.set($event)"
+      />
+    </div>
+    <div class="crm-filter-field">
+      <label class="crm-filter-label">Phân khúc khách</label>
+      <app-admin-combo-box
+        [options]="mobileSegmentOptions()"
+        [value]="draftSegmentFilter()"
+        width="100%"
+        ariaLabel="Lọc phân khúc khách"
+        (valueChange)="draftSegmentFilter.set($event)"
+      />
+    </div>
+    @if (mobileProvinceOptions().length > 1) {
+      <div class="crm-filter-field">
+        <label class="crm-filter-label">Tỉnh / Thành phố</label>
+        <app-admin-combo-box
+          [options]="mobileProvinceOptions()"
+          [value]="draftProvinceFilter()"
+          width="100%"
+          ariaLabel="Lọc theo tỉnh thành"
+          (valueChange)="draftProvinceFilter.set($event)"
+        />
+      </div>
+    }
+  </div>
+
+  <div modalFooter class="crm-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

@@ -11,6 +11,7 @@ import {
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
@@ -55,6 +56,7 @@ interface ApiResponseDto<T> {
     AdminSearchBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminModal,
   ],
 })
@@ -109,6 +111,7 @@ export class LoyaltySettingsTab implements OnInit {
   }
 
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     try {
       const res = await firstValueFrom(

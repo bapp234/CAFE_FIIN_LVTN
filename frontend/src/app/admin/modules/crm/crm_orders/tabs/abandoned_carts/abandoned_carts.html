@@ -8,8 +8,8 @@
       />
     </div>
 
-    <app-admin-button title="Tải lại giỏ hàng đang chọn" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại giỏ hàng đang chọn" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -35,4 +35,41 @@
     [sortOrder]="activeSortOrder()"
     (sortChange)="onTableSortChange($event)"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Giỏ hàng khách đang chọn trên điện thoại"
+    [items]="rows()"
+    trackKey="cartItemId"
+    [loading]="isLoading()"
+    emptyTitle="Không có món nào trong giỏ hàng bỏ quên"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['customerName'] || 'Khách lẻ' }}</span>
+          </div>
+          <span class="mcl-code">#{{ row['cartItemId'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill crm-product-pill">{{ row['productName'] }}</span>
+          @if (row['sizeName']) {
+            <span class="mcl-pill">{{ row['sizeName'] }}</span>
+          }
+          <span class="mcl-pill">SL: {{ row['quantity'] }}</span>
+          @if (row['phoneNumber']) {
+            <span class="mcl-pill">{{ row['phoneNumber'] }}</span>
+          }
+          @if (row['updatedAt']) {
+            <span class="mcl-pill">{{ row['updatedAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        @if (row['notes']) {
+          <p class="mcl-desc">{{ row['notes'] }}</p>
+        }
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>

@@ -1,9 +1,12 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -35,10 +38,14 @@ interface FilterOptionsResponse {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     LucideDownload,
     LucideRotateCcw,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -148,6 +155,82 @@ export class CustomerListTab implements OnInit {
     this.joinOrderFilter() === 'oldest' ? 'asc' : 'desc',
   );
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftTierFilter = signal('');
+  readonly draftSegmentFilter = signal('');
+  readonly draftProvinceFilter = signal('');
+
+  readonly mobileTierOptions = computed<ComboOption[]>(() => [
+    { value: '', label: 'Tất cả hạng thành viên' },
+    { value: 'Standard', label: 'Đồng Điệu' },
+    { value: 'Silver', label: 'Hạng Bạc' },
+    { value: 'Gold', label: 'Hạng Vàng' },
+    { value: 'VIP', label: 'Thượng Khách' },
+  ]);
+
+  readonly mobileSegmentOptions = computed<ComboOption[]>(() => {
+    const segs = this.segmentOptions().filter((o) => !!o.value);
+    if (segs.length > 0) return [{ value: '', label: 'Tất cả phân khúc' }, ...segs];
+    return [
+      { value: '', label: 'Tất cả phân khúc' },
+      { value: 'new', label: 'Khách mới (0 đơn)' },
+      { value: 'loyal', label: 'Thân thiết (>= 3 đơn)' },
+      { value: 'high_spend', label: 'Chi tiêu cao (>= 500k)' },
+    ];
+  });
+
+  readonly mobileProvinceOptions = computed<ComboOption[]>(() => [
+    { value: '', label: 'Tất cả tỉnh / thành' },
+    ...this.provinceOptions().filter((o) => !!o.value),
+  ]);
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.tierFilter()) count++;
+    if (this.segmentFilter()) count++;
+    if (this.provinceFilter()) count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftTierFilter.set(this.tierFilter());
+    this.draftSegmentFilter.set(this.segmentFilter());
+    this.draftProvinceFilter.set(this.provinceFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftTierFilter.set('');
+    this.draftSegmentFilter.set('');
+    this.draftProvinceFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.tierFilter.set(this.draftTierFilter());
+    this.segmentFilter.set(this.draftSegmentFilter());
+    this.provinceFilter.set(this.draftProvinceFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
+  getTierLabel(tier: unknown): string {
+    switch (String(tier || '')) {
+      case 'VIP':
+        return 'Thượng Khách';
+      case 'Gold':
+        return 'Hạng Vàng';
+      case 'Silver':
+        return 'Hạng Bạc';
+      default:
+        return 'Đồng Điệu';
+    }
+  }
+
   ngOnInit(): void {
     void this.loadFilterOptions();
     void this.refreshTab();
@@ -189,6 +272,7 @@ export class CustomerListTab implements OnInit {
   }
 
   resetFiltersAndRefresh(): void {
+    if (this.isLoading()) return;
     this.tierFilter.set('');
     this.segmentFilter.set('');
     this.provinceFilter.set('');

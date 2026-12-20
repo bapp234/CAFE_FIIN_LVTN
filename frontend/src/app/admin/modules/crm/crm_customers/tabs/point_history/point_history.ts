@@ -1,8 +1,12 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -26,9 +30,13 @@ interface ApiResponseDto<T> {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     LucideRotateCcw,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminComboBoxComponent,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -86,6 +94,53 @@ export class PointHistoryTab implements OnInit {
     this.sortOrder() === 'oldest' ? 'asc' : 'desc',
   );
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBalanceFilter = signal('');
+
+  readonly mobileBalanceOptions: ComboOption[] = [
+    { value: '', label: 'Tất cả loại giao dịch' },
+    { value: 'earn', label: 'Cộng điểm (+)' },
+    { value: 'redeem', label: 'Tiêu / Trừ điểm (-)' },
+    { value: 'positive', label: 'Số dư sau GD > 0' },
+  ];
+
+  readonly activeMobileFilterCount = computed(() => (this.balanceFilter() ? 1 : 0));
+
+  openMobileFilter(): void {
+    this.draftBalanceFilter.set(this.balanceFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftBalanceFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.balanceFilter.set(this.draftBalanceFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
+  getTxTypeLabel(type: unknown): string {
+    switch (String(type || '')) {
+      case 'Earn':
+        return 'Cộng điểm';
+      case 'Redeem':
+        return 'Đổi / Tiêu điểm';
+      case 'Adjust':
+        return 'Điều chỉnh';
+      case 'Expire':
+        return 'Hết hạn';
+      default:
+        return String(type || '—');
+    }
+  }
+
   ngOnInit(): void {
     void this.refreshTab();
   }
@@ -101,6 +156,7 @@ export class PointHistoryTab implements OnInit {
   }
 
   resetFiltersAndRefresh(): void {
+    if (this.isLoading()) return;
     this.balanceFilter.set('');
     this.sortOrder.set('newest');
     void this.refreshTab();
