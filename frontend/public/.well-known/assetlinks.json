@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "dev.pages.fiincoffee_admin.twa",
+      "sha256_cert_fingerprints": [
+        "50:FC:B8:50:14:4F:F4:57:7C:9A:42:FC:28:EA:05:EA:4E:40:D3:4B:82:02:CE:BB:7E:BF:F4:1A:C1:06:FF:DA"
+      ]
+    }
+  }
+]
