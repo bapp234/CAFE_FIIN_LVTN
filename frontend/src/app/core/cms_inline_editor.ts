@@ -56,7 +56,46 @@ const EDITOR_UI_SELECTOR =
   '[data-cms-editor-ui], app-odoo-cms-overlay, app-cms-media-picker-modal, app-admin-toast-container';
 
 const GLOBAL_SCOPE_SELECTOR =
-  'header, app-widget-landing-header, app-widget-header, app-widget-footer, [data-cms-scope="GLOBAL"]';
+  'app-widget-landing-header, app-widget-header, app-widget-footer, [data-cms-region], [data-cms-scope="GLOBAL"]';
+
+const HEADER_REGIONS = {
+  LANDING_HEADER: '[data-cms-region="LANDING_HEADER"], app-widget-landing-header > header',
+  STOREFRONT_HEADER: '[data-cms-region="STOREFRONT_HEADER"], app-widget-header > header',
+} as const;
+
+// Frozen aliases from the original Landing Header markup, not the current DOM
+// order. Keep saved content readable when navigation is inserted or reordered.
+const LEGACY_LANDING_HEADER_KEYS: Record<string, string> = {
+  'GLOBAL_HEADER::a:0': 'brand.link',
+  'GLOBAL_HEADER::a:1': 'nav.home',
+  'GLOBAL_HEADER::a:2': 'nav.about',
+  'GLOBAL_HEADER::a:3': 'nav.news',
+  'GLOBAL_HEADER::a:4': 'nav.menu',
+  'GLOBAL_HEADER::a:5': 'nav.offers',
+  'GLOBAL_HEADER::a:6': 'nav.branches',
+  'GLOBAL_HEADER::a:7': 'nav.order',
+  'GLOBAL_HEADER::a:8': 'nav.home',
+  'GLOBAL_HEADER::a:9': 'nav.about',
+  'GLOBAL_HEADER::a:10': 'nav.news',
+  'GLOBAL_HEADER::a:11': 'nav.menu',
+  'GLOBAL_HEADER::a:12': 'nav.offers',
+  'GLOBAL_HEADER::a:13': 'nav.branches',
+  'GLOBAL_HEADER::a:14': 'nav.order',
+  'GLOBAL_HEADER::span:0': 'brand.name',
+  'GLOBAL_HEADER::span:1': 'nav.order.text',
+  'GLOBAL_HEADER::span:2': 'nav.order.text',
+  'GLOBAL_HEADER::span:3': 'nav.order.text',
+  'GLOBAL_HEADER::span:4': 'nav.order.text',
+  'GLOBAL_HEADER::img:0': 'brand.logo',
+};
+
+function getHeaderRegion(el: HTMLElement): { key: string; root: HTMLElement } | null {
+  for (const [key, selector] of Object.entries(HEADER_REGIONS)) {
+    const root = el.closest<HTMLElement>(selector);
+    if (root) return { key, root };
+  }
+  return null;
+}
 
 const EDITABLE_TEXT_SELECTOR =
   'h1, h2, h3, h4, h5, h6, p, a, button, span, figcaption, b, strong, small, label, blockquote, li, dt, dd, em, div';
@@ -329,24 +368,22 @@ function writeSafeElementText(el: HTMLElement, value: string): void {
 export function getElementKey(el: HTMLElement): string | null {
   if (isEditorUi(el)) return null;
 
+  const header = getHeaderRegion(el);
   const explicitKey = el.getAttribute('data-cms-key');
   if (explicitKey) {
-    return `KEY::${explicitKey}`;
+    return header ? `${header.key}::KEY::${explicitKey}` : `KEY::${explicitKey}`;
   }
+  // Header edits require a declared functional identity. Never create a new
+  // ordinal key for dynamic account/search content or an unnamed menu item.
+  if (header) return null;
 
   const sectionEl = el.closest('[data-section-key]') as HTMLElement | null;
   let secKey = sectionEl?.getAttribute('data-section-key') || '';
   let scopeRoot: HTMLElement | null = sectionEl;
 
   if (!secKey) {
-    const headerEl = el.closest(
-      'header, app-widget-landing-header, app-widget-header',
-    ) as HTMLElement | null;
     const footerEl = el.closest('app-widget-footer') as HTMLElement | null;
-    if (headerEl) {
-      secKey = 'GLOBAL_HEADER';
-      scopeRoot = headerEl;
-    } else if (footerEl) {
+    if (footerEl) {
       secKey = 'GLOBAL_FOOTER';
       scopeRoot = footerEl;
     } else {
@@ -366,31 +403,54 @@ export function getElementKey(el: HTMLElement): string | null {
 }
 
 export function findElementByKey(key: string): HTMLElement | null {
+  return findElementsByKey(key)[0] ?? null;
+}
+
+export function findElementsByKey(key: string): HTMLElement[] {
+  if (key.startsWith('GLOBAL_HEADER::')) {
+    const alias = LEGACY_LANDING_HEADER_KEYS[key];
+    return alias ? findElementsByKey(`LANDING_HEADER::KEY::${alias}`) : [];
+  }
+  // Only explicitly named elements within the same header region may synchronize.
+  for (const [region, selector] of Object.entries(HEADER_REGIONS)) {
+    const prefix = `${region}::KEY::`;
+    if (!key.startsWith(prefix)) continue;
+    const explicit = key.slice(prefix.length);
+    return Array.from(document.querySelectorAll<HTMLElement>(selector)).flatMap((root) =>
+      Array.from(root.querySelectorAll<HTMLElement>('[data-cms-key]'))
+        .filter((el) => el.getAttribute('data-cms-key') === explicit),
+    ).filter((el) => !isEditorUi(el));
+  }
+  const el = findPositionalOrExplicitElement(key);
+  return el && !isEditorUi(el) ? [el] : [];
+}
+
+function findPositionalOrExplicitElement(key: string): HTMLElement | null {
   if (!key) return null;
   if (key.startsWith('KEY::')) {
     const explicit = key.slice(5);
-    return document.querySelector(`[data-cms-key="${CSS.escape(explicit)}"]`) as HTMLElement | null;
+    // Unqualified keys must never select a different header variant.
+    return Array.from(document.querySelectorAll<HTMLElement>('[data-cms-key]'))
+      .find((el) => el.getAttribute('data-cms-key') === explicit &&
+        !getHeaderRegion(el) && !isEditorUi(el)) ?? null;
   }
 
   const [secKey, rest] = key.split('::');
   if (!rest) return null;
   const [tag, idxStr] = rest.split(':');
   const idx = Number(idxStr);
-  if (!tag || Number.isNaN(idx)) return null;
+  if (!/^[a-z][a-z0-9-]*$/.test(tag) || !Number.isInteger(idx) || idx < 0) return null;
 
   let scope: HTMLElement | null = null;
   if (secKey === 'PAGE') {
     scope = document.body;
-  } else if (secKey === 'GLOBAL_HEADER') {
-    scope = document.querySelector(
-      'header, app-widget-landing-header, app-widget-header',
-    ) as HTMLElement | null;
+  } else if (secKey === 'LANDING_HEADER' || secKey === 'STOREFRONT_HEADER') {
+    scope = document.querySelector(HEADER_REGIONS[secKey]);
   } else if (secKey === 'GLOBAL_FOOTER') {
     scope = document.querySelector('app-widget-footer') as HTMLElement | null;
   } else {
-    scope = document.querySelector(
-      `[data-section-key="${CSS.escape(secKey)}"]`,
-    ) as HTMLElement | null;
+    scope = Array.from(document.querySelectorAll<HTMLElement>('[data-section-key]'))
+      .find((el) => el.getAttribute('data-section-key') === secKey) ?? null;
   }
 
   if (!scope) return null;
@@ -464,17 +524,24 @@ function restoreElementOriginal(el: HTMLElement): void {
 }
 
 export function applyOverridesToDom(overrides: CmsOverridesMap): void {
-  for (const [key, val] of Object.entries(overrides)) {
-    const el = findElementByKey(key);
-    if (!el || val == null) continue;
-    applySingleEntryToElement(el, val);
+  // Explicit, region-qualified edits take precedence over retained legacy entries,
+  // regardless of JSON property order. Never delete saved CMS content here.
+  const entries = Object.entries(overrides).sort(([a], [b]) =>
+    Number(!a.startsWith('GLOBAL_HEADER::')) - Number(!b.startsWith('GLOBAL_HEADER::')),
+  );
+  for (const [key, val] of entries) {
+    if (val == null) continue;
+    for (const el of findElementsByKey(key)) applySingleEntryToElement(el, val);
   }
 }
 
 export async function loadAndApplyPageOverrides(
   http: HttpClient,
   pageGroup: string,
+  canApply?: () => boolean,
 ): Promise<CmsOverridesMap> {
+  const routeUrl = window.location.href;
+  const isCurrentRoute = canApply ?? (() => window.location.href === routeUrl);
   try {
     const pageCode = `CMS_OVERRIDES_${pageGroup.toUpperCase()}`;
     const res = await firstValueFrom(
@@ -484,8 +551,9 @@ export async function loadAndApplyPageOverrides(
     );
     const parsed = parseOverridesJson(res?.success ? res.data?.contentJson : null);
     if (Object.keys(parsed).length > 0) {
-      setTimeout(() => applyOverridesToDom(parsed), 150);
-      setTimeout(() => applyOverridesToDom(parsed), 500);
+      const apply = () => { if (isCurrentRoute()) applyOverridesToDom(parsed); };
+      setTimeout(apply, 150);
+      setTimeout(apply, 500);
     }
     return parsed;
   } catch {
@@ -594,6 +662,7 @@ export class CmsLiveEditorService {
   });
 
   private initialized = false;
+  private overrideLoadVersion = 0;
   private hoveredEl: HTMLElement | null = null;
   private inlineEditingEl: HTMLElement | null = null;
   private inlineEditingHost: HTMLElement | null = null;
@@ -615,6 +684,7 @@ export class CmsLiveEditorService {
         browserPath.startsWith('/staff') ||
         browserPath.startsWith('/pos')
       ) {
+        this.overrideLoadVersion++;
         if (this.isEditMode()) {
           this.setEditMode(false);
         }
@@ -666,6 +736,7 @@ export class CmsLiveEditorService {
     handleRouteChange();
 
     destroyRef.onDestroy(() => {
+      this.overrideLoadVersion++;
       navSub.unsubscribe();
       this.setEditMode(false);
       document.removeEventListener('mousemove', onMouseMove, true);
@@ -678,11 +749,14 @@ export class CmsLiveEditorService {
   }
 
   async loadOverridesForCurrentRoute(pageGroup: string): Promise<void> {
+    const version = ++this.overrideLoadVersion;
+    const isCurrentRoute = () => version === this.overrideLoadVersion;
     const [globalData, pageData] = await Promise.all([
-      loadAndApplyPageOverrides(this.http, 'GLOBAL'),
-      loadAndApplyPageOverrides(this.http, pageGroup),
+      loadAndApplyPageOverrides(this.http, 'GLOBAL', isCurrentRoute),
+      loadAndApplyPageOverrides(this.http, pageGroup, isCurrentRoute),
     ]);
 
+    if (!isCurrentRoute()) return;
     this.savedGlobalOverrides.set({ ...globalData });
     this.draftGlobalOverrides.set({ ...globalData });
     this.savedPageOverrides.set({ ...pageData });
@@ -729,7 +803,7 @@ export class CmsLiveEditorService {
     const sel = this.selectedTarget();
     if (!sel || sel.kind !== 'text') return;
 
-    writeSafeElementText(sel.el, newText);
+    for (const el of findElementsByKey(sel.key)) writeSafeElementText(el, newText);
     this.patchOverride(sel.scope, sel.key, false, (entry) => ({
       ...entry,
       text: newText,
@@ -766,6 +840,9 @@ export class CmsLiveEditorService {
       ...entry,
       href: safeHref || undefined,
     }));
+    for (const el of findElementsByKey(targetKey)) {
+      if (el !== targetEl) applySingleEntryToElement(el, { href: safeHref });
+    }
     this.selectedTarget.set({ ...sel, href: rawHref });
   }
 
@@ -802,22 +879,24 @@ export class CmsLiveEditorService {
   }
 
   resetOverride(scope: CmsOverrideScope, key: string): void {
-    const el = findElementByKey(key);
-    if (el) {
-      restoreElementOriginal(el);
-    }
+    const elements = findElementsByKey(key);
+    for (const el of elements) restoreElementOriginal(el);
     const targetSig = scope === 'GLOBAL' ? this.draftGlobalOverrides : this.draftPageOverrides;
     targetSig.update((prev) => {
       const next = { ...prev };
       delete next[key];
+      // A retained positional alias must not resurrect the same edit after reset.
+      for (const alias of Object.keys(next)) {
+        if (alias.startsWith('GLOBAL_HEADER::') &&
+            findElementsByKey(alias).some((el) => elements.includes(el))) delete next[alias];
+      }
       return next;
     });
   }
 
   resetAllForCurrentPage(): void {
     for (const key of Object.keys(this.draftPageOverrides())) {
-      const el = findElementByKey(key);
-      if (el) restoreElementOriginal(el);
+      for (const el of findElementsByKey(key)) restoreElementOriginal(el);
     }
     this.draftPageOverrides.set({});
     this.clearSelection();
@@ -829,14 +908,9 @@ export class CmsLiveEditorService {
     const restoreMap = (draft: CmsOverridesMap, saved: CmsOverridesMap) => {
       const allKeys = new Set([...Object.keys(draft), ...Object.keys(saved)]);
       for (const k of allKeys) {
-        const el = findElementByKey(k);
-        if (!el) continue;
-        if (saved[k] !== undefined) {
-          applySingleEntryToElement(el, saved[k]);
-        } else {
-          restoreElementOriginal(el);
-        }
+        for (const el of findElementsByKey(k)) restoreElementOriginal(el);
       }
+      applyOverridesToDom(saved);
     };
 
     restoreMap(this.draftGlobalOverrides(), this.savedGlobalOverrides());
@@ -1175,6 +1249,10 @@ export class CmsLiveEditorService {
     // Nếu thẻ chứa <svg> phức tạp không tách span riêng -> ưu tiên sửa qua ô nhập Inspector (tránh xóa nhầm <svg> bằng Backspace)
     if (host.querySelector('svg, img')) return;
 
+    if (host.dataset['cmsOrigText'] === undefined) {
+      host.dataset['cmsOrigText'] = readSafeElementText(el);
+    }
+
     this.inlineEditingEl = el;
     this.inlineEditingHost = host;
     host.setAttribute('contenteditable', 'true');
@@ -1188,6 +1266,9 @@ export class CmsLiveEditorService {
         ...entry,
         text: liveText,
       }));
+      for (const peer of findElementsByKey(sel.key)) {
+        if (peer !== el) writeSafeElementText(peer, liveText);
+      }
       this.selectedTarget.set({ ...sel, text: liveText });
     };
 

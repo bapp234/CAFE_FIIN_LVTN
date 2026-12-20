@@ -19,4 +19,5 @@ export class ButtonOrderComponent {
   readonly disabled = input<boolean>(false);
   readonly ariaLabel = input<string | undefined>(undefined);
   readonly fullWidth = input<boolean>(false);
+  readonly cmsKey = input<string | null>(null);
 }

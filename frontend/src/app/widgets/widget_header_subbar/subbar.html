@@ -11,7 +11,7 @@
         (click)="onToggleSidebar()"
       >
         <svg lucideMenu class="cat-menu-icon"></svg>
-        <span>Danh mục sản phẩm</span>
+        <span data-cms-key="nav.categories">Danh mục sản phẩm</span>
       </button>
 
       @if (isDropdownMode() && isSidebarOpen()) {
@@ -33,8 +33,8 @@
     <!-- Các liên kết nhanh -->
     <nav class="sub-nav-links" aria-label="Liên kết nhanh">
       @for (link of links(); track link.path) {
-        <a [routerLink]="link.path" class="sub-nav-link">
-          <span>{{ link.label }}</span>
+        <a [attr.data-cms-key]="'nav.route.' + link.path" [routerLink]="link.path" class="sub-nav-link">
+          <span [attr.data-cms-key]="'nav.route.' + link.path + '.text'">{{ link.label }}</span>
         </a>
       }
     </nav>

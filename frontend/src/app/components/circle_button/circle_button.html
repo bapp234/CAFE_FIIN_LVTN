@@ -14,18 +14,18 @@
 
   <span class="circle-text">
     @if (subLabel()) {
-      <span class="sub-label">{{ subLabel() }}</span>
+      <span class="sub-label" [attr.data-cms-key]="cmsSubLabelKey()">{{ subLabel() }}</span>
     }
-    <span class="main-label" [class.is-bold]="boldLabel()">{{ label() }}</span>
+    <span class="main-label" [attr.data-cms-key]="cmsLabelKey()" [class.is-bold]="boldLabel()">{{ label() }}</span>
   </span>
 </ng-template>
 
 @if (link(); as to) {
-  <a class="circle-link" [routerLink]="to" [attr.aria-label]="computedAriaLabel()">
+  <a class="circle-link" [attr.data-cms-key]="cmsLinkKey()" [routerLink]="to" [attr.aria-label]="computedAriaLabel()">
     <ng-container [ngTemplateOutlet]="content"></ng-container>
   </a>
 } @else {
-  <a class="circle-link" [attr.href]="href()" [attr.aria-label]="computedAriaLabel()">
+  <a class="circle-link" [attr.data-cms-key]="cmsLinkKey()" [attr.href]="href()" [attr.aria-label]="computedAriaLabel()">
     <ng-container [ngTemplateOutlet]="content"></ng-container>
   </a>
 }

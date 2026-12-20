@@ -39,6 +39,9 @@ export class CircleButtonComponent {
   /** true: chữ chính đậm và to hơn (kiểu hotline); false: nhẹ hơn (kiểu đăng nhập) */
   readonly boldLabel = input<boolean>(true);
   readonly ariaLabel = input<string | null>(null);
+  readonly cmsLabelKey = input<string | null>(null);
+  readonly cmsLinkKey = input<string | null>(null);
+  readonly cmsSubLabelKey = input<string | null>(null);
 
   protected readonly computedAriaLabel = computed(
     () => this.ariaLabel() ?? [this.subLabel(), this.label()].filter(Boolean).join(' '),
