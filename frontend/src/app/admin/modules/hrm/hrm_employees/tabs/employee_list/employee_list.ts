@@ -13,6 +13,7 @@ import { DecimalPipe } from '@angular/common';
 import {
   LucideDownload,
   LucideFileText,
+  LucidePencil,
   LucideRotateCcw,
   LucideUpload,
   LucideUserPlus,
@@ -51,7 +52,6 @@ const DEFAULT_COLUMNS: GridColumn[] = [
   { key: 'branchName', label: 'CHI NHÁNH', type: 'pill', align: 'left', width: '11.5rem', filterable: true },
   { key: 'contractName', label: 'HỢP ĐỒNG LAO ĐỘNG', type: 'pill', align: 'left', width: '13.5rem', filterable: true },
   { key: 'hireDate', label: 'NGÀY VÀO LÀM', type: 'date', align: 'center', width: '8.5rem', sortable: true },
-  { key: 'hourlyRate', label: 'LƯƠNG GIỜ', type: 'currency', align: 'right', width: '8rem', sortable: true },
 ];
 
 @Component({
@@ -64,6 +64,7 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     DecimalPipe,
     LucideDownload,
     LucideFileText,
+    LucidePencil,
     LucideRotateCcw,
     LucideUpload,
     LucideUserPlus,
@@ -194,12 +195,6 @@ export class EmployeeList {
       (position === 'all' || row['position'] === position),
     );
   }
-
-  readonly draftMatchCount = computed(() => this.filterMobileRows(
-    this.draftMobileContractFilter(),
-    this.draftMobileBranchFilter(),
-    this.draftMobilePositionFilter(),
-  ).length);
 
   openMobileFilter(): void {
     this.draftMobileSortBy.set(this.mobileSortBy());
@@ -357,7 +352,7 @@ export class EmployeeList {
       return;
     }
 
-    const cols = this.employeeColumns;
+    const cols = [...this.employeeColumns, { key: 'hourlyRate', label: 'LƯƠNG GIỜ' }];
     const headers = cols.map((c) => c.label || c.key);
     const payloadRows = exportRows.map((r) => {
       const record: Record<string, unknown> = {};

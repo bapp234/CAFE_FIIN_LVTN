@@ -109,17 +109,18 @@
           <code class="mcl-code">{{ row['code'] }}</code>
         </div>
 
-        <div class="emp-card-subline">
+        <div class="mcl-meta">
           <span class="mcl-pill is-active">{{ row['position'] }}</span>
-          <span class="emp-sub-text">
-            {{ row['branchName'] }}@if (row['phone'] && row['phone'] !== '—') { · {{ row['phone'] }} }
-          </span>
+          <span class="mcl-pill">{{ row['branchName'] }}</span>
+          @if (row['phone'] && row['phone'] !== '—') {
+            <span class="mcl-pill">{{ row['phone'] }}</span>
+          }
         </div>
 
         <div class="mcl-foot">
-          <span class="emp-foot-text">
-            {{ row['contractName'] }}@if (row['hourlyRate'] > 0) { · <b>{{ row['hourlyRate'] | number }} đ/giờ</b> }
-          </span>
+          <div class="mcl-meta">
+            <span class="mcl-pill">{{ row['contractName'] }}</span>
+          </div>
 
           <div class="mcl-actions" (click)="$event.stopPropagation()">
             <app-admin-button
@@ -128,6 +129,7 @@
               textColor="var(--color-trang)"
               (clicked)="onRowDblClick(row)"
             >
+              <svg lucidePencil aria-hidden="true"></svg>
               <span>Chi tiết</span>
             </app-admin-button>
           </div>
@@ -268,7 +270,7 @@
       textColor="var(--color-trang)"
       (clicked)="applyMobileFilter()"
     >
-      <span>Áp dụng ({{ draftMatchCount() }} NV)</span>
+      <span>Áp dụng</span>
     </app-admin-button>
   </div>
 </app-admin-modal>

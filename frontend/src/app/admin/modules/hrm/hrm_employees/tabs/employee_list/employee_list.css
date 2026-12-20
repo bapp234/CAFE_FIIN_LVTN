@@ -352,30 +352,8 @@
     box-sizing: border-box;
   }
 
-  .employee-grid-container {
-    padding: 0 0.25rem;
-  }
-
   .employee-grid-container > app-admin-grid-table {
     display: none;
-  }
-
-  .emp-card-subline {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.45rem;
-  }
-
-  .emp-sub-text,
-  .emp-foot-text {
-    font-size: 0.78rem;
-    color: var(--color-nau-xam);
-    line-height: 1.35;
-  }
-
-  .emp-foot-text b {
-    color: var(--color-nau-dam);
   }
 
   .mobile-load-more {
