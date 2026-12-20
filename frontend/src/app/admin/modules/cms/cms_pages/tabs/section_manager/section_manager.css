@@ -171,6 +171,10 @@
     display: none;
   }
 
+  .mobile-hide-edit {
+    display: none !important;
+  }
+
   .override-item-top {
     flex-wrap: wrap;
   }

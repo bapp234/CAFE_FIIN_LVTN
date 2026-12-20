@@ -20,6 +20,7 @@
 
   <div end class="stripe-right">
     <app-admin-button
+      class="mobile-hide-edit"
       title="Mở trang chủ và bật sẵn trình sửa trực tiếp"
       bgColor="var(--color-do)"
       textColor="var(--color-trang)"
@@ -125,16 +126,7 @@
             (clicked)="openLivePreview(row['_path'])"
           >
             <svg lucideEye aria-hidden="true"></svg>
-          </app-admin-button>
-
-          <app-admin-button
-            title="Mở trang thật để sửa chữ, nút, liên kết và hình ảnh"
-            bgColor="var(--color-do)"
-            textColor="var(--color-trang)"
-            (clicked)="openOdooLiveEdit(row['_path'])"
-          >
-            <svg lucidePenTool aria-hidden="true"></svg>
-            <span>Sửa</span>
+            <span>Xem</span>
           </app-admin-button>
         </div>
       </div>
@@ -154,6 +146,7 @@
     <div class="drawer-override-wrap">
       <div class="drawer-toolbar">
         <app-admin-button
+          class="mobile-hide-edit"
           bgColor="var(--color-do)"
           textColor="var(--color-trang)"
           (clicked)="openOdooLiveEdit(page.path)"

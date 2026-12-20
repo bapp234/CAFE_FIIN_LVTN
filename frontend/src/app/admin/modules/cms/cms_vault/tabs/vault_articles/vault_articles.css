@@ -181,3 +181,49 @@
   line-height: 1.7;
   color: var(--color-den);
 }
+
+@media (max-width: 768px) {
+  :host ::ng-deep app-admin-sub-header .admin-sub-header {
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+
+  :host ::ng-deep app-admin-sub-header .stripe-left,
+  :host ::ng-deep app-admin-sub-header .stripe-right,
+  .stripe-left,
+  .stripe-right {
+    display: contents !important;
+  }
+
+  .sub-search-wrap {
+    order: 1;
+    flex: 1 1 50%;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .stripe-left > app-admin-combo-box {
+    order: 2;
+    flex: 1 1 42%;
+    min-width: 0;
+    --combo-width: 100%;
+  }
+
+  .stripe-left > app-admin-button {
+    order: 3;
+  }
+
+  .stripe-right > app-admin-button {
+    order: 4;
+  }
+
+  .article-grid-container {
+    background-color: transparent;
+    padding: 0 0.25rem;
+  }
+
+  .article-grid-container > app-admin-grid-table {
+    display: none;
+  }
+}

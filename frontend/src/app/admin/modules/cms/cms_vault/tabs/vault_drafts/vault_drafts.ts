@@ -2,15 +2,17 @@ import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { Router } from '@angular/router';
 import {
+  LucideFolderInput,
   LucidePencil,
-
+  LucidePlus,
   LucideRotateCcw,
-  LucideSend,
+  LucideTrash,
   LucideTrash2,
   LucideUserPlus,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -20,6 +22,7 @@ import {
   GridColumn,
   GridRow,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
@@ -41,16 +44,19 @@ import { CmsAdminService } from '../../../services/cms_admin_service';
   imports: [
     CommonModule,
     LucideRotateCcw,
-  
     LucidePencil,
+    LucidePlus,
     LucideUserPlus,
-    LucideSend,
+    LucideFolderInput,
+    LucideTrash,
     LucideTrash2,
     AdminSubHeaderComponent,
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminSelectionBarComponent,
     AdminModal,
   ],
@@ -68,6 +74,10 @@ export class CmsVaultDraftsTab implements OnInit {
 
   // Chọn nhiều dòng (thanh chọn dưới)
   readonly selectedDraftIds = signal<string[]>([]);
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedDraftIds().includes(String(row['_id']));
+  }
 
   // Cấp quyền đồng chỉnh sửa bản nháp (chỉ chủ bài nháp)
   readonly sharingArticle = signal<CmsArticleListItemDto | null>(null);

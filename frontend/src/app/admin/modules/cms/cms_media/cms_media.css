@@ -431,6 +431,50 @@
 }
 
 @media (max-width: 768px) {
+  :host ::ng-deep app-admin-sub-header .admin-sub-header {
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+
+  :host ::ng-deep app-admin-sub-header .stripe-left,
+  :host ::ng-deep app-admin-sub-header .stripe-right,
+  .stripe-left,
+  .stripe-right {
+    display: contents !important;
+  }
+
+  .sub-search-wrap {
+    order: 1;
+    flex: 1 1 48%;
+    min-width: 0;
+    width: auto;
+    max-width: 100%;
+  }
+
+  .stripe-left > app-admin-combo-box {
+    order: 2;
+    flex: 1 1 44%;
+    min-width: 0;
+    --combo-width: 100%;
+  }
+
+  .stripe-left > app-admin-button {
+    order: 3;
+  }
+
+  .stripe-right > app-admin-button {
+    order: 4;
+  }
+
+  .view-mode-switch {
+    order: 5;
+  }
+
+  .media-stat-pill {
+    order: 6;
+    margin-left: auto;
+  }
+
   .media-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }

@@ -4,12 +4,14 @@ import { Router } from '@angular/router';
 import {
   LucideEye,
   LucidePencil,
+  LucidePlus,
   LucideRotateCcw,
   LucideTrash2,
   LucideUndo2,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -20,6 +22,7 @@ import {
   GridColumn,
   GridRow,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
@@ -43,13 +46,16 @@ import { CmsAdminService } from '../../../services/cms_admin_service';
     LucideRotateCcw,
     LucideEye,
     LucidePencil,
+    LucidePlus,
     LucideUndo2,
     LucideTrash2,
     AdminSubHeaderComponent,
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminSelectionBarComponent,
     AdminDrawer,
     AdminModal,
@@ -69,6 +75,10 @@ export class CmsVaultArticlesTab implements OnInit {
   readonly searchQuery = signal<string>('');
   readonly selectedCategory = signal<string>('0');
   readonly selectedArticleIds = signal<string[]>([]);
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedArticleIds().includes(String(row['_id']));
+  }
 
   readonly previewDetail = signal<CmsArticleDetailDto | null>(null);
   readonly isDeleteModalOpen = signal<boolean>(false);

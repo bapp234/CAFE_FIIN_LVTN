@@ -27,7 +27,8 @@
       textColor="var(--color-trang)"
       (clicked)="navigateToCreate()"
     >
-      <span>Thêm bài viết</span>
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Soạn bài mới</span>
     </app-admin-button>
   </div>
 </app-admin-sub-header>
@@ -57,6 +58,71 @@
     (rowClick)="onRowClick($event)"
     (rowDblClick)="onRowDblClick($event)"
   />
+
+  <app-admin-mobile-card-list
+    [items]="gridRows()"
+    trackKey="_id"
+    [loading]="isLoading()"
+    loadingText="Đang tải Kho bài viết..."
+    emptyTitle="Kho bài viết đang trống"
+    emptyDescription="Bài viết sau khi hoàn tất bấm 'Lưu vào Kho' sẽ nằm tại đây để chờ chọn lên bảng Kanban."
+    ariaLabel="Danh sách Kho bài viết trên điện thoại"
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      @let st = item.effectiveStatus || item.status || item.storedStatus || 'InVault';
+      <article
+        class="mcl-card"
+        [class.is-selected]="isRowSelected(row)"
+        (click)="onRowClick(row)"
+      >
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <div (click)="$event.stopPropagation()">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                ariaLabel="Chọn bài viết"
+                (checkedChange)="onRowClick(row)"
+              />
+            </div>
+            <h3 class="mcl-title">{{ item.title }}</h3>
+          </div>
+          @if (item.categoryName) {
+            <span class="mcl-pill">{{ item.categoryName }}</span>
+          }
+        </div>
+
+        @if (item.summary) {
+          <p class="mcl-desc">{{ item.summary }}</p>
+        }
+
+        <div class="mcl-foot">
+          <div class="mcl-meta">
+            <span class="mcl-pill is-active">{{ getStatusLabel(st) }}</span>
+            <span class="mcl-pill">{{ item.authorName || 'Ban biên tập' }}</span>
+          </div>
+
+          <div class="mcl-actions" (click)="$event.stopPropagation()">
+            <app-admin-button title="Xem nội dung bài viết" (clicked)="openPreview(item)">
+              <svg lucideEye aria-hidden="true"></svg>
+              <span>Xem</span>
+            </app-admin-button>
+            @if (item.canEdit) {
+              <app-admin-button
+                title="Chỉnh sửa bài viết"
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="navigateToEdit(item)"
+              >
+                <svg lucidePencil aria-hidden="true"></svg>
+                <span>Sửa</span>
+              </app-admin-button>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 
     <app-admin-selection-bar
     [visible]="selectedArticleIds().length > 0"

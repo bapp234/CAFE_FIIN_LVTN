@@ -27,42 +27,25 @@
     }
 
 
-    <ng-container ngProjectAs="[actions]">
-      <app-admin-button actions title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
-        textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
-        <svg lucideSend aria-hidden="true"></svg>
-        <span>
-          {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
-          }}
-        </span>
-      </app-admin-button>
-    </ng-container>
-    <ng-container ngProjectAs="[actions]">
-      <app-admin-button actions title="Xóa vĩnh viễn bản nháp đã chọn" bgColor="var(--color-do)"
-        textColor="var(--color-trang)" (clicked)="openDeleteConfirm()">
-        <svg lucideTrash2 aria-hidden="true"></svg>
-        <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
-      </app-admin-button>
-    </ng-container>
-
-    <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" (clicked)="pushSelectedToVault()">
-      <svg lucideSend aria-hidden="true"></svg>
+    <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
+      textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
+      <svg lucideFolderInput aria-hidden="true"></svg>
       <span>
-        {{ selectedOwnedDrafts().length === 1 ? 'Chuyển vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
+        {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
         }}
       </span>
     </app-admin-button>
 
     <app-admin-button title="Xóa bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
       (clicked)="openDeleteConfirm()">
-      <svg lucideTrash2 aria-hidden="true"></svg>
+      <svg lucideTrash aria-hidden="true"></svg>
       <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
     </app-admin-button>
 
-
     <app-admin-button title="Soạn bài viết mới" bgColor="var(--color-do)" textColor="var(--color-trang)"
       (clicked)="navigateToCreate()">
-      <span>Thêm bài mới</span>
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Soạn bài mới</span>
     </app-admin-button>
   </div>
 </app-admin-sub-header>
@@ -78,6 +61,74 @@
       collaborators: collaboratorsTpl,
       updatedAt: updatedAtTpl
     }" (rowClick)="onRowClick($event)" (rowDblClick)="onRowDblClick($event)" />
+
+  <app-admin-mobile-card-list
+    [items]="gridRows()"
+    trackKey="_id"
+    [loading]="isLoading()"
+    loadingText="Đang tải bản nháp cá nhân..."
+    emptyTitle="Bạn không có bản nháp nào"
+    emptyDescription="Khi lưu nháp bài viết, bài nháp sẽ xuất hiện riêng tư tại đây."
+    ariaLabel="Danh sách Kho lưu nháp trên điện thoại"
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      @let cnt = item.collaboratorCount || 0;
+      <article
+        class="mcl-card"
+        [class.is-selected]="isRowSelected(row)"
+        (click)="onRowClick(row)"
+      >
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <div (click)="$event.stopPropagation()">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                ariaLabel="Chọn bản nháp"
+                (checkedChange)="onRowClick(row)"
+              />
+            </div>
+            <h3 class="mcl-title">{{ item.title }}</h3>
+          </div>
+          @if (item.categoryName) {
+            <span class="mcl-pill">{{ item.categoryName }}</span>
+          }
+        </div>
+
+        @if (item.summary) {
+          <p class="mcl-desc">{{ item.summary }}</p>
+        }
+
+        <div class="mcl-foot">
+          <div class="mcl-meta">
+            <span class="mcl-pill" [class.is-active]="item.isOwner">
+              {{ item.isOwner ? 'Chủ bài nháp' : 'Được cấp quyền' }}
+            </span>
+            @if (cnt > 0) {
+              <span class="mcl-pill">{{ cnt }} sửa phụ</span>
+            }
+          </div>
+
+          <div class="mcl-actions" (click)="$event.stopPropagation()">
+            @if (item.canGrantAccess) {
+              <app-admin-button title="Cấp quyền sửa nháp" (clicked)="openCollaboratorsModal(item)">
+                <svg lucideUserPlus aria-hidden="true"></svg>
+              </app-admin-button>
+            }
+            <app-admin-button
+              title="Mở trình soạn thảo viết tiếp"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="navigateToEdit(item)"
+            >
+              <svg lucidePencil aria-hidden="true"></svg>
+              <span>Viết tiếp</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 
   <app-admin-selection-bar [visible]="selectedDraftIds().length > 0" [selectedCount]="selectedDraftIds().length"
     [totalCount]="drafts().length" itemLabel="bản nháp" ariaLabel="Thanh thao tác bản nháp đã chọn"
@@ -103,7 +154,7 @@
     <ng-container actions>
       <app-admin-button title="Hoàn tất bản nháp và đẩy sang Kho bài viết" bgColor="var(--color-trang)"
         textColor="var(--color-xanh-dam)" (clicked)="pushSelectedToVault()">
-        <svg lucideSend aria-hidden="true"></svg>
+        <svg lucideFolderInput aria-hidden="true"></svg>
         <span>
           {{ selectedOwnedDrafts().length === 1 ? 'Lưu vào Kho' : 'Lưu vào Kho (' + selectedOwnedDrafts().length + ')'
           }}
@@ -112,7 +163,7 @@
 
       <app-admin-button title="Xóa vĩnh viễn bản nháp đã chọn" bgColor="var(--color-do)" textColor="var(--color-trang)"
         (clicked)="openDeleteConfirm()">
-        <svg lucideTrash2 aria-hidden="true"></svg>
+        <svg lucideTrash aria-hidden="true"></svg>
         <span>{{ selectedOwnedDrafts().length === 1 ? 'Xóa' : 'Xóa (' + selectedOwnedDrafts().length + ')' }}</span>
       </app-admin-button>
     </ng-container>

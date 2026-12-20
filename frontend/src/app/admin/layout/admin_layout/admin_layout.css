@@ -147,4 +147,9 @@
     min-height: 44px;
     box-sizing: border-box;
   }
+
+  /* Ẩn mục Sổ Nhật Ký 3D khỏi sidebar trên mobile (chỉ thao tác trên Desktop) */
+  :host ::ng-deep app-admin-sidebar a[href$="/so-nhat-ky"] {
+    display: none;
+  }
 }

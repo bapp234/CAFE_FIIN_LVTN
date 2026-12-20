@@ -234,6 +234,21 @@
 }
 
 @media (max-width: 768px) {
+  .sub-search-wrap {
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .article-grid-container {
+    background-color: transparent;
+    padding: 0 0.25rem;
+  }
+
+  .article-grid-container > app-admin-grid-table {
+    display: none;
+  }
+
   .collab-grant-row {
     flex-wrap: wrap;
   }
