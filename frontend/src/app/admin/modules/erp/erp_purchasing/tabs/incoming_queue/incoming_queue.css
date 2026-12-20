@@ -286,3 +286,22 @@
   border-radius: var(--radius-sm);
   padding: 0.35rem 0.6rem;
 }
+
+@media (max-width: 768px) {
+  .stripe-left, .stripe-right {
+    flex-wrap: wrap;
+  }
+  .modal-card {
+    width: 100%;
+    max-width: 100%;
+  }
+  .modal-head, .modal-foot {
+    flex-wrap: wrap;
+  }
+  .kind-radio-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

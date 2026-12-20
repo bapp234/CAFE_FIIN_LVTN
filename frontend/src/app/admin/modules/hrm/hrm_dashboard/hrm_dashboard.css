@@ -582,3 +582,75 @@
   color: #166534;
   font-weight: 600;
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right,
+  .dx-chart-header,
+  .dx-header-left,
+  .dx-header-right,
+  .dx-legend,
+  .legend-row-top,
+  .legend-color-tag,
+  .legend-values {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > *,
+  .dx-chart-header > *,
+  .dx-header-left > *,
+  .dx-header-right > *,
+  .dx-legend > *,
+  .legend-row-top > *,
+  .legend-color-tag > *,
+  .legend-values > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .stat-grid,
+  .double-chart-grid {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stat-grid > *,
+  .double-chart-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .hrm-dashboard,
+  .dx-chart-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .dx-chart-canvas-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .donut-legend-list {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

@@ -8,3 +8,12 @@
 .row-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.75rem; height: 1.75rem; border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); background: var(--color-trang); cursor: pointer; }
 .row-action-btn.is-ok { color: var(--color-xanh-dam); }
 .row-action-btn.is-danger { color: var(--color-do); }
+
+@media (max-width: 768px) {
+  .stripe-left, .stripe-right {
+    flex-wrap: wrap;
+  }
+  .row-actions-wrap {
+    flex-wrap: wrap;
+  }
+}

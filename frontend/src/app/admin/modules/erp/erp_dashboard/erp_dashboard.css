@@ -239,3 +239,18 @@
   font-weight: 600;
   color: var(--color-do);
 }
+
+@media (max-width: 768px) {
+  .stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .chart-card-head {
+    flex-wrap: wrap;
+  }
+  .chart-title-wrap {
+    flex-wrap: wrap;
+  }
+  .stock-row {
+    flex-wrap: wrap;
+  }
+}

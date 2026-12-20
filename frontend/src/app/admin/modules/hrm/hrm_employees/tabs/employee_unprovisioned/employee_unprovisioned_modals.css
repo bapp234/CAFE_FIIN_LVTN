@@ -256,3 +256,42 @@
 }
 
 
+
+
+@media (max-width: 768px) {
+  .drawer-actions,
+  .summary-meta-row,
+  .password-quick-tools,
+  .security-policy-header {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .drawer-actions > *,
+  .summary-meta-row > *,
+  .password-quick-tools > *,
+  .security-policy-header > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .drawer-form {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .password-input-group,
+  .password-input-group .form-control,
+  .input-with-icon,
+  .form-control {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

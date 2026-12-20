@@ -81,3 +81,9 @@
   border-radius: var(--radius-sm, 3px);
   background-color: var(--color-trang);
 }
+
+@media (max-width: 768px) {
+  .modal-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

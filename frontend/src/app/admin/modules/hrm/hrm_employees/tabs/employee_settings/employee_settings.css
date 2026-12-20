@@ -222,3 +222,61 @@
   animation: spin 0.8s linear infinite;
   pointer-events: none;
 }
+
+
+@media (max-width: 768px) {
+  .stripe-left {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stripe-left > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  :host,
+  .employee-grid-container,
+  .sub-search-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container app-admin-grid-table,
+  .employee-grid-container ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Override the shared mobile frozen-column reset for the identifying column. */
+
+  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3),
+  .employee-grid-container ::ng-deep .gt-table .gt-row > .gt-td:nth-child(3) {
+    position: sticky;
+    left: 0 !important;
+    z-index: 2;
+    background-color: var(--color-trang);
+    width: 10rem !important;
+    min-width: 10rem !important;
+    max-width: 10rem !important;
+  }
+
+  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3) {
+    z-index: 10;
+  }
+}

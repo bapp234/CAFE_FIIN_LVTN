@@ -388,3 +388,46 @@
     opacity: 1;
   }
 }
+
+
+@media (max-width: 768px) {
+  .preview-modal-header,
+  .preview-header-left,
+  .preview-filter-bar,
+  .preview-tab-pill-group,
+  .preview-modal-footer,
+  .preview-footer-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .preview-modal-header > *,
+  .preview-header-left > *,
+  .preview-filter-bar > *,
+  .preview-tab-pill-group > *,
+  .preview-modal-footer > *,
+  .preview-footer-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .preview-modal-dialog,
+  .preview-modal-body {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .preview-table-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

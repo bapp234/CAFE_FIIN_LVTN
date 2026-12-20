@@ -282,3 +282,23 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+@media (max-width: 768px) {
+  .toolbar-search {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .toolbar-actions {
+    flex-wrap: wrap;
+  }
+  .summary-chips-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .table-header-title-bar {
+    flex-wrap: wrap;
+  }
+  .table-scroll-wrapper {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+}

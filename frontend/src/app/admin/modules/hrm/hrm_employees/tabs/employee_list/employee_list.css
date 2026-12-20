@@ -180,3 +180,46 @@
   display: block;
   font-family: monospace;
 }
+
+
+@media (max-width: 768px) {
+  .stripe-left,
+  .stripe-right {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stripe-left > *,
+  .stripe-right > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  :host,
+  .employee-grid-container,
+  .sub-search-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container app-admin-grid-table,
+  .employee-grid-container ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

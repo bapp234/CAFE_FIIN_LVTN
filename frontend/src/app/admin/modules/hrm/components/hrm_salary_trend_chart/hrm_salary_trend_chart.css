@@ -298,3 +298,52 @@
 .footer-note {
   font-style: italic;
 }
+
+
+@media (max-width: 768px) {
+  .header-left,
+  .header-right,
+  .card-header,
+  .quick-summary,
+  .chart-footer,
+  .footer-left {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .header-left > *,
+  .header-right > *,
+  .card-header > *,
+  .quick-summary > *,
+  .chart-footer > *,
+  .footer-left > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  :host,
+  .salary-chart-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .chart-canvas-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .header-right {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

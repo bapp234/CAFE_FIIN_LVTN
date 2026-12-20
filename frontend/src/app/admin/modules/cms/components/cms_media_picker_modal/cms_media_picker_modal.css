@@ -150,3 +150,12 @@
   gap: 0.5rem;
   flex-shrink: 0;
 }
+
+@media (max-width: 768px) {
+  .mp-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .mp-footer {
+    flex-wrap: wrap;
+  }
+}

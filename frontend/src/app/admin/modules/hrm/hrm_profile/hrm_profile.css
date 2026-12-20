@@ -436,3 +436,29 @@
   white-space: nowrap;
 }
 
+
+
+@media (max-width: 768px) {
+  .profile-layout {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .profile-layout > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .identity-column,
+  .identity-card,
+  .combobox-wrapper,
+  .qc-item,
+  .qc-item > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

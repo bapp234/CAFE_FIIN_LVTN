@@ -302,3 +302,94 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+@media (max-width: 768px) {
+  .stripe-left,
+  .stripe-right,
+  .pg-modal-header,
+  .pg-header-left,
+  .pg-module-tabs,
+  .pg-mod-toolbar,
+  .pg-modal-footer,
+  .pg-footer-actions,
+  .pg-perm-item {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stripe-left > *,
+  .stripe-right > *,
+  .pg-modal-header > *,
+  .pg-header-left > *,
+  .pg-module-tabs > *,
+  .pg-mod-toolbar > *,
+  .pg-modal-footer > *,
+  .pg-footer-actions > *,
+  .pg-perm-item > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .pg-form-row,
+  .pg-menu-grid {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pg-form-row > *,
+  .pg-menu-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  :host,
+  .pg-grid-wrap,
+  .pg-modal-container,
+  .pg-modal-body,
+  .sub-search-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pg-grid-wrap app-admin-grid-table,
+  .pg-grid-wrap ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .pg-grid-wrap ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* Override the shared mobile frozen-column reset for the identifying column. */
+
+  .pg-grid-wrap ::ng-deep .gt-table thead > tr > .gt-th:nth-child(2),
+  .pg-grid-wrap ::ng-deep .gt-table .gt-row > .gt-td:nth-child(2) {
+    position: sticky;
+    left: 0 !important;
+    z-index: 2;
+    background-color: var(--color-trang);
+    width: 10rem !important;
+    min-width: 10rem !important;
+    max-width: 10rem !important;
+  }
+
+  .pg-grid-wrap ::ng-deep .gt-table thead > tr > .gt-th:nth-child(2) {
+    z-index: 10;
+  }
+}

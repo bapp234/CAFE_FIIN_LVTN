@@ -496,3 +496,25 @@
     border-bottom: 1px solid var(--color-vien-co);
   }
 }
+
+@media (max-width: 768px) {
+  .stripe-left, .stripe-right {
+    flex-wrap: wrap;
+  }
+  .bom-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .bom-head-identity {
+    flex-wrap: wrap;
+  }
+  .bom-head-thumb {
+    flex-wrap: wrap;
+  }
+  .bom-head-sub {
+    flex-wrap: wrap;
+  }
+  .col-mat {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

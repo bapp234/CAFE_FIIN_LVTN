@@ -254,3 +254,12 @@
   border-radius: var(--radius-sm, 2px);
   color: var(--color-nau-dam);
 }
+
+@media (max-width: 768px) {
+  .pv-toolbar {
+    flex-wrap: wrap;
+  }
+  .pv-content ::ng-deep .cms-cols-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

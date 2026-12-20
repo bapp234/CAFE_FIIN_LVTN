@@ -419,3 +419,71 @@
   .edit-grid-3,
   .edit-grid-2 { grid-template-columns: 1fr; }
 }
+
+
+@media (max-width: 768px) {
+  .toolbar-actions,
+  .header-left,
+  .header-right,
+  .fb-header-main,
+  .fb-actions,
+  .fb-tabbar {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .toolbar-actions > *,
+  .header-left > *,
+  .header-right > *,
+  .fb-header-main > *,
+  .fb-actions > *,
+  .fb-tabbar > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .profile-layout,
+  .meta-grid-3,
+  .edit-grid-3,
+  .edit-grid-2 {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .profile-layout > *,
+  .meta-grid-3 > *,
+  .edit-grid-3 > *,
+  .edit-grid-2 > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .profile-page {
+    margin: 0;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .identity-column {
+    position: static;
+  }
+
+  .fb-who,
+  .fb-tabbar .combobox-wrapper,
+  .edit-input,
+  .edit-select,
+  .edit-textarea {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

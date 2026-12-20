@@ -116,3 +116,48 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right,
+  .fab-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > *,
+  .fab-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .employee-grid-container {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container app-admin-grid-table,
+  .employee-grid-container ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .employee-grid-container ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

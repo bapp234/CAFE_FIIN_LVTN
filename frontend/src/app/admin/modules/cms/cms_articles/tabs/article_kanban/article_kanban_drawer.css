@@ -264,3 +264,18 @@
 .vp-card-action {
   flex-shrink: 0;
 }
+
+@media (max-width: 768px) {
+  .pv-controls {
+    flex-wrap: wrap;
+  }
+  .pv-footer {
+    flex-wrap: wrap;
+  }
+  .vault-picker-toolbar {
+    flex-wrap: wrap;
+  }
+  .vp-card-meta {
+    flex-wrap: wrap;
+  }
+}

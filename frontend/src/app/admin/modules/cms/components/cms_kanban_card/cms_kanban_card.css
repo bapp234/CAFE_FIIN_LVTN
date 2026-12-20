@@ -310,3 +310,18 @@
   font-size: 0.58rem;
   font-weight: 700;
 }
+
+@media (max-width: 768px) {
+  .ec-top {
+    flex-wrap: wrap;
+  }
+  .ec-top-actions {
+    flex-wrap: wrap;
+  }
+  .ec-metrics-row {
+    flex-wrap: wrap;
+  }
+  .ec-schedule-row {
+    flex-wrap: wrap;
+  }
+}

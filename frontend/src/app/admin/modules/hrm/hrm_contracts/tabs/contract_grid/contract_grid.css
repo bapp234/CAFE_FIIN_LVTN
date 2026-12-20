@@ -362,3 +362,93 @@
   border-color: var(--color-do);
   color: var(--color-trang);
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right,
+  .drawer-footer-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > *,
+  .drawer-footer-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .form-row-2 {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .form-row-2 > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .kpi-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  :host,
+  .contract-grid-container,
+  .drawer-form {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .contract-grid-container app-admin-grid-table,
+  .contract-grid-container ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .contract-grid-container ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .stripe-left > .sub-search-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  /* Override the shared mobile frozen-column reset for the identifying column. */
+
+  .contract-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(4),
+  .contract-grid-container ::ng-deep .gt-table .gt-row > .gt-td:nth-child(4) {
+    position: sticky;
+    left: 0 !important;
+    z-index: 2;
+    background-color: var(--color-trang);
+    width: 10rem !important;
+    min-width: 10rem !important;
+    max-width: 10rem !important;
+  }
+
+  .contract-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(4) {
+    z-index: 10;
+  }
+}

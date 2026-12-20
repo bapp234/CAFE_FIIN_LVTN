@@ -575,3 +575,37 @@
   text-align: right;
   white-space: nowrap;
 }
+
+@media (max-width: 768px) {
+  .prod-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prod-code-row {
+    flex-wrap: wrap;
+  }
+  .compare-images {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .df-img-row {
+    flex-wrap: wrap;
+  }
+  .df-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .df-footer {
+    flex-wrap: wrap;
+  }
+  .df-visibility-bar {
+    flex-wrap: wrap;
+  }
+  .gallery-head {
+    flex-wrap: wrap;
+  }
+  .gallery-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .prod-table-wrap {
+    -webkit-overflow-scrolling: touch;
+    max-width: 100%;
+  }
+}

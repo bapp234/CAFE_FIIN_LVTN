@@ -317,3 +317,49 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right,
+  .fab-actions,
+  .card-head,
+  .segmented-switch,
+  .holiday-head-left {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > *,
+  .fab-actions > *,
+  .card-head > *,
+  .segmented-switch > *,
+  .holiday-head-left > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  :host,
+  .settings-body,
+  .catalog-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

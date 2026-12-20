@@ -579,3 +579,58 @@
   color: var(--color-nau-xam);
   font-size: 0.875rem;
 }
+
+
+@media (max-width: 768px) {
+  .grid-header-bar,
+  .nav-controls,
+  .header-right-meta,
+  .legend,
+  .legend-item {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .grid-header-bar > *,
+  .nav-controls > *,
+  .header-right-meta > *,
+  .legend > *,
+  .legend-item > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .schedule-grid-container {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .matrix-scroll {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .schedule-matrix .col-emp-name,
+  .schedule-matrix .col-emp-info {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--color-trang) !important;
+    width: 10rem;
+    min-width: 10rem;
+    max-width: 10rem;
+  }
+
+  .schedule-matrix .col-day {
+    width: auto;
+  }
+}

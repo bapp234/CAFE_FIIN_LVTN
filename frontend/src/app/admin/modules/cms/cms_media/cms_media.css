@@ -429,3 +429,15 @@
   font-weight: 600;
   color: var(--color-nau-dam);
 }
+
+@media (max-width: 768px) {
+  .media-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .media-actions {
+    flex-wrap: wrap;
+  }
+  .list-file-cell {
+    flex-wrap: wrap;
+  }
+}

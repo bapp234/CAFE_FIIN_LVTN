@@ -535,3 +535,24 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .delivery-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-head-left {
+    flex-wrap: wrap;
+  }
+  .field-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .area-input-row {
+    flex-wrap: wrap;
+  }
+  .tier-row {
+    flex-wrap: wrap;
+  }
+  .sim-inputs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

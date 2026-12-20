@@ -278,3 +278,25 @@
     grid-column: span 1;
   }
 }
+
+@media (max-width: 768px) {
+  .sub-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .inv-modal-head {
+    flex-wrap: wrap;
+  }
+  .inv-head-left {
+    flex-wrap: wrap;
+  }
+  .inv-type-switch {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inv-form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .inv-readonly-strip {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -149,3 +149,48 @@
   width: 0.9rem;
   height: 0.9rem;
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  :host,
+  .settings-grid-container,
+  .sub-search-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .settings-grid-container app-admin-grid-table,
+  .settings-grid-container ::ng-deep .gt-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .settings-grid-container ::ng-deep .gt-viewport {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}

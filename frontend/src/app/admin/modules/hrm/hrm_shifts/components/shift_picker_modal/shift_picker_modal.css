@@ -300,3 +300,37 @@
   background-color: var(--color-be);
   border-color: var(--color-nau-xam);
 }
+
+
+@media (max-width: 768px) {
+  .picker-header,
+  .picker-header-title,
+  .picker-target-banner,
+  .option-title-row,
+  .option-time-row,
+  .picker-footer {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .picker-header > *,
+  .picker-header-title > *,
+  .picker-target-banner > *,
+  .option-title-row > *,
+  .option-time-row > *,
+  .picker-footer > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .shift-picker-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

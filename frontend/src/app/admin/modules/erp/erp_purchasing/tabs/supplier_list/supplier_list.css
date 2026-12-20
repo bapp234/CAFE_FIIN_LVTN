@@ -93,3 +93,28 @@
   border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); cursor: pointer;
 }
 .cat-toggle-btn:hover { border-color: var(--color-do); color: var(--color-do); }
+
+@media (max-width: 768px) {
+  .cell-excel-wrap {
+    flex-wrap: wrap;
+  }
+  .cell-check-wrap {
+    flex-wrap: wrap;
+  }
+  .fab-actions {
+    flex-wrap: wrap;
+  }
+  .cell-catalog-wrap {
+    flex-wrap: wrap;
+  }
+  .catalog-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+  .catalog-head {
+    flex-wrap: wrap;
+  }
+  .catalog-filters {
+    flex-wrap: wrap;
+  }
+}

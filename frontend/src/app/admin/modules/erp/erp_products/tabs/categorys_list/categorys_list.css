@@ -289,3 +289,21 @@
   align-items: center;
   gap: 0.5rem;
 }
+
+@media (max-width: 768px) {
+  .assign-head-right {
+    flex-wrap: wrap;
+  }
+  .assign-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .cell-excel-wrap {
+    flex-wrap: wrap;
+  }
+  .cell-check-wrap {
+    flex-wrap: wrap;
+  }
+  .fab-actions {
+    flex-wrap: wrap;
+  }
+}

@@ -1177,3 +1177,63 @@
     appearance: none;
   }
 }
+
+@media (max-width: 768px) {
+  .magic-link-bar {
+    flex-wrap: wrap;
+  }
+  .a4-scroll-wrap {
+    flex-wrap: wrap;
+  }
+  .paper-top-row {
+    flex-wrap: wrap;
+  }
+  .paper-title-row {
+    flex-wrap: wrap;
+  }
+  .paper-title-row.has-acct {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meta-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meta-pair {
+    flex-wrap: wrap;
+  }
+  .paper-signatures {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paper-signatures.is-two-sig {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay-two-col {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pay-field-top {
+    flex-wrap: wrap;
+  }
+  .pay-method-tabs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .risk-check-row {
+    flex-wrap: wrap;
+  }
+  .proof-actions {
+    flex-wrap: wrap;
+  }
+  .vietqr-img-wrap {
+    flex-wrap: wrap;
+  }
+  .vqr-row {
+    flex-wrap: wrap;
+  }
+  .pv-toolbar {
+    flex-wrap: wrap;
+  }
+  .pv-toolbar-actions {
+    flex-wrap: wrap;
+  }
+  .pv-five-sigs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

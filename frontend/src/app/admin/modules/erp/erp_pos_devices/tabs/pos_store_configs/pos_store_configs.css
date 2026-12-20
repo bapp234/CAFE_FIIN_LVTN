@@ -93,3 +93,9 @@
   padding: 2rem 1rem !important;
   color: var(--color-nau-xam);
 }
+
+@media (max-width: 768px) {
+  .sub-header-stripe {
+    flex-wrap: wrap;
+  }
+}

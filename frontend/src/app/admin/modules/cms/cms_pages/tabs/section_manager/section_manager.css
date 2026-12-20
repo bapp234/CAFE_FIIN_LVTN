@@ -130,3 +130,13 @@
   color: var(--color-den);
   word-break: break-word;
 }
+
+@media (max-width: 768px) {
+  .sub-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .override-item-top {
+    flex-wrap: wrap;
+  }
+}

@@ -552,3 +552,64 @@
     grid-template-columns: 1fr;
   }
 }
+
+
+@media (max-width: 768px) {
+  .header-left,
+  .role-modal-header,
+  .perm-preview-header,
+  .role-title-row,
+  .role-modal-footer,
+  .footer-actions,
+  .override-header-actions,
+  .ov-module-tabs,
+  .ov-perm-row {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .header-left > *,
+  .role-modal-header > *,
+  .perm-preview-header > *,
+  .role-title-row > *,
+  .role-modal-footer > *,
+  .footer-actions > *,
+  .override-header-actions > *,
+  .ov-module-tabs > *,
+  .ov-perm-row > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .role-items-grid,
+  .perm-groups-grid,
+  .group-radio-grid,
+  .ov-menu-grid {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .role-items-grid > *,
+  .perm-groups-grid > *,
+  .group-radio-grid > *,
+  .ov-menu-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .role-modal-container,
+  .role-modal-wide,
+  .role-modal-body {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

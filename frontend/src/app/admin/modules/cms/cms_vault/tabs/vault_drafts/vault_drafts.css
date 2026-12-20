@@ -232,3 +232,9 @@
   font-size: 0.72rem;
   color: var(--color-nau-xam);
 }
+
+@media (max-width: 768px) {
+  .collab-grant-row {
+    flex-wrap: wrap;
+  }
+}

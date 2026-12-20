@@ -156,3 +156,12 @@
   font-size: 0.68rem;
   color: var(--color-nau-nhat);
 }
+
+@media (max-width: 768px) {
+  .kb-head-row {
+    flex-wrap: wrap;
+  }
+  .kb-head-title {
+    flex-wrap: wrap;
+  }
+}

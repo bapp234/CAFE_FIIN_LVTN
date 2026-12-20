@@ -504,3 +504,52 @@
   background: var(--color-trang);
   border-radius: var(--radius-sm);
 }
+
+@media (max-width: 768px) {
+  .sub-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pm-header {
+    flex-wrap: wrap;
+  }
+  .pm-head-left {
+    flex-wrap: wrap;
+  }
+  .pm-top-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-fields-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-section-head {
+    flex-wrap: wrap;
+  }
+  .pm-v-header {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-v-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-v-header.show-sell:not(.show-stock), .pm-v-row.show-sell:not(.show-stock) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-v-header.show-stock:not(.show-sell), .pm-v-row.show-stock:not(.show-sell) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-v-header.show-sell.show-stock, .pm-v-row.show-sell.show-stock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-footer {
+    flex-wrap: wrap;
+  }
+  .pm-v-header.is-simple, .pm-v-row.is-simple {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-v-header.is-simple.show-stock, .pm-v-row.is-simple.show-stock {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pm-recipe-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

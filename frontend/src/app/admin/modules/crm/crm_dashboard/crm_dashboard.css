@@ -235,3 +235,62 @@
   text-align: right;
   color: var(--color-nau-dam);
 }
+
+
+@media (max-width: 768px) {
+  .sub-header-stripe,
+  .stripe-left,
+  .stripe-right,
+  .chart-card-head,
+  .chart-title-wrap,
+  .legend-item {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .sub-header-stripe > *,
+  .stripe-left > *,
+  .stripe-right > *,
+  .chart-card-head > *,
+  .chart-title-wrap > *,
+  .legend-item > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .stat-grid,
+  .charts-grid,
+  .channel-row {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .stat-grid > *,
+  .charts-grid > *,
+  .channel-row > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .crm-dashboard,
+  .chart-card {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .donut-legend,
+  .legend-label {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

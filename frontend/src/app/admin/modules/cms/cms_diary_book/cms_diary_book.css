@@ -389,3 +389,23 @@
   white-space: nowrap;
   text-align: center;
 }
+
+@media (max-width: 768px) {
+  .diary-sub-left,
+  .diary-sub-right,
+  .diary-media-btn-row,
+  .diary-preview-head {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .diary-book-meta-bar,
+  .diary-workspace,
+  .diary-form-row-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .diary-preview-pane {
+    min-height: 22rem;
+  }
+}

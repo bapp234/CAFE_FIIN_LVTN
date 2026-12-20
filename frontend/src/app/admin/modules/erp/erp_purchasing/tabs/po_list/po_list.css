@@ -100,3 +100,10 @@
   border-color: var(--color-do);
   color: var(--color-do);
 }
+
+@media (max-width: 768px) {
+  .sub-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+}

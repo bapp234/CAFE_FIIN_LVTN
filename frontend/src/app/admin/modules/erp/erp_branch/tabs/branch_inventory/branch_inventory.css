@@ -411,3 +411,25 @@
 
 .sign-role { font-size: 0.76rem; font-weight: 700; color: var(--color-den); }
 .sign-name { margin-top: 1.5rem; font-size: 0.76rem; color: var(--color-nau-xam); }
+
+@media (max-width: 768px) {
+  .bi-modal-head {
+    flex-wrap: wrap;
+  }
+  .bi-head-left {
+    flex-wrap: wrap;
+  }
+  .col-mat {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .voucher-top {
+    flex-wrap: wrap;
+  }
+  .voucher-meta-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .voucher-signs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

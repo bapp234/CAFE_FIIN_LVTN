@@ -339,3 +339,50 @@ app-admin-combo-box.drawer-combo {
     grid-template-columns: 1fr;
   }
 }
+
+
+@media (max-width: 768px) {
+  .footer-actions,
+  .section-head,
+  .section-title-group,
+  .approver-card,
+  .drawer-footer-inner,
+  .footer-hint {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .footer-actions > *,
+  .section-head > *,
+  .section-title-group > *,
+  .approver-card > *,
+  .drawer-footer-inner > *,
+  .footer-hint > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .autofill-grid {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .autofill-grid > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .drawer-sections {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+}

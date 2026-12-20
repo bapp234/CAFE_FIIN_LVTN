@@ -222,3 +222,15 @@
   color: var(--color-nau-dam);
   border-color: var(--color-nau-dat);
 }
+
+@media (max-width: 768px) {
+  .rc-header {
+    flex-wrap: wrap;
+  }
+  .rc-title-group {
+    flex-wrap: wrap;
+  }
+  .rc-title-top {
+    flex-wrap: wrap;
+  }
+}

@@ -545,3 +545,25 @@
   background-color: rgba(155, 45, 32, 0.08);
 }
 
+@media (max-width: 768px) {
+  .stripe-left,
+  .stripe-right,
+  .owner-save-actions,
+  .conflict-banner,
+  .studio-doc-meta,
+  .cover-control {
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .panel-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .word-ribbon {
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+}

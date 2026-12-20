@@ -877,3 +877,63 @@
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 768px) {
+  .branch-filter-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pairing-head {
+    flex-wrap: wrap;
+  }
+  .pairing-head-left {
+    flex-wrap: wrap;
+  }
+  .pairing-meta {
+    flex-wrap: wrap;
+  }
+  .pairing-target-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pos-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-top {
+    flex-wrap: wrap;
+  }
+  .spec-item {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .card-foot {
+    flex-wrap: wrap;
+  }
+  .pos-modal-head {
+    flex-wrap: wrap;
+  }
+  .modal-head-left {
+    flex-wrap: wrap;
+  }
+  .form-grid-2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .form-grid-3 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .vietqr-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pin-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+  .pin-card-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .pin-staff-top {
+    flex-wrap: wrap;
+  }
+  .pin-staff-actions {
+    flex-wrap: wrap;
+  }
+}

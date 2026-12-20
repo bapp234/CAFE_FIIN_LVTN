@@ -187,3 +187,10 @@
   line-height: 1.45;
   color: var(--color-nau-xam);
 }
+
+@media (max-width: 768px) {
+  .search-input {
+    min-width: 0;
+    max-width: 100%;
+  }
+}

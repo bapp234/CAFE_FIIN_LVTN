@@ -345,3 +345,71 @@
     opacity: 1;
   }
 }
+
+
+@media (max-width: 768px) {
+  .slip-header,
+  .slip-brand,
+  .slip-modal-actions {
+    flex-wrap: wrap;
+    gap: 8px;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .slip-header > *,
+  .slip-brand > *,
+  .slip-modal-actions > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    flex-shrink: 1;
+  }
+
+  .emp-info-grid,
+  .slip-signatures {
+    grid-template-columns: 1fr;
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .emp-info-grid > *,
+  .slip-signatures > * {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .slip-paper,
+  .slip-body {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+  }
+
+  .calc-table-wrap {
+    min-width: 0;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .calc-table {
+    min-width: 36rem;
+  }
+
+  .calc-table th:first-child,
+  .calc-table td:first-child:not([colspan]) {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    background-color: var(--color-trang);
+  }
+
+  .slip-header {
+    padding-right: 3rem;
+  }
+}
