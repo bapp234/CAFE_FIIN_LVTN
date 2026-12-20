@@ -137,3 +137,46 @@
   color: var(--color-do);
   font-weight: 500;
 }
+
+@media (max-width: 768px) {
+  .stripe-left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sub-search-wrap {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .stripe-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .stripe-right ::ng-deep app-admin-button .ab {
+    width: 100%;
+    justify-content: center;
+  }
+
+  /* Ẩn 2 cột phụ STT & ID trên mobile để giảm tối đa kéo ngang (Desktop giữ nguyên 100%) */
+  .category-grid-container ::ng-deep table thead tr th:nth-child(1),
+  .category-grid-container ::ng-deep table thead tr th:nth-child(2),
+  .category-grid-container ::ng-deep table tbody tr td:nth-child(1),
+  .category-grid-container ::ng-deep table tbody tr td:nth-child(2),
+  .category-grid-container ::ng-deep table colgroup col:nth-child(1),
+  .category-grid-container ::ng-deep table colgroup col:nth-child(2) {
+    display: none;
+  }
+
+  .category-grid-container ::ng-deep table th,
+  .category-grid-container ::ng-deep table td {
+    position: static !important;
+    padding: 0.45rem 0.5rem;
+  }
+}

@@ -500,18 +500,57 @@
 }
 
 @media (max-width: 768px) {
-  .stripe-left,
-  .stripe-right,
+  .stripe-left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .sub-search-wrap {
+    grid-column: 1 / -1;
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .stripe-left app-admin-combo-box {
+    width: 100%;
+    --combo-width: 100%;
+  }
+
+  .stripe-right {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .view-mode-switch {
+    grid-column: 1 / -1;
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .vm-btn {
+    justify-content: center;
+  }
+
+  .stripe-right > app-admin-button:first-of-type {
+    grid-column: 1 / -1;
+  }
+
+  .stripe-right ::ng-deep app-admin-button .ab {
+    width: 100%;
+    justify-content: center;
+  }
+
   .tl-group-head,
   .tl-meta-top,
   .tl-actions {
     flex-wrap: wrap;
     gap: 0.5rem;
-  }
-
-  .sub-search-wrap {
-    width: 100%;
-    max-width: 100%;
   }
 
   .kanban-viewport {

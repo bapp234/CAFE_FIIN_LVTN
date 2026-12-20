@@ -546,12 +546,53 @@
 }
 
 @media (max-width: 768px) {
-  .stripe-left,
-  .stripe-right,
-  .owner-save-actions,
-  .conflict-banner,
-  .studio-doc-meta,
+  .stripe-left {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .stripe-right {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+
   .cover-control {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+
+  .mode-switch {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .mode-btn {
+    justify-content: center;
+  }
+
+  .owner-save-actions {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
+    gap: 0.5rem;
+  }
+
+  .collaborator-save-button ::ng-deep .ab,
+  .owner-save-actions ::ng-deep .ab {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .conflict-banner,
+  .studio-doc-meta {
     flex-wrap: wrap;
     gap: 0.5rem;
   }
@@ -561,9 +602,9 @@
   }
 
   .word-ribbon {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.35rem 0.3rem;
+    padding: 0.5rem;
   }
 }

@@ -234,11 +234,46 @@
 }
 
 @media (max-width: 768px) {
-  .word-ribbon,
+  .word-ribbon {
+    display: flex;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.35rem 0.3rem;
+    padding: 0.5rem;
+  }
+
+  .ribbon-sep {
+    display: none;
+  }
+
+  .ribbon-group {
+    flex-wrap: wrap;
+    gap: 0.2rem;
+  }
+
+  .ribbon-right {
+    margin-left: 0;
+  }
+
+  .ribbon-combo.is-font {
+    --combo-width: 7.75rem;
+    width: 7.75rem;
+  }
+
+  .ribbon-combo.is-size {
+    --combo-width: 4.75rem;
+    width: 4.75rem;
+  }
+
+  .ribbon-combo.is-heading {
+    --combo-width: 7rem;
+    width: 7rem;
+  }
+
   .img-tools-bar {
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.35rem;
+    padding: 0.45rem 0.5rem;
   }
 }
