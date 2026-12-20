@@ -267,6 +267,10 @@
   }
 }
 
+.modal-custom-footer:empty {
+  display: none;
+}
+
 @media (max-width: 768px) {
   .modal-wrapper {
     padding: 8px;
@@ -318,5 +322,63 @@
   .modal-close-btn {
     width: 44px;
     height: 44px;
+  }
+
+  .modal-wrapper.is-bottom-sheet {
+    align-items: flex-end;
+    justify-content: center;
+    padding: 0;
+  }
+
+  .is-bottom-sheet .modal-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 82dvh;
+    margin: 0;
+    border-radius: 16px 16px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .is-bottom-sheet .modal-card::before {
+    content: '';
+    width: 36px;
+    height: 4px;
+    flex-shrink: 0;
+    align-self: center;
+    margin-top: 8px;
+    background: var(--color-vien-co);
+    border-radius: 999px;
+  }
+
+  .is-bottom-sheet .modal-header {
+    align-items: center;
+    padding: 12px 16px;
+    flex-shrink: 0;
+    border-radius: 0;
+  }
+
+  .is-bottom-sheet .modal-card .modal-body-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    padding: 14px 16px;
+  }
+
+  .is-bottom-sheet .modal-form-body,
+  .is-bottom-sheet .content-wrap {
+    flex: 0 0 auto;
+    height: auto;
+    min-height: 0;
+  }
+
+  .is-bottom-sheet .modal-footer,
+  .is-bottom-sheet .modal-custom-footer:not(:empty) {
+    flex-shrink: 0;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+    background: var(--color-trang);
+    border-top: 1px solid var(--color-vien-co);
+    border-radius: 0;
   }
 }

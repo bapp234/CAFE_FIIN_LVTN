@@ -175,8 +175,8 @@
 <!-- MODAL: BỘ LỌC & SẮP XẾP NHÂN SỰ (MOBILE) -->
 <app-admin-modal
   [isOpen]="isMobileFilterOpen()"
-  title="Lọc & Sắp xếp nhân sự"
-  subtitle="Có thể dùng riêng lẻ hoặc kết hợp cả sắp xếp và lọc theo tệp"
+  title="Lọc & Sắp xếp"
+  [mobileBottomSheet]="true"
   mode="form"
   size="md"
   [hideFooter]="true"
@@ -184,12 +184,13 @@
 >
   <div class="emp-filter-modal">
     <section class="emp-filter-section">
-      <h4 class="emp-filter-heading">Sắp xếp (Sort by)</h4>
+      <h4 class="emp-filter-heading">SẮP XẾP THEO</h4>
       <div class="emp-sort-chips">
         <button
           type="button"
           class="emp-chip"
           [class.is-active]="draftMobileSortBy() === 'stt'"
+          [attr.aria-pressed]="draftMobileSortBy() === 'stt'"
           (click)="draftMobileSortBy.set('stt')"
         >
           Theo STT
@@ -198,6 +199,7 @@
           type="button"
           class="emp-chip"
           [class.is-active]="draftMobileSortBy() === 'name_asc'"
+          [attr.aria-pressed]="draftMobileSortBy() === 'name_asc'"
           (click)="draftMobileSortBy.set('name_asc')"
         >
           Tên A → Z
@@ -206,6 +208,7 @@
           type="button"
           class="emp-chip"
           [class.is-active]="draftMobileSortBy() === 'name_desc'"
+          [attr.aria-pressed]="draftMobileSortBy() === 'name_desc'"
           (click)="draftMobileSortBy.set('name_desc')"
         >
           Tên Z → A
@@ -213,35 +216,11 @@
       </div>
     </section>
 
-    <section class="emp-filter-section">
-      <h4 class="emp-filter-heading">Chữ cái đầu của tên</h4>
-      <div class="emp-letter-grid">
-        <button
-          type="button"
-          class="emp-chip"
-          [class.is-active]="draftMobileNameLetter() === ''"
-          (click)="draftMobileNameLetter.set('')"
-        >
-          Tất cả
-        </button>
-        @for (letter of mobileNameLetters(); track letter) {
-          <button
-            type="button"
-            class="emp-chip"
-            [class.is-active]="draftMobileNameLetter() === letter"
-            (click)="draftMobileNameLetter.set(draftMobileNameLetter() === letter ? '' : letter)"
-          >
-            {{ letter }}
-          </button>
-        }
-      </div>
-    </section>
-
-    <section class="emp-filter-section">
-      <h4 class="emp-filter-heading">Lọc theo tệp</h4>
+    <section class="emp-filter-section emp-filter-fields">
+      <h4 class="emp-filter-heading">LỌC THEO TỆP</h4>
 
       <div class="emp-filter-field">
-        <label>Loại nhân viên (Hợp đồng)</label>
+        <label>Loại nhân viên</label>
         <app-admin-combo-box
           [options]="mobileContractOptions()"
           [value]="draftMobileContractFilter()"
@@ -273,19 +252,24 @@
         />
       </div>
     </section>
+  </div>
 
-    <div class="emp-filter-footer">
-      <app-admin-button (clicked)="resetMobileFilter()">
-        <span>Đặt lại</span>
-      </app-admin-button>
-      <app-admin-button
-        bgColor="var(--color-xanh-dam)"
-        textColor="var(--color-trang)"
-        (clicked)="applyMobileFilter()"
-      >
-        <span>Áp dụng</span>
-      </app-admin-button>
-    </div>
+  <div modalFooter class="emp-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng ({{ draftMatchCount() }} NV)</span>
+    </app-admin-button>
   </div>
 </app-admin-modal>
 

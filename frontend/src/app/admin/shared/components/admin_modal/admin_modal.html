@@ -1,7 +1,7 @@
 @if (isOpen()) {
   <div class="modal-overlay" (click)="onBackdropClick()" aria-hidden="true"></div>
 
-  <div class="modal-wrapper">
+  <div class="modal-wrapper" [class.is-bottom-sheet]="mobileBottomSheet()">
     <div
       class="modal-card"
       [class.size-sm]="size() === 'sm'"
@@ -62,6 +62,8 @@
           </div>
         </div>
       </div>
+
+      <div class="modal-custom-footer"><ng-content select="[modalFooter]"></ng-content></div>
 
       @if (!hideFooter()) {
         <footer class="modal-footer">

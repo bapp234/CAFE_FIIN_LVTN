@@ -122,13 +122,11 @@ export class EmployeeList {
   // ---- Bộ lọc & Sắp xếp Mobile (Popup Filter từ AdminSearchBox) ----
   readonly isMobileFilterOpen = signal(false);
   readonly mobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
-  readonly mobileNameLetter = signal<string>('');
   readonly mobileContractFilter = signal<string>('all');
   readonly mobileBranchFilter = signal<string>('all');
   readonly mobilePositionFilter = signal<string>('all');
 
   readonly draftMobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
-  readonly draftMobileNameLetter = signal<string>('');
   readonly draftMobileContractFilter = signal<string>('all');
   readonly draftMobileBranchFilter = signal<string>('all');
   readonly draftMobilePositionFilter = signal<string>('all');
@@ -137,22 +135,6 @@ export class EmployeeList {
     const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
     return parts.length > 0 ? parts[parts.length - 1] : '';
   }
-
-  private extractNameLetter(fullName: string): string {
-    const first = this.extractGivenName(fullName).charAt(0).toUpperCase();
-    if (!first) return '';
-    if (first === 'Đ') return 'Đ';
-    return first.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-  }
-
-  readonly mobileNameLetters = computed<string[]>(() => {
-    const set = new Set<string>();
-    for (const row of this.employeeRows()) {
-      const ch = this.extractNameLetter(String(row['fullName'] || ''));
-      if (ch) set.add(ch);
-    }
-    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
-  });
 
   readonly mobileContractOptions = computed<ComboOption[]>(() => {
     const vals = Array.from(new Set(this.employeeRows().map((r) => String(r['contractName'] || '')).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -172,7 +154,6 @@ export class EmployeeList {
   readonly activeMobileFilterCount = computed<number>(() => {
     let count = 0;
     if (this.mobileSortBy() !== 'stt') count++;
-    if (this.mobileNameLetter()) count++;
     if (this.mobileContractFilter() !== 'all') count++;
     if (this.mobileBranchFilter() !== 'all') count++;
     if (this.mobilePositionFilter() !== 'all') count++;
@@ -180,25 +161,12 @@ export class EmployeeList {
   });
 
   readonly mobileEmployeeRows = computed<GridRow[]>(() => {
-    let list = [...this.employeeRows()];
-    const letter = this.mobileNameLetter();
-    const contract = this.mobileContractFilter();
-    const branch = this.mobileBranchFilter();
-    const position = this.mobilePositionFilter();
+    const list = this.filterMobileRows(
+      this.mobileContractFilter(),
+      this.mobileBranchFilter(),
+      this.mobilePositionFilter(),
+    );
     const sortMode = this.mobileSortBy();
-
-    if (letter) {
-      list = list.filter((r) => this.extractNameLetter(String(r['fullName'] || '')) === letter);
-    }
-    if (contract !== 'all') {
-      list = list.filter((r) => String(r['contractName'] || '') === contract);
-    }
-    if (branch !== 'all') {
-      list = list.filter((r) => String(r['branchName'] || '') === branch);
-    }
-    if (position !== 'all') {
-      list = list.filter((r) => String(r['position'] || '') === position);
-    }
 
     if (sortMode === 'name_asc') {
       list.sort((a, b) =>
@@ -219,9 +187,22 @@ export class EmployeeList {
     return list;
   });
 
+  private filterMobileRows(contract: string, branch: string, position: string): GridRow[] {
+    return this.employeeRows().filter((row) =>
+      (contract === 'all' || row['contractName'] === contract) &&
+      (branch === 'all' || row['branchName'] === branch) &&
+      (position === 'all' || row['position'] === position),
+    );
+  }
+
+  readonly draftMatchCount = computed(() => this.filterMobileRows(
+    this.draftMobileContractFilter(),
+    this.draftMobileBranchFilter(),
+    this.draftMobilePositionFilter(),
+  ).length);
+
   openMobileFilter(): void {
     this.draftMobileSortBy.set(this.mobileSortBy());
-    this.draftMobileNameLetter.set(this.mobileNameLetter());
     this.draftMobileContractFilter.set(this.mobileContractFilter());
     this.draftMobileBranchFilter.set(this.mobileBranchFilter());
     this.draftMobilePositionFilter.set(this.mobilePositionFilter());
@@ -234,7 +215,6 @@ export class EmployeeList {
 
   applyMobileFilter(): void {
     this.mobileSortBy.set(this.draftMobileSortBy());
-    this.mobileNameLetter.set(this.draftMobileNameLetter());
     this.mobileContractFilter.set(this.draftMobileContractFilter());
     this.mobileBranchFilter.set(this.draftMobileBranchFilter());
     this.mobilePositionFilter.set(this.draftMobilePositionFilter());
@@ -243,11 +223,9 @@ export class EmployeeList {
 
   resetMobileFilter(): void {
     this.draftMobileSortBy.set('stt');
-    this.draftMobileNameLetter.set('');
     this.draftMobileContractFilter.set('all');
     this.draftMobileBranchFilter.set('all');
     this.draftMobilePositionFilter.set('all');
-    this.applyMobileFilter();
   }
 
   isRowSelected(row: GridRow): boolean {

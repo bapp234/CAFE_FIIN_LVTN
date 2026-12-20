@@ -28,6 +28,7 @@ export class AdminModal {
   readonly mode = input<'confirm' | 'form'>('confirm');
   readonly isLoading = input<boolean>(false);
   readonly hideFooter = input<boolean>(false);
+  readonly mobileBottomSheet = input<boolean>(false);
   readonly closeOnBackdrop = input<boolean>(true);
 
   readonly confirm = output<void>();
