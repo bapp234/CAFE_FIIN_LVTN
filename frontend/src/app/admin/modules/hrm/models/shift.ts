@@ -16,7 +16,9 @@ export interface ShiftAssignment {
   employeeId: string;
   employeeCode: string;
   employeeName: string;
+  position?: string;
   branchId: string;
+  branchName?: string;
   date: string; // YYYY-MM-DD
   shiftId: string;
   shiftCode: string;
@@ -24,12 +26,19 @@ export interface ShiftAssignment {
   startTime: string;
   endTime: string;
   registeredBy: 'manager' | 'employee' | 'excel-import';
-  status: 'scheduled' | 'swapped' | 'cancelled';
+  status: 'scheduled' | 'swapped' | 'cancelled' | 'pending' | 'rejected';
   note?: string;
+  reviewedBy?: number | null;
+  reviewedByName?: string | null;
+  reviewedAt?: string | null;
+  reviewNote?: string | null;
+  createdAt?: string | null;
 }
 
 export interface WeekScheduleQuery {
   branchId: string;
   startDate: string; // YYYY-MM-DD (Thứ hai)
   endDate: string;   // YYYY-MM-DD (Chủ nhật)
+  employeeId?: string;
+  status?: string;
 }

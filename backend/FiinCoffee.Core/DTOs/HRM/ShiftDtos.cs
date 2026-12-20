@@ -100,7 +100,9 @@ public class ShiftAssignmentDto
     public int EmployeeId { get; set; }
     public string EmployeeCode { get; set; } = string.Empty;
     public string EmployeeName { get; set; } = string.Empty;
+    public string Position { get; set; } = string.Empty;
     public int BranchId { get; set; }
+    public string BranchName { get; set; } = string.Empty;
     public string Date { get; set; } = string.Empty;
     public int ShiftId { get; set; }
     public string ShiftCode { get; set; } = string.Empty;
@@ -110,6 +112,11 @@ public class ShiftAssignmentDto
     public string RegisteredBy { get; set; } = "manager";
     public string Status { get; set; } = "scheduled";
     public string? Note { get; set; }
+    public int? ReviewedBy { get; set; }
+    public string? ReviewedByName { get; set; }
+    public DateTime? ReviewedAt { get; set; }
+    public string? ReviewNote { get; set; }
+    public DateTime? CreatedAt { get; set; }
 }
 
 public class SaveShiftAssignmentRequest
@@ -122,4 +129,10 @@ public class SaveShiftAssignmentRequest
     public string? RegisteredBy { get; set; } = "manager";
     public string? Status { get; set; } = "scheduled";
     public string? Note { get; set; }
+}
+
+public class ReviewShiftAssignmentRequest
+{
+    public string Decision { get; set; } = string.Empty;
+    public string? ReviewNote { get; set; }
 }

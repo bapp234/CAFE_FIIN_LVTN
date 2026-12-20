@@ -114,7 +114,7 @@ export const ADMIN_MODULES: readonly AdminModule[] = [
         label: 'Đơn từ',
         path: 'don-tu',
         icon: 'article',
-        anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE'],
+        anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE', 'HRM_REQ_SHIFT'],
       },
       {
         label: 'Lương',
@@ -167,7 +167,7 @@ export const STAFF_PORTAL_MODULE: AdminModule = {
     { label: 'Hồ sơ cá nhân', path: 'ho-so-nhan-vien', icon: 'user-profile', permission: 'HRM_PROFILE' },
     { label: 'Ca làm', path: 'ca-lam', icon: 'shift', anyPermissions: ['HRM_SHIFT_SCHEDULE', 'HRM_SHIFT_TEMPLATES'] },
     { label: 'Chấm công', path: 'cham-cong', icon: 'timekeeping', anyPermissions: ['HRM_ATT_MONTHLY', 'HRM_ATT_PERSONAL'] },
-    { label: 'Đơn từ', path: 'don-tu', icon: 'article', anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE'] },
+    { label: 'Đơn từ', path: 'don-tu', icon: 'article', anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE', 'HRM_REQ_SHIFT'] },
   ],
 };
 

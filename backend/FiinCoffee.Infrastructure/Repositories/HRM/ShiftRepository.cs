@@ -125,13 +125,17 @@ public class ShiftRepository : BaseRepository, IShiftRepository
     public async Task<IEnumerable<ShiftAssignmentDto>> GetWeekShiftAssignmentsAsync(
         int? branchId,
         DateTime startDate,
-        DateTime endDate)
+        DateTime endDate,
+        int? employeeId = null,
+        string? status = null)
     {
         using var connection = CreateConnection();
         var param = new DynamicParameters();
         param.Add("@BranchId", branchId <= 0 ? null : branchId);
         param.Add("@StartDate", startDate.Date);
         param.Add("@EndDate", endDate.Date);
+        param.Add("@EmployeeId", employeeId <= 0 ? null : employeeId);
+        param.Add("@Status", string.IsNullOrWhiteSpace(status) || status == "all" ? null : status.Trim().ToLowerInvariant());
 
         return await connection.QueryAsync<ShiftAssignmentDto>(
             "dbo.sp_HRM_GetWeekShiftAssignments",
@@ -158,17 +162,43 @@ public class ShiftRepository : BaseRepository, IShiftRepository
             commandType: CommandType.StoredProcedure);
     }
 
-    public async Task<bool> RemoveShiftAssignmentAsync(int assignmentId)
+    public async Task<bool> RemoveShiftAssignmentAsync(
+        int assignmentId,
+        int? callerEmployeeId = null,
+        bool isSelfOnly = false)
     {
         using var connection = CreateConnection();
         var param = new DynamicParameters();
         param.Add("@AssignmentId", assignmentId);
+        param.Add("@CallerEmployeeId", callerEmployeeId <= 0 ? null : callerEmployeeId);
+        param.Add("@IsSelfOnly", isSelfOnly);
 
         var removed = await connection.QuerySingleOrDefaultAsync<int>(
             "dbo.sp_HRM_RemoveShiftAssignment",
             param,
             commandType: CommandType.StoredProcedure);
         return removed > 0;
+    }
+
+    public async Task<ShiftAssignmentDto> ReviewShiftAssignmentAsync(
+        int assignmentId,
+        string decision,
+        int? reviewerEmployeeId,
+        string? reviewNote,
+        int? scopedBranchId = null)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@AssignmentId", assignmentId);
+        param.Add("@Decision", decision);
+        param.Add("@ReviewerEmployeeId", reviewerEmployeeId <= 0 ? null : reviewerEmployeeId);
+        param.Add("@ReviewNote", reviewNote);
+        param.Add("@ScopedBranchId", scopedBranchId <= 0 ? null : scopedBranchId);
+
+        return await connection.QuerySingleAsync<ShiftAssignmentDto>(
+            "dbo.sp_HRM_ReviewShiftAssignment",
+            param,
+            commandType: CommandType.StoredProcedure);
     }
 
     private static DateTime ClampSqlDate(DateTime date)

@@ -10,14 +10,19 @@ import {
   viewChild,
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import {
+  LucideCheck,
   LucideClock,
   LucideLock,
+  LucideX,
 } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   AdminGridTableComponent,
@@ -56,6 +61,12 @@ import { ShiftScheduleBulkBarComponent } from './shift_schedule_bulk_bar';
 import { ShiftScheduleLockState } from './shift_schedule_lock';
 import { ShiftScheduleModalsComponent } from './shift_schedule_modals';
 import { ShiftScheduleToolbarComponent } from './shift_schedule_toolbar';
+import {
+  getCurrentUserLevel,
+  getCurrentUsername,
+  getEmployeeNumericId,
+  resolveScopedEmployees,
+} from '../../../hrm_requests/request_helpers';
 
 @Component({
   selector: 'app-shift-schedule',
@@ -65,8 +76,13 @@ import { ShiftScheduleToolbarComponent } from './shift_schedule_toolbar';
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
+    LucideCheck,
     LucideClock,
     LucideLock,
+    LucideX,
+    AdminButtonComponent,
+    AdminModal,
     AdminGridTableComponent,
     ShiftScheduleBulkBarComponent,
     ShiftScheduleModalsComponent,
@@ -128,6 +144,38 @@ export class ShiftSchedule {
   readonly isAssignDrawerOpen = signal(false);
   readonly editingEmployee = signal<Employee | null>(null);
 
+  // ---- Chế độ Nhân viên tự đăng ký ca & Modal Quản lý duyệt nhanh ca pending ----
+  readonly isStaffMode = computed(() => getCurrentUserLevel(this.adminSession.user()) < 3);
+  readonly reviewingAssignment = signal<{ emp: Employee; day: WeekDayMeta; asg: ShiftAssignment } | null>(null);
+  readonly reviewRejectNote = signal('');
+  readonly isReviewing = signal(false);
+
+  readonly visibleEmployees = computed<Employee[]>(() => {
+    const all = this.employees();
+    if (!this.isStaffMode()) return all;
+    const user = this.adminSession.user();
+    const scope = resolveScopedEmployees(all, user);
+    if (scope.items.length === 1) return scope.items;
+    const handle = getCurrentUsername(user).trim().toLowerCase();
+    const matched = all.find(
+      (e) =>
+        (user?.employeeId && getEmployeeNumericId(e) === Number(user.employeeId)) ||
+        (handle && ((e.username || '').toLowerCase() === handle || (e.code || '').toLowerCase() === handle))
+    );
+    return matched ? [matched] : scope.items;
+  });
+
+  readonly staffEmployee = computed<Employee | null>(() => this.visibleEmployees()[0] ?? null);
+
+  readonly staffWeekCards = computed(() => {
+    const emp = this.staffEmployee();
+    if (!emp) return [];
+    return this.weekDaysMeta().map((day) => {
+      const asg = this.findActiveAssignment(emp.id, day.iso) ?? null;
+      return { emp, day, asg };
+    });
+  });
+
   // ---- Tùy chọn Combobox Chi nhánh ----
   readonly branchOptions = computed<ComboOption[]>(() => [
     { value: 'all', label: 'Tất cả chi nhánh' },
@@ -172,11 +220,11 @@ export class ShiftSchedule {
 
   readonly scheduleRows = computed<GridRow[]>(() =>
     buildScheduleRows({
-      employees: this.employees(),
+      employees: this.visibleEmployees(),
       templates: this.templates(),
       assignments: this.assignments(),
       days: this.weekDaysMeta(),
-      searchQuery: this.searchQuery(),
+      searchQuery: this.isStaffMode() ? '' : this.searchQuery(),
     })
   );
 
@@ -246,16 +294,84 @@ export class ShiftSchedule {
 
   openShiftPicker(row: GridRow, col: GridColumn, event?: MouseEvent): void {
     event?.stopPropagation();
-    if (this.lockState.isWeekLocked()) {
-      this.toastService.warning('Lịch ca tuần này đã bị khóa. Vui lòng mở khóa trước khi điều chỉnh ca làm.');
-      return;
-    }
     const emp = row['_raw'] as Employee | undefined;
     const dayMeta = emp ? this.weekDaysMeta().find((d) => d.key === col.key) : undefined;
     if (!emp || !dayMeta) return;
+    this.openShiftPickerForEmployeeDay(emp, dayMeta);
+  }
+
+  openShiftPickerForEmployeeDay(emp: Employee, dayMeta: WeekDayMeta): void {
+    if (this.lockState.isWeekLocked()) {
+      this.toastService.warning('Lịch ca tuần này đã bị khóa. Không thể điều chỉnh ca làm.');
+      return;
+    }
+
+    const existing = this.findActiveAssignment(emp.id, dayMeta.iso);
+
+    if (this.isStaffMode()) {
+      if (existing && existing.status === 'scheduled') {
+        this.toastService.info('Ca ngày này đã được cấp trên duyệt chính thức, không thể tự đổi.');
+        return;
+      }
+      this.pickingEmployee.set(emp);
+      this.pickingDay.set(dayMeta);
+      this.isShiftPickerOpen.set(true);
+      return;
+    }
+
+    if (existing && existing.status === 'pending') {
+      this.reviewingAssignment.set({ emp, day: dayMeta, asg: existing });
+      this.reviewRejectNote.set('');
+      return;
+    }
+
     this.pickingEmployee.set(emp);
     this.pickingDay.set(dayMeta);
     this.isShiftPickerOpen.set(true);
+  }
+
+  closeReviewModal(): void {
+    this.reviewingAssignment.set(null);
+    this.reviewRejectNote.set('');
+  }
+
+  switchReviewToPicker(): void {
+    const ctx = this.reviewingAssignment();
+    if (!ctx) return;
+    this.closeReviewModal();
+    this.pickingEmployee.set(ctx.emp);
+    this.pickingDay.set(ctx.day);
+    this.isShiftPickerOpen.set(true);
+  }
+
+  submitQuickReview(decision: 'approved' | 'rejected'): void {
+    const ctx = this.reviewingAssignment();
+    if (!ctx || this.isReviewing()) return;
+    if (decision === 'rejected' && !this.reviewRejectNote().trim()) {
+      this.toastService.warning('Vui lòng nhập lý do từ chối ca đăng ký.');
+      return;
+    }
+
+    this.isReviewing.set(true);
+    this.shiftApi.reviewShiftAssignment(ctx.asg.id, decision, this.reviewRejectNote()).subscribe({
+      next: (updated) => {
+        this.isReviewing.set(false);
+        this.assignments.update((list) => [
+          ...list.filter((a) => a.id !== updated.id),
+          updated,
+        ]);
+        this.closeReviewModal();
+        this.toastService.success(
+          decision === 'approved'
+            ? `Đã duyệt ca ${updated.shiftCode} ngày ${ctx.day.displayDate} cho ${ctx.emp.fullName}.`
+            : `Đã từ chối ca ${updated.shiftCode} ngày ${ctx.day.displayDate} của ${ctx.emp.fullName}.`
+        );
+      },
+      error: (err: Error) => {
+        this.isReviewing.set(false);
+        this.toastService.error(err.message || 'Không thể xử lý duyệt ca đăng ký.');
+      },
+    });
   }
 
   closeShiftPicker(): void {
@@ -270,9 +386,13 @@ export class ShiftSchedule {
     if (!emp || !day) return;
 
     this.saveOrRemoveSingleAssignment(emp, day.iso, shiftCode, {
-      removeMsg: `Đã chuyển sang Nghỉ ngày ${day.displayDate} cho ${emp.fullName}`,
+      removeMsg: this.isStaffMode()
+        ? `Đã hủy đăng ký ca ngày ${day.displayDate}`
+        : `Đã chuyển sang Nghỉ ngày ${day.displayDate} cho ${emp.fullName}`,
       saveMsg: (saved) =>
-        `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${day.dayName} ${day.displayDate})`,
+        saved.status === 'pending'
+          ? `Đã gửi đăng ký ca ${saved.shiftCode} (${day.dayName} ${day.displayDate}) — chờ cấp trên duyệt`
+          : `Đã xếp ${saved.shiftCode} cho ${saved.employeeName} (${day.dayName} ${day.displayDate})`,
       onDone: () => this.closeShiftPicker(),
     });
   }

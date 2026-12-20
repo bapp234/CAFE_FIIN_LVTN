@@ -349,6 +349,110 @@
   border-color: #DADCE0;
 }
 
+.shift-btn-pending {
+  background-color: #fdf3d7;
+  color: #8a5a00;
+  border: 1px dashed #d9a441;
+}
+
+.shift-btn-rejected {
+  background-color: #fef2f2;
+  color: var(--color-do);
+  border: 1px dashed #fca5a5;
+}
+
+.shift-cell-content {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  line-height: 1.15;
+}
+
+.shift-status-mini {
+  font-size: 0.625rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+.shift-status-mini.is-pending {
+  color: #8a5a00;
+}
+
+.shift-status-mini.is-rejected {
+  color: var(--color-do);
+}
+
+.staff-mode-hint {
+  display: inline-flex;
+  align-items: center;
+  height: 2rem;
+  padding: 0 0.625rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--color-xanh-dam);
+  background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  border: 1px solid color-mix(in srgb, var(--color-xanh-dam) 30%, transparent);
+  border-radius: var(--radius-sm, 3px);
+  white-space: nowrap;
+}
+
+.staff-mobile-week {
+  display: none;
+}
+
+.quick-review-body {
+  display: flex;
+  flex-direction: column;
+  gap: 0.625rem;
+}
+
+.quick-review-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.625rem 0.75rem;
+  font-size: 0.8125rem;
+  color: var(--color-nau-dam);
+  background-color: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+}
+
+.quick-review-info span {
+  color: var(--color-nau-xam);
+}
+
+.quick-review-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.quick-review-textarea {
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  font-size: 0.8125rem;
+  font-family: inherit;
+  color: var(--color-nau-dam);
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  resize: vertical;
+  outline: none;
+}
+
+.quick-review-textarea:focus {
+  border-color: var(--color-nau-dam);
+}
+
+.quick-review-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  width: 100%;
+}
+
 .shift-lock-icon {
   color: var(--color-do);
   opacity: 0.9;
@@ -560,5 +664,134 @@
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+  }
+
+  .staff-mode-hint {
+    width: 100%;
+    height: auto;
+    padding: 0.4rem 0.6rem;
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .employee-grid-container.is-staff-view > app-admin-grid-table {
+    display: none;
+  }
+
+  .employee-grid-container.is-staff-view > .staff-mobile-week {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 12px;
+    width: 100%;
+    box-sizing: border-box;
+    background-color: var(--color-be-card);
+  }
+
+  .staff-day-card {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 12px;
+    background-color: var(--color-trang);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-md, 6px);
+  }
+
+  .staff-day-card[data-status='pending'] {
+    border-style: dashed;
+    border-color: #d9a441;
+  }
+
+  .staff-day-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+
+  .staff-day-name {
+    font-size: 0.875rem;
+    color: var(--color-nau-dam);
+    margin-right: 6px;
+  }
+
+  .staff-day-date {
+    font-size: 0.75rem;
+    color: var(--color-nau-xam);
+  }
+
+  .staff-day-status {
+    font-size: 0.7rem;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: var(--radius-sm, 3px);
+    border: 1px solid var(--color-vien-co);
+    color: var(--color-nau-xam);
+    background-color: var(--color-be);
+  }
+
+  .staff-day-status[data-status='pending'] {
+    color: #8a5a00;
+    background-color: #fdf3d7;
+    border-color: #f0dba0;
+  }
+
+  .staff-day-status[data-status='scheduled'] {
+    color: var(--color-xanh-dam);
+    background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+  }
+
+  .staff-day-status[data-status='rejected'] {
+    color: var(--color-do);
+    background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  }
+
+  .staff-day-shift {
+    font-size: 0.8125rem;
+    color: var(--color-nau-dam);
+  }
+
+  .staff-day-shift span {
+    color: var(--color-nau-xam);
+    margin-left: 4px;
+  }
+
+  .staff-day-empty {
+    font-size: 0.8rem;
+    color: var(--color-nau-xam);
+  }
+
+  .staff-day-reject-note {
+    margin: 4px 0 0;
+    font-size: 0.75rem;
+    color: var(--color-do);
+  }
+
+  .staff-day-foot {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding-top: 8px;
+    border-top: 1px solid var(--color-vien-co);
+  }
+
+  .staff-day-locked {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--color-nau-xam);
+  }
+
+  .quick-review-footer {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  :host ::ng-deep .quick-review-footer .ab {
+    width: 100%;
+    justify-content: center;
   }
 }

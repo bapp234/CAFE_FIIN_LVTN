@@ -47,7 +47,9 @@ export class HrmShiftApi {
       employeeId: String(dto.employeeId),
       employeeCode: dto.employeeCode || '',
       employeeName: dto.employeeName || '',
+      position: dto.position || '',
       branchId: String(dto.branchId ?? ''),
+      branchName: dto.branchName || '',
       date: dto.date,
       shiftId: String(dto.shiftId ?? ''),
       shiftCode: dto.shiftCode || '',
@@ -57,6 +59,11 @@ export class HrmShiftApi {
       registeredBy: dto.registeredBy || 'manager',
       status: dto.status || 'scheduled',
       note: dto.note,
+      reviewedBy: dto.reviewedBy ?? null,
+      reviewedByName: dto.reviewedByName ?? null,
+      reviewedAt: dto.reviewedAt ?? null,
+      reviewNote: dto.reviewNote ?? null,
+      createdAt: dto.createdAt ?? null,
     };
   }
 
@@ -173,6 +180,12 @@ export class HrmShiftApi {
     if (query.branchId && query.branchId !== 'all' && !isNaN(Number(query.branchId))) {
       params = params.set('branchId', String(Number(query.branchId)));
     }
+    if (query.employeeId && query.employeeId !== 'all' && !isNaN(Number(query.employeeId))) {
+      params = params.set('employeeId', String(Number(query.employeeId)));
+    }
+    if (query.status && query.status !== 'all') {
+      params = params.set('status', query.status);
+    }
 
     return this.http
       .get<ApiResponse<any[]>>(`${API_V1_URL}/shifts/assignments`, { params })
@@ -223,6 +236,33 @@ export class HrmShiftApi {
         map(() => void 0),
         catchError((err) => {
           const msg = err?.error?.message || err?.message || 'Không thể hủy phân ca trong cơ sở dữ liệu.';
+          return throwError(() => new Error(msg));
+        })
+      );
+  }
+
+  /**
+   * Cấp quản lý (>= 3) phê duyệt hoặc từ chối đăng ký ca làm của nhân viên
+   */
+  reviewShiftAssignment(
+    assignmentId: string,
+    decision: 'approved' | 'rejected',
+    reviewNote?: string
+  ): Observable<ShiftAssignment> {
+    const numId = parseInt(String(assignmentId), 10);
+    if (isNaN(numId) || numId <= 0) {
+      return throwError(() => new Error('Mã đăng ký ca không hợp lệ.'));
+    }
+
+    return this.http
+      .post<ApiResponse<any>>(`${API_V1_URL}/shifts/assignments/${numId}/review`, {
+        decision,
+        reviewNote: reviewNote?.trim() || null,
+      })
+      .pipe(
+        map((res) => this.mapAssignmentDto(res.data)),
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể xử lý duyệt đăng ký ca.';
           return throwError(() => new Error(msg));
         })
       );

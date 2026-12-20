@@ -1,0 +1,337 @@
+<!-- THANH CÔNG CỤ -->
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <div class="sub-search-wrap">
+      <app-admin-search-box
+        placeholder="Tìm mã NV, họ tên, mã ca, ghi chú..."
+        ariaLabel="Tìm kiếm đơn đăng ký ca làm"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (searched)="searchQuery.set($event)"
+        (filterClick)="openMobileFilter()"
+      />
+    </div>
+
+    <app-admin-combo-box
+      class="combo-emp"
+      [options]="employeeFilterOptions()"
+      [value]="employeeFilter()"
+      [disabled]="isSelfOnly()"
+      placeholder="Lọc nhân sự..."
+      searchPlaceholder="Tìm mã NV, họ tên..."
+      ariaLabel="Lọc đơn đăng ký ca theo nhân viên"
+      (valueChange)="employeeFilter.set($event)"
+    />
+
+    <app-admin-combo-box
+      class="combo-month"
+      [options]="monthOptions"
+      [value]="selectedMonth()"
+      (valueChange)="selectedMonth.set($event)"
+    />
+
+    <app-admin-combo-box
+      class="combo-year"
+      [options]="yearOptions"
+      [value]="selectedYear()"
+      (valueChange)="selectedYear.set($event)"
+    />
+
+    <app-admin-combo-box
+      class="combo-status"
+      [options]="statusOptions"
+      [value]="statusFilter()"
+      (valueChange)="statusFilter.set($event)"
+    />
+
+    <app-admin-button title="Tải lại danh sách đơn đăng ký ca" [disabled]="isLoading()" (clicked)="refresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+
+  <div class="stripe-right">
+    <span class="pending-badge">
+      Chờ duyệt: <b>{{ pendingCount() }}</b>
+    </span>
+
+    <app-admin-button
+      title="Đăng ký ca làm việc mới"
+      bgColor="var(--color-do)"
+      textColor="var(--color-trang)"
+      (clicked)="openCreateDrawer()"
+    >
+      <svg lucidePlus aria-hidden="true"></svg>
+      <span>Đăng ký ca mới</span>
+    </app-admin-button>
+  </div>
+</div>
+
+<!-- BẢNG DANH SÁCH ĐƠN ĐĂNG KÝ CA (DESKTOP + MOBILE) -->
+<div class="request-grid-container">
+  <app-admin-grid-table
+    ariaLabel="Bảng danh sách đơn đăng ký ca làm"
+    [columns]="columns"
+    [rows]="gridRows()"
+    rowKey="assignmentId"
+    [loading]="isLoading()"
+    [showIndex]="true"
+    indexLabel="STT"
+    [stickyActions]="true"
+    [frozenRightCount]="1"
+    actionsLabel="Xét duyệt"
+    actionsWidth="10rem"
+    emptyTitle="Không có đơn đăng ký ca nào trong tháng"
+    emptyDescription="Nhân viên có thể bấm 'Đăng ký ca mới' hoặc chọn ca trực tiếp trong Lưới xếp lịch tuần."
+  >
+    <ng-template #actions let-row>
+      @if (canApproveRow(row)) {
+        <div class="act-group">
+          <button type="button" class="act-btn is-approve" title="Duyệt ca đăng ký" [disabled]="isSubmitting()" (click)="approveRow(row)">
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>Duyệt</span>
+          </button>
+          <button type="button" class="act-btn is-reject" title="Từ chối" [disabled]="isSubmitting()" (click)="openRejectModal(row)">
+            <svg lucideX aria-hidden="true"></svg>
+          </button>
+        </div>
+      } @else if (canCancelRow(row)) {
+        <div class="act-group">
+          <button type="button" class="act-btn is-reject" title="Hủy đăng ký ca" [disabled]="isSubmitting()" (click)="cancelRegistration(row)">
+            <svg lucideTrash2 aria-hidden="true"></svg>
+            <span>Hủy</span>
+          </button>
+        </div>
+      } @else {
+        <span class="act-done">—</span>
+      }
+    </ng-template>
+  </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách đơn đăng ký ca trên điện thoại"
+    [items]="gridRows()"
+    trackKey="assignmentId"
+    [loading]="isLoading()"
+    emptyTitle="Không có đơn đăng ký ca nào trong tháng"
+    emptyDescription="Bấm 'Đăng ký ca mới' hoặc chọn bộ lọc tháng khác."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['fullName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['employeeCode'] }}</span>
+        </div>
+
+        @if (row['noteDisplay'] !== '—') {
+          <p class="mcl-desc">{{ row['noteDisplay'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="mcl-pill req-status-pill" [attr.data-status]="row['status']">
+            {{ getStatusLabel(row['status']) }}
+          </span>
+          <span class="mcl-pill">{{ row['workDateLabel'] }}</span>
+          <span class="mcl-pill">{{ row['shiftLabel'] }}</span>
+          @if (row['branchName']) {
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill">{{ row['shiftName'] }}</span>
+          <div class="mcl-actions">
+            @if (canApproveRow(row)) {
+              <button type="button" class="act-btn is-approve" [disabled]="isSubmitting()" (click)="approveRow(row)">
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Duyệt</span>
+              </button>
+              <button type="button" class="act-btn is-reject" title="Từ chối" [disabled]="isSubmitting()" (click)="openRejectModal(row)">
+                <svg lucideX aria-hidden="true"></svg>
+              </button>
+            } @else if (canCancelRow(row)) {
+              <button type="button" class="act-btn is-reject" [disabled]="isSubmitting()" (click)="cancelRegistration(row)">
+                <svg lucideTrash2 aria-hidden="true"></svg>
+                <span>Hủy</span>
+              </button>
+            } @else {
+              <span class="act-done">—</span>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+</div>
+
+<!-- BOTTOM SHEET BỘ LỌC MOBILE -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc đơn đăng ký ca"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="req-filter-sheet">
+    @if (!isSelfOnly()) {
+      <div class="req-filter-field">
+        <label class="req-filter-label">Nhân sự</label>
+        <app-admin-combo-box
+          [options]="employeeFilterOptions()"
+          [value]="draftEmployeeFilter()"
+          width="100%"
+          placeholder="Lọc nhân sự..."
+          searchPlaceholder="Tìm mã NV, họ tên..."
+          ariaLabel="Lọc nhân sự"
+          (valueChange)="draftEmployeeFilter.set($event)"
+        />
+      </div>
+    }
+
+    <div class="req-filter-row-2">
+      <div class="req-filter-field">
+        <label class="req-filter-label">Tháng</label>
+        <app-admin-combo-box
+          [options]="monthOptions"
+          [value]="draftMonth()"
+          width="100%"
+          ariaLabel="Chọn tháng"
+          (valueChange)="draftMonth.set($event)"
+        />
+      </div>
+      <div class="req-filter-field">
+        <label class="req-filter-label">Năm</label>
+        <app-admin-combo-box
+          [options]="yearOptions"
+          [value]="draftYear()"
+          width="100%"
+          ariaLabel="Chọn năm"
+          (valueChange)="draftYear.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="req-filter-field">
+      <label class="req-filter-label">Trạng thái</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc theo trạng thái"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="req-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilter()">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">
+      Áp dụng
+    </app-admin-button>
+  </div>
+</app-admin-modal>
+
+<!-- DRAWER ĐĂNG KÝ CA LÀM MỚI -->
+<app-request-create-drawer
+  [isOpen]="isCreateOpen()"
+  title="Đăng ký ca làm việc"
+  [subtitle]="canReviewShifts() ? 'Quản lý xếp ca trực tiếp cho nhân sự (hiệu lực ngay).' : 'Chọn ngày và mẫu ca muốn làm, đơn sẽ gửi lên cấp trên phê duyệt.'"
+  [submitLabel]="canReviewShifts() ? 'Lưu phân ca' : 'Gửi đăng ký & Chờ duyệt'"
+  [isSubmitting]="isSubmitting()"
+  [submitDisabled]="!!formValidationError()"
+  [employees]="employees()"
+  [selectedEmployeeId]="formEmployeeId()"
+  [isSelfOnly]="isSelfOnly()"
+  [approvers]="selectedApprovers()"
+  [isLoadingApprovers]="isLoadingApprovers()"
+  (employeeSelected)="formEmployeeId.set($event)"
+  (submit)="submitCreate()"
+  (close)="isCreateOpen.set(false)"
+>
+  <div class="drawer-form">
+    <div class="form-row-2">
+      <app-admin-form-field label="Từ ngày" htmlFor="sr-from" [required]="true">
+        <input
+          id="sr-from"
+          type="date"
+          [ngModel]="formFromDate()"
+          (ngModelChange)="formFromDate.set($event); formToDate() < $event && formToDate.set($event)"
+        />
+      </app-admin-form-field>
+
+      <app-admin-form-field label="Đến ngày" htmlFor="sr-to" [required]="true">
+        <input
+          id="sr-to"
+          type="date"
+          [min]="formFromDate()"
+          [ngModel]="formToDate()"
+          (ngModelChange)="formToDate.set($event)"
+        />
+      </app-admin-form-field>
+    </div>
+
+    <app-admin-form-field label="Mẫu ca làm việc" htmlFor="sr-shift" [required]="true">
+      <app-admin-combo-box
+        [options]="shiftTemplateOptions()"
+        [value]="formShiftCode()"
+        width="100%"
+        placeholder="Chọn mẫu ca..."
+        ariaLabel="Chọn mẫu ca làm việc"
+        (valueChange)="formShiftCode.set($event)"
+      />
+    </app-admin-form-field>
+
+    @if (selectedDatesList().length > 0) {
+      <div class="catalog-preview">
+        Đăng ký tổng cộng <b>{{ selectedDatesList().length }} ngày</b>
+        ({{ formatIsoDate(formFromDate()) }} → {{ formatIsoDate(formToDate()) }}).
+      </div>
+    }
+
+    <app-admin-form-field label="Ghi chú (tùy chọn)" htmlFor="sr-note">
+      <textarea
+        id="sr-note"
+        rows="3"
+        placeholder="VD: Xin làm ca sáng để tiện đi học buổi chiều..."
+        [ngModel]="formNote()"
+        (ngModelChange)="formNote.set($event)"
+      ></textarea>
+    </app-admin-form-field>
+
+    @if (formValidationError()) {
+      <div class="quota-block-banner">{{ formValidationError() }}</div>
+    }
+  </div>
+</app-request-create-drawer>
+
+<!-- MODAL TỪ CHỐI ĐĂNG KÝ CA -->
+<app-admin-modal
+  [isOpen]="!!rejectTarget()"
+  title="Từ chối đăng ký ca làm"
+  mode="form"
+  confirmText="Xác nhận từ chối"
+  cancelText="Hủy"
+  [isLoading]="isSubmitting()"
+  (confirm)="confirmReject()"
+  (cancel)="rejectTarget.set(null)"
+>
+  @if (rejectTarget(); as t) {
+    <div class="drawer-form">
+      <p class="reject-summary">
+        Từ chối ca <b>{{ t.shiftCode }}</b> ngày <b>{{ formatIsoDate(t.date) }}</b> của <b>{{ t.employeeName }}</b>.
+      </p>
+      <app-admin-form-field label="Lý do từ chối" htmlFor="sr-reject-reason" [required]="true">
+        <textarea
+          id="sr-reject-reason"
+          rows="3"
+          placeholder="VD: Ca sáng ngày này đã đủ người, vui lòng chọn ca chiều..."
+          [ngModel]="rejectReason()"
+          (ngModelChange)="rejectReason.set($event)"
+        ></textarea>
+      </app-admin-form-field>
+    </div>
+  }
+</app-admin-modal>

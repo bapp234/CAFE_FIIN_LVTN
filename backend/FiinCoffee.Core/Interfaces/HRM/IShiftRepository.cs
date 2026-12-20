@@ -21,7 +21,18 @@ public interface IShiftRepository
     Task<bool> LockShiftScheduleAsync(int branchId, DateTime startDate, string lockedBy);
     Task<bool> UnlockShiftScheduleAsync(int branchId, DateTime startDate);
 
-    Task<IEnumerable<ShiftAssignmentDto>> GetWeekShiftAssignmentsAsync(int? branchId, DateTime startDate, DateTime endDate);
+    Task<IEnumerable<ShiftAssignmentDto>> GetWeekShiftAssignmentsAsync(
+        int? branchId,
+        DateTime startDate,
+        DateTime endDate,
+        int? employeeId = null,
+        string? status = null);
     Task<ShiftAssignmentDto> SaveShiftAssignmentAsync(SaveShiftAssignmentRequest request);
-    Task<bool> RemoveShiftAssignmentAsync(int assignmentId);
+    Task<bool> RemoveShiftAssignmentAsync(int assignmentId, int? callerEmployeeId = null, bool isSelfOnly = false);
+    Task<ShiftAssignmentDto> ReviewShiftAssignmentAsync(
+        int assignmentId,
+        string decision,
+        int? reviewerEmployeeId,
+        string? reviewNote,
+        int? scopedBranchId = null);
 }

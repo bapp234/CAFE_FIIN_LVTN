@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
@@ -186,33 +187,78 @@ public class ShiftsController : ControllerBase
     }
 
     /// <summary>
-    /// Lấy danh sách phân ca thực tế theo tuần từ dbo.ShiftAssignments
+    /// Lấy danh sách phân ca thực tế theo tuần từ dbo.ShiftAssignments (tự động khóa phạm vi theo cấp duyệt)
     /// </summary>
     [HttpGet("assignments")]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<ShiftAssignmentDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetAssignments(
         [FromQuery] int? branchId,
         [FromQuery] DateTime startDate,
-        [FromQuery] DateTime endDate)
+        [FromQuery] DateTime endDate,
+        [FromQuery] int? employeeId = null,
+        [FromQuery] string? status = null)
     {
-        var list = await _shiftRepository.GetWeekShiftAssignmentsAsync(branchId, startDate, endDate);
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+        int? scopedBranchId = myLevel <= 3 && myBranchId.HasValue ? myBranchId.Value : branchId;
+        int? scopedEmployeeId = myLevel <= 2 && myEmpId.HasValue ? myEmpId.Value : employeeId;
+
+        var list = await _shiftRepository.GetWeekShiftAssignmentsAsync(
+            scopedBranchId, startDate, endDate, scopedEmployeeId, status);
         return Ok(ApiResponse<IEnumerable<ShiftAssignmentDto>>.Ok(list, "Lấy danh sách phân ca tuần thành công"));
     }
 
     /// <summary>
-    /// Lưu hoặc cập nhật phân ca làm việc cho nhân viên theo ngày vào dbo.ShiftAssignments
+    /// Lưu hoặc cập nhật phân ca làm việc cho nhân viên theo ngày vào dbo.ShiftAssignments.
+    /// Nhân viên cấp &lt;= 2 chỉ được tự đăng ký cho chính mình ở trạng thái 'pending' chờ duyệt.
     /// </summary>
     [HttpPost("assignments")]
     [ProducesResponseType(typeof(ApiResponse<ShiftAssignmentDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> SaveAssignment([FromBody] SaveShiftAssignmentRequest request)
     {
-        if (request.EmployeeId <= 0)
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+
+        if (myLevel <= 2)
         {
-            return BadRequest(ApiResponse.Fail("EmployeeId không hợp lệ."));
+            if (!myEmpId.HasValue || myEmpId.Value <= 0)
+            {
+                return StatusCode(StatusCodes.Status403Forbidden,
+                    ApiResponse.Fail("Tài khoản chưa liên kết hồ sơ nhân sự nên không thể đăng ký ca làm."));
+            }
+
+            request.EmployeeId = myEmpId.Value;
+            request.BranchId = myBranchId ?? request.BranchId;
+            request.RegisteredBy = "employee";
+            request.Status = "pending";
+        }
+        else
+        {
+            if (request.EmployeeId <= 0)
+            {
+                return BadRequest(ApiResponse.Fail("EmployeeId không hợp lệ."));
+            }
+
+            if (myLevel == 3 && myBranchId.HasValue)
+            {
+                request.BranchId = myBranchId.Value;
+            }
+
+            request.RegisteredBy = string.IsNullOrWhiteSpace(request.RegisteredBy) ? "manager" : request.RegisteredBy;
+            request.Status = string.IsNullOrWhiteSpace(request.Status) ? "scheduled" : request.Status;
         }
 
-        var saved = await _shiftRepository.SaveShiftAssignmentAsync(request);
-        return Ok(ApiResponse<ShiftAssignmentDto>.Ok(saved, "Lưu phân ca làm việc thành công"));
+        try
+        {
+            var saved = await _shiftRepository.SaveShiftAssignmentAsync(request);
+            string msg = saved.Status == "pending"
+                ? "Đã gửi đăng ký ca làm việc (chờ cấp trên duyệt)."
+                : "Lưu phân ca làm việc thành công";
+            return Ok(ApiResponse<ShiftAssignmentDto>.Ok(saved, msg));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Lỗi khi lưu phân ca: {Message}", ex.Message);
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
     }
 
     /// <summary>
@@ -222,7 +268,79 @@ public class ShiftsController : ControllerBase
     [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
     public async Task<IActionResult> RemoveAssignment([FromRoute] int id)
     {
-        var removed = await _shiftRepository.RemoveShiftAssignmentAsync(id);
-        return Ok(ApiResponse<bool>.Ok(removed, "Đã hủy phân ca thành công"));
+        var (myLevel, myEmpId, _) = GetCallerScope();
+        bool isSelfOnly = myLevel <= 2;
+
+        try
+        {
+            var removed = await _shiftRepository.RemoveShiftAssignmentAsync(id, myEmpId, isSelfOnly);
+            return Ok(ApiResponse<bool>.Ok(removed, "Đã hủy phân ca thành công"));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Lỗi khi hủy phân ca {Id}: {Message}", id, ex.Message);
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Cấp quản lý (&gt;= 3) phê duyệt hoặc từ chối đơn đăng ký ca làm của nhân viên
+    /// </summary>
+    [HttpPost("assignments/{id:int}/review")]
+    [ProducesResponseType(typeof(ApiResponse<ShiftAssignmentDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ReviewAssignment(
+        [FromRoute] int id,
+        [FromBody] ReviewShiftAssignmentRequest request)
+    {
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+        if (myLevel < 3)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Chỉ quản lý cửa hàng trở lên (Cấp >= 3) mới có quyền duyệt đăng ký ca làm."));
+        }
+
+        int? scopedBranchId = myLevel == 3 ? myBranchId : null;
+
+        try
+        {
+            var reviewed = await _shiftRepository.ReviewShiftAssignmentAsync(
+                id,
+                request.Decision,
+                myEmpId,
+                request.ReviewNote,
+                scopedBranchId);
+
+            string msg = reviewed.Status == "scheduled"
+                ? "Đã phê duyệt ca làm việc và đưa vào lịch chính thức."
+                : "Đã từ chối đăng ký ca làm việc.";
+            return Ok(ApiResponse<ShiftAssignmentDto>.Ok(reviewed, msg));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Lỗi khi duyệt phân ca {Id}: {Message}", id, ex.Message);
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    private (byte Level, int? EmployeeId, int? BranchId) GetCallerScope()
+    {
+        byte.TryParse(User.FindFirstValue("hierarchy_level"), out var lvl);
+
+        if (User.IsInRole("Admin") || User.IsInRole("SuperAdmin"))
+        {
+            if (lvl < 5) lvl = 5;
+        }
+        else if (User.IsInRole("HRManager"))
+        {
+            if (lvl < 4) lvl = 4;
+        }
+        else if (lvl <= 0)
+        {
+            lvl = 1;
+        }
+
+        int? empId = int.TryParse(User.FindFirstValue("employee_id"), out var eid) ? eid : null;
+        int? branchId = int.TryParse(User.FindFirstValue("branch_id"), out var bid) ? bid : null;
+        return (lvl, empId, branchId);
     }
 }

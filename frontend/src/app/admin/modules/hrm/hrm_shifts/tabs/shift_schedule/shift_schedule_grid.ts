@@ -152,10 +152,16 @@ export function buildScheduleRows(params: {
       const found = asgMap.get(`${emp.id}_${d.iso}`);
       if (found) {
         row[d.key] = found.shiftCode;
-        totalShifts++;
-        totalHours += tmplHoursMap.get(found.shiftId) ?? tmplHoursMap.get(found.shiftCode) ?? 5.5;
+        row[`${d.key}_status`] = found.status || 'scheduled';
+        row[`${d.key}_asg`] = found;
+        if (found.status !== 'rejected') {
+          totalShifts++;
+          totalHours += tmplHoursMap.get(found.shiftId) ?? tmplHoursMap.get(found.shiftCode) ?? 5.5;
+        }
       } else {
         row[d.key] = 'OFF';
+        row[`${d.key}_status`] = 'off';
+        row[`${d.key}_asg`] = null;
       }
     }
 

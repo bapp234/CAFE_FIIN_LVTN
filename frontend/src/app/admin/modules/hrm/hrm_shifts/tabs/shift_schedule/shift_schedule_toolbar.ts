@@ -51,6 +51,7 @@ export class ShiftScheduleToolbarComponent {
   readonly isLockingWeek = input<boolean>(false);
   readonly isUnlockingWeek = input<boolean>(false);
   readonly isImporting = input<boolean>(false);
+  readonly isStaffMode = input<boolean>(false);
 
   readonly isMobileFilterOpen = signal(false);
   readonly draftBranchId = signal('all');

@@ -286,7 +286,7 @@ export const HRM_ROUTES: Routes = [
   {
     path: 'don-tu',
     canActivate: [adminPermissionGuard],
-    data: { anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE'] },
+    data: { anyPermissions: ['HRM_REQ_OVERTIME', 'HRM_REQ_CORRECTION', 'HRM_REQ_LEAVE', 'HRM_REQ_SHIFT'] },
     loadComponent: () =>
       import('./hrm_requests/hrm_requests').then((m) => m.HrmRequests),
     children: [
@@ -298,6 +298,7 @@ export const HRM_ROUTES: Routes = [
             { path: 'don-tang-ca', permission: 'HRM_REQ_OVERTIME' },
             { path: 'don-bu-cong', permission: 'HRM_REQ_CORRECTION' },
             { path: 'don-nghi-phep', permission: 'HRM_REQ_LEAVE' },
+            { path: 'don-dang-ky-ca', permission: 'HRM_REQ_SHIFT' },
           ]),
         ],
         children: [],
@@ -331,6 +332,16 @@ export const HRM_ROUTES: Routes = [
             (m) => m.RequestLeaveTab
           ),
         title: 'Đơn xin nghỉ phép · Quản trị Nhân sự · Cà Phê Fiin',
+      },
+      {
+        path: 'don-dang-ky-ca',
+        canActivate: [adminPermissionGuard],
+        data: { permission: 'HRM_REQ_SHIFT' },
+        loadComponent: () =>
+          import('./hrm_requests/tabs/request_shift/request_shift').then(
+            (m) => m.RequestShiftTab
+          ),
+        title: 'Đơn đăng ký ca làm · Quản trị Nhân sự · Cà Phê Fiin',
       },
     ],
   },

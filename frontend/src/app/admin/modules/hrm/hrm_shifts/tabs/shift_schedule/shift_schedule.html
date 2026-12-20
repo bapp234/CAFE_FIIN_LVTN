@@ -12,6 +12,7 @@
   [isLockingWeek]="lockState.isLockingWeek()"
   [isUnlockingWeek]="lockState.isUnlockingWeek()"
   [isImporting]="isImporting()"
+  [isStaffMode]="isStaffMode()"
   (searchChange)="onSearchChange($event)"
   (branchFilterChange)="onBranchFilterChange($event)"
   (monthYearInput)="onMonthYearInput($event)"
@@ -27,21 +28,31 @@
 />
 
 <!-- BẢNG LƯỚI LỊCH PHÂN CA TUẦN DÙNG ADMIN-GRID-TABLE TRÀN VIỀN -->
-<div class="employee-grid-container">
+<div class="employee-grid-container" [class.is-staff-view]="isStaffMode()">
   <app-admin-grid-table ariaLabel="Bảng lưới lịch phân ca tuần" [columns]="scheduleColumns()" [rows]="scheduleRows()"
-    rowKey="code" [loading]="isLoading()" [loadingMore]="isLoadingMore()" [hasMore]="hasMoreEmployees()"
-    loadingMoreText="Đang tải thêm 50 nhân sự tiếp theo..." [selectedKeys]="selectedEmployeeCodes()" [sortBy]="sortBy()"
+    rowKey="code" [loading]="isLoading()" [loadingMore]="isLoadingMore()" [hasMore]="!isStaffMode() && hasMoreEmployees()"
+    loadingMoreText="Đang tải thêm 50 nhân sự tiếp theo..." [selectedKeys]="isStaffMode() ? [] : selectedEmployeeCodes()" [sortBy]="sortBy()"
     [sortOrder]="sortOrder()" [clientSort]="true" [cellTemplates]="scheduleCellTemplates()"
     loadingText="Đang nạp dữ liệu phân ca tuần từ hệ thống..." emptyTitle="Không tìm thấy nhân sự nào trong lịch tuần"
-    emptyDescription="Vui lòng chọn chi nhánh hoặc kỳ tuần khác." (rowClick)="onRowClick($event)"
-    (sortChange)="onSortChange($event)" (scrolledToBottom)="onScrollToBottom()">
+    emptyDescription="Vui lòng chọn chi nhánh hoặc kỳ tuần khác." (rowClick)="!isStaffMode() && onRowClick($event)"
+    (sortChange)="onSortChange($event)" (scrolledToBottom)="!isStaffMode() && onScrollToBottom()">
     <!-- TEMPLATE CHỌN CA TRỰC TIẾP KHI BẤM VÀO Ô THỨ / NGÀY -->
     <ng-template #dayCellTemplate let-val let-row="row" let-col="col">
-      <button type="button" class="shift-cell-badge-btn" [class]="'shift-btn-' + getShiftColorVariant(val)"
-        [class.is-locked]="lockState.isWeekLocked()" (click)="openShiftPicker(row, col, $event)"
-        [title]="lockState.isWeekLocked() ? 'Tuần ca đã bị khóa - không thể điều chỉnh' : 'Bấm để chọn ca làm việc ngày này cho nhân viên'">
-        <span class="shift-cell-text">{{ val === 'OFF' ? '— Nghỉ —' : val }}</span>
-        @if (!lockState.isWeekLocked()) {
+      @let st = row[col.key + '_status'];
+      <button type="button" class="shift-cell-badge-btn"
+        [class]="'shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val))"
+        [class.is-locked]="lockState.isWeekLocked() || (isStaffMode() && st === 'scheduled')"
+        (click)="openShiftPicker(row, col, $event)"
+        [title]="lockState.isWeekLocked() ? 'Tuần ca đã bị khóa' : st === 'pending' ? (isStaffMode() ? 'Đang chờ cấp trên duyệt (bấm để đổi/hủy)' : 'Nhân viên đăng ký chờ duyệt — bấm để duyệt nhanh') : st === 'rejected' ? 'Bị từ chối — bấm để chọn lại ca khác' : (isStaffMode() && st === 'scheduled') ? 'Ca đã được duyệt chính thức' : 'Bấm để chọn ca làm việc'">
+        <span class="shift-cell-content">
+          <span class="shift-cell-text">{{ val === 'OFF' ? '— Nghỉ —' : val }}</span>
+          @if (st === 'pending') {
+            <span class="shift-status-mini is-pending">Chờ duyệt</span>
+          } @else if (st === 'rejected') {
+            <span class="shift-status-mini is-rejected">Từ chối</span>
+          }
+        </span>
+        @if (!lockState.isWeekLocked() && !(isStaffMode() && st === 'scheduled')) {
         <svg lucideClock class="shift-clock-hint" aria-hidden="true"></svg>
         } @else {
         <svg lucideLock class="shift-clock-hint shift-lock-icon" aria-hidden="true"></svg>
@@ -50,19 +61,119 @@
     </ng-template>
   </app-admin-grid-table>
 
-  <app-shift-schedule-bulk-bar
-    [selectedCount]="selectedEmployeeCodes().length"
-    [totalRows]="scheduleRows().length"
-    [isAllSelected]="isAllSelected()"
-    [isWeekLocked]="lockState.isWeekLocked()"
-    [isBulkAssigning]="isBulkAssigning()"
-    [weekDays]="weekDaysMeta()"
-    [templates]="templates()"
-    (toggleSelectAll)="toggleSelectAll()"
-    (clearSelection)="clearSelection()"
-    (applyBulk)="applyBulkShiftAssignment($event.dayIso, $event.shiftCode)"
-  />
+  <!-- GIAO DIỆN MOBILE 7 THẺ NGÀY GỌN GÀNG CHO NHÂN VIÊN TỰ ĐĂNG KÝ CA -->
+  @if (isStaffMode()) {
+    <div class="staff-mobile-week">
+      @for (item of staffWeekCards(); track item.day.iso) {
+        <article class="staff-day-card" [attr.data-status]="item.asg?.status || 'off'">
+          <div class="staff-day-head">
+            <div>
+              <strong class="staff-day-name">{{ item.day.dayName }}</strong>
+              <span class="staff-day-date">{{ item.day.displayDate }}</span>
+            </div>
+            @if (item.asg) {
+              <span class="staff-day-status" [attr.data-status]="item.asg.status">
+                {{ item.asg.status === 'pending' ? 'Chờ duyệt' : item.asg.status === 'rejected' ? 'Từ chối' : 'Đã duyệt' }}
+              </span>
+            } @else {
+              <span class="staff-day-status" data-status="off">Chưa đăng ký</span>
+            }
+          </div>
+
+          <div class="staff-day-body">
+            @if (item.asg) {
+              <div class="staff-day-shift">
+                <b>{{ item.asg.shiftCode }}</b> · {{ item.asg.shiftName }}
+                <span>({{ item.asg.startTime }}–{{ item.asg.endTime }})</span>
+              </div>
+              @if (item.asg.status === 'rejected' && item.asg.reviewNote) {
+                <p class="staff-day-reject-note">Lý do từ chối: {{ item.asg.reviewNote }}</p>
+              }
+            } @else {
+              <span class="staff-day-empty">— Nghỉ / Chưa chọn ca —</span>
+            }
+          </div>
+
+          <div class="staff-day-foot">
+            @if (lockState.isWeekLocked()) {
+              <span class="staff-day-locked">Tuần đã khóa lịch</span>
+            } @else if (item.asg?.status === 'scheduled') {
+              <span class="staff-day-locked">Đã chốt chính thức</span>
+            } @else {
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openShiftPickerForEmployeeDay(item.emp, item.day)"
+              >
+                <span>{{ item.asg ? 'Đổi / Hủy ca' : 'Đăng ký ca' }}</span>
+              </app-admin-button>
+            }
+          </div>
+        </article>
+      }
+    </div>
+  }
+
+  @if (!isStaffMode()) {
+    <app-shift-schedule-bulk-bar
+      [selectedCount]="selectedEmployeeCodes().length"
+      [totalRows]="scheduleRows().length"
+      [isAllSelected]="isAllSelected()"
+      [isWeekLocked]="lockState.isWeekLocked()"
+      [isBulkAssigning]="isBulkAssigning()"
+      [weekDays]="weekDaysMeta()"
+      [templates]="templates()"
+      (toggleSelectAll)="toggleSelectAll()"
+      (clearSelection)="clearSelection()"
+      (applyBulk)="applyBulkShiftAssignment($event.dayIso, $event.shiftCode)"
+    />
+  }
 </div>
+
+<!-- MODAL DUYỆT NHANH ĐĂNG KÝ CA CỦA NHÂN VIÊN TRÊN LƯỚI (QUẢN LÝ >= 3) -->
+<app-admin-modal
+  [isOpen]="!!reviewingAssignment()"
+  [mobileBottomSheet]="true"
+  title="Duyệt đăng ký ca làm"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="closeReviewModal()"
+>
+  @if (reviewingAssignment(); as ctx) {
+    <div class="quick-review-body">
+      <div class="quick-review-info">
+        <div><span>Nhân sự:</span> <b>{{ ctx.emp.fullName }}</b> ({{ ctx.emp.code }})</div>
+        <div><span>Ngày làm:</span> <b>{{ ctx.day.dayName }} ({{ ctx.day.displayDate }})</b></div>
+        <div><span>Ca đăng ký:</span> <b>{{ ctx.asg.shiftCode }}</b> · {{ ctx.asg.shiftName }} ({{ ctx.asg.startTime }}–{{ ctx.asg.endTime }})</div>
+        @if (ctx.asg.note) {
+          <div><span>Ghi chú NV:</span> {{ ctx.asg.note }}</div>
+        }
+      </div>
+
+      <label class="quick-review-label" for="quick-reject-note">Ghi chú / Lý do (bắt buộc nếu Từ chối)</label>
+      <textarea
+        id="quick-reject-note"
+        class="quick-review-textarea"
+        rows="2"
+        placeholder="Nhập lý do nếu từ chối hoặc lời nhắn cho nhân viên..."
+        [ngModel]="reviewRejectNote()"
+        (ngModelChange)="reviewRejectNote.set($event)"
+      ></textarea>
+    </div>
+  }
+
+  <div modalFooter class="quick-review-footer">
+    <app-admin-button (clicked)="switchReviewToPicker()">Đổi ca khác</app-admin-button>
+    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" [disabled]="isReviewing()" (clicked)="submitQuickReview('rejected')">
+      <svg lucideX aria-hidden="true"></svg>
+      <span>Từ chối</span>
+    </app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" [disabled]="isReviewing()" (clicked)="submitQuickReview('approved')">
+      <svg lucideCheck aria-hidden="true"></svg>
+      <span>Duyệt ca</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <app-shift-schedule-modals
   [weekRangeLabel]="weekRangeLabel()"
