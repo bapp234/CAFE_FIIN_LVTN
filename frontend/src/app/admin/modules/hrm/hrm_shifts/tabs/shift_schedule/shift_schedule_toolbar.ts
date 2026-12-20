@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import {
   LucideChevronLeft,
   LucideChevronRight,
@@ -14,6 +14,7 @@ import {
   ComboOption,
 } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
 
 @Component({
@@ -33,6 +34,7 @@ import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
     AdminButtonComponent,
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
+    AdminModal,
   ],
 })
 export class ShiftScheduleToolbarComponent {
@@ -49,6 +51,25 @@ export class ShiftScheduleToolbarComponent {
   readonly isLockingWeek = input<boolean>(false);
   readonly isUnlockingWeek = input<boolean>(false);
   readonly isImporting = input<boolean>(false);
+
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchId = signal('all');
+  readonly activeMobileBranchFilterCount = computed(() => this.selectedBranchId() === 'all' ? 0 : 1);
+
+  openMobileFilter(): void {
+    this.draftBranchId.set(this.selectedBranchId());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  cancelMobileFilter(): void {
+    this.draftBranchId.set(this.selectedBranchId());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  applyMobileFilter(): void {
+    this.branchFilterChange.emit(this.draftBranchId());
+    this.isMobileFilterOpen.set(false);
+  }
 
   readonly searchChange = output<string>();
   readonly branchFilterChange = output<string>();

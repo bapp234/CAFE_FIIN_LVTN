@@ -5,6 +5,9 @@
       <app-admin-search-box
         [placeholder]="'Tìm mã, tên NV...'"
         [ariaLabel]="'Tìm kiếm nhân sự trong lịch phân ca'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileBranchFilterCount()"
+        (filterClick)="openMobileFilter()"
         (searched)="searchChange.emit($event)"
       />
     </div>
@@ -41,14 +44,16 @@
       class="btn-icon-refresh"
       title="Làm mới dữ liệu lịch tuần"
       aria-label="Làm mới dữ liệu lịch tuần"
+      [disabled]="isLoading()"
       (click)="refresh.emit()"
     >
       <svg lucideRotateCcw class="w-4 h-4" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span class="mobile-refresh-label">Làm mới</span>
     </button>
 
     <button
       type="button"
-      class="hrm-fab-btn"
+      class="hrm-fab-btn toolbar-select-all"
       [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
       (click)="toggleSelectAll.emit()"
     >
@@ -102,3 +107,27 @@
     </app-admin-button>
   </div>
 </div>
+
+<app-admin-modal
+  class="mobile-branch-filter"
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc lịch ca"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="cancelMobileFilter()"
+>
+  <span class="mobile-branch-label">Chi nhánh</span>
+  <app-admin-combo-box
+    class="mobile-branch-combo"
+    [options]="branchOptions()"
+    [value]="draftBranchId()"
+    (valueChange)="draftBranchId.set($event)"
+    ariaLabel="Chi nhánh"
+  />
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="draftBranchId.set('all')">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
