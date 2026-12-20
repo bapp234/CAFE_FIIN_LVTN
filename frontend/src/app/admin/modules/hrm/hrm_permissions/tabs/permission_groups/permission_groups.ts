@@ -20,6 +20,7 @@ import { forkJoin } from 'rxjs';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
@@ -73,6 +74,7 @@ export const HIERARCHY_LEVEL_OPTIONS = [
     AdminSearchBoxComponent,
     AdminSelectionBarComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
   ],
 })
 export class PermissionGroupsTab {

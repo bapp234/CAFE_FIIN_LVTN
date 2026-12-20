@@ -7,8 +7,8 @@
         (searched)="onSearchChange($event)"
       />
     </div>
-    <app-admin-button title="Làm mới dữ liệu" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới dữ liệu" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -43,12 +43,63 @@
     (rowClick)="onGridRowClick($event)"
   />
 
+  <app-admin-mobile-card-list
+    [items]="tableRows()"
+    trackKey="roleId"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách nhóm quyền..."
+    emptyTitle="Chưa có nhóm quyền"
+    emptyDescription="Bấm Tạo nhóm quyền để thiết lập bộ quyền mới."
+    ariaLabel="Danh sách nhóm quyền trên điện thoại"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="selectedRoleIds().includes(row['roleId'])">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="selectedRoleIds().includes(row['roleId'])"
+              [ariaLabel]="'Chọn nhóm ' + row['displayName']"
+              (checkedChange)="onGridRowClick(row)"
+            />
+            <h3 class="mcl-title">{{ row['displayName'] }}</h3>
+          </div>
+          <code class="mcl-code">{{ row['_raw'].roleName }}</code>
+        </div>
+
+        @if (row['_raw'].description) {
+          <p class="mcl-desc">{{ row['_raw'].description }}</p>
+        }
+        <div class="mcl-meta">
+          <span class="mcl-pill">{{ row['memberCount'] }} nhân sự</span>
+          <span class="mcl-pill">Quyền: {{ row['permissionRatio'] }}</span>
+        </div>
+
+        <div class="mcl-foot">
+          <div class="mcl-meta">
+            <span class="mcl-pill" [class.is-active]="row['isSystem']">{{ row['groupTypeLabel'] }}</span>
+          </div>
+          <div class="mcl-actions">
+            <app-admin-button
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="openEditModal(row['_raw'])"
+            >
+              <svg lucideShieldCheck aria-hidden="true"></svg>
+              <span>Sửa quyền</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar
     [visible]="selectedRoleIds().length > 0"
     [selectedCount]="selectedRoleIds().length"
     [totalCount]="filteredGroups().length"
     [showEdit]="true"
     editLabel="Sửa quyền"
+    clearLabel="Bỏ chọn"
     [showApply]="false"
     ariaLabel="Thanh thao tác nhóm quyền"
     (selectAll)="selectAll()"
