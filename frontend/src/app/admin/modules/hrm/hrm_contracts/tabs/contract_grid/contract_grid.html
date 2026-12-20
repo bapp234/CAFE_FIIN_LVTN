@@ -84,7 +84,7 @@
       <span>{{ isExporting() ? 'Đang xuất...' : 'Xuất Excel' }}</span>
     </app-admin-button>
 
-    @if (canProposeChange()) {
+    @if (canProposeChange() && tabMode() !== 'history') {
       <app-admin-button
         title="Ký hợp đồng lao động mới"
         bgColor="var(--color-do)"
@@ -109,8 +109,8 @@
     [showIndex]="true"
     indexLabel="STT"
     [cellTemplates]="cellTemplates()"
-    actionsLabel="Lưu / Duyệt"
-    actionsWidth="10.5rem"
+    [actionsLabel]="tabMode() === 'history' ? 'Tải về' : 'Lưu / Duyệt'"
+    [actionsWidth]="tabMode() === 'history' ? '6.5rem' : '10.5rem'"
     [stickyActions]="true"
     emptyTitle="Không có hợp đồng phù hợp"
     emptyDescription="Thử đổi bộ lọc chi nhánh, nhân sự hoặc nhấn nút ký hợp đồng mới."
@@ -140,32 +140,34 @@
           <span>Word</span>
         </button>
 
-        @if (row['status'] === 'pending' && isDirectApprover()) {
-          <button type="button" class="act-btn is-approve" title="Phê duyệt & kích hoạt hợp đồng" (click)="approveRow(row, 'approved')">
-            <svg lucideCheck aria-hidden="true"></svg>
-            <span>Duyệt</span>
-          </button>
-          <button type="button" class="act-btn is-reject" title="Từ chối đề xuất" (click)="approveRow(row, 'rejected')">
-            <svg lucideX aria-hidden="true"></svg>
-          </button>
-        } @else if (row['status'] === 'active' && canProposeChange()) {
-          @if (tabMode() === 'expiring') {
-            <button type="button" class="act-btn is-approve" title="Gia hạn hợp đồng sắp hết hạn" (click)="openRenewDrawer(row)">
-              <svg lucideSave aria-hidden="true"></svg>
-              <span>Gia hạn</span>
+        @if (tabMode() !== 'history') {
+          @if (row['status'] === 'pending' && isDirectApprover()) {
+            <button type="button" class="act-btn is-approve" title="Phê duyệt & kích hoạt hợp đồng" (click)="approveRow(row, 'approved')">
+              <svg lucideCheck aria-hidden="true"></svg>
+              <span>Duyệt</span>
             </button>
-          } @else if (row['_dirty']) {
-            <button type="button" class="act-btn is-approve" [title]="isDirectApprover() ? 'Lưu thay đổi ngay' : 'Gửi cấp trên duyệt'" (click)="saveInlineRow(row)">
-              <svg lucideSave aria-hidden="true"></svg>
-              <span>{{ isDirectApprover() ? 'Lưu' : 'Gửi duyệt' }}</span>
+            <button type="button" class="act-btn is-reject" title="Từ chối đề xuất" (click)="approveRow(row, 'rejected')">
+              <svg lucideX aria-hidden="true"></svg>
             </button>
-            <button type="button" class="act-btn is-undo" title="Hoàn tác chỉnh sửa" (click)="discardRowDraft(row)">
-              <svg lucideUndo2 aria-hidden="true"></svg>
-            </button>
-          } @else {
-            <button type="button" class="act-btn is-reject" title="Thanh lý hợp đồng & Thôi việc" (click)="openTerminateDrawer(row)">
-              <svg lucideFileWarning aria-hidden="true"></svg>
-            </button>
+          } @else if (row['status'] === 'active' && canProposeChange()) {
+            @if (tabMode() === 'expiring') {
+              <button type="button" class="act-btn is-approve" title="Gia hạn hợp đồng sắp hết hạn" (click)="openRenewDrawer(row)">
+                <svg lucideSave aria-hidden="true"></svg>
+                <span>Gia hạn</span>
+              </button>
+            } @else if (row['_dirty']) {
+              <button type="button" class="act-btn is-approve" [title]="isDirectApprover() ? 'Lưu thay đổi ngay' : 'Gửi cấp trên duyệt'" (click)="saveInlineRow(row)">
+                <svg lucideSave aria-hidden="true"></svg>
+                <span>{{ isDirectApprover() ? 'Lưu' : 'Gửi duyệt' }}</span>
+              </button>
+              <button type="button" class="act-btn is-undo" title="Hoàn tác chỉnh sửa" (click)="discardRowDraft(row)">
+                <svg lucideUndo2 aria-hidden="true"></svg>
+              </button>
+            } @else {
+              <button type="button" class="act-btn is-reject" title="Thanh lý hợp đồng & Thôi việc" (click)="openTerminateDrawer(row)">
+                <svg lucideFileWarning aria-hidden="true"></svg>
+              </button>
+            }
           }
         }
       </div>
@@ -232,7 +234,7 @@
   </div>
   <div modalFooter class="mobile-filter-footer">
     <app-admin-button (clicked)="resetMobileFilter()">Đặt lại</app-admin-button>
-    <app-admin-button bgColor="var(--color-do)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
   </div>
 </app-admin-modal>
 
