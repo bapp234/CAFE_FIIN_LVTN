@@ -20,6 +20,8 @@ import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
@@ -68,6 +70,8 @@ import {
     LucideRotateCcw,
     LucideX,
     AdminFormField,
+    AdminModal,
+    AdminMobileCardListComponent,
     AdminSearchBoxComponent,
     AdminButtonComponent,
     AdminComboBoxComponent,
@@ -275,6 +279,66 @@ export class RequestLeaveTab implements OnInit {
     () => this.scopedItems().filter((i) => i.approvalStatus.toLowerCase() === 'pending').length
   );
 
+  // ---- Bộ lọc Bottom Sheet trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftEmployeeFilter = signal('all');
+  readonly draftMonth = signal('11');
+  readonly draftYear = signal('2026');
+  readonly draftStatusFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (!this.isSelfOnly() && this.employeeFilter() !== 'all') count++;
+    if (this.statusFilter() !== 'all') count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftEmployeeFilter.set(this.employeeFilter());
+    this.draftMonth.set(this.selectedMonth());
+    this.draftYear.set(this.selectedYear());
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    if (!this.isSelfOnly()) {
+      this.draftEmployeeFilter.set('all');
+    }
+    this.draftStatusFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    if (!this.isSelfOnly()) {
+      this.employeeFilter.set(this.draftEmployeeFilter());
+    }
+    this.selectedMonth.set(this.draftMonth());
+    this.selectedYear.set(this.draftYear());
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  getStatusLabel(status: unknown): string {
+    switch (String(status || '').toLowerCase()) {
+      case 'pending':
+        return 'Chờ duyệt';
+      case 'cancel_pending':
+        return 'Xin hủy đơn';
+      case 'approved':
+        return 'Đã duyệt';
+      case 'cancelled':
+        return 'Đã hủy đơn';
+      case 'rejected':
+        return 'Từ chối';
+      default:
+        return String(status || '—');
+    }
+  }
+
   constructor() {
     effect(() => {
       const branchId = this.branchService.selectedBranchId();
@@ -371,6 +435,7 @@ export class RequestLeaveTab implements OnInit {
   }
 
   refresh(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.statusFilter.set('all');
     if (!this.isSelfOnly()) {

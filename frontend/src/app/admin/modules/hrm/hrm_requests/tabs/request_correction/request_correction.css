@@ -122,6 +122,72 @@
   flex-direction: column;
 }
 
+.request-grid-container > app-admin-mobile-card-list {
+  display: none;
+}
+
+.req-status-pill[data-status='pending'],
+.req-status-pill[data-status='cancel_pending'] {
+  color: #8a5a00;
+  background-color: #fdf3d7;
+  border-color: #f0dba0;
+}
+
+.req-status-pill[data-status='approved'] {
+  color: var(--color-xanh-dam);
+  background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+}
+
+.req-status-pill[data-status='rejected'] {
+  color: var(--color-do);
+  background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+}
+
+.req-filter-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.req-filter-row-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.req-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.req-filter-field > app-admin-combo-box {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.req-filter-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.req-filter-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  width: 100%;
+}
+
+:host ::ng-deep .req-filter-footer .ab {
+  width: 100%;
+  justify-content: center;
+}
+
 .act-group {
   display: inline-flex;
   align-items: center;
@@ -281,9 +347,53 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .stripe-left {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .stripe-left > .combo-emp,
+  .stripe-left > .combo-month,
+  .stripe-left > .combo-year,
+  .stripe-left > .combo-status {
+    display: none;
+  }
+
   .stripe-left > .sub-search-wrap {
+    display: flex;
+    flex: 1 1 0;
+    width: auto;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
+  }
+
+  .sub-search-wrap > app-admin-search-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .stripe-left > app-admin-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .stripe-right {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  .request-grid-container {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .request-grid-container > app-admin-grid-table {
+    display: none;
+  }
+
+  .request-grid-container > app-admin-mobile-card-list {
+    display: block;
+    width: 100%;
   }
 }

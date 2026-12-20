@@ -5,7 +5,10 @@
       <app-admin-search-box
         placeholder="Tìm mã NV, họ tên, mã OT, lý do..."
         ariaLabel="Tìm kiếm đơn xin tăng ca"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
@@ -41,8 +44,8 @@
       (valueChange)="statusFilter.set($event)"
     />
 
-    <app-admin-button title="Tải lại danh sách đơn tăng ca" (clicked)="refresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại danh sách đơn tăng ca" [disabled]="isLoading()" (clicked)="refresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -59,7 +62,7 @@
           : 'Tạo đơn xin tăng ca mới theo mã OT'
       "
       [disabled]="isPeriodLocked()"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="openCreateDrawer()"
     >
@@ -119,7 +122,151 @@
       }
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách đơn xin tăng ca trên điện thoại"
+    [items]="gridRows()"
+    trackKey="overtimeId"
+    [loading]="isLoading()"
+    emptyTitle="Không có đơn xin tăng ca nào trong kỳ"
+    emptyDescription="Chọn bộ lọc để xem lịch sử hoặc nhấn 'Tạo đơn tăng ca' để lập đơn mới."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['fullName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['employeeCode'] }}</span>
+        </div>
+
+        @if (row['reason']) {
+          <p class="mcl-desc">{{ row['reason'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="mcl-pill req-status-pill" [attr.data-status]="row['approvalStatus']">
+            {{ getStatusLabel(row['approvalStatus']) }}
+          </span>
+          <span class="mcl-pill">{{ row['workDate'] }}</span>
+          <span class="mcl-pill">{{ row['timeRange'] }} ({{ row['hours'] }}h)</span>
+          <span class="mcl-pill">{{ row['otCode'] }} · {{ row['multiplierText'] }}</span>
+          @if (row['branchName']) {
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill">{{ row['otName'] }}</span>
+          <div class="mcl-actions">
+            @if (canApproveRow(row)) {
+              <button type="button" class="act-btn is-approve" (click)="processRow(row, 'approved')">
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Duyệt</span>
+              </button>
+              <button type="button" class="act-btn is-reject" title="Từ chối" (click)="processRow(row, 'rejected')">
+                <svg lucideX aria-hidden="true"></svg>
+              </button>
+            } @else if (canProcessCancelRow(row)) {
+              <button type="button" class="act-btn is-approve" (click)="processRow(row, 'approve_cancel')">
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Duyệt hủy</span>
+              </button>
+              <button type="button" class="act-btn is-reject" title="Từ chối hủy" (click)="processRow(row, 'reject_cancel')">
+                <svg lucideX aria-hidden="true"></svg>
+              </button>
+            } @else if (canRequestCancelRow(row)) {
+              <button type="button" class="act-btn is-reject" (click)="processRow(row, 'request_cancel')">
+                <svg lucideRotateCcw aria-hidden="true"></svg>
+                <span>Hủy đơn</span>
+              </button>
+            } @else {
+              <span class="act-done">—</span>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC MOBILE -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc đơn tăng ca"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="req-filter-sheet">
+    <div class="req-filter-field">
+      <label class="req-filter-label">Nhân sự</label>
+      <app-admin-combo-box
+        [options]="employeeFilterOptions()"
+        [value]="draftEmployeeFilter()"
+        [disabled]="isSelfOnly()"
+        width="100%"
+        placeholder="Lọc nhân sự..."
+        searchPlaceholder="Tìm mã NV, họ tên..."
+        ariaLabel="Lọc nhân sự"
+        (valueChange)="draftEmployeeFilter.set($event)"
+      />
+    </div>
+
+    <div class="req-filter-row-2">
+      <div class="req-filter-field">
+        <label class="req-filter-label">Tháng</label>
+        <app-admin-combo-box
+          [options]="monthOptions"
+          [value]="draftMonth()"
+          width="100%"
+          ariaLabel="Chọn tháng"
+          (valueChange)="draftMonth.set($event)"
+        />
+      </div>
+      <div class="req-filter-field">
+        <label class="req-filter-label">Năm</label>
+        <app-admin-combo-box
+          [options]="yearOptions"
+          [value]="draftYear()"
+          width="100%"
+          ariaLabel="Chọn năm"
+          (valueChange)="draftYear.set($event)"
+        />
+      </div>
+    </div>
+
+    <div class="req-filter-field">
+      <label class="req-filter-label">Trạng thái</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc trạng thái"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="req-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- DRAWER TẠO ĐƠN TĂNG CA THEO PHÂN CẤP -->
 <app-request-create-drawer
