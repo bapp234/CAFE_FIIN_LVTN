@@ -640,12 +640,28 @@
     box-sizing: border-box;
   }
 
+  .dx-chart-card {
+    padding: 0.875rem;
+  }
+
   .dx-chart-canvas-wrap {
     min-width: 0;
     max-width: 100%;
+    min-height: 0;
+    padding-top: 0.5rem;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow-x: hidden;
+  }
+
+  .dx-chart-body {
+    min-width: 0;
+    width: 100%;
+    height: auto;
+  }
+
+  .dx-svg-chart {
+    width: 100%;
+    height: auto;
   }
 
   .donut-legend-list {

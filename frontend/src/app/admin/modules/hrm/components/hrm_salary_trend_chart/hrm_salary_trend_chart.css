@@ -333,12 +333,28 @@
     box-sizing: border-box;
   }
 
+  .salary-chart-card {
+    padding: 0.875rem;
+  }
+
   .chart-canvas-wrap {
     min-width: 0;
     max-width: 100%;
+    min-height: 0;
+    padding-top: 0.5rem;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    overflow-x: hidden;
+  }
+
+  .chart-body {
+    min-width: 0;
+    width: 100%;
+    height: auto;
+  }
+
+  .svg-chart {
+    width: 100%;
+    height: auto;
   }
 
   .header-right {

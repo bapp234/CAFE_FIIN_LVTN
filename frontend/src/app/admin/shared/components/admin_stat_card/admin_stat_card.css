@@ -111,3 +111,20 @@
 .trend-label {
   color: var(--color-nau-xam);
 }
+
+@media (max-width: 768px) {
+  .stat-card {
+    padding: 0.875rem 1rem;
+    overflow: hidden;
+  }
+
+  .stat-value {
+    font-size: clamp(1.25rem, 5.5vw, 1.625rem);
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
+  .stat-bottom {
+    min-height: 0;
+  }
+}
