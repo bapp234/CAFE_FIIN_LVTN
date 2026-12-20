@@ -15,6 +15,15 @@
   gap: 0.5rem;
 }
 
+:host ::ng-deep app-admin-sub-header .admin-sub-header {
+  justify-content: flex-start;
+  gap: 0.5rem;
+}
+
+:host ::ng-deep app-admin-sub-header .stripe-left {
+  flex: 0 1 auto;
+}
+
 .sub-search-wrap {
   width: 17rem;
   max-width: 100%;
@@ -131,11 +140,146 @@
   word-break: break-word;
 }
 
+.pages-mobile-cards {
+  display: none;
+}
+
 @media (max-width: 768px) {
+  :host ::ng-deep app-admin-sub-header .admin-sub-header {
+    justify-content: flex-start;
+  }
+
+  :host ::ng-deep app-admin-sub-header .stripe-left,
+  :host ::ng-deep app-admin-sub-header .stripe-right,
+  .stripe-left,
+  .stripe-right {
+    display: contents !important;
+  }
+
   .sub-search-wrap {
+    flex: 1 0 100%;
     width: 100%;
     max-width: 100%;
+    order: 1;
   }
+
+  .stripe-left > app-admin-button {
+    order: 2;
+  }
+
+  .stripe-right > app-admin-button {
+    order: 3;
+  }
+
+  .pages-grid-container {
+    display: none;
+  }
+
+  .pages-mobile-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 0.65rem;
+  }
+
+  .pm-state-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 1rem;
+    text-align: center;
+    background-color: var(--color-trang);
+    border: 1px dashed var(--color-vien-co);
+    border-radius: var(--radius-md);
+    color: var(--color-nau-xam);
+    font-size: 0.82rem;
+  }
+
+  .pm-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.85rem;
+    background-color: var(--color-trang);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-md);
+    box-shadow: 0 1px 2px rgba(43, 30, 22, 0.04);
+  }
+
+  .pm-card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .pm-card-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--color-nau-dam);
+    line-height: 1.3;
+  }
+
+  .pm-card-path {
+    flex-shrink: 0;
+    max-width: 45%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    padding: 0.15rem 0.45rem;
+    background-color: var(--color-be-card);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    font-size: 0.72rem;
+    color: var(--color-nau-xam);
+  }
+
+  .pm-card-desc {
+    margin: 0;
+    font-size: 0.8rem;
+    color: var(--color-nau-xam);
+    line-height: 1.4;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
+  .pm-card-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    padding-top: 0.5rem;
+    border-top: 1px solid var(--color-be);
+  }
+
+  .pm-status-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 0.2rem 0.5rem;
+    border-radius: var(--radius-sm);
+    background-color: var(--color-be-card);
+    border: 1px solid var(--color-vien-co);
+    color: var(--color-nau-xam);
+    font-size: 0.72rem;
+    font-weight: 600;
+  }
+
+  .pm-status-pill.is-custom {
+    background-color: rgba(47, 93, 88, 0.12);
+    border-color: rgba(47, 93, 88, 0.35);
+    color: var(--color-xanh-dam);
+  }
+
+  .pm-card-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    margin-left: auto;
+  }
+
   .override-item-top {
     flex-wrap: wrap;
   }
