@@ -1,0 +1,18 @@
+<div class="mcl-list" [attr.aria-label]="ariaLabel()">
+  @if (loading()) {
+    <div class="mcl-state" role="status">{{ loadingText() }}</div>
+  } @else if (items().length === 0) {
+    <div class="mcl-state">
+      <strong>{{ emptyTitle() }}</strong>
+      @if (emptyDescription()) {
+        <span>{{ emptyDescription() }}</span>
+      }
+    </div>
+  } @else {
+    @if (cardTemplate(); as tpl) {
+      @for (item of items(); track getTrackId(item, $index); let i = $index) {
+        <ng-container *ngTemplateOutlet="tpl; context: { $implicit: item, index: i }" />
+      }
+    }
+  }
+</div>

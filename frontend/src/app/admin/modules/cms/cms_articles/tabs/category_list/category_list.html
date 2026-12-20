@@ -42,6 +42,99 @@
       totalArticles: countTpl
     }" (rowClick)="onRowClick($event)" (rowDblClick)="onRowDblClick($event)" />
 
+  <app-admin-mobile-card-list
+    [items]="gridRows()"
+    trackKey="_id"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách chuyên mục..."
+    emptyTitle="Chưa có chuyên mục bài viết nào"
+    emptyDescription="Nhấn 'Thêm chuyên mục' để thêm chuyên mục mới."
+    ariaLabel="Danh sách chuyên mục bài viết trên điện thoại"
+  >
+    <ng-template #card let-row>
+      <article
+        class="mcl-card"
+        [class.is-selected]="isRowSelected(row)"
+        [class.is-editing]="isRowEditing(row)"
+        (click)="!isRowEditing(row) && onRowClick(row)"
+      >
+        @if (isRowEditing(row)) {
+          <div class="mcl-head">
+            <span class="new-row-badge">{{ isNewRow(row) ? 'Thêm mới' : 'Đang sửa' }}</span>
+            <code class="mcl-code">/{{ isNewRow(row) ? (previewNewSlug() || 'tu-dong-tao') : getRaw(row).categorySlug }}</code>
+          </div>
+
+          <div class="cat-mobile-edit-fields" (click)="$event.stopPropagation()">
+            <input
+              type="text"
+              class="excel-cell-input"
+              maxlength="100"
+              placeholder="Nhập tên chuyên mục..."
+              [ngModel]="draftName()"
+              (ngModelChange)="draftName.set($event)"
+              (keydown)="onInlineKeydown($event)"
+            />
+            <input
+              type="text"
+              class="excel-cell-input"
+              maxlength="300"
+              placeholder="Nhập mô tả ngắn cho chuyên mục..."
+              [ngModel]="draftDescription()"
+              (ngModelChange)="draftDescription.set($event)"
+              (keydown)="onInlineKeydown($event)"
+            />
+            <label class="cat-mobile-active-toggle">
+              <app-admin-checkbox
+                [checked]="draftIsActive()"
+                ariaLabel="Hiển thị chuyên mục"
+                (checkedChange)="draftIsActive.set($event)"
+              />
+              <span>Hiển thị trên website</span>
+            </label>
+          </div>
+        } @else {
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <div (click)="$event.stopPropagation()">
+                <app-admin-checkbox
+                  [checked]="isRowSelected(row)"
+                  ariaLabel="Chọn chuyên mục"
+                  (checkedChange)="onRowClick(row)"
+                />
+              </div>
+              <h3 class="mcl-title">{{ getRaw(row).categoryName }}</h3>
+            </div>
+            <code class="mcl-code">/{{ getRaw(row).categorySlug }}</code>
+          </div>
+
+          @if (getRaw(row).description) {
+            <p class="mcl-desc">{{ getRaw(row).description }}</p>
+          }
+
+          <div class="mcl-foot">
+            <div class="mcl-meta">
+              <span class="mcl-pill" [class.is-active]="getRaw(row).isActive">
+                {{ getRaw(row).isActive ? 'Đang hiển thị' : 'Đang ẩn' }}
+              </span>
+              <span class="mcl-pill">{{ getRaw(row).totalArticles }} bài viết</span>
+            </div>
+
+            <div class="mcl-actions" (click)="$event.stopPropagation()">
+              <app-admin-button
+                title="Chỉnh sửa chuyên mục"
+                [disabled]="isInlineEditing()"
+                (clicked)="onRowDblClick(row)"
+              >
+                <svg lucidePencil aria-hidden="true"></svg>
+                <span>Sửa</span>
+              </app-admin-button>
+            </div>
+          </div>
+        }
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar [visible]="isInlineEditing() || selectedCategoryIds().length > 0"
     [selectedCount]="selectedCategoryIds().length" [totalCount]="filteredCategories().length" itemLabel="chuyên mục"
     [statusText]="isInlineEditing() ? editingStatusText() : ''" [hintText]="

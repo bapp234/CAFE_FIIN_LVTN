@@ -86,62 +86,61 @@
 </div>
 
 <!-- GIAO DIỆN THẺ DỌC GỌN TRÊN MOBILE (<= 768px), KHÔNG CẦN KÉO NGANG -->
-<div class="pages-mobile-cards" aria-label="Danh sách trang Website CMS trên điện thoại">
-  @if (isLoading()) {
-    <div class="pm-state-card">Đang tải danh sách trang Website...</div>
-  } @else if (gridRows().length === 0) {
-    <div class="pm-state-card">
-      <strong>Không tìm thấy trang phù hợp</strong>
-      <span>Thử xóa từ khóa tìm kiếm hoặc bấm Làm mới.</span>
-    </div>
-  } @else {
-    @for (row of gridRows(); track row['_code']) {
-      <article class="pm-card">
-        <div class="pm-card-head">
-          <h3 class="pm-card-title">{{ row['name'] }}</h3>
-          <code class="pm-card-path">{{ row['path'] }}</code>
-        </div>
+<app-admin-mobile-card-list
+  [items]="gridRows()"
+  trackKey="_code"
+  [loading]="isLoading()"
+  loadingText="Đang tải danh sách trang Website..."
+  emptyTitle="Không tìm thấy trang phù hợp"
+  emptyDescription="Thử xóa từ khóa tìm kiếm hoặc bấm Làm mới."
+  ariaLabel="Danh sách trang Website CMS trên điện thoại"
+>
+  <ng-template #card let-row>
+    <article class="mcl-card">
+      <div class="mcl-head">
+        <h3 class="mcl-title">{{ row['name'] }}</h3>
+        <code class="mcl-code">{{ row['path'] }}</code>
+      </div>
 
-        <p class="pm-card-desc">{{ row['description'] }}</p>
+      <p class="mcl-desc">{{ row['description'] }}</p>
 
-        <div class="pm-card-foot">
-          <span class="pm-status-pill" [class.is-custom]="row['status'] === 'CUSTOMIZED'">
-            {{ row['status'] === 'CUSTOMIZED' ? 'Đã tùy chỉnh (' + row['overrideCount'] + ')' : 'Nguyên bản' }}
-          </span>
+      <div class="mcl-foot">
+        <span class="mcl-pill" [class.is-active]="row['status'] === 'CUSTOMIZED'">
+          {{ row['status'] === 'CUSTOMIZED' ? 'Đã tùy chỉnh (' + row['overrideCount'] + ')' : 'Nguyên bản' }}
+        </span>
 
-          <div class="pm-card-actions">
-            @if (row['overrideCount'] > 0) {
-              <app-admin-button
-                title="Xem & khôi phục các mục đã tùy chỉnh"
-                (clicked)="openDetailDrawer(row['_code'])"
-              >
-                <svg lucideList aria-hidden="true"></svg>
-                <span>Chi tiết</span>
-              </app-admin-button>
-            }
-
+        <div class="mcl-actions">
+          @if (row['overrideCount'] > 0) {
             <app-admin-button
-              title="Xem trang ở chế độ khách"
-              (clicked)="openLivePreview(row['_path'])"
+              title="Xem & khôi phục các mục đã tùy chỉnh"
+              (clicked)="openDetailDrawer(row['_code'])"
             >
-              <svg lucideEye aria-hidden="true"></svg>
+              <svg lucideList aria-hidden="true"></svg>
+              <span>Chi tiết</span>
             </app-admin-button>
+          }
 
-            <app-admin-button
-              title="Mở trang thật để sửa chữ, nút, liên kết và hình ảnh"
-              bgColor="var(--color-do)"
-              textColor="var(--color-trang)"
-              (clicked)="openOdooLiveEdit(row['_path'])"
-            >
-              <svg lucidePenTool aria-hidden="true"></svg>
-              <span>Sửa</span>
-            </app-admin-button>
-          </div>
+          <app-admin-button
+            title="Xem trang ở chế độ khách"
+            (clicked)="openLivePreview(row['_path'])"
+          >
+            <svg lucideEye aria-hidden="true"></svg>
+          </app-admin-button>
+
+          <app-admin-button
+            title="Mở trang thật để sửa chữ, nút, liên kết và hình ảnh"
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            (clicked)="openOdooLiveEdit(row['_path'])"
+          >
+            <svg lucidePenTool aria-hidden="true"></svg>
+            <span>Sửa</span>
+          </app-admin-button>
         </div>
-      </article>
-    }
-  }
-</div>
+      </div>
+    </article>
+  </ng-template>
+</app-admin-mobile-card-list>
 
 <!-- NGĂN KÉO XEM & KHÔI PHỤC CÁC MỤC ĐÃ SỬA CỦA TRANG -->
 <app-admin-drawer

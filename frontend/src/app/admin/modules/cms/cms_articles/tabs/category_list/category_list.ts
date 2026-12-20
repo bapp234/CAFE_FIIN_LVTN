@@ -3,7 +3,7 @@ import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } 
 import { FormsModule } from '@angular/forms';
 import {
   LucideCheck,
-
+  LucidePencil,
   LucideRotateCcw,
   LucideTrash2,
 } from '@lucide/angular';
@@ -15,6 +15,7 @@ import {
   GridColumn,
   GridRow,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
@@ -41,10 +42,12 @@ const NEW_ROW_ID = '__new__';
     LucideRotateCcw,
     LucideTrash2,
     LucideCheck,
+    LucidePencil,
     AdminButtonComponent,
     AdminCheckboxComponent,
     AdminSearchBoxComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminSelectionBarComponent,
     AdminSubHeaderComponent,
     AdminModal,
@@ -122,6 +125,10 @@ export class CmsCategoryListTab implements OnInit {
   });
 
   readonly previewNewSlug = computed<string>(() => this.slugify(this.draftName()));
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedCategoryIds().includes(String(row['_id']));
+  }
 
   readonly columns: GridColumn[] = [
     { key: 'categoryId', label: 'ID', width: '4.5rem', align: 'center', editable: true },
