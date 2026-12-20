@@ -11,6 +11,7 @@ import {
 } from '@angular/router';
 import { AdminSession } from './admin/core/admin_session';
 import { initGlobalCmsInspector } from './core/cms_inline_editor';
+import { initSmartTelHandler } from './core/smart_tel_handler';
 import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
 import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader';
@@ -74,6 +75,7 @@ export class App {
       this.destroyRef.onDestroy(() => sub.unsubscribe());
 
       initGlobalCmsInspector(this.http, this.router, this.destroyRef);
+      initSmartTelHandler(this.destroyRef);
       void this.adminSession.restoreSession().finally(() => {
         if (initialVariant === 'admin') {
           this.appLoader.setProgress(92, 'Đang mở giao diện phân hệ...');

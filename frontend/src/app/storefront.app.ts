@@ -10,6 +10,7 @@ import {
   RouterOutlet,
 } from '@angular/router';
 import { initGlobalCmsInspector } from './core/cms_inline_editor';
+import { initSmartTelHandler } from './core/smart_tel_handler';
 import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
 import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader';
@@ -59,6 +60,7 @@ export class StorefrontStandaloneApp {
       });
       this.destroyRef.onDestroy(() => sub.unsubscribe());
       initGlobalCmsInspector(this.http, this.router, this.destroyRef);
+      initSmartTelHandler(this.destroyRef);
     }
   }
 }
