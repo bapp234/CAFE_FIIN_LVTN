@@ -18,6 +18,7 @@ import {
 } from '@lucide/angular';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
@@ -55,6 +56,7 @@ export interface EditablePayrollSettingRow extends PayrollSettingItem {
     LucideTrash2,
     LucideX,
     AdminModal,
+    AdminMobileCardListComponent,
     AdminSearchBoxComponent,
     AdminButtonComponent,
     AdminComboBoxComponent,
@@ -139,6 +141,39 @@ export class PayrollSettings implements OnInit {
 
   readonly dirtyCount = computed(() => this.rows().filter((r) => r._isDirty).length);
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftCategoryFilter = signal('all');
+  readonly draftCalcTypeFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.categoryFilter() !== 'all') count++;
+    if (this.calcTypeFilter() !== 'all') count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftCategoryFilter.set(this.categoryFilter());
+    this.draftCalcTypeFilter.set(this.calcTypeFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftCategoryFilter.set('all');
+    this.draftCalcTypeFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    this.categoryFilter.set(this.draftCategoryFilter());
+    this.calcTypeFilter.set(this.draftCalcTypeFilter());
+    this.isMobileFilterOpen.set(false);
+  }
+
   ngOnInit(): void {
     this.loadSettings();
   }
@@ -169,6 +204,7 @@ export class PayrollSettings implements OnInit {
   }
 
   refreshTab(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.categoryFilter.set('all');
     this.calcTypeFilter.set('all');

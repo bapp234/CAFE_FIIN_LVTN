@@ -5,7 +5,10 @@
       <app-admin-search-box
         [placeholder]="'Tìm mã phiếu, tên NV, lý do...'"
         [ariaLabel]="'Tìm kiếm phiếu tạm ứng lương'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="onSearchChange($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
@@ -33,7 +36,7 @@
       ariaLabel="Lọc trạng thái tạm ứng"
     />
 
-    <app-admin-button title="Làm mới danh sách tạm ứng lương" (clicked)="refreshTab()">
+    <app-admin-button title="Làm mới danh sách tạm ứng lương" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -161,7 +164,164 @@
       </div>
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách tạm ứng lương trên điện thoại"
+    [items]="advanceRows()"
+    trackKey="advanceCode"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách tạm ứng lương..."
+    emptyTitle="Chưa có phiếu tạm ứng lương nào trong kỳ này"
+    emptyDescription="Nhấn 'Tạo phiếu tạm ứng' để ghi nhận khoản ứng trước cho nhân viên."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['employeeName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['advanceCode'] }}</span>
+        </div>
+
+        @if (row['reason']) {
+          <p class="mcl-desc">{{ row['reason'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="mcl-pill pay-status-pill" [attr.data-status]="row['status']">
+            {{ getStatusLabel(row['status']) }}
+          </span>
+          <span class="mcl-pill">{{ row['employeeCode'] }}</span>
+          @if (row['branchName']) {
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+          }
+          <span class="mcl-pill">{{ row['requestDate'] }} · Kỳ {{ row['period'] }}</span>
+          @if (row['paymentMethod']) {
+            <span class="mcl-pill">{{ row['paymentMethod'] }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill pay-net-pill">{{ row['amount'] | number }} đ</span>
+          <div class="mcl-actions">
+            @if (row['status'] === 'pending' && canApproveAdvance()) {
+              <button
+                type="button"
+                class="row-action-btn btn-approve"
+                (click)="openProcessModal(row, 'approve')"
+              >
+                <svg lucideCheck class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Duyệt</span>
+              </button>
+              <button
+                type="button"
+                class="row-action-btn btn-reject"
+                (click)="openProcessModal(row, 'reject')"
+              >
+                <svg lucideX class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Từ chối</span>
+              </button>
+            } @else if (row['status'] === 'approved' && canRequestCancelAdvance(row)) {
+              <button
+                type="button"
+                class="row-action-btn btn-reject"
+                (click)="openProcessModal(row, 'request_cancel')"
+              >
+                <svg lucideRotateCcw class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Hủy đơn</span>
+              </button>
+            } @else if (row['status'] === 'cancel_pending' && canApproveAdvance()) {
+              <button
+                type="button"
+                class="row-action-btn btn-approve"
+                (click)="openProcessModal(row, 'approve_cancel')"
+              >
+                <svg lucideCheck class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Duyệt hủy</span>
+              </button>
+              <button
+                type="button"
+                class="row-action-btn btn-reject"
+                (click)="openProcessModal(row, 'reject_cancel')"
+              >
+                <svg lucideX class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                <span>Giữ đơn</span>
+              </button>
+            } @else {
+              <span
+                class="processed-label"
+                [class.is-rejected]="row['status'] === 'rejected' || row['status'] === 'cancelled'"
+              >
+                {{ getStatusLabel(row['status']) }}
+              </span>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC MOBILE -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc tạm ứng lương"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="pay-filter-sheet">
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Chi nhánh</label>
+      <app-admin-combo-box
+        [options]="branchOptions()"
+        [value]="draftBranchFilter()"
+        width="100%"
+        ariaLabel="Chọn chi nhánh"
+        (valueChange)="draftBranchFilter.set($event)"
+      />
+    </div>
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Kỳ khấu trừ</label>
+      <app-admin-combo-box
+        [options]="periodOptions"
+        [value]="draftPeriodFilter()"
+        width="100%"
+        ariaLabel="Chọn kỳ khấu trừ"
+        (valueChange)="draftPeriodFilter.set($event)"
+      />
+    </div>
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Trạng thái</label>
+      <app-admin-combo-box
+        [options]="statusFilterOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc trạng thái tạm ứng"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="pay-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- DRAWER TẠO PHIẾU TẠM ỨNG LƯƠNG MỚI -->
 <app-advance-create-drawer

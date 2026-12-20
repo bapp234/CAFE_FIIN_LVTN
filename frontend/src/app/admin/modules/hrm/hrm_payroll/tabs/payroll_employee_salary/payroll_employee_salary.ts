@@ -17,6 +17,9 @@ import { AdminToastService } from '../../../../../shared/services/admin_toast_se
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -48,6 +51,9 @@ const OFFICIAL_CONTRACT_CODES = new Set(['HD-CO-THOI-HAN', 'HD-VO-THOI-HAN', 'HD
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
+    AdminSelectionBarComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
   ],
@@ -98,6 +104,51 @@ export class PayrollEmployeeSalary {
     { value: 'fulltime', label: 'Chính thức (Tháng)' },
     { value: 'parttime', label: 'Bán thời gian (Giờ)' },
   ];
+
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchFilter = signal('all');
+  readonly draftPositionFilter = signal('all');
+  readonly draftContractFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.branchService.selectedBranchId() !== 'all') count++;
+    if (this.positionFilter() !== 'all') count++;
+    if (this.contractFilter() !== 'all') count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftBranchFilter.set(this.branchService.selectedBranchId());
+    this.draftPositionFilter.set(this.positionFilter());
+    this.draftContractFilter.set(this.contractFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftBranchFilter.set('all');
+    this.draftPositionFilter.set('all');
+    this.draftContractFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    const nextBranch = this.draftBranchFilter();
+    this.positionFilter.set(this.draftPositionFilter());
+    this.contractFilter.set(this.draftContractFilter());
+    this.isMobileFilterOpen.set(false);
+    if (nextBranch !== this.branchService.selectedBranchId()) {
+      this.branchService.selectBranch(nextBranch);
+    }
+  }
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeCodes().includes(String(row['code']));
+  }
 
   // =========================================================================
   // CỘT & DÒNG BẢNG DANH SÁCH LƯƠNG NHÂN VIÊN
@@ -369,6 +420,7 @@ export class PayrollEmployeeSalary {
   }
 
   refreshTab(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.positionFilter.set('all');
     this.contractFilter.set('all');

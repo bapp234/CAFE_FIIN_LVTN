@@ -5,7 +5,10 @@
       <app-admin-search-box
         [placeholder]="'Tìm mã NV, họ tên, ngân hàng...'"
         [ariaLabel]="'Tìm kiếm trong danh sách lương nhân viên'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="onSearchChange($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
@@ -33,7 +36,7 @@
       ariaLabel="Lọc hình thức hưởng lương"
     />
 
-    <app-admin-button title="Làm mới danh sách lương nhân viên" (clicked)="refreshTab()">
+    <app-admin-button title="Làm mới danh sách lương nhân viên" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -87,26 +90,140 @@
     </ng-template>
   </app-admin-grid-table>
 
-  @if (selectedEmployeeCodes().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác lương nhân viên đã chọn">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedEmployeeCodes().length }}</b> nhân sự
-        </span>
-      </div>
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ employeeSalaryRows().length }})
-          </button>
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách mức lương nhân viên trên điện thoại"
+    [items]="employeeSalaryRows()"
+    trackKey="code"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách định mức lương nhân viên..."
+    emptyTitle="Không tìm thấy hồ sơ lương nhân viên nào"
+    emptyDescription="Vui lòng thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="isRowSelected(row)"
+              [ariaLabel]="'Chọn nhân sự ' + row['fullName']"
+              (checkedChange)="onRowClick(row)"
+            />
+            <span class="mcl-title">{{ row['fullName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['code'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill pay-mode-pill" [attr.data-mode]="row['salaryMode']">
+            {{ row['salaryMode'] === 'fulltime' ? 'Lương cứng + Ca' : 'Lương theo giờ' }}
+          </span>
+          <span class="mcl-pill">{{ row['position'] }}</span>
+          <span class="mcl-pill">{{ row['branchName'] }}</span>
+          <span class="mcl-pill">{{ row['hourlyRate'] | number }} đ/h</span>
+          @if (row['fixedAllowance'] > 0) {
+            <span class="mcl-pill">Phụ cấp {{ row['fixedAllowance'] | number }} đ</span>
+          }
+          @if (row['insuranceSalary'] > 0) {
+            <span class="mcl-pill">BH {{ row['insuranceSalary'] | number }} đ</span>
+          }
+        </div>
+
+        @if (row['bankAccount'] && row['bankAccount'] !== 'Chưa cập nhật') {
+          <p class="mcl-desc">TK: {{ row['bankAccount'] }}</p>
         }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-      </div>
-    </div>
-  }
+
+        <div class="mcl-foot">
+          <span class="mcl-pill pay-net-pill">Lương CB: {{ row['baseSalary'] | number }} đ</span>
+          <div class="mcl-actions">
+            <app-admin-button
+              title="Mở hợp đồng lao động"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="viewEmployeeContract(row, $event)"
+            >
+              <svg lucideFileText aria-hidden="true"></svg>
+              <span>Hợp đồng</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  <app-admin-selection-bar
+    [visible]="selectedEmployeeCodes().length > 0"
+    [selectedCount]="selectedEmployeeCodes().length"
+    [totalCount]="employeeSalaryRows().length"
+    itemLabel="nhân sự"
+    clearLabel="Bỏ chọn"
+    ariaLabel="Thanh thao tác lương nhân viên đã chọn"
+    (selectAll)="toggleSelectAll()"
+    (deselectAll)="clearSelection()"
+    (clear)="clearSelection()"
+    (cancel)="clearSelection()"
+  />
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC MOBILE -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc lương nhân viên"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="pay-filter-sheet">
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Chi nhánh</label>
+      <app-admin-combo-box
+        [options]="branchOptions()"
+        [value]="draftBranchFilter()"
+        width="100%"
+        ariaLabel="Chọn chi nhánh"
+        (valueChange)="draftBranchFilter.set($event)"
+      />
+    </div>
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Chức vụ</label>
+      <app-admin-combo-box
+        [options]="positionOptions()"
+        [value]="draftPositionFilter()"
+        width="100%"
+        ariaLabel="Lọc chức vụ"
+        (valueChange)="draftPositionFilter.set($event)"
+      />
+    </div>
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Hình thức hưởng lương</label>
+      <app-admin-combo-box
+        [options]="contractOptions"
+        [value]="draftContractFilter()"
+        width="100%"
+        ariaLabel="Lọc hình thức hưởng lương"
+        (valueChange)="draftContractFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="pay-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- MODAL XÁC NHẬN XUẤT EXCEL -->
 <app-admin-modal

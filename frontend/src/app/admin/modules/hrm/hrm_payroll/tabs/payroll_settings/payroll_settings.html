@@ -5,11 +5,15 @@
       <app-admin-search-box
         placeholder="Tìm mã khoản mục, tên phụ cấp, phạm vi..."
         ariaLabel="Tìm kiếm khoản mục thiết lập lương"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
     <app-admin-combo-box
+      class="combo-category"
       [options]="categoryFilterOptions"
       [value]="categoryFilter()"
       width="11.5rem"
@@ -18,6 +22,7 @@
     />
 
     <app-admin-combo-box
+      class="combo-calc"
       [options]="calcTypeOptions"
       [value]="calcTypeFilter()"
       width="11.5rem"
@@ -25,8 +30,8 @@
       ariaLabel="Lọc theo cách tính"
     />
 
-    <app-admin-button title="Tải lại danh mục từ máy chủ" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại danh mục từ máy chủ" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -38,7 +43,7 @@
 
     <app-admin-button
       title="Thêm dòng khoản mục lương mới trực tiếp trên bảng"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="addNewRow()"
     >
@@ -87,7 +92,179 @@
       </button>
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh mục thiết lập khoản mục lương trên điện thoại"
+    [items]="gridRows()"
+    trackKey="_localKey"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh mục thiết lập lương từ cơ sở dữ liệu..."
+    emptyTitle="Không tìm thấy khoản mục thiết lập lương nào"
+    emptyDescription="Vui lòng chọn nhóm chính sách khác hoặc nhấn 'Thêm khoản mục'."
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      <article class="mcl-card ps-mobile-card" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew">
+        <div class="ps-m-row-2">
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Mã khoản</span>
+            <input
+              type="text"
+              class="ps-m-input is-code"
+              placeholder="PC-..."
+              [(ngModel)]="item.code"
+              (ngModelChange)="markDirty(item)"
+            />
+          </label>
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Định mức / %</span>
+            <input
+              type="number"
+              [step]="item.calcType === 'percent' ? 0.5 : 5000"
+              class="ps-m-input is-num"
+              [(ngModel)]="item.rawValue"
+              (ngModelChange)="markDirty(item)"
+            />
+          </label>
+        </div>
+
+        <label class="ps-m-field">
+          <span class="ps-m-lbl">Tên khoản mục</span>
+          <input
+            type="text"
+            class="ps-m-input is-name"
+            placeholder="Nhập tên khoản mục..."
+            [(ngModel)]="item.name"
+            (ngModelChange)="markDirty(item)"
+          />
+        </label>
+
+        <div class="ps-m-row-2">
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Nhóm</span>
+            <select class="ps-m-select" [(ngModel)]="item.category" (ngModelChange)="markDirty(item)">
+              <option value="allowance">Phụ cấp</option>
+              <option value="subsidy">Trợ cấp / Thưởng</option>
+              <option value="deduction">Khấu trừ / Phạt</option>
+              <option value="insurance">Bảo hiểm</option>
+              <option value="tax">Thuế TNCN</option>
+              <option value="general">Tham số chung</option>
+            </select>
+          </label>
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Cách tính</span>
+            <select class="ps-m-select" [(ngModel)]="item.calcType" (ngModelChange)="markDirty(item)">
+              <option value="fixed_month">Cố định / tháng</option>
+              <option value="fixed_shift">Theo ngày làm</option>
+              <option value="fixed_count">Theo số lần</option>
+              <option value="percent">Phần trăm (%)</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="ps-m-row-2">
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Tác động</span>
+            <select class="ps-m-select" [(ngModel)]="item.impact" (ngModelChange)="markDirty(item)">
+              <option value="Addition">Cộng lương (+)</option>
+              <option value="Deduction">Trừ lương (-)</option>
+              <option value="Employer">Tham số chung</option>
+            </select>
+          </label>
+          <label class="ps-m-field">
+            <span class="ps-m-lbl">Phạm vi</span>
+            <select class="ps-m-select" [(ngModel)]="item.applyScope" (ngModelChange)="markDirty(item)">
+              <option value="all">Tất cả nhân sự</option>
+              <option value="full_time">Chính thức (Full-time)</option>
+              <option value="part_time">Bán thời gian (Part-time)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="ps-m-field">
+          <span class="ps-m-lbl">Ghi chú</span>
+          <input
+            type="text"
+            class="ps-m-input"
+            placeholder="Ghi chú..."
+            [(ngModel)]="item.note"
+            (ngModelChange)="markDirty(item)"
+          />
+        </label>
+
+        <div class="mcl-foot">
+          <label class="ps-m-active">
+            <input type="checkbox" [(ngModel)]="item.isActive" (ngModelChange)="markDirty(item)" />
+            <span>Đang áp dụng</span>
+          </label>
+          <div class="mcl-actions">
+            <app-admin-button
+              title="Xóa khoản mục"
+              bgColor="var(--color-trang)"
+              textColor="var(--color-do)"
+              borderColor="var(--color-do)"
+              (clicked)="confirmDelete(row)"
+            >
+              <svg lucideTrash2 aria-hidden="true"></svg>
+              <span>Xóa</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC MOBILE -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc thiết lập lương"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="pay-filter-sheet">
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Nhóm chính sách lương</label>
+      <app-admin-combo-box
+        [options]="categoryFilterOptions"
+        [value]="draftCategoryFilter()"
+        width="100%"
+        ariaLabel="Lọc theo nhóm chính sách lương"
+        (valueChange)="draftCategoryFilter.set($event)"
+      />
+    </div>
+    <div class="pay-filter-field">
+      <label class="pay-filter-label">Cách tính</label>
+      <app-admin-combo-box
+        [options]="calcTypeOptions"
+        [value]="draftCalcTypeFilter()"
+        width="100%"
+        ariaLabel="Lọc theo cách tính"
+        (valueChange)="draftCalcTypeFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="pay-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- CELL TEMPLATES CHO ADMIN_GRID_TABLE -->
 <ng-template #codeTpl let-row="row">

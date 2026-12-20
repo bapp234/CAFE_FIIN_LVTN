@@ -23,6 +23,9 @@ import { AdminModal } from '../../../../../shared/components/admin_modal/admin_m
 import { AdminSession } from '../../../../../core/admin_session';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -61,6 +64,9 @@ import {
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
+    AdminSelectionBarComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
     HrmPayrollSlipModal,
@@ -136,6 +142,67 @@ export class PayrollPayoutList {
   readonly isPeriodLocked = computed<boolean>(
     () => this.currentPeriodRecord()?.isLocked ?? false
   );
+
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchFilter = signal('all');
+  readonly draftPeriodFilter = signal(getCurrentYearMonth());
+  readonly draftStatusFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.branchService.selectedBranchId() !== 'all') count++;
+    if (this.statusFilter() !== 'all') count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftBranchFilter.set(this.branchService.selectedBranchId());
+    this.draftPeriodFilter.set(this.selectedPeriod());
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftBranchFilter.set('all');
+    this.draftStatusFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    const nextBranch = this.draftBranchFilter();
+    const nextPeriod = this.draftPeriodFilter();
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+    const branchChanged = nextBranch !== this.branchService.selectedBranchId();
+    const periodChanged = nextPeriod !== this.selectedPeriod();
+    if (periodChanged) {
+      this.selectedPeriod.set(nextPeriod);
+    }
+    if (branchChanged) {
+      this.branchService.selectBranch(nextBranch);
+    } else if (periodChanged) {
+      this.loadPayrollData();
+    }
+  }
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeCodes().includes(String(row['employeeCode']));
+  }
+
+  getStatusLabel(status: unknown): string {
+    switch (String(status || '').toLowerCase()) {
+      case 'paid':
+        return 'Đã chi trả';
+      case 'approved':
+        return 'Đã duyệt';
+      default:
+        return 'Bản nháp';
+    }
+  }
 
   // =========================================================================
   // CẤU HÌNH CỘT & DÒNG CHO BẢNG DANH SÁCH TRẢ LƯƠNG
@@ -346,6 +413,7 @@ export class PayrollPayoutList {
   }
 
   refreshTab(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.statusFilter.set('all');
     this.selectedEmployeeCodes.set([]);

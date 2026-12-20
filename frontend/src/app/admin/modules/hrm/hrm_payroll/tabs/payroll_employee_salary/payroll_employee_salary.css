@@ -86,6 +86,55 @@
   min-height: 0;
 }
 
+.employee-grid-container > app-admin-mobile-card-list {
+  display: none;
+}
+
+.pay-net-pill,
+.pay-mode-pill[data-mode='fulltime'] {
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+  background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+}
+
+.pay-filter-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.pay-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 0 0 auto;
+  min-width: 0;
+}
+
+.pay-filter-field > app-admin-combo-box {
+  flex: 0 0 auto;
+  width: 100%;
+}
+
+.pay-filter-label {
+  font-size: 0.75rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.pay-filter-footer {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+  gap: 10px;
+  width: 100%;
+}
+
+:host ::ng-deep .pay-filter-footer .ab {
+  width: 100%;
+  justify-content: center;
+}
+
 .employee-grid-container ::ng-deep .gt-card {
   display: flex;
   flex-direction: column;
@@ -168,26 +217,51 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  .stripe-left {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .stripe-left > .combo-branch,
+  .stripe-left > .combo-position,
+  .stripe-left > .combo-contract {
+    display: none;
+  }
+
   .stripe-left > .sub-search-wrap {
+    display: flex;
+    flex: 1 1 0;
+    width: auto;
     min-width: 0;
     max-width: 100%;
     box-sizing: border-box;
   }
 
-  /* Override the shared mobile frozen-column reset for the identifying column. */
-
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3),
-  .employee-grid-container ::ng-deep .gt-table .gt-row > .gt-td:nth-child(3) {
-    position: sticky;
-    left: 0 !important;
-    z-index: 2;
-    background-color: var(--color-trang);
-    width: 10rem !important;
-    min-width: 10rem !important;
-    max-width: 10rem !important;
+  .sub-search-wrap > app-admin-search-box {
+    flex: 1 1 0;
+    min-width: 0;
   }
 
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3) {
-    z-index: 10;
+  .stripe-left > app-admin-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .stripe-right {
+    width: 100%;
+  }
+
+  .employee-grid-container {
+    width: 100%;
+    align-items: stretch;
+  }
+
+  .employee-grid-container > app-admin-grid-table {
+    display: none;
+  }
+
+  .employee-grid-container > app-admin-mobile-card-list {
+    display: block;
+    width: 100%;
   }
 }

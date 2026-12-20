@@ -22,6 +22,7 @@ import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import {
@@ -72,6 +73,7 @@ import { AdvanceCreateDrawerComponent, AdvanceCreateFormValue } from '../../../.
     LucideX,
     AdvanceCreateDrawerComponent,
     AdminModal,
+    AdminMobileCardListComponent,
     AdminSearchBoxComponent,
     AdminButtonComponent,
     AdminComboBoxComponent,
@@ -127,6 +129,71 @@ export class PayrollAdvanceList {
   readonly advanceRows = computed<GridRow[]>(() =>
     mapAdvanceRows(this.advances(), this.searchQuery(), this.statusFilter())
   );
+
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchFilter = signal('all');
+  readonly draftPeriodFilter = signal(getCurrentYearMonth());
+  readonly draftStatusFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let count = 0;
+    if (this.branchService.selectedBranchId() !== 'all') count++;
+    if (this.statusFilter() !== 'all') count++;
+    return count;
+  });
+
+  openMobileFilter(): void {
+    this.draftBranchFilter.set(this.branchService.selectedBranchId());
+    this.draftPeriodFilter.set(this.selectedPeriod());
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftBranchFilter.set('all');
+    this.draftStatusFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    const nextBranch = this.draftBranchFilter();
+    const nextPeriod = this.draftPeriodFilter();
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+    const branchChanged = nextBranch !== this.branchService.selectedBranchId();
+    const periodChanged = nextPeriod !== this.selectedPeriod();
+    if (periodChanged) {
+      this.selectedPeriod.set(nextPeriod);
+    }
+    if (branchChanged) {
+      this.branchService.selectBranch(nextBranch);
+    } else if (periodChanged) {
+      this.loadAdvanceData();
+    }
+  }
+
+  getStatusLabel(status: unknown): string {
+    switch (String(status || '').toLowerCase()) {
+      case 'pending':
+        return 'Chờ duyệt';
+      case 'cancel_pending':
+        return 'Xin hủy đơn';
+      case 'approved':
+        return 'Đã chi tạm ứng';
+      case 'deducted':
+        return 'Đã khấu trừ';
+      case 'cancelled':
+        return 'Đã hủy đơn';
+      case 'rejected':
+        return 'Từ chối';
+      default:
+        return String(status || '—');
+    }
+  }
 
   constructor() {
     effect(() => {
@@ -203,6 +270,7 @@ export class PayrollAdvanceList {
   }
 
   refreshTab(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.statusFilter.set('all');
     this.loadEmployees();
