@@ -3,9 +3,13 @@
   <div start class="stripe-left">
     <div class="sub-search-wrap">
       <app-admin-search-box
-        [placeholder]="'Tìm mã NV, tên, SĐT, CCCD...'"
+        [placeholder]="'Tìm mã NV, tên, SĐT...'"
         [ariaLabel]="'Tìm kiếm nhân sự'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        filterAriaLabel="Lọc và sắp xếp nhân sự"
         (searched)="onSearchChange($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
     <app-admin-button title="Làm mới danh sách" [disabled]="isLoading()" (clicked)="refreshTab()">
@@ -15,18 +19,6 @@
   </div>
 
   <div end class="stripe-right">
-    @if (canCreateEmployee()) {
-      <app-admin-button
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        title="Tạo mới hồ sơ nhân viên"
-        (clicked)="openCreateEmployee()"
-      >
-        <svg lucideUserPlus aria-hidden="true"></svg>
-        <span>Thêm nhân viên</span>
-      </app-admin-button>
-    }
-
     <app-admin-button
       [title]="isExporting() ? 'Đang tạo tệp Excel...' : 'Xuất Excel (.xlsx)'"
       [disabled]="isExporting()"
@@ -49,6 +41,18 @@
       <svg lucideUpload aria-hidden="true"></svg>
       <span>Nhập Excel</span>
     </app-admin-button>
+
+    @if (canCreateEmployee()) {
+      <app-admin-button
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        title="Tạo mới hồ sơ nhân viên"
+        (clicked)="openCreateEmployee()"
+      >
+        <svg lucideUserPlus aria-hidden="true"></svg>
+        <span>Thêm nhân viên</span>
+      </app-admin-button>
+    }
   </div>
 </app-admin-sub-header>
 
@@ -77,12 +81,12 @@
   />
 
   <app-admin-mobile-card-list
-    [items]="employeeRows()"
+    [items]="mobileEmployeeRows()"
     trackKey="code"
     [loading]="isLoading()"
     loadingText="Đang tải danh sách nhân sự..."
-    emptyTitle="Chưa có nhân viên nào"
-    emptyDescription="Thử đổi từ khóa tìm kiếm hoặc thêm nhân viên mới."
+    emptyTitle="Không tìm thấy nhân viên phù hợp"
+    emptyDescription="Thử đổi từ khóa tìm kiếm hoặc đặt lại bộ lọc."
     ariaLabel="Danh sách nhân sự trên điện thoại"
   >
     <ng-template #card let-row>
@@ -105,21 +109,17 @@
           <code class="mcl-code">{{ row['code'] }}</code>
         </div>
 
-        <div class="mcl-meta">
+        <div class="emp-card-subline">
           <span class="mcl-pill is-active">{{ row['position'] }}</span>
-          <span class="mcl-pill">{{ row['branchName'] }}</span>
-          @if (row['phone'] && row['phone'] !== '—') {
-            <span class="mcl-pill">{{ row['phone'] }}</span>
-          }
+          <span class="emp-sub-text">
+            {{ row['branchName'] }}@if (row['phone'] && row['phone'] !== '—') { · {{ row['phone'] }} }
+          </span>
         </div>
 
         <div class="mcl-foot">
-          <div class="mcl-meta">
-            <span class="mcl-pill">{{ row['contractName'] }}</span>
-            @if (row['hourlyRate'] > 0) {
-              <span class="mcl-pill">{{ row['hourlyRate'] | number }} đ/giờ</span>
-            }
-          </div>
+          <span class="emp-foot-text">
+            {{ row['contractName'] }}@if (row['hourlyRate'] > 0) { · <b>{{ row['hourlyRate'] | number }} đ/giờ</b> }
+          </span>
 
           <div class="mcl-actions" (click)="$event.stopPropagation()">
             <app-admin-button
@@ -128,7 +128,6 @@
               textColor="var(--color-trang)"
               (clicked)="onRowDblClick(row)"
             >
-              <svg lucidePencil aria-hidden="true"></svg>
               <span>Chi tiết</span>
             </app-admin-button>
           </div>
@@ -172,6 +171,123 @@
     </app-admin-button>
   </app-admin-selection-bar>
 </div>
+
+<!-- MODAL: BỘ LỌC & SẮP XẾP NHÂN SỰ (MOBILE) -->
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  title="Lọc & Sắp xếp nhân sự"
+  subtitle="Có thể dùng riêng lẻ hoặc kết hợp cả sắp xếp và lọc theo tệp"
+  mode="form"
+  size="md"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="emp-filter-modal">
+    <section class="emp-filter-section">
+      <h4 class="emp-filter-heading">Sắp xếp (Sort by)</h4>
+      <div class="emp-sort-chips">
+        <button
+          type="button"
+          class="emp-chip"
+          [class.is-active]="draftMobileSortBy() === 'stt'"
+          (click)="draftMobileSortBy.set('stt')"
+        >
+          Theo STT
+        </button>
+        <button
+          type="button"
+          class="emp-chip"
+          [class.is-active]="draftMobileSortBy() === 'name_asc'"
+          (click)="draftMobileSortBy.set('name_asc')"
+        >
+          Tên A → Z
+        </button>
+        <button
+          type="button"
+          class="emp-chip"
+          [class.is-active]="draftMobileSortBy() === 'name_desc'"
+          (click)="draftMobileSortBy.set('name_desc')"
+        >
+          Tên Z → A
+        </button>
+      </div>
+    </section>
+
+    <section class="emp-filter-section">
+      <h4 class="emp-filter-heading">Chữ cái đầu của tên</h4>
+      <div class="emp-letter-grid">
+        <button
+          type="button"
+          class="emp-chip"
+          [class.is-active]="draftMobileNameLetter() === ''"
+          (click)="draftMobileNameLetter.set('')"
+        >
+          Tất cả
+        </button>
+        @for (letter of mobileNameLetters(); track letter) {
+          <button
+            type="button"
+            class="emp-chip"
+            [class.is-active]="draftMobileNameLetter() === letter"
+            (click)="draftMobileNameLetter.set(draftMobileNameLetter() === letter ? '' : letter)"
+          >
+            {{ letter }}
+          </button>
+        }
+      </div>
+    </section>
+
+    <section class="emp-filter-section">
+      <h4 class="emp-filter-heading">Lọc theo tệp</h4>
+
+      <div class="emp-filter-field">
+        <label>Loại nhân viên (Hợp đồng)</label>
+        <app-admin-combo-box
+          [options]="mobileContractOptions()"
+          [value]="draftMobileContractFilter()"
+          width="100%"
+          ariaLabel="Lọc theo loại nhân viên"
+          (valueChange)="draftMobileContractFilter.set($event)"
+        />
+      </div>
+
+      <div class="emp-filter-field">
+        <label>Chi nhánh</label>
+        <app-admin-combo-box
+          [options]="mobileBranchOptions()"
+          [value]="draftMobileBranchFilter()"
+          width="100%"
+          ariaLabel="Lọc theo chi nhánh"
+          (valueChange)="draftMobileBranchFilter.set($event)"
+        />
+      </div>
+
+      <div class="emp-filter-field">
+        <label>Chức vụ</label>
+        <app-admin-combo-box
+          [options]="mobilePositionOptions()"
+          [value]="draftMobilePositionFilter()"
+          width="100%"
+          ariaLabel="Lọc theo chức vụ"
+          (valueChange)="draftMobilePositionFilter.set($event)"
+        />
+      </div>
+    </section>
+
+    <div class="emp-filter-footer">
+      <app-admin-button (clicked)="resetMobileFilter()">
+        <span>Đặt lại</span>
+      </app-admin-button>
+      <app-admin-button
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        (clicked)="applyMobileFilter()"
+      >
+        <span>Áp dụng</span>
+      </app-admin-button>
+    </div>
+  </div>
+</app-admin-modal>
 
 <!-- MODAL: XÁC NHẬN XUẤT EXCEL -->
 <app-admin-modal

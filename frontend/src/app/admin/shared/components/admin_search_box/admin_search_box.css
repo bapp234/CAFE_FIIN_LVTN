@@ -57,6 +57,10 @@
 
 
 
+.mobile-filter-btn {
+  display: none;
+}
+
 /* Màn hình cảm ứng không có hover: luôn hiện icon */
 @media (hover: none) {
   .search-btn {
@@ -75,6 +79,65 @@
   .search-input {
     min-width: 0;
     max-width: 100%;
+  }
+
+  .search-box.has-mobile-filter {
+    display: flex;
+    align-items: stretch;
+    gap: 0.4rem;
+  }
+
+  .search-box.has-mobile-filter .search-input {
+    flex: 1;
+    padding-right: 0.75rem;
+  }
+
+  .search-box.has-mobile-filter .search-btn {
+    display: none;
+  }
+
+  .mobile-filter-btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 44px;
+    min-height: 44px;
+    background-color: var(--color-be-card);
+    border: 1.5px solid var(--color-vien-co);
+    border-radius: 2px;
+    box-shadow: 0 3px 0 rgba(107, 97, 87, 0.15);
+    color: var(--color-nau-dam);
+    cursor: pointer;
+  }
+
+  .mobile-filter-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .mobile-filter-btn.is-active {
+    background-color: var(--color-xanh-dam);
+    border-color: var(--color-xanh-dam);
+    color: var(--color-trang);
+  }
+
+  .mobile-filter-badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    min-width: 1.1rem;
+    height: 1.1rem;
+    padding: 0 0.25rem;
+    border-radius: 9999px;
+    background-color: var(--color-do);
+    color: var(--color-trang);
+    font-size: 0.65rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
   }
 
   .search-input {

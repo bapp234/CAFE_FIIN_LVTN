@@ -1,6 +1,21 @@
-<div class="search-box">
+<div class="search-box" [class.has-mobile-filter]="showFilter()">
   <input #searchInput type="text" class="search-input" [placeholder]="placeholder()" [attr.aria-label]="ariaLabel()"
     (input)="onInput(searchInput.value)" (keydown.enter)="onSearch(searchInput.value)" />
   <button type="button" class="search-btn" aria-label="Tìm kiếm" (click)="onSearch(searchInput.value)">
   </button>
+  @if (showFilter()) {
+    <button
+      type="button"
+      class="mobile-filter-btn"
+      [class.is-active]="filterActiveCount() > 0"
+      [attr.aria-label]="filterAriaLabel()"
+      title="Bộ lọc & Sắp xếp"
+      (click)="filterClick.emit()"
+    >
+      <svg lucideSlidersHorizontal aria-hidden="true"></svg>
+      @if (filterActiveCount() > 0) {
+        <span class="mobile-filter-badge">{{ filterActiveCount() }}</span>
+      }
+    </button>
+  }
 </div>

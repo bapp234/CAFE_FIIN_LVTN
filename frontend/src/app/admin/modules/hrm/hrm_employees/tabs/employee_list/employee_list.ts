@@ -13,7 +13,6 @@ import { DecimalPipe } from '@angular/common';
 import {
   LucideDownload,
   LucideFileText,
-  LucidePencil,
   LucideRotateCcw,
   LucideUpload,
   LucideUserPlus,
@@ -29,6 +28,10 @@ import { HrmEmployeeApi, EmployeeSimpleItem } from '../../../services/hrm_employ
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import {
+  AdminComboBoxComponent,
+  ComboOption,
+} from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
@@ -61,7 +64,6 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     DecimalPipe,
     LucideDownload,
     LucideFileText,
-    LucidePencil,
     LucideRotateCcw,
     LucideUpload,
     LucideUserPlus,
@@ -71,6 +73,7 @@ const DEFAULT_COLUMNS: GridColumn[] = [
     AdminSearchBoxComponent,
     AdminButtonComponent,
     AdminCheckboxComponent,
+    AdminComboBoxComponent,
     AdminMobileCardListComponent,
     AdminSelectionBarComponent,
     AdminGridTableComponent,
@@ -115,6 +118,137 @@ export class EmployeeList {
     })),
   );
   readonly selectedEmployeeCodes = signal<string[]>([]);
+
+  // ---- Bộ lọc & Sắp xếp Mobile (Popup Filter từ AdminSearchBox) ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly mobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
+  readonly mobileNameLetter = signal<string>('');
+  readonly mobileContractFilter = signal<string>('all');
+  readonly mobileBranchFilter = signal<string>('all');
+  readonly mobilePositionFilter = signal<string>('all');
+
+  readonly draftMobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
+  readonly draftMobileNameLetter = signal<string>('');
+  readonly draftMobileContractFilter = signal<string>('all');
+  readonly draftMobileBranchFilter = signal<string>('all');
+  readonly draftMobilePositionFilter = signal<string>('all');
+
+  private extractGivenName(fullName: string): string {
+    const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
+    return parts.length > 0 ? parts[parts.length - 1] : '';
+  }
+
+  private extractNameLetter(fullName: string): string {
+    const first = this.extractGivenName(fullName).charAt(0).toUpperCase();
+    if (!first) return '';
+    if (first === 'Đ') return 'Đ';
+    return first.normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  }
+
+  readonly mobileNameLetters = computed<string[]>(() => {
+    const set = new Set<string>();
+    for (const row of this.employeeRows()) {
+      const ch = this.extractNameLetter(String(row['fullName'] || ''));
+      if (ch) set.add(ch);
+    }
+    return Array.from(set).sort((a, b) => a.localeCompare(b, 'vi'));
+  });
+
+  readonly mobileContractOptions = computed<ComboOption[]>(() => {
+    const vals = Array.from(new Set(this.employeeRows().map((r) => String(r['contractName'] || '')).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
+    return [{ value: 'all', label: 'Tất cả loại nhân viên' }, ...vals.map((v) => ({ value: v, label: v }))];
+  });
+
+  readonly mobileBranchOptions = computed<ComboOption[]>(() => {
+    const vals = Array.from(new Set(this.employeeRows().map((r) => String(r['branchName'] || '')).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
+    return [{ value: 'all', label: 'Tất cả chi nhánh' }, ...vals.map((v) => ({ value: v, label: v }))];
+  });
+
+  readonly mobilePositionOptions = computed<ComboOption[]>(() => {
+    const vals = Array.from(new Set(this.employeeRows().map((r) => String(r['position'] || '')).filter((v) => v && v !== '—'))).sort((a, b) => a.localeCompare(b, 'vi'));
+    return [{ value: 'all', label: 'Tất cả chức vụ' }, ...vals.map((v) => ({ value: v, label: v }))];
+  });
+
+  readonly activeMobileFilterCount = computed<number>(() => {
+    let count = 0;
+    if (this.mobileSortBy() !== 'stt') count++;
+    if (this.mobileNameLetter()) count++;
+    if (this.mobileContractFilter() !== 'all') count++;
+    if (this.mobileBranchFilter() !== 'all') count++;
+    if (this.mobilePositionFilter() !== 'all') count++;
+    return count;
+  });
+
+  readonly mobileEmployeeRows = computed<GridRow[]>(() => {
+    let list = [...this.employeeRows()];
+    const letter = this.mobileNameLetter();
+    const contract = this.mobileContractFilter();
+    const branch = this.mobileBranchFilter();
+    const position = this.mobilePositionFilter();
+    const sortMode = this.mobileSortBy();
+
+    if (letter) {
+      list = list.filter((r) => this.extractNameLetter(String(r['fullName'] || '')) === letter);
+    }
+    if (contract !== 'all') {
+      list = list.filter((r) => String(r['contractName'] || '') === contract);
+    }
+    if (branch !== 'all') {
+      list = list.filter((r) => String(r['branchName'] || '') === branch);
+    }
+    if (position !== 'all') {
+      list = list.filter((r) => String(r['position'] || '') === position);
+    }
+
+    if (sortMode === 'name_asc') {
+      list.sort((a, b) =>
+        this.extractGivenName(String(a['fullName'] || '')).localeCompare(
+          this.extractGivenName(String(b['fullName'] || '')),
+          'vi',
+        ),
+      );
+    } else if (sortMode === 'name_desc') {
+      list.sort((a, b) =>
+        this.extractGivenName(String(b['fullName'] || '')).localeCompare(
+          this.extractGivenName(String(a['fullName'] || '')),
+          'vi',
+        ),
+      );
+    }
+
+    return list;
+  });
+
+  openMobileFilter(): void {
+    this.draftMobileSortBy.set(this.mobileSortBy());
+    this.draftMobileNameLetter.set(this.mobileNameLetter());
+    this.draftMobileContractFilter.set(this.mobileContractFilter());
+    this.draftMobileBranchFilter.set(this.mobileBranchFilter());
+    this.draftMobilePositionFilter.set(this.mobilePositionFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  applyMobileFilter(): void {
+    this.mobileSortBy.set(this.draftMobileSortBy());
+    this.mobileNameLetter.set(this.draftMobileNameLetter());
+    this.mobileContractFilter.set(this.draftMobileContractFilter());
+    this.mobileBranchFilter.set(this.draftMobileBranchFilter());
+    this.mobilePositionFilter.set(this.draftMobilePositionFilter());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftMobileSortBy.set('stt');
+    this.draftMobileNameLetter.set('');
+    this.draftMobileContractFilter.set('all');
+    this.draftMobileBranchFilter.set('all');
+    this.draftMobilePositionFilter.set('all');
+    this.applyMobileFilter();
+  }
 
   isRowSelected(row: GridRow): boolean {
     return this.selectedEmployeeCodes().includes(String(row['code']));

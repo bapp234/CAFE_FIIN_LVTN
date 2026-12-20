@@ -186,6 +186,75 @@
   display: none;
 }
 
+.emp-filter-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-family: var(--font-ui);
+}
+
+.emp-filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.emp-filter-heading {
+  margin: 0;
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--color-nau-xam);
+}
+
+.emp-sort-chips,
+.emp-letter-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+
+.emp-chip {
+  min-height: 2rem;
+  padding: 0.25rem 0.65rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  font-family: var(--font-ui);
+  font-size: 0.78rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.emp-chip.is-active {
+  background-color: var(--color-xanh-dam);
+  border-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.emp-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.emp-filter-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.emp-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-vien-co);
+}
+
 @media (max-width: 768px) {
   .stripe-left,
   .stripe-right {
@@ -212,8 +281,30 @@
     box-sizing: border-box;
   }
 
+  .employee-grid-container {
+    padding: 0 0.25rem;
+  }
+
   .employee-grid-container > app-admin-grid-table {
     display: none;
+  }
+
+  .emp-card-subline {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+  }
+
+  .emp-sub-text,
+  .emp-foot-text {
+    font-size: 0.78rem;
+    color: var(--color-nau-xam);
+    line-height: 1.35;
+  }
+
+  .emp-foot-text b {
+    color: var(--color-nau-dam);
   }
 
   .mobile-load-more {
