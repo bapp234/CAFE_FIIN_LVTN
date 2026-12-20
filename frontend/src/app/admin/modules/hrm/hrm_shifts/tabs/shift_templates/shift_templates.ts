@@ -24,6 +24,9 @@ import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import {
   AdminGridTableComponent,
   GridColumn,
@@ -52,6 +55,9 @@ import { HrmShiftApi } from '../../../services/hrm_shift_api';
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
+    AdminSelectionBarComponent,
     AdminGridTableComponent,
   ],
 })
@@ -221,7 +227,25 @@ export class ShiftTemplates {
     this.searchQuery.set(kw);
   }
 
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedTemplateCodes().includes(String(row['code']));
+  }
+
+  getColorGroupLabel(color: unknown): string {
+    switch (String(color || 'emerald')) {
+      case 'amber':
+        return 'Ca Chiều';
+      case 'indigo':
+        return 'Ca Tối';
+      case 'rose':
+        return 'Ca Full / Gãy';
+      default:
+        return 'Ca Sáng';
+    }
+  }
+
   refreshTab(): void {
+    if (this.isLoading()) return;
     this.searchQuery.set('');
     this.selectedTemplateCodes.set([]);
     this.loadTemplates();

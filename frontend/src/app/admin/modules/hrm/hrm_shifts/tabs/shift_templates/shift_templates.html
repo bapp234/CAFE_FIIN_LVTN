@@ -9,17 +9,16 @@
       />
     </div>
 
-    <app-admin-button title="Làm mới danh mục mẫu ca" (clicked)="refreshTab()">
+    <app-admin-button title="Làm mới danh mục mẫu ca" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
 
   <div class="stripe-right">
-    <!-- NÚT THÊM MẪU CA MỚI: NỀN XANH ĐỒNG BỘ -->
     <app-admin-button
       title="Cấu hình thêm một mẫu ca làm việc mới"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="openCreateTemplate()"
     >
@@ -79,25 +78,82 @@
     </ng-template>
   </app-admin-grid-table>
 
-  @if (selectedTemplateCodes().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác mẫu ca đã chọn">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedTemplateCodes().length }}</b> mẫu ca
-        </span>
-      </div>
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ templateRows().length }})
-          </button>
-        }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-      </div>
-    </div>
-  }
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách mẫu ca làm việc trên điện thoại"
+    [items]="templateRows()"
+    trackKey="code"
+    [loading]="isLoading()"
+    loadingText="Đang nạp danh mục mẫu ca từ hệ thống..."
+    emptyTitle="Không tìm thấy mẫu ca làm việc nào"
+    emptyDescription="Vui lòng thay đổi từ khóa tìm kiếm hoặc nhấn 'Thêm mẫu ca' để khởi tạo mới."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="isRowSelected(row)"
+              [ariaLabel]="'Chọn mẫu ca ' + row['name']"
+              (checkedChange)="onRowClick(row)"
+            />
+            <span class="mcl-title">{{ row['name'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['code'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill mcl-pill-group" [attr.data-group]="row['colorGroup']">
+            {{ getColorGroupLabel(row['colorGroup']) }}
+          </span>
+          <span class="mcl-pill">{{ row['timeRange'] }}</span>
+          <span class="mcl-pill">Nghỉ {{ row['breakMinutes'] }}p</span>
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill mcl-pill-hours">{{ row['standardHours'] }} giờ công</span>
+          <div class="mcl-actions">
+            <app-admin-button
+              title="Nhân bản mẫu ca này"
+              (clicked)="duplicateFromRow(row)"
+            >
+              <svg lucideCopy aria-hidden="true"></svg>
+            </app-admin-button>
+            <app-admin-button
+              title="Chỉnh sửa mẫu ca"
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="editFromRow(row)"
+            >
+              <svg lucideEdit aria-hidden="true"></svg>
+              <span>Sửa</span>
+            </app-admin-button>
+            <app-admin-button
+              title="Xóa mẫu ca này"
+              bgColor="var(--color-trang)"
+              textColor="var(--color-do)"
+              borderColor="var(--color-do)"
+              (clicked)="deleteFromRow(row)"
+            >
+              <svg lucideTrash2 aria-hidden="true"></svg>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  <app-admin-selection-bar
+    [visible]="selectedTemplateCodes().length > 0"
+    [selectedCount]="selectedTemplateCodes().length"
+    [totalCount]="templateRows().length"
+    itemLabel="mẫu ca"
+    clearLabel="Bỏ chọn"
+    ariaLabel="Thanh thao tác mẫu ca đã chọn"
+    (selectAll)="toggleSelectAll()"
+    (deselectAll)="clearSelection()"
+    (clear)="clearSelection()"
+    (cancel)="clearSelection()"
+  />
 </div>
 
 <!-- DRAWER THÊM / SỬA MẪU CA LÀM VIỆC -->
