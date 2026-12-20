@@ -139,6 +139,12 @@
 }
 
 @media (max-width: 768px) {
+  :host ::ng-deep app-admin-sub-header .admin-sub-header {
+    justify-content: flex-start;
+  }
+
+  :host ::ng-deep app-admin-sub-header .stripe-left,
+  :host ::ng-deep app-admin-sub-header .stripe-right,
   .stripe-left,
   .stripe-right {
     display: contents !important;
@@ -157,10 +163,6 @@
 
   .stripe-right > app-admin-button {
     order: 3;
-  }
-
-  .stripe-right > app-admin-button:last-child {
-    margin-left: auto;
   }
 
   /* Ẩn 2 cột phụ STT & ID trên mobile để giảm tối đa kéo ngang (Desktop giữ nguyên 100%) */
