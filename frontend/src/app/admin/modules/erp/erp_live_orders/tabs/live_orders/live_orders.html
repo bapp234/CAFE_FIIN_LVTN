@@ -1,11 +1,18 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box placeholder="Tìm mã đơn, tên khách..." ariaLabel="Tìm kiếm phiên đơn" (searched)="searchQuery.set($event); refreshTab()" />
+      <app-admin-search-box
+        placeholder="Tìm mã đơn, tên khách..."
+        ariaLabel="Tìm kiếm phiên đơn"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
+      />
     </div>
-    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="12rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo bước xử lý" />
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <app-admin-combo-box class="desktop-filter-only" [options]="statusOptions" [value]="statusFilter()" width="12rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo bước xử lý" />
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -40,4 +47,85 @@
       }
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    [items]="rows()"
+    trackKey="orderId"
+    [loading]="isLoading()"
+    loadingText="Đang tải đơn hàng trực tuyến..."
+    emptyTitle="Chưa có phiên đơn nào"
+    emptyDescription="Không có đơn hàng khớp điều kiện lọc hiện tại."
+    ariaLabel="Danh sách giám sát phiên đơn trên di động"
+  >
+    <ng-template #card let-row>
+      <div class="lo-mcard">
+        <div class="lo-mcard-head">
+          <div class="lo-mcard-title-wrap">
+            <span class="lo-mcard-name">{{ row['customerName'] || 'Khách lẻ' }}</span>
+            <span class="lo-mcard-code">{{ row['orderCode'] }}</span>
+          </div>
+          <span class="lo-pill" [attr.data-tone]="getOrderStatusTone(row['orderStatus'])">
+            {{ getOrderStatusLabel(row['orderStatus']) }}
+          </span>
+        </div>
+
+        <div class="lo-mcard-meta">
+          <span class="lo-pill" [attr.data-tone]="getPaymentStatusTone(row['paymentStatus'])">
+            {{ getPaymentStatusLabel(row['paymentStatus']) }}
+          </span>
+          @if (row['phoneNumber']) {
+            <span class="lo-mcard-chip">{{ row['phoneNumber'] }}</span>
+          }
+          @if (row['updatedAt']) {
+            <span class="lo-mcard-chip">{{ row['updatedAt'] | date:'dd/MM HH:mm' }}</span>
+          }
+        </div>
+
+        <div class="lo-mcard-foot">
+          <span class="lo-mcard-amount">{{ (+row['totalAmount'] || 0) | number:'1.0-0' }} đ</span>
+          @if (getNextPosStatus(row['orderStatus']); as step) {
+            <app-admin-button
+              bgColor="var(--color-xanh-dam)"
+              textColor="var(--color-trang)"
+              [title]="step.label"
+              [disabled]="advancingOrderId() === row['orderId']"
+              (clicked)="advanceOrderPos(row)"
+            >
+              <span>{{ advancingOrderId() === row['orderId'] ? 'Đang xử lý...' : step.label }}</span>
+            </app-admin-button>
+          } @else {
+            <span class="lo-mcard-done">Đã kết thúc</span>
+          }
+        </div>
+      </div>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal
+  [isOpen]="showMobileFilter()"
+  title="Bộ lọc giám sát đơn"
+  mode="form"
+  [hideFooter]="true"
+  [mobileBottomSheet]="true"
+  (closed)="showMobileFilter.set(false)"
+>
+  <div class="lo-filter-sheet">
+    <div class="lo-filter-field">
+      <label>Bước xử lý</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Chọn bước xử lý"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+  <div modalFooter class="lo-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilter()"><span>Đặt lại</span></app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

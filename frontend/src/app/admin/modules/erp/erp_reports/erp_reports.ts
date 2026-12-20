@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
@@ -7,6 +8,7 @@ import { AdminButtonComponent } from '../../../shared/components/admin_button/ad
 import { AdminComboBoxComponent, ComboOption } from '../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminFolderShellComponent, AdminFolderTab } from '../../../shared/components/admin_folder_shell/admin_folder_shell';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSubHeaderComponent } from '../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminYearPickerComponent } from '../../../shared/components/admin_year_picker/admin_year_picker';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
@@ -18,6 +20,7 @@ type ReportTab = 'pnl' | 'branches';
   selector: 'app-erp-reports',
   standalone: true,
   imports: [
+    CommonModule,
     LucideDownload,
     LucideRotateCcw,
     AdminFolderShellComponent,
@@ -26,6 +29,7 @@ type ReportTab = 'pnl' | 'branches';
     AdminYearPickerComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
   ],
   templateUrl: './erp_reports.html',
   styleUrl: './erp_reports.css',

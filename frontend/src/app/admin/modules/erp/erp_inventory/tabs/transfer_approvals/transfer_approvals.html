@@ -7,8 +7,8 @@
       (valueChange)="statusFilter.set($event); refreshTab()"
       ariaLabel="Lọc theo trạng thái phiếu"
     />
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -43,4 +43,61 @@
       }
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Phiếu duyệt xuất kho trên điện thoại"
+    [items]="rows()"
+    trackKey="transferId"
+    [loading]="isLoading()"
+    emptyTitle="Không có phiếu điều chuyển nào"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['toBranchName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['transferCode'] }}</span>
+        </div>
+
+        @if (row['summaryItem']) {
+          <p class="mcl-desc">{{ row['summaryItem'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="mcl-pill ta-status-pill" [attr.data-status]="row['status']">
+            {{ getStatusLabel(row['status']) }}
+          </span>
+          <span class="mcl-pill">{{ row['transferType'] === 'Periodic' ? 'Định kỳ' : 'Xin thêm' }}</span>
+          @if (row['createdAt']) {
+            <span class="mcl-pill">{{ row['createdAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        @if (row['status'] === 'Requested') {
+          <div class="mcl-foot">
+            <span class="mcl-pill">Chờ xuất kho tổng</span>
+            <div class="mcl-actions">
+              <app-admin-button
+                bgColor="var(--color-xanh-dam)"
+                textColor="var(--color-trang)"
+                (clicked)="approve(row)"
+              >
+                <svg lucideCheck aria-hidden="true"></svg>
+                <span>Duyệt</span>
+              </app-admin-button>
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="reject(row)"
+              >
+                <svg lucideX aria-hidden="true"></svg>
+                <span>Từ chối</span>
+              </app-admin-button>
+            </div>
+          </div>
+        }
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>

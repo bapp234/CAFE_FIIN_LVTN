@@ -1,10 +1,13 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
-import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
@@ -15,7 +18,7 @@ import { API_V1_URL } from '../../../../../../core/api_config';
   styleUrl: './order_history.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LucideDownload, LucideRotateCcw, AdminSearchBoxComponent, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [CommonModule, LucideDownload, LucideRotateCcw, AdminSearchBoxComponent, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent, AdminMobileCardListComponent, AdminModal],
 })
 export class OrderHistoryTab implements OnInit {
   private readonly http = inject(HttpClient);
@@ -25,6 +28,9 @@ export class OrderHistoryTab implements OnInit {
 
   readonly searchQuery = signal('');
   readonly statusFilter = signal('');
+  readonly showMobileFilter = signal(false);
+  readonly draftStatusFilter = signal('');
+  readonly activeMobileFilterCount = computed(() => (this.statusFilter() ? 1 : 0));
   readonly sortOrder = signal('newest');
   readonly rows = signal<GridRow[]>([]);
   readonly isLoading = signal(false);
@@ -103,6 +109,46 @@ export class OrderHistoryTab implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  openMobileFilter(): void {
+    this.draftStatusFilter.set(this.statusFilter());
+    this.showMobileFilter.set(true);
+  }
+
+  applyMobileFilter(): void {
+    this.statusFilter.set(this.draftStatusFilter());
+    this.showMobileFilter.set(false);
+    void this.refreshTab();
+  }
+
+  resetMobileFilter(): void {
+    this.draftStatusFilter.set('');
+    this.statusFilter.set('');
+    this.showMobileFilter.set(false);
+    void this.refreshTab();
+  }
+
+  getOrderStatusLabel(status: unknown): string {
+    const s = String(status ?? '');
+    if (s === 'Completed') return 'Thành công';
+    if (s === 'Cancelled') return 'Đã hủy / Trả';
+    return s || '--';
+  }
+
+  getPaymentStatusLabel(status: unknown): string {
+    const s = String(status ?? '');
+    if (s === 'Paid') return 'Đã thanh toán';
+    if (s === 'Unpaid') return 'Chưa thanh toán';
+    if (s === 'Refunded') return 'Đã hoàn tiền';
+    return s || '--';
+  }
+
+  getPaymentStatusTone(status: unknown): string {
+    const s = String(status ?? '');
+    if (s === 'Paid') return 'success';
+    if (s === 'Refunded') return 'danger';
+    return 'warning';
   }
 
   async loadMore(): Promise<void> {

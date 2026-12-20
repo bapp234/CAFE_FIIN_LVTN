@@ -3,8 +3,8 @@
     <div class="sub-search-wrap">
       <app-admin-search-box placeholder="Tìm mã, tên NCC..." ariaLabel="Tìm kiếm nhà cung cấp" (searched)="searchQuery.set($event); refreshTab()" />
     </div>
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -13,7 +13,7 @@
       <svg lucideDownload aria-hidden="true"></svg><span>Xuất Excel</span>
     </app-admin-button>
     <app-admin-button
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       [disabled]="hasUnsavedNewRow() || isSaving()"
       [title]="hasUnsavedNewRow() ? 'Vui lòng lưu hoặc hủy dòng NCC đang nhập trước khi thêm mới' : 'Thêm NCC mới'"
@@ -50,6 +50,115 @@
       isActive: activeTpl
     }"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách nhà cung cấp trên điện thoại"
+    [items]="gridRows()"
+    trackKey="_localKey"
+    [loading]="isLoading()"
+    emptyTitle="Chưa có nhà cung cấp nào"
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      <article class="mcl-card sup-edit-card" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-code">{{ item.supplierCode }}</span>
+          </div>
+          <span class="mcl-pill sup-debt-pill">Nợ: {{ item.currentDebt | number:'1.0-0' }} đ</span>
+        </div>
+
+        <label class="sup-m-field">
+          <span class="sup-m-lbl">Tên nhà cung cấp</span>
+          <input type="text" class="sup-m-input is-name" placeholder="Tên nhà cung cấp..." [(ngModel)]="item.supplierName" (ngModelChange)="onSupplierNameOrGroupChange(item)" />
+        </label>
+
+        <div class="sup-m-row-2">
+          <div class="sup-m-field">
+            <span class="sup-m-lbl">Nhóm NCC</span>
+            <app-admin-combo-box
+              [options]="categoryComboOptions()"
+              [value]="item.categoryGroup"
+              width="100%"
+              [allowAdd]="true"
+              addLabel="Thêm nhóm mới"
+              addPlaceholder="Tên nhóm NCC..."
+              ariaLabel="Chọn nhóm nhà cung cấp"
+              (valueChange)="onCategoryChanged(item, $event)"
+              (optionAdded)="onCategoryOptionAdded(item, $event)"
+            />
+          </div>
+          <label class="sup-m-field">
+            <span class="sup-m-lbl">MST</span>
+            <input type="text" class="sup-m-input" placeholder="0312345678" [(ngModel)]="item.taxCode" (ngModelChange)="markDirty(item)" />
+          </label>
+        </div>
+
+        <div class="sup-m-row-2">
+          <label class="sup-m-field">
+            <span class="sup-m-lbl">Người liên hệ</span>
+            <input type="text" class="sup-m-input" [(ngModel)]="item.contactPerson" (ngModelChange)="markDirty(item)" />
+          </label>
+          <label class="sup-m-field">
+            <span class="sup-m-lbl">Số điện thoại</span>
+            <input type="text" class="sup-m-input" [(ngModel)]="item.phone" (ngModelChange)="markDirty(item)" />
+          </label>
+        </div>
+
+        <label class="sup-m-field">
+          <span class="sup-m-lbl">Email</span>
+          <input type="email" class="sup-m-input" placeholder="ncc@gmail.com" [(ngModel)]="item.email" (ngModelChange)="markDirty(item)" />
+        </label>
+
+        <div class="sup-m-row-2">
+          <div class="sup-m-field">
+            <span class="sup-m-lbl">Ngân hàng</span>
+            <app-admin-combo-box
+              [options]="bankComboOptions()"
+              [value]="item.bankName"
+              width="100%"
+              placeholder="Chọn ngân hàng..."
+              [allowAdd]="true"
+              addLabel="Thêm ngân hàng mới"
+              ariaLabel="Chọn ngân hàng"
+              (valueChange)="onBankChanged(item, $event)"
+              (optionAdded)="onBankOptionAdded(item, $event)"
+            />
+          </div>
+          <label class="sup-m-field">
+            <span class="sup-m-lbl">Số tài khoản</span>
+            <input type="text" class="sup-m-input" placeholder="Số TK..." [(ngModel)]="item.bankAccountNo" (ngModelChange)="markDirty(item)" />
+          </label>
+        </div>
+
+        <label class="sup-m-field">
+          <span class="sup-m-lbl">Địa chỉ</span>
+          <input type="text" class="sup-m-input" [(ngModel)]="item.address" (ngModelChange)="markDirty(item)" />
+        </label>
+
+        <div class="mcl-foot">
+          <label class="sup-m-active">
+            <input type="checkbox" [(ngModel)]="item.isActive" (ngModelChange)="markDirty(item)" />
+            <span>Hợp tác</span>
+          </label>
+          <div class="mcl-actions">
+            @if (item.supplierId) {
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openCatalog(item)"
+              >
+                <svg lucidePackage aria-hidden="true"></svg>
+                <span>Mặt hàng ({{ item.activeItemCount }}/{{ item.totalItemCount }})</span>
+              </app-admin-button>
+            } @else {
+              <span class="catalog-unsaved">Lưu trước</span>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
 
 <ng-template #codeTpl let-row="row">

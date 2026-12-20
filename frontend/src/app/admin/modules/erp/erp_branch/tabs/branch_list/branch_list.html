@@ -7,8 +7,8 @@
         (searched)="searchQuery.set($event)"
       />
     </div>
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -38,12 +38,57 @@
     (rowClick)="onRowClick($event)"
   />
 
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách chi nhánh trên điện thoại"
+    [items]="gridRows()"
+    trackKey="branchId"
+    [loading]="isLoading()"
+    emptyTitle="Chưa có chi nhánh nào"
+    emptyDescription="Bấm Tạo chi nhánh mới để khởi tạo cửa hàng đầu tiên."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="isRowSelected(row)"
+              [ariaLabel]="'Chọn chi nhánh ' + row['branchName']"
+              (checkedChange)="onRowClick(row)"
+            />
+            <span class="mcl-title">{{ row['branchName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['branchCode'] }}</span>
+        </div>
+
+        @if (row['address']) {
+          <p class="mcl-desc">{{ row['address'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="role-pill" [class.is-central]="row['isMainBranch']">{{ row['roleLabel'] }}</span>
+          <span class="mcl-pill" [class.erp-status-ok]="row['statusKey'] === 'active'">
+            {{ row['statusLabel'] }}
+          </span>
+          @if (row['phoneNumber'] && row['phoneNumber'] !== '—') {
+            <span class="mcl-pill">{{ row['phoneNumber'] }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill">Mặt hàng: {{ row['stockedItemCount'] }}</span>
+          <span class="mcl-pill">Nhân sự: {{ row['employeeCount'] }}</span>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar
     [visible]="selectedIds().length > 0"
     [selectedCount]="selectedIds().length"
     [totalCount]="filteredItems().length"
     [showEdit]="selectedIds().length === 1"
     editLabel="Sửa"
+    clearLabel="Bỏ chọn"
     [showApply]="false"
     ariaLabel="Thanh thao tác chi nhánh"
     (selectAll)="selectAll()"

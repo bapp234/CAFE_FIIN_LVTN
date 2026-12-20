@@ -94,7 +94,29 @@
 }
 .cat-toggle-btn:hover { border-color: var(--color-do); color: var(--color-do); }
 
+.employee-grid-container > app-admin-mobile-card-list { display: none; }
+.sup-edit-card { gap: 0.55rem; }
+.sup-edit-card.is-dirty { border-color: var(--color-xanh-dam); }
+.sup-debt-pill { font-weight: 700; color: var(--color-do); background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang)); border-color: color-mix(in srgb, var(--color-do) 35%, transparent); }
+.sup-m-row-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; }
+.sup-m-field { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 0 0 auto; }
+.sup-m-field > app-admin-combo-box { flex: 0 0 auto; width: 100%; }
+.sup-m-lbl { font-size: 0.6875rem; font-weight: 700; color: var(--color-nau-xam); }
+.sup-m-input { width: 100%; height: 2.125rem; padding: 0 0.5rem; font-size: 0.8125rem; color: var(--color-nau-dam); background-color: var(--color-trang); border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm, 2px); box-sizing: border-box; outline: none; }
+.sup-m-input.is-name { font-weight: 600; }
+.sup-m-active { display: inline-flex; align-items: center; gap: 0.4rem; font-size: 0.75rem; font-weight: 600; color: var(--color-nau-dam); }
+.sup-m-active input[type='checkbox'] { width: 1rem; height: 1rem; accent-color: var(--color-xanh-dam); }
+
 @media (max-width: 768px) {
+  .stripe-left { width: 100%; flex-wrap: nowrap; }
+  .stripe-left > .sub-search-wrap { display: flex; flex: 1 1 0; width: auto; min-width: 0; max-width: 100%; }
+  .sub-search-wrap > app-admin-search-box { flex: 1 1 0; min-width: 0; }
+  .stripe-left > app-admin-button { flex: 0 0 auto; white-space: nowrap; }
+  .stripe-right { width: 100%; flex-wrap: wrap; }
+  .employee-grid-container { width: 100%; align-items: stretch; }
+  .employee-grid-container > app-admin-grid-table { display: none; }
+  .employee-grid-container > app-admin-mobile-card-list { display: block; width: 100%; }
+  .hrm-floating-action-bar { bottom: calc(64px + env(safe-area-inset-bottom)) !important; }
   .cell-excel-wrap {
     flex-wrap: wrap;
   }

@@ -328,10 +328,50 @@
   }
 }
 
+.branch-grid-wrap > app-admin-mobile-card-list {
+  display: none;
+}
+
+.erp-status-ok {
+  font-weight: 700;
+  color: var(--color-xanh-dam);
+  background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+}
+
 @media (max-width: 768px) {
-  .sub-search-wrap {
+  .stripe-left {
     width: 100%;
+    flex-wrap: nowrap;
+  }
+  .sub-search-wrap {
+    display: flex;
+    flex: 1 1 0;
+    width: auto;
+    min-width: 0;
     max-width: 100%;
+  }
+  .sub-search-wrap > app-admin-search-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+  .stripe-left > app-admin-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .stripe-right {
+    width: 100%;
+  }
+  .branch-grid-wrap {
+    width: 100%;
+    align-items: stretch;
+  }
+  .branch-grid-wrap > app-admin-grid-table {
+    display: none;
+  }
+  .branch-grid-wrap > app-admin-mobile-card-list {
+    display: block;
+    width: 100%;
   }
   .br-modal-head {
     flex-wrap: wrap;

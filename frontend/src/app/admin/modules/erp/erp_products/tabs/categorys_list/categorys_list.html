@@ -4,11 +4,15 @@
       <app-admin-search-box
         placeholder="Tìm tên danh mục đồ uống..."
         ariaLabel="Tìm kiếm loại đồ uống"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
       />
     </div>
 
     <app-admin-combo-box
+      class="combo-status"
       [options]="statusOptions"
       [value]="statusFilter()"
       width="10.5rem"
@@ -16,8 +20,8 @@
       ariaLabel="Lọc theo trạng thái"
     />
 
-    <app-admin-button title="Tải lại danh sách loại món" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Tải lại danh sách loại món" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -51,7 +55,7 @@
 
     <app-admin-button
       title="Thêm loại đồ uống mới trực tiếp trên bảng"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="addNewRow()"
     >
@@ -139,7 +143,109 @@
       </button>
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh mục đồ uống trên điện thoại"
+    [items]="gridRows()"
+    trackKey="_localKey"
+    [loading]="isLoading()"
+    emptyTitle="Chưa có danh mục nào"
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      <article class="mcl-card erp-edit-card" [class.is-dirty]="item._isDirty" [class.is-new]="item._isNew">
+        <div class="erp-m-row-name">
+          <label class="erp-m-field">
+            <span class="erp-m-lbl">Tên danh mục</span>
+            <input
+              type="text"
+              class="erp-m-input is-name"
+              placeholder="Nhập tên danh mục..."
+              [(ngModel)]="item.categoryName"
+              (ngModelChange)="markDirty(item)"
+            />
+          </label>
+          <label class="erp-m-field">
+            <span class="erp-m-lbl">Thứ tự</span>
+            <input
+              type="number"
+              class="erp-m-input is-num"
+              [(ngModel)]="item.displayOrder"
+              (ngModelChange)="markDirty(item)"
+            />
+          </label>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="mcl-pill">Số món: {{ item.productCount }}</span>
+          <label class="erp-m-active">
+            <input type="checkbox" [(ngModel)]="item.isActive" (ngModelChange)="markDirty(item)" />
+            <span>Hiển thị</span>
+          </label>
+        </div>
+
+        <div class="mcl-foot">
+          <button type="button" class="btn-assign-trigger" (click)="openAssignPanel(item)">
+            <svg lucideFolderPlus aria-hidden="true"></svg>
+            <span>Gắn / Gỡ món</span>
+          </button>
+          <div class="mcl-actions">
+            <app-admin-button
+              title="Xóa danh mục"
+              bgColor="var(--color-trang)"
+              textColor="var(--color-do)"
+              borderColor="var(--color-do)"
+              (clicked)="confirmDelete(row)"
+            >
+              <svg lucideTrash2 aria-hidden="true"></svg>
+              <span>Xóa</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc danh mục"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="erp-filter-sheet">
+    <div class="erp-filter-field">
+      <label class="erp-filter-label">Trạng thái hiển thị</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc theo trạng thái"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="erp-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <ng-template #nameTpl let-row="row">
   @let item = getRaw(row);

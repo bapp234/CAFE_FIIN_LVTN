@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { LucideCheck, LucideRotateCcw, LucideX } from '@lucide/angular';
@@ -5,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
@@ -14,7 +16,7 @@ import { API_V1_URL } from '../../../../../../core/api_config';
   styleUrl: './transfer_approvals.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LucideCheck, LucideRotateCcw, LucideX, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [CommonModule, LucideCheck, LucideRotateCcw, LucideX, AdminComboBoxComponent, AdminButtonComponent, AdminMobileCardListComponent, AdminGridTableComponent],
 })
 export class TransferApprovalsTab implements OnInit {
   private readonly http = inject(HttpClient);
@@ -68,7 +70,18 @@ export class TransferApprovalsTab implements OnInit {
     void this.refreshTab();
   }
 
+  getStatusLabel(v: unknown): string {
+    switch (String(v || '')) {
+      case 'Requested': return 'Chờ duyệt';
+      case 'Approved': return 'Đã xuất kho';
+      case 'Received': return 'Đã nhận';
+      case 'Rejected': return 'Từ chối';
+      default: return String(v || '—');
+    }
+  }
+
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     try {
       let params = new HttpParams();

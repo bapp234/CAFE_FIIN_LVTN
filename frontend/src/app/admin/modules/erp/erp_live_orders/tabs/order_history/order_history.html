@@ -1,12 +1,19 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box placeholder="Tìm mã đơn, tên khách, SĐT..." ariaLabel="Tìm kiếm lịch sử đơn hàng" (searched)="searchQuery.set($event); refreshTab()" />
+      <app-admin-search-box
+        placeholder="Tìm mã đơn, tên khách, SĐT..."
+        ariaLabel="Tìm kiếm lịch sử đơn hàng"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
+      />
     </div>
-    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="11rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo kết quả" />
-    <app-admin-combo-box [options]="sortOptions" [value]="sortOrder()" width="9rem" (valueChange)="sortOrder.set($event); refreshTab()" ariaLabel="Sắp xếp theo thời gian" />
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <app-admin-combo-box class="desktop-filter-only" [options]="statusOptions" [value]="statusFilter()" width="11rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo kết quả" />
+    <app-admin-combo-box class="desktop-filter-only" [options]="sortOptions" [value]="sortOrder()" width="9rem" (valueChange)="sortOrder.set($event); refreshTab()" ariaLabel="Sắp xếp theo thời gian" />
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -32,4 +39,85 @@
     [frozenCount]="3"
     (scrolledToBottom)="loadMore()"
   />
+
+  <app-admin-mobile-card-list
+    [items]="rows()"
+    trackKey="orderId"
+    [loading]="isLoading()"
+    loadingText="Đang tải lịch sử đơn hàng..."
+    emptyTitle="Chưa có lịch sử đơn hàng"
+    emptyDescription="Không tìm thấy đơn hàng nào theo điều kiện lọc hiện tại."
+    ariaLabel="Danh sách lịch sử đơn hàng trên di động"
+  >
+    <ng-template #card let-row>
+      <div class="oh-mcard">
+        <div class="oh-mcard-head">
+          <div class="oh-mcard-title-wrap">
+            <span class="oh-mcard-name">{{ row['customerName'] || 'Khách lẻ' }}</span>
+            <span class="oh-mcard-code">{{ row['orderCode'] }}</span>
+          </div>
+          <span class="oh-pill" [attr.data-tone]="row['orderStatus'] === 'Completed' ? 'success' : 'danger'">
+            {{ getOrderStatusLabel(row['orderStatus']) }}
+          </span>
+        </div>
+
+        <div class="oh-mcard-meta">
+          <span class="oh-pill" [attr.data-tone]="getPaymentStatusTone(row['paymentStatus'])">
+            {{ getPaymentStatusLabel(row['paymentStatus']) }}
+          </span>
+          @if (row['phoneNumber']) {
+            <span class="oh-mcard-chip">{{ row['phoneNumber'] }}</span>
+          }
+          @if (row['createdAt']) {
+            <span class="oh-mcard-chip">{{ row['createdAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        @if (row['cancelReason']) {
+          <p class="oh-mcard-reason">Lý do: {{ row['cancelReason'] }}</p>
+        }
+
+        <div class="oh-mcard-foot">
+          <span class="oh-mcard-label">Thành tiền</span>
+          <span class="oh-mcard-amount">{{ (+row['totalAmount'] || 0) | number:'1.0-0' }} đ</span>
+        </div>
+      </div>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
+  @if (hasMore() && rows().length > 0 && !isLoading()) {
+    <div class="oh-mobile-loadmore">
+      <app-admin-button [disabled]="loadingMore()" (clicked)="loadMore()">
+        <span>{{ loadingMore() ? 'Đang tải thêm...' : 'Tải thêm đơn hàng' }}</span>
+      </app-admin-button>
+    </div>
+  }
 </div>
+
+<app-admin-modal
+  [isOpen]="showMobileFilter()"
+  title="Bộ lọc lịch sử đơn hàng"
+  mode="form"
+  [hideFooter]="true"
+  [mobileBottomSheet]="true"
+  (closed)="showMobileFilter.set(false)"
+>
+  <div class="oh-filter-sheet">
+    <div class="oh-filter-field">
+      <label>Kết quả đơn hàng</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Chọn kết quả đơn hàng"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+  <div modalFooter class="oh-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilter()"><span>Đặt lại</span></app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

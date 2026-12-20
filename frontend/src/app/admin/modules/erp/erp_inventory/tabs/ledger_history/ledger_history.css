@@ -5,8 +5,14 @@
 .count-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; color: var(--color-nau-dam); background-color: var(--color-be); border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); }
 .employee-grid-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 
+.employee-grid-container > app-admin-mobile-card-list { display: none; }
+.led-qty-pill, .led-type-pill[data-type='StockIn'] { font-weight: 700; color: var(--color-xanh-dam); background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang)); border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent); }
+.led-qty-pill.is-neg, .led-type-pill[data-type='WasteLoss'] { color: var(--color-do); background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang)); border-color: color-mix(in srgb, var(--color-do) 35%, transparent); }
+
 @media (max-width: 768px) {
-  .stripe-left, .stripe-right {
-    flex-wrap: wrap;
-  }
+  .sub-header-stripe { padding: 0.5rem 0.75rem; }
+  .stripe-left, .stripe-right { flex-wrap: wrap; }
+  .employee-grid-container { width: 100%; align-items: stretch; }
+  .employee-grid-container > app-admin-grid-table { display: none; }
+  .employee-grid-container > app-admin-mobile-card-list { display: block; width: 100%; }
 }

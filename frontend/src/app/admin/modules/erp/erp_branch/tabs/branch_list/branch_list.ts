@@ -7,6 +7,7 @@ import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
@@ -69,6 +70,7 @@ function generateBranchCodeFromName(name: string, existingCodes: Set<string>): s
     AdminButtonComponent,
     AdminCheckboxComponent,
     AdminSelectionBarComponent,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
     AdminModal,
   ],
@@ -147,6 +149,10 @@ export class BranchListTab implements OnInit {
       _raw: b,
     })),
   );
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedIds().includes(Number(row['branchId']));
+  }
 
   ngOnInit(): void {
     void this.loadData();

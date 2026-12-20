@@ -287,9 +287,24 @@
   padding: 0.35rem 0.6rem;
 }
 
+.queue-wrap > app-admin-mobile-card-list { display: none; }
+.iq-cost-pill { font-weight: 700; color: var(--color-xanh-dam); background-color: color-mix(in srgb, var(--color-xanh-dam) 10%, var(--color-trang)); border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent); }
+
 @media (max-width: 768px) {
   .stripe-left, .stripe-right {
     flex-wrap: wrap;
+    width: 100%;
+  }
+  .queue-wrap {
+    padding: 0;
+    width: 100%;
+  }
+  .queue-wrap > .queue-card {
+    display: none;
+  }
+  .queue-wrap > app-admin-mobile-card-list {
+    display: block;
+    width: 100%;
   }
   .modal-card {
     width: 100%;

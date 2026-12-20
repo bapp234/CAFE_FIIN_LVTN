@@ -13,7 +13,10 @@
       <app-admin-search-box
         placeholder="Tìm mã kho, tên hàng, mã phiếu"
         ariaLabel="Tìm kiếm kho chi nhánh"
+        [showFilter]="true"
+        [filterActiveCount]="selectedBranchId() ? 1 : 0"
         (searched)="searchQuery.set($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
     <div class="view-segment" role="tablist">
@@ -39,8 +42,8 @@
         }
       </button>
     </div>
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -72,11 +75,56 @@
       (rowClick)="onStockRowClick($event)"
     />
 
+    <app-admin-mobile-card-list
+      ariaLabel="Tồn kho chi nhánh trên điện thoại"
+      [items]="filteredStockRows()"
+      trackKey="ingredientId"
+      [loading]="isLoading()"
+      emptyTitle="Chưa có dữ liệu kho"
+      emptyDescription="Hãy chọn chi nhánh hoặc nhập hàng vào Kho tổng trước."
+    >
+      <ng-template #card let-row>
+        <article class="mcl-card" [class.is-selected]="isStockRowSelected(row)">
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <app-admin-checkbox
+                [checked]="isStockRowSelected(row)"
+                [ariaLabel]="'Chọn mặt hàng ' + row['ingredientName']"
+                (checkedChange)="onStockRowClick(row)"
+              />
+              <span class="mcl-title">{{ row['ingredientName'] }}</span>
+            </div>
+            <span class="mcl-code">{{ row['ingredientCode'] }}</span>
+          </div>
+
+          <div class="mcl-meta">
+            <span
+              class="inv-type-pill"
+              [class.is-goods]="row['itemType'] === 'GOODS'"
+              [class.is-supply]="row['itemType'] === 'SUPPLY'"
+            >
+              {{ row['itemTypeLabel'] }}
+            </span>
+            <span class="mcl-pill" [class.bi-status-warn]="row['status'] !== 'InStock'">
+              {{ row['statusLabel'] }}
+            </span>
+            <span class="mcl-pill">ĐVT: {{ row['unit'] }}</span>
+          </div>
+
+          <div class="mcl-foot">
+            <span class="mcl-pill bi-stock-pill">Tồn CN: {{ formatQty(row['currentStock']) }}</span>
+            <span class="mcl-pill">Kho tổng: {{ formatQty(row['centralStock']) }}</span>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
+
     <app-admin-selection-bar
       [visible]="selectedStockIds().length > 0"
       [selectedCount]="selectedStockIds().length"
       [totalCount]="filteredStockRows().length"
       [showEdit]="false"
+      clearLabel="Bỏ chọn"
       [showApply]="false"
       ariaLabel="Thanh thao tác tồn kho chi nhánh"
       (selectAll)="selectAllStock()"
@@ -135,8 +183,108 @@
         </div>
       </ng-template>
     </app-admin-grid-table>
+
+    <app-admin-mobile-card-list
+      ariaLabel="Phiếu đề nghị cấp hàng chi nhánh trên điện thoại"
+      [items]="filteredTransferRows()"
+      trackKey="transferId"
+      [loading]="isLoading()"
+      emptyTitle="Chi nhánh chưa có phiếu xin hàng nào"
+      emptyDescription="Bấm Lập phiếu xin hàng để đề nghị cấp vật tư từ Kho tổng."
+    >
+      <ng-template #card let-row>
+        <article class="mcl-card">
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <span class="mcl-title">{{ row['transferCode'] }}</span>
+            </div>
+            <span class="mcl-code">{{ row['typeLabel'] || row['transferType'] }}</span>
+          </div>
+
+          @if (row['notes']) {
+            <p class="mcl-desc">{{ row['notes'] }}</p>
+          }
+
+          <div class="mcl-meta">
+            <span class="mcl-pill" [class.bi-stock-pill]="row['status'] === 'Received'">
+              {{ row['statusLabel'] || getStatusLabel(row['status']) }}
+            </span>
+            @if (row['itemCount'] != null) {
+              <span class="mcl-pill">{{ row['itemCount'] }} mặt hàng</span>
+            }
+            @if (row['createdAt']) {
+              <span class="mcl-pill">{{ formatDateTime(row['createdAt']) }}</span>
+            }
+          </div>
+
+          <div class="mcl-foot">
+            <span class="mcl-pill">{{ row['createdByName'] || 'Chi nhánh' }}</span>
+            <div class="mcl-actions">
+              @if (row['status'] === 'Approved') {
+                <app-admin-button
+                  bgColor="var(--color-xanh-dam)"
+                  textColor="var(--color-trang)"
+                  (clicked)="confirmReceived(+row['transferId'])"
+                >
+                  <svg lucideCheck aria-hidden="true"></svg>
+                  <span>Đã nhận</span>
+                </app-admin-button>
+              }
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openTransferDetail(row)"
+              >
+                <svg lucideEye aria-hidden="true"></svg>
+                <span>Chi tiết</span>
+              </app-admin-button>
+            </div>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
   </div>
 }
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Chọn chi nhánh"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="bi-filter-sheet">
+    <div class="bi-filter-field">
+      <label class="bi-filter-label">Chi nhánh hiển thị kho</label>
+      <app-admin-combo-box
+        [options]="branchOptions()"
+        [value]="draftBranchId()"
+        width="100%"
+        ariaLabel="Chọn chi nhánh"
+        (valueChange)="draftBranchId.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="bi-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="closeMobileFilter()"
+    >
+      <span>Đóng</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <ng-template #itemTypeTpl let-row="row">
   <span

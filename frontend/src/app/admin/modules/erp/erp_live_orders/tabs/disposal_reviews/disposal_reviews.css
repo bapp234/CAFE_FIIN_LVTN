@@ -4,10 +4,29 @@
 .stripe-left, .stripe-right { display: flex; align-items: center; gap: 0.5rem; }
 .count-badge { display: inline-flex; align-items: center; gap: 0.25rem; padding: 0.25rem 0.625rem; font-size: 0.75rem; color: var(--color-nau-dam); background-color: var(--color-be); border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); }
 .employee-grid-container { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+.employee-grid-container > app-admin-mobile-card-list { display: none; }
 .row-action-btn { display: inline-flex; align-items: center; justify-content: center; width: 1.85rem; height: 1.85rem; border: 1px solid var(--color-vien-co); border-radius: var(--radius-sm); background: var(--color-trang); color: var(--color-xanh-dam); cursor: pointer; }
 
+.dr-mcard { display: flex; flex-direction: column; gap: 0.45rem; }
+.dr-mcard-head { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
+.dr-mcard-code { font-size: 0.875rem; font-weight: 700; font-family: var(--font-mono, monospace); color: var(--color-den); }
+.dr-pill { display: inline-flex; align-items: center; padding: 0.14rem 0.5rem; border-radius: var(--radius-sm); font-size: 0.72rem; font-weight: 600; white-space: nowrap; border: 1px solid color-mix(in srgb, var(--color-nau-dam) 30%, transparent); background: color-mix(in srgb, var(--color-nau-dam) 10%, var(--color-trang)); color: var(--color-nau-dam); }
+.dr-pill.is-done { background: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang)); border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent); color: var(--color-xanh-dam); }
+.dr-mcard-reason { margin: 0; font-size: 0.8rem; color: var(--color-den); line-height: 1.35; }
+.dr-mcard-meta { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.dr-mcard-chip { font-size: 0.72rem; padding: 0.14rem 0.45rem; border-radius: var(--radius-sm); border: 1px solid var(--color-vien-co); background: var(--color-be); color: var(--color-nau-dam); }
+.dr-mcard-note { margin: 0; font-size: 0.76rem; color: var(--color-nau-dam); font-style: italic; }
+.dr-mcard-foot { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; padding-top: 0.45rem; border-top: 1px solid var(--color-vien-co); }
+.dr-mcard-amount { font-size: 0.9rem; font-weight: 700; color: var(--color-do); font-variant-numeric: tabular-nums; }
+.dr-mcard-done { font-size: 0.75rem; color: var(--color-xanh-dam); font-weight: 600; }
+
 @media (max-width: 768px) {
-  .stripe-left, .stripe-right {
-    flex-wrap: wrap;
-  }
+  .sub-header-stripe { padding: 0.625rem 0.75rem; flex-direction: column; align-items: stretch; gap: 0.5rem; }
+  .stripe-left { width: 100%; display: flex; align-items: center; flex-wrap: nowrap; gap: 0.5rem; }
+  .dr-combo-wrap { flex: 1 1 0; min-width: 0; }
+  .dr-combo-wrap ::ng-deep app-admin-combo-box, .dr-combo-wrap > app-admin-combo-box { width: 100% !important; }
+  .stripe-left > app-admin-button { flex: 0 0 auto; white-space: nowrap; }
+  .stripe-right { width: 100%; justify-content: flex-start; flex-wrap: wrap; }
+  .employee-grid-container > app-admin-grid-table { display: none; }
+  .employee-grid-container > app-admin-mobile-card-list { display: block; width: 100%; }
 }

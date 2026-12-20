@@ -1,9 +1,11 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal, viewChild } from '@angular/core';
 import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
@@ -20,7 +22,7 @@ const TX_TYPE_LABELS: Record<string, string> = {
   styleUrl: './ledger_history.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LucideDownload, LucideRotateCcw, AdminButtonComponent, AdminGridTableComponent],
+  imports: [CommonModule, LucideDownload, LucideRotateCcw, AdminButtonComponent, AdminMobileCardListComponent, AdminGridTableComponent],
 })
 export class LedgerHistoryTab implements OnInit {
   private readonly http = inject(HttpClient);
@@ -64,6 +66,7 @@ export class LedgerHistoryTab implements OnInit {
   }
 
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.gridTable()?.clearAllFilters();
     this.isLoading.set(true);
     try {

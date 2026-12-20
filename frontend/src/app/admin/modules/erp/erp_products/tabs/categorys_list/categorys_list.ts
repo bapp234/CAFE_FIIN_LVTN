@@ -24,6 +24,7 @@ import {
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
@@ -72,6 +73,7 @@ interface ApiResponseDto<T> {
     AdminComboBoxComponent,
     AdminButtonComponent,
     AdminGridTableComponent,
+    AdminMobileCardListComponent,
     AdminModal,
   ],
 })
@@ -124,6 +126,30 @@ export class CategorysListTab implements OnInit {
   readonly dirtyRows = computed(() => this.rows().filter((r) => r._isDirty));
   readonly dirtyCount = computed(() => this.dirtyRows().length);
 
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftStatusFilter = signal('');
+  readonly activeMobileFilterCount = computed(() => (this.statusFilter() ? 1 : 0));
+
+  openMobileFilter(): void {
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftStatusFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
+
   ngOnInit(): void {
     void this.refreshTab();
   }
@@ -138,6 +164,7 @@ export class CategorysListTab implements OnInit {
   }
 
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     try {
       let params = new HttpParams();

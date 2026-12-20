@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 
 export interface IncomingQueueRow {
@@ -48,7 +49,7 @@ interface ExistingVariantOption {
   styleUrl: './incoming_queue.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [DecimalPipe, FormsModule, AdminButtonComponent, AdminComboBoxComponent, LucideCheck, LucidePackageCheck, LucideRotateCcw, LucideX],
+  imports: [DecimalPipe, FormsModule, AdminButtonComponent, AdminComboBoxComponent, AdminMobileCardListComponent, LucideCheck, LucidePackageCheck, LucideRotateCcw, LucideX],
 })
 export class IncomingQueueTab implements OnInit {
   private readonly http = inject(HttpClient);

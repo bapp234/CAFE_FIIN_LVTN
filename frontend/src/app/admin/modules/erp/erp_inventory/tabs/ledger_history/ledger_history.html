@@ -1,7 +1,7 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -26,4 +26,46 @@
     [clientSort]="true"
     [frozenCount]="3"
   />
+
+  <app-admin-mobile-card-list
+    ariaLabel="Sổ cái nhập xuất kho trên điện thoại"
+    [items]="rows()"
+    trackKey="transactionId"
+    [loading]="isLoading()"
+    emptyTitle="Chưa có giao dịch sổ cái kho nào"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row['ingredientName'] }}</span>
+          </div>
+          <span class="mcl-code">#{{ row['transactionId'] }}</span>
+        </div>
+
+        @if (row['notes']) {
+          <p class="mcl-desc">{{ row['notes'] }}</p>
+        }
+
+        <div class="mcl-meta">
+          <span class="mcl-pill led-type-pill" [attr.data-type]="row['transactionType']">
+            {{ row['txTypeLabel'] }}
+          </span>
+          @if (row['branchName']) {
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+          }
+          @if (row['createdAt']) {
+            <span class="mcl-pill">{{ row['createdAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill led-qty-pill" [class.is-neg]="row['quantity'] < 0">
+            SL: {{ row['quantity'] > 0 ? '+' : '' }}{{ row['quantity'] | number:'1.0-2' }}
+          </span>
+          <span class="mcl-pill">Tồn sau: {{ row['balanceAfter'] | number:'1.0-2' }}</span>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>

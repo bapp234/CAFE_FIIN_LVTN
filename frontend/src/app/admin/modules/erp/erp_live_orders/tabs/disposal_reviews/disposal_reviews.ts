@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { LucideCheck, LucideRotateCcw } from '@lucide/angular';
@@ -5,6 +6,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { API_V1_URL } from '../../../../../../core/api_config';
 
@@ -14,7 +16,7 @@ import { API_V1_URL } from '../../../../../../core/api_config';
   styleUrl: './disposal_reviews.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LucideCheck, LucideRotateCcw, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent],
+  imports: [CommonModule, LucideCheck, LucideRotateCcw, AdminComboBoxComponent, AdminButtonComponent, AdminGridTableComponent, AdminMobileCardListComponent],
 })
 export class DisposalReviewsTab implements OnInit {
   private readonly http = inject(HttpClient);
@@ -65,6 +67,13 @@ export class DisposalReviewsTab implements OnInit {
     } finally {
       this.isLoading.set(false);
     }
+  }
+
+  getReviewStatusLabel(status: unknown): string {
+    const s = String(status ?? '');
+    if (s === 'PendingManagerReview') return 'Chờ duyệt';
+    if (s === 'Reviewed') return 'Đã duyệt';
+    return s || '--';
   }
 
   async approve(row: GridRow): Promise<void> {

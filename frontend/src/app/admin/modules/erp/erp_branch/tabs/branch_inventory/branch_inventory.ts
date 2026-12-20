@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -16,8 +17,11 @@ import {
 import { firstValueFrom } from 'rxjs';
 import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
@@ -92,6 +96,7 @@ interface TransferDetailItem {
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    CommonModule,
     FormsModule,
     LucideAlertTriangle,
     LucideCheck,
@@ -107,7 +112,10 @@ interface TransferDetailItem {
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
     AdminSelectionBarComponent,
+    AdminMobileCardListComponent,
+    AdminModal,
     AdminGridTableComponent,
   ],
 })
@@ -146,6 +154,31 @@ export class BranchInventoryTab implements OnInit {
   readonly isReceiving = signal(false);
   readonly detailHeader = signal<TransferDetailHeader | null>(null);
   readonly detailItems = signal<TransferDetailItem[]>([]);
+
+  // ---- Bộ lọc Chi nhánh trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchId = signal('');
+
+  openMobileFilter(): void {
+    this.draftBranchId.set(this.selectedBranchId());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  applyMobileFilter(): void {
+    const next = this.draftBranchId();
+    this.isMobileFilterOpen.set(false);
+    if (next && next !== this.selectedBranchId()) {
+      this.onBranchChange(next);
+    }
+  }
+
+  isStockRowSelected(row: GridRow): boolean {
+    return this.selectedStockIds().includes(Number(row['ingredientId']));
+  }
 
   readonly branchOptions = computed<ComboOption[]>(() =>
     this.branchService.realBranches().map((b) => ({

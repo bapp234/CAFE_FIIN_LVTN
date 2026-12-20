@@ -7,8 +7,8 @@
         (searched)="onSearchChange($event)"
       />
     </div>
-    <app-admin-button title="Làm mới dữ liệu" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới dữ liệu" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -52,12 +52,59 @@
     (rowClick)="onRowClick($event)"
   />
 
+  <app-admin-mobile-card-list
+    ariaLabel="Tồn kho tổng trên điện thoại"
+    [items]="gridRows()"
+    trackKey="ingredientId"
+    [loading]="isLoading()"
+    loadingText="Đang tải dữ liệu kho tổng..."
+    emptyTitle="Kho tổng chưa có mã hàng nào"
+    emptyDescription="Bấm Thêm mã kho để khai báo hàng bán thẳng hoặc vật tư nguyên liệu."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="isRowSelected(row)"
+              [ariaLabel]="'Chọn mã kho ' + row['ingredientName']"
+              (checkedChange)="onRowClick(row)"
+            />
+            <span class="mcl-title">{{ row['ingredientName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['ingredientCode'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span
+            class="inv-type-pill"
+            [class.is-goods]="row['itemType'] === 'GOODS'"
+            [class.is-supply]="row['itemType'] === 'SUPPLY'"
+          >
+            {{ row['itemTypeLabel'] }}
+          </span>
+          <span class="mcl-pill inv-status-pill" [attr.data-status]="row['status']">
+            {{ row['statusLabel'] }}
+          </span>
+          <span class="mcl-pill">ĐVT: {{ row['unit'] }}</span>
+          <span class="mcl-pill">Cảnh báo: {{ row['reorderLevel'] | number:'1.0-2' }}</span>
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill inv-stock-pill">Tồn: {{ row['currentStock'] | number:'1.0-2' }} {{ row['unit'] }}</span>
+          <span class="mcl-pill">Vốn: {{ row['averageCost'] | number:'1.0-0' }} đ</span>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar
     [visible]="selectedIds().length > 0"
     [selectedCount]="selectedIds().length"
     [totalCount]="filteredItems().length"
     [showEdit]="true"
     editLabel="Sửa"
+    clearLabel="Bỏ chọn"
     [showApply]="false"
     ariaLabel="Thanh thao tác kho tổng"
     (selectAll)="selectAll()"

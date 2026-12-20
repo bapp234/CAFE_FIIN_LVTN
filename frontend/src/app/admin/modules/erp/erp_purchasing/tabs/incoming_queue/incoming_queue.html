@@ -5,8 +5,8 @@
       <button type="button" class="pill-btn" [class.is-active]="statusFilter() === 'Stocked'" (click)="statusFilter.set('Stocked'); refreshTab()">Đã nhập kho</button>
       <button type="button" class="pill-btn" [class.is-active]="statusFilter() === ''" (click)="statusFilter.set(''); refreshTab()">Tất cả</button>
     </div>
-    <app-admin-button (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <app-admin-button [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -67,6 +67,52 @@
       </tbody>
     </table>
   </div>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Hàng chờ phân loại kho trên điện thoại"
+    [items]="rows()"
+    trackKey="queueId"
+    [loading]="isLoading()"
+    emptyTitle="Không có dòng hàng nào đang chờ phân loại"
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ row.itemName }}</span>
+          </div>
+          <span class="mcl-code">{{ row.receiptCode || row.poCode }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="st-badge" [class.is-done]="row.status === 'Stocked'">
+            {{ row.status === 'Stocked' ? 'Đã vào Kho tổng' : 'Chờ phân loại' }}
+          </span>
+          <span class="kind-badge" [attr.data-kind]="row.assignedKind || 'NONE'">{{ kindLabel(row.assignedKind) }}</span>
+          <span class="mcl-pill">{{ row.supplierName }}</span>
+          <span class="mcl-pill">SL: {{ row.receivedQty | number:'1.0-2' }} {{ row.unit }}</span>
+        </div>
+
+        <div class="mcl-foot">
+          <span class="mcl-pill iq-cost-pill">{{ row.netUnitCost | number:'1.0-0' }} đ / {{ row.unit }}</span>
+          <div class="mcl-actions">
+            @if (row.status === 'PendingClassification') {
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openClassifyModal(row)"
+              >
+                <svg lucidePackageCheck aria-hidden="true"></svg>
+                <span>Phân loại</span>
+              </app-admin-button>
+            } @else {
+              <span class="sub-txt">Hoàn tất</span>
+            }
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
 
 @if (activeRow(); as row) {

@@ -7,14 +7,19 @@
         (searched)="onSearchChange($event)"
       />
     </div>
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw [class.spin-icon]="isLoading()" aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
 
   <div end class="stripe-right">
-    <app-admin-button [disabled]="isExporting() || filteredItems().length === 0" (clicked)="exportExcel()">
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      [disabled]="isExporting() || filteredItems().length === 0"
+      (clicked)="exportExcel()"
+    >
       <svg lucideDownload aria-hidden="true"></svg>
       <span>Xuất Excel</span>
     </app-admin-button>
@@ -51,12 +56,67 @@
     (rowClick)="onRowClick($event)"
   />
 
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách sản phẩm ERP trên điện thoại"
+    [items]="gridRows()"
+    trackKey="productId"
+    [loading]="isLoading()"
+    loadingText="Đang tải..."
+    emptyTitle="Chưa có sản phẩm nào"
+    emptyDescription="Bấm Thêm món mới để tạo mới."
+  >
+    <ng-template #card let-row>
+      <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <app-admin-checkbox
+              [checked]="isRowSelected(row)"
+              [ariaLabel]="'Chọn sản phẩm ' + row['productName']"
+              (checkedChange)="onRowClick(row)"
+            />
+            <span class="mcl-title">{{ row['productName'] }}</span>
+          </div>
+          <span class="mcl-code">{{ row['productCode'] }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span
+            class="prod-type-pill"
+            [class.is-retail]="row['roleKind'] === 'retail'"
+            [class.is-bom]="row['roleKind'] === 'bom'"
+            [class.is-missing]="row['roleKind'] === 'missing'"
+            [class.is-service]="row['roleKind'] === 'service'"
+          >
+            {{ row['roleLabel'] }}
+          </span>
+          <span class="mcl-pill">{{ row['categoryName'] }}</span>
+          <span class="mcl-pill">ĐVT: {{ row['unit'] }}</span>
+          <span class="mcl-pill" [class.erp-status-ok]="row['statusKey'] === 'active'">
+            {{ row['statusLabel'] }}
+          </span>
+        </div>
+
+        <div class="mcl-foot">
+          @if (row['basePrice'] > 0) {
+            <span class="mcl-pill erp-price-pill">Bán: {{ row['basePrice'] | number }} đ</span>
+          } @else {
+            <span class="mcl-pill">Vốn: {{ row['estimatedCost'] | number }} đ</span>
+          }
+          @if (row['stockDisplay'] !== '—') {
+            <span class="mcl-pill">Tồn: {{ row['stockDisplay'] }}</span>
+          }
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
+
   <app-admin-selection-bar
     [visible]="selectedIds().length > 0"
     [selectedCount]="selectedIds().length"
     [totalCount]="filteredItems().length"
     [showEdit]="true"
     editLabel="Sửa"
+    clearLabel="Bỏ chọn"
     [showApply]="false"
     ariaLabel="Thanh thao tác sản phẩm"
     (selectAll)="selectAll()"

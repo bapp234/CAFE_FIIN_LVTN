@@ -7,6 +7,8 @@ import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { SupplierOption, VoucherSheetComponent } from '../../components/voucher_sheet/voucher_sheet';
@@ -46,6 +48,8 @@ export interface PoSummaryRow {
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
+    AdminModal,
     AdminGridTableComponent,
     VoucherSheetComponent,
   ],
@@ -88,6 +92,30 @@ export class PoListTab implements OnInit {
   ];
 
   readonly gridRows = computed(() => this.rows().map((item) => ({ ...item, _raw: item }) as GridRow));
+
+  // ---- Bộ lọc Bottom Sheet Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftStatusFilter = signal('');
+  readonly activeMobileFilterCount = computed(() => (this.statusFilter() ? 1 : 0));
+
+  openMobileFilter(): void {
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  closeMobileFilter(): void {
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftStatusFilter.set('');
+  }
+
+  applyMobileFilter(): void {
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+    void this.refreshTab();
+  }
 
   ngOnInit(): void {
     void this.loadSuppliers();
@@ -132,6 +160,7 @@ export class PoListTab implements OnInit {
   }
 
   async refreshTab(): Promise<void> {
+    if (this.isLoading()) return;
     this.isLoading.set(true);
     try {
       let params = new HttpParams();

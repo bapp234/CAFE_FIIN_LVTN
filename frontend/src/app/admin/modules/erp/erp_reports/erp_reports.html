@@ -58,6 +58,65 @@
         emptyTitle="Chưa có dữ liệu doanh thu"
         emptyDescription="Không phát sinh đơn hàng hoàn tất trong kỳ đã chọn."
       />
+
+      <app-admin-mobile-card-list
+        [items]="pnlRows()"
+        trackKey="monthLabel"
+        [loading]="isLoading()"
+        loadingText="Đang tải báo cáo doanh thu..."
+        emptyTitle="Chưa có dữ liệu doanh thu"
+        emptyDescription="Không phát sinh đơn hàng hoàn tất trong kỳ đã chọn."
+        ariaLabel="Danh sách báo cáo doanh thu trên di động"
+      >
+        <ng-template #card let-row>
+          <div class="rep-mcard">
+            <div class="rep-mcard-head">
+              <span class="rep-mcard-period">{{ row['monthLabel'] }}</span>
+              <span class="rep-mcard-orders">{{ (+row['orderCount'] || 0) | number:'1.0-0' }} đơn</span>
+            </div>
+
+            <div class="rep-mcard-grid">
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Tổng tiền bán</span>
+                <span class="rep-metric-val">{{ (+row['grossRevenue'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Giảm giá</span>
+                <span class="rep-metric-val">{{ (+row['discountTotal'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Tiền nguyên liệu</span>
+                <span class="rep-metric-val">{{ (+row['cogsAmount'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Tiền nhập hàng</span>
+                <span class="rep-metric-val">{{ (+row['purchaseCost'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+            </div>
+
+            <div class="rep-mcard-foot">
+              <div class="rep-foot-item">
+                <span class="rep-metric-lbl">Thực thu</span>
+                <span class="rep-foot-net">{{ (+row['netRevenue'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-foot-item rep-foot-right">
+                <span class="rep-metric-lbl">Tiền lãi</span>
+                <span class="rep-foot-profit" [class.is-loss]="(+row['grossProfit'] || 0) < 0">
+                  {{ (+row['grossProfit'] || 0) | number:'1.0-0' }} đ
+                </span>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+      </app-admin-mobile-card-list>
+
+      @if (hasMore() && pnlRows().length > 0 && !isLoading()) {
+        <div class="erp-mobile-loadmore">
+          <app-admin-button [disabled]="loadingMore()" (clicked)="loadMore()">
+            <span>{{ loadingMore() ? 'Đang tải thêm...' : 'Tải thêm kỳ báo cáo' }}</span>
+          </app-admin-button>
+        </div>
+      }
     } @else {
       <app-admin-grid-table
         ariaLabel="Báo cáo so sánh giữa các chi nhánh"
@@ -73,6 +132,66 @@
         emptyTitle="Chưa có dữ liệu chi nhánh"
         emptyDescription="Không phát sinh doanh thu chi nhánh trong kỳ đã chọn."
       />
+
+      <app-admin-mobile-card-list
+        [items]="branchRows()"
+        trackKey="branchId"
+        [loading]="isLoading()"
+        loadingText="Đang tải báo cáo chi nhánh..."
+        emptyTitle="Chưa có dữ liệu chi nhánh"
+        emptyDescription="Không phát sinh doanh thu chi nhánh trong kỳ đã chọn."
+        ariaLabel="Danh sách so sánh chi nhánh trên di động"
+      >
+        <ng-template #card let-row>
+          <div class="rep-mcard">
+            <div class="rep-mcard-head">
+              <div class="rep-mcard-title-wrap">
+                <span class="rep-mcard-title">{{ row['branchName'] }}</span>
+                <span class="rep-mcard-code">{{ row['branchCode'] }}</span>
+              </div>
+              <span class="role-pill" [class.is-main]="row['isMainBranch']">{{ row['roleLabel'] }}</span>
+            </div>
+
+            <div class="rep-share-row">
+              <span class="rep-metric-lbl">Đóng góp</span>
+              <div class="share-cell">
+                <div class="share-track">
+                  <div class="share-fill" [style.width.%]="row['sharePercent'] || 0"></div>
+                </div>
+                <span class="share-text">{{ row['sharePercent'] ?? 0 }}%</span>
+              </div>
+            </div>
+
+            <div class="rep-mcard-grid">
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Số đơn</span>
+                <span class="rep-metric-val">{{ (+row['orderCount'] || 0) | number:'1.0-0' }} đơn</span>
+              </div>
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">TB mỗi đơn</span>
+                <span class="rep-metric-val">{{ (+row['avgOrderValue'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-metric">
+                <span class="rep-metric-lbl">Tiền nguyên liệu</span>
+                <span class="rep-metric-val">{{ (+row['cogsAmount'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+            </div>
+
+            <div class="rep-mcard-foot">
+              <div class="rep-foot-item">
+                <span class="rep-metric-lbl">Thực thu</span>
+                <span class="rep-foot-net">{{ (+row['netRevenue'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-foot-item rep-foot-right">
+                <span class="rep-metric-lbl">Tiền lãi</span>
+                <span class="rep-foot-profit" [class.is-loss]="(+row['grossProfit'] || 0) < 0">
+                  {{ (+row['grossProfit'] || 0) | number:'1.0-0' }} đ
+                </span>
+              </div>
+            </div>
+          </div>
+        </ng-template>
+      </app-admin-mobile-card-list>
     }
   </div>
 </app-admin-folder-shell>

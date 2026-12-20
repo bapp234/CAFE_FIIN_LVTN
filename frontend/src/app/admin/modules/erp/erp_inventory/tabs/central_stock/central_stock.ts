@@ -16,6 +16,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
@@ -108,6 +109,7 @@ const CENTRAL_STOCK_COLUMNS: GridColumn[] = [
     AdminButtonComponent,
     AdminCheckboxComponent,
     AdminSelectionBarComponent,
+    AdminMobileCardListComponent,
     AdminGridTableComponent,
   ],
 })
@@ -158,6 +160,10 @@ export class CentralStockTab implements OnInit {
     if (ids.length !== 1) return null;
     return this.items().find((i) => i.ingredientId === ids[0]) ?? null;
   });
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedIds().includes(Number(row['ingredientId']));
+  }
 
   readonly filteredItems = computed<CentralInventoryItem[]>(() => {
     const q = this.searchQuery().trim().toLowerCase();

@@ -1,8 +1,10 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
-    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="11rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo trạng thái duyệt" />
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <div class="dr-combo-wrap">
+      <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="11rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo trạng thái duyệt" />
+    </div>
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -31,4 +33,58 @@
       }
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    [items]="rows()"
+    trackKey="reviewId"
+    [loading]="isLoading()"
+    loadingText="Đang tải danh sách duyệt hao hụt..."
+    emptyTitle="Không có đơn cần duyệt"
+    emptyDescription="Chưa có đơn hủy hoặc trả món phát sinh theo trạng thái đã chọn."
+    ariaLabel="Danh sách duyệt đơn trả món trên di động"
+  >
+    <ng-template #card let-row>
+      <div class="dr-mcard">
+        <div class="dr-mcard-head">
+          <span class="dr-mcard-code">{{ row['orderCode'] }}</span>
+          <span class="dr-pill" [class.is-done]="row['reviewStatus'] === 'Reviewed'">
+            {{ getReviewStatusLabel(row['reviewStatus']) }}
+          </span>
+        </div>
+
+        @if (row['cancelReason']) {
+          <p class="dr-mcard-reason">{{ row['cancelReason'] }}</p>
+        }
+
+        <div class="dr-mcard-meta">
+          @if (row['situationType']) {
+            <span class="dr-mcard-chip">{{ row['situationType'] }}</span>
+          }
+          @if (row['reviewedAt']) {
+            <span class="dr-mcard-chip">Duyệt: {{ row['reviewedAt'] | date:'dd/MM/yyyy HH:mm' }}</span>
+          }
+        </div>
+
+        @if (row['managerDecisionNotes']) {
+          <p class="dr-mcard-note">{{ row['managerDecisionNotes'] }}</p>
+        }
+
+        <div class="dr-mcard-foot">
+          <span class="dr-mcard-amount">{{ (+row['totalAmount'] || 0) | number:'1.0-0' }} đ</span>
+          @if (row['reviewStatus'] === 'PendingManagerReview') {
+            <app-admin-button
+              bgColor="var(--color-xanh-dam)"
+              textColor="var(--color-trang)"
+              title="Duyệt ghi nhận hao hụt"
+              (clicked)="approve(row)"
+            >
+              <svg lucideCheck aria-hidden="true"></svg><span>Duyệt</span>
+            </app-admin-button>
+          } @else {
+            <span class="dr-mcard-done">Đã xử lý</span>
+          }
+        </div>
+      </div>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>

@@ -7,6 +7,7 @@ import { firstValueFrom } from 'rxjs';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminGridTableComponent, GridColumn, GridRow } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { VietnamBankService } from '../../../../../shared/services/vietnam_bank_service';
@@ -58,7 +59,7 @@ const SUPPLIER_CATEGORY_PREFIX: Record<string, string> = {
   styleUrl: './supplier_list.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [DecimalPipe, FormsModule, LucideCheck, LucideDownload, LucidePackage, LucidePlus, LucideRotateCcw, LucideX, AdminSearchBoxComponent, AdminButtonComponent, AdminComboBoxComponent, AdminGridTableComponent],
+  imports: [DecimalPipe, FormsModule, LucideCheck, LucideDownload, LucidePackage, LucidePlus, LucideRotateCcw, LucideX, AdminSearchBoxComponent, AdminButtonComponent, AdminComboBoxComponent, AdminMobileCardListComponent, AdminGridTableComponent],
 })
 export class SupplierListTab implements OnInit {
   private readonly http = inject(HttpClient);

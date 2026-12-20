@@ -1,11 +1,18 @@
 <div class="sub-header-stripe">
   <div class="stripe-left">
     <div class="sub-search-wrap">
-      <app-admin-search-box placeholder="Tìm mã phiếu, số 01-VT, NCC, MST..." ariaLabel="Tìm kiếm phiếu mua hàng" (searched)="searchQuery.set($event); refreshTab()" />
+      <app-admin-search-box
+        placeholder="Tìm mã phiếu, số 01-VT, NCC, MST..."
+        ariaLabel="Tìm kiếm phiếu mua hàng"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (searched)="searchQuery.set($event); refreshTab()"
+        (filterClick)="openMobileFilter()"
+      />
     </div>
-    <app-admin-combo-box [options]="statusOptions" [value]="statusFilter()" width="12.5rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo giai đoạn" />
-    <app-admin-button title="Làm mới" (clicked)="refreshTab()">
-      <svg lucideRotateCcw aria-hidden="true"></svg><span>Làm mới</span>
+    <app-admin-combo-box class="combo-status" [options]="statusOptions" [value]="statusFilter()" width="12.5rem" (valueChange)="statusFilter.set($event); refreshTab()" ariaLabel="Lọc theo giai đoạn" />
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshTab()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg><span>Làm mới</span>
     </app-admin-button>
   </div>
   <div class="stripe-right">
@@ -47,7 +54,100 @@
       </button>
     </ng-template>
   </app-admin-grid-table>
+
+  <app-admin-mobile-card-list
+    ariaLabel="Danh sách phiếu mua hàng trên điện thoại"
+    [items]="gridRows()"
+    trackKey="poId"
+    [loading]="isLoading()"
+    emptyTitle="Chưa có phiếu yêu cầu / đặt hàng nào"
+    emptyDescription="Bấm Lập Phiếu Yêu Cầu để mở tờ phiếu sống A4 gửi NCC."
+  >
+    <ng-template #card let-row>
+      @let item = getRaw(row);
+      <article class="mcl-card">
+        <div class="mcl-head">
+          <div class="mcl-head-left">
+            <span class="mcl-title">{{ item.supplierName }}</span>
+          </div>
+          <span class="mcl-code">{{ item.poCode }}</span>
+        </div>
+
+        <div class="mcl-meta">
+          <span class="po-stage-pill" [attr.data-stage]="item.status">{{ statusLabel(item.status) }}</span>
+          @if (item.receiptCode) {
+            <span class="mcl-pill">{{ item.receiptCode }}</span>
+          }
+          <span class="mcl-pill">{{ item.itemCount }} dòng</span>
+          @if (hasPayableDebt(item)) {
+            <span class="mcl-pill">{{ payLabel(item.paymentStatus) }}</span>
+          }
+          @if (item.pendingStagingCount > 0) {
+            <span class="staging-pill">{{ item.pendingStagingCount }} chờ phân loại</span>
+          }
+        </div>
+
+        <div class="mcl-foot">
+          @if (hasPricedTotal(item)) {
+            <span class="mcl-pill po-total-pill">{{ item.totalAmount | number:'1.0-0' }} đ</span>
+          } @else {
+            <span class="mcl-pill">Chờ báo giá</span>
+          }
+          <div class="mcl-actions">
+            <app-admin-button
+              bgColor="var(--color-do)"
+              textColor="var(--color-trang)"
+              (clicked)="openVoucher(row)"
+            >
+              <svg lucideFileText aria-hidden="true"></svg>
+              <span>Mở phiếu</span>
+            </app-admin-button>
+          </div>
+        </div>
+      </article>
+    </ng-template>
+  </app-admin-mobile-card-list>
 </div>
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  mode="form"
+  title="Bộ lọc phiếu mua hàng"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="po-filter-sheet">
+    <div class="po-filter-field">
+      <label class="po-filter-label">Giai đoạn chứng từ</label>
+      <app-admin-combo-box
+        [options]="statusOptions"
+        [value]="draftStatusFilter()"
+        width="100%"
+        ariaLabel="Lọc theo giai đoạn"
+        (valueChange)="draftStatusFilter.set($event)"
+      />
+    </div>
+  </div>
+
+  <div modalFooter class="po-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
 
 <ng-template #codeTpl let-row="row">
   @let item = getRaw(row);
