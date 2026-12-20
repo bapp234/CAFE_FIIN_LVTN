@@ -4,8 +4,8 @@ import { RoleSummary, UnprovisionedEmployee } from '../../../services/hrm_api_mo
 export const UNPROVISIONED_GRID_COLUMNS: GridColumn[] = [
   { key: 'employeeCode', label: 'Mã NV', type: 'code', width: '7.5rem', align: 'center', sortable: true },
   { key: 'fullName', label: 'Họ và tên nhân sự', width: '15rem', bold: true, sortable: true },
-  { key: 'position', label: 'Chức vụ / Vị trí', type: 'pill', width: '12rem', sortable: true },
-  { key: 'branchName', label: 'Chi nhánh', type: 'pill', width: '13rem', sortable: true },
+  { key: 'position', label: 'Chức vụ / Vị trí', type: 'pill', width: '12rem', sortable: true, filterable: true },
+  { key: 'branchName', label: 'Chi nhánh', type: 'pill', width: '13rem', sortable: true, filterable: true },
   { key: 'username', label: 'Tài khoản cấp', width: '13.5rem', editable: true },
   { key: 'password', label: 'Mật khẩu cấp', width: '12.5rem', editable: true },
   { key: 'actions', label: 'Thao tác', width: '7.5rem', align: 'center', editable: true },

@@ -117,6 +117,13 @@ export class EmployeeUnprovisioned {
   // ---- Bộ lọc & Tìm kiếm ----
   readonly searchQuery = signal('');
   readonly positionFilter = signal('all');
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftMobileBranchFilter = signal('all');
+  readonly draftMobilePositionFilter = signal('all');
+  readonly activeMobileFilterCount = computed(() =>
+    Number(this.branchService.selectedBranchId() !== 'all') +
+    Number(this.positionFilter() !== 'all'),
+  );
 
   // ---- Danh sách chọn nhiều (Bulk Action) ----
   readonly selectedEmployeeIds = signal<number[]>([]);
@@ -276,12 +283,27 @@ export class EmployeeUnprovisioned {
     this.searchQuery.set(query);
   }
 
-  onBranchFilterChange(branchId: string): void {
-    this.branchService.selectBranch(branchId);
+  openMobileFilter(): void {
+    this.draftMobileBranchFilter.set(this.branchService.selectedBranchId());
+    this.draftMobilePositionFilter.set(this.positionFilter());
+    this.isMobileFilterOpen.set(true);
   }
 
-  onPositionFilterChange(position: string): void {
-    this.positionFilter.set(position);
+  closeMobileFilter(): void {
+    this.draftMobileBranchFilter.set(this.branchService.selectedBranchId());
+    this.draftMobilePositionFilter.set(this.positionFilter());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftMobileBranchFilter.set('all');
+    this.draftMobilePositionFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    this.branchService.selectBranch(this.draftMobileBranchFilter());
+    this.positionFilter.set(this.draftMobilePositionFilter());
+    this.isMobileFilterOpen.set(false);
   }
 
   // =========================================================================

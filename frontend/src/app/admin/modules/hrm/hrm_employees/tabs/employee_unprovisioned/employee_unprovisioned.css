@@ -62,14 +62,6 @@
   max-width: 16.5rem;
 }
 
-.combo-branch {
-  --combo-width: 12rem;
-}
-
-.combo-position {
-  --combo-width: 11rem;
-}
-
 .selected-count-badge {
   font-size: 0.75rem;
   font-weight: 500;
@@ -464,4 +456,77 @@
     max-width: 100%;
     box-sizing: border-box;
   }
+}
+
+.emp-filter-modal {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  font-family: var(--font-ui);
+}
+
+.emp-filter-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.emp-filter-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.emp-filter-field label {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--color-nau-dam);
+}
+
+.emp-filter-footer {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-vien-co);
+}
+
+@media (max-width: 768px) {
+  .emp-filter-modal {
+    gap: 14px;
+  }
+
+  .emp-filter-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .emp-filter-field > app-admin-combo-box {
+    /* The shared mobile flex-basis (10rem) becomes height inside this column. */
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .emp-filter-footer {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 10px;
+    width: 100%;
+    padding: 0;
+    border: 0;
+  }
+
+  .emp-filter-footer > app-admin-button {
+    display: grid;
+    min-width: 0;
+  }
+
+  :host ::ng-deep .emp-filter-footer > app-admin-button > button {
+    width: 100%;
+    min-height: 44px;
+    border-radius: var(--radius-md);
+  }
+
 }

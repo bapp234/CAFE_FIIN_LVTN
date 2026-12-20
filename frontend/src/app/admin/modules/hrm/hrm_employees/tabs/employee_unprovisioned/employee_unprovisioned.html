@@ -5,25 +5,12 @@
       <app-admin-search-box
         [placeholder]="'Tìm theo mã, tên, chức vụ...'"
         [ariaLabel]="'Tìm kiếm nhân sự chưa có tài khoản'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (filterClick)="openMobileFilter()"
         (searched)="onSearchChange($event)"
       />
     </div>
-
-    <app-admin-combo-box
-      class="combo-branch"
-      [options]="branchOptions()"
-      [value]="branchService.selectedBranchId()"
-      (valueChange)="onBranchFilterChange($event)"
-      ariaLabel="Chọn chi nhánh"
-    />
-
-    <app-admin-combo-box
-      class="combo-position"
-      [options]="positionOptions()"
-      [value]="positionFilter()"
-      (valueChange)="onPositionFilterChange($event)"
-      ariaLabel="Lọc chức vụ"
-    />
 
     <app-admin-button
       title="Làm mới lại dữ liệu danh sách"
@@ -341,3 +328,57 @@
   (confirm)="confirmExportUnprovisionedExcel()"
   (cancel)="isExportConfirmOpen.set(false)"
 />
+
+<app-admin-modal
+  [isOpen]="isMobileFilterOpen()"
+  title="Bộ lọc nhân sự"
+  [mobileBottomSheet]="true"
+  mode="form"
+  size="md"
+  [hideFooter]="true"
+  (cancel)="closeMobileFilter()"
+>
+  <div class="emp-filter-modal">
+    <section class="emp-filter-section emp-filter-fields">
+      <div class="emp-filter-field">
+        <label>Chi nhánh</label>
+        <app-admin-combo-box
+          [options]="branchOptions()"
+          [value]="draftMobileBranchFilter()"
+          width="100%"
+          ariaLabel="Lọc theo chi nhánh"
+          (valueChange)="draftMobileBranchFilter.set($event)"
+        />
+      </div>
+
+      <div class="emp-filter-field">
+        <label>Chức vụ</label>
+        <app-admin-combo-box
+          [options]="positionOptions()"
+          [value]="draftMobilePositionFilter()"
+          width="100%"
+          ariaLabel="Lọc theo chức vụ"
+          (valueChange)="draftMobilePositionFilter.set($event)"
+        />
+      </div>
+    </section>
+  </div>
+
+  <div modalFooter class="emp-filter-footer">
+    <app-admin-button
+      bgColor="var(--color-trang)"
+      textColor="var(--color-nau-dam)"
+      borderColor="var(--color-vien-co)"
+      (clicked)="resetMobileFilter()"
+    >
+      <span>Đặt lại</span>
+    </app-admin-button>
+    <app-admin-button
+      bgColor="var(--color-xanh-dam)"
+      textColor="var(--color-trang)"
+      (clicked)="applyMobileFilter()"
+    >
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>

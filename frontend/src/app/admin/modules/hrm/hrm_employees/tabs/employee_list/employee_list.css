@@ -199,40 +199,6 @@
   gap: 0.5rem;
 }
 
-.emp-filter-heading {
-  margin: 0;
-  font-size: 0.78rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--color-nau-xam);
-}
-
-.emp-sort-chips {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.4rem;
-}
-
-.emp-chip {
-  min-height: 2rem;
-  padding: 0.25rem 0.65rem;
-  border: 1px solid var(--color-vien-co);
-  border-radius: var(--radius-sm);
-  background-color: var(--color-trang);
-  color: var(--color-nau-dam);
-  font-family: var(--font-ui);
-  font-size: 0.78rem;
-  font-weight: 600;
-  cursor: pointer;
-}
-
-.emp-chip.is-active {
-  background-color: var(--color-xanh-dam);
-  border-color: var(--color-xanh-dam);
-  color: var(--color-trang);
-}
-
 .emp-filter-field {
   display: flex;
   flex-direction: column;
@@ -257,42 +223,6 @@
 @media (max-width: 768px) {
   .emp-filter-modal {
     gap: 14px;
-  }
-
-  .emp-filter-section + .emp-filter-section {
-    border-top: 1px solid var(--color-vien-co);
-    padding-top: 14px;
-  }
-
-  .emp-sort-chips {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 0;
-    border: 1px solid var(--color-vien-co);
-    border-radius: var(--radius-md);
-    overflow: hidden;
-  }
-
-  .emp-sort-chips .emp-chip {
-    min-width: 0;
-    min-height: 44px;
-    padding: 6px;
-    border: 0;
-    border-radius: 0;
-    font-weight: 400;
-  }
-
-  .emp-sort-chips .emp-chip + .emp-chip {
-    border-left: 1px solid var(--color-vien-co);
-  }
-
-  .emp-sort-chips .emp-chip.is-active {
-    font-weight: 600;
-  }
-
-  .emp-chip:focus-visible {
-    outline: 2px solid var(--color-nau-dam);
-    outline-offset: -3px;
   }
 
   .emp-filter-fields {

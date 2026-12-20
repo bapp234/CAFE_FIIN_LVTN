@@ -174,10 +174,10 @@
   </app-admin-selection-bar>
 </div>
 
-<!-- MODAL: BỘ LỌC & SẮP XẾP NHÂN SỰ (MOBILE) -->
+<!-- Mobile employee filters -->
 <app-admin-modal
   [isOpen]="isMobileFilterOpen()"
-  title="Lọc & Sắp xếp"
+  title="Bộ lọc nhân sự"
   [mobileBottomSheet]="true"
   mode="form"
   size="md"
@@ -185,42 +185,7 @@
   (cancel)="closeMobileFilter()"
 >
   <div class="emp-filter-modal">
-    <section class="emp-filter-section">
-      <h4 class="emp-filter-heading">SẮP XẾP THEO</h4>
-      <div class="emp-sort-chips">
-        <button
-          type="button"
-          class="emp-chip"
-          [class.is-active]="draftMobileSortBy() === 'stt'"
-          [attr.aria-pressed]="draftMobileSortBy() === 'stt'"
-          (click)="draftMobileSortBy.set('stt')"
-        >
-          Theo STT
-        </button>
-        <button
-          type="button"
-          class="emp-chip"
-          [class.is-active]="draftMobileSortBy() === 'name_asc'"
-          [attr.aria-pressed]="draftMobileSortBy() === 'name_asc'"
-          (click)="draftMobileSortBy.set('name_asc')"
-        >
-          Tên A → Z
-        </button>
-        <button
-          type="button"
-          class="emp-chip"
-          [class.is-active]="draftMobileSortBy() === 'name_desc'"
-          [attr.aria-pressed]="draftMobileSortBy() === 'name_desc'"
-          (click)="draftMobileSortBy.set('name_desc')"
-        >
-          Tên Z → A
-        </button>
-      </div>
-    </section>
-
     <section class="emp-filter-section emp-filter-fields">
-      <h4 class="emp-filter-heading">LỌC THEO TỆP</h4>
-
       <div class="emp-filter-field">
         <label>Loại nhân viên</label>
         <app-admin-combo-box

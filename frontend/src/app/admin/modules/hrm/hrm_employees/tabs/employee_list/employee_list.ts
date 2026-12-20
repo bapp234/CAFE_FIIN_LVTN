@@ -120,22 +120,15 @@ export class EmployeeList {
   );
   readonly selectedEmployeeCodes = signal<string[]>([]);
 
-  // ---- Bộ lọc & Sắp xếp Mobile (Popup Filter từ AdminSearchBox) ----
+  // ---- Mobile filters (Popup Filter từ AdminSearchBox) ----
   readonly isMobileFilterOpen = signal(false);
-  readonly mobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
   readonly mobileContractFilter = signal<string>('all');
   readonly mobileBranchFilter = signal<string>('all');
   readonly mobilePositionFilter = signal<string>('all');
 
-  readonly draftMobileSortBy = signal<'stt' | 'name_asc' | 'name_desc'>('stt');
   readonly draftMobileContractFilter = signal<string>('all');
   readonly draftMobileBranchFilter = signal<string>('all');
   readonly draftMobilePositionFilter = signal<string>('all');
-
-  private extractGivenName(fullName: string): string {
-    const parts = (fullName || '').trim().split(/\s+/).filter(Boolean);
-    return parts.length > 0 ? parts[parts.length - 1] : '';
-  }
 
   readonly mobileContractOptions = computed<ComboOption[]>(() => {
     const vals = Array.from(new Set(this.employeeRows().map((r) => String(r['contractName'] || '')).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'vi'));
@@ -154,39 +147,19 @@ export class EmployeeList {
 
   readonly activeMobileFilterCount = computed<number>(() => {
     let count = 0;
-    if (this.mobileSortBy() !== 'stt') count++;
     if (this.mobileContractFilter() !== 'all') count++;
     if (this.mobileBranchFilter() !== 'all') count++;
     if (this.mobilePositionFilter() !== 'all') count++;
     return count;
   });
 
-  readonly mobileEmployeeRows = computed<GridRow[]>(() => {
-    const list = this.filterMobileRows(
+  readonly mobileEmployeeRows = computed<GridRow[]>(() =>
+    this.filterMobileRows(
       this.mobileContractFilter(),
       this.mobileBranchFilter(),
       this.mobilePositionFilter(),
-    );
-    const sortMode = this.mobileSortBy();
-
-    if (sortMode === 'name_asc') {
-      list.sort((a, b) =>
-        this.extractGivenName(String(a['fullName'] || '')).localeCompare(
-          this.extractGivenName(String(b['fullName'] || '')),
-          'vi',
-        ),
-      );
-    } else if (sortMode === 'name_desc') {
-      list.sort((a, b) =>
-        this.extractGivenName(String(b['fullName'] || '')).localeCompare(
-          this.extractGivenName(String(a['fullName'] || '')),
-          'vi',
-        ),
-      );
-    }
-
-    return list;
-  });
+    ),
+  );
 
   private filterMobileRows(contract: string, branch: string, position: string): GridRow[] {
     return this.employeeRows().filter((row) =>
@@ -197,7 +170,6 @@ export class EmployeeList {
   }
 
   openMobileFilter(): void {
-    this.draftMobileSortBy.set(this.mobileSortBy());
     this.draftMobileContractFilter.set(this.mobileContractFilter());
     this.draftMobileBranchFilter.set(this.mobileBranchFilter());
     this.draftMobilePositionFilter.set(this.mobilePositionFilter());
@@ -209,7 +181,6 @@ export class EmployeeList {
   }
 
   applyMobileFilter(): void {
-    this.mobileSortBy.set(this.draftMobileSortBy());
     this.mobileContractFilter.set(this.draftMobileContractFilter());
     this.mobileBranchFilter.set(this.draftMobileBranchFilter());
     this.mobilePositionFilter.set(this.draftMobilePositionFilter());
@@ -217,7 +188,6 @@ export class EmployeeList {
   }
 
   resetMobileFilter(): void {
-    this.draftMobileSortBy.set('stt');
     this.draftMobileContractFilter.set('all');
     this.draftMobileBranchFilter.set('all');
     this.draftMobilePositionFilter.set('all');
