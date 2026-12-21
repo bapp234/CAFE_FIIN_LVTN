@@ -77,7 +77,9 @@ export class PageHome implements OnInit {
   readonly pairingHeroImage = signal<string>('');
   readonly customHomeSections = signal<PublicCmsSectionDto[]>([]);
 
-  readonly isSidebarOpen = signal<boolean>(true);
+  readonly isSidebarOpen = signal<boolean>(
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
   readonly currentSlide = signal<number>(0);
 
   readonly selectedProduct = signal<Product | null>(null);
@@ -110,6 +112,13 @@ export class PageHome implements OnInit {
   readonly heroSlides = signal<HeroSlideItem[]>([]);
 
   ngOnInit(): void {
+    if (typeof window !== 'undefined') {
+      const mq = window.matchMedia('(min-width: 1024px)');
+      const onViewportChange = (ev: MediaQueryListEvent) => this.isSidebarOpen.set(ev.matches);
+      mq.addEventListener('change', onViewportChange);
+      this.destroyRef.onDestroy(() => mq.removeEventListener('change', onViewportChange));
+    }
+
     void this.loadDynamicHomeSections();
     void this.loadMenuData();
     void this.loadVouchers();
