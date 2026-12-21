@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-import { AdminSession, TAB_SESSION_STORAGE_KEY } from './admin_session';
+import { AdminSession, readTabSessionToken } from './admin_session';
 import { API_ORIGIN } from '../../core/api_config';
 
 /**
@@ -19,10 +19,7 @@ export const adminAuthInterceptor: HttpInterceptorFn = (req, next) => {
     return next(req);
   }
 
-  const tabToken =
-    typeof window !== 'undefined' && window.sessionStorage
-      ? window.sessionStorage.getItem(TAB_SESSION_STORAGE_KEY)
-      : null;
+  const tabToken = readTabSessionToken();
 
   let cloned = req.withCredentials ? req : req.clone({ withCredentials: true });
   if (tabToken && !cloned.headers.has('X-Tab-Session-Id')) {

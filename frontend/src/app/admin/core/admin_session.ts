@@ -16,6 +16,30 @@ export type { AdminPortal, AdminUser } from './admin_session_models';
 export const TAB_SESSION_STORAGE_KEY = 'fiin_tab_session_token';
 
 /**
+ * Nhận diện app PWA/TWA hoặc trình duyệt di động (<= 768px) để giữ phiên qua localStorage
+ * khi người dùng vuốt tắt app rồi mở lại; Desktop vẫn khóa chặt bằng sessionStorage theo từng tab.
+ */
+export function isPersistentMobileClient(): boolean {
+  if (typeof window === 'undefined') return false;
+  const standalone =
+    window.matchMedia?.('(display-mode: standalone)')?.matches ||
+    (window.navigator as { standalone?: boolean }).standalone === true;
+  return Boolean(standalone || window.innerWidth <= 768);
+}
+
+export function readTabSessionToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  if (isPersistentMobileClient()) {
+    return (
+      window.localStorage?.getItem(TAB_SESSION_STORAGE_KEY) ??
+      window.sessionStorage?.getItem(TAB_SESSION_STORAGE_KEY) ??
+      null
+    );
+  }
+  return window.sessionStorage?.getItem(TAB_SESSION_STORAGE_KEY) ?? null;
+}
+
+/**
  * Quản lý phiên đăng nhập thật theo từng tab/cửa sổ:
  * - Tab hiện tại giữ token trong sessionStorage -> F5 vẫn duy trì đăng nhập.
  * - Mở tab/cửa sổ mới -> sessionStorage trống -> bắt buộc đăng nhập lại.
@@ -211,17 +235,20 @@ export class AdminSession {
   }
 
   private getTabToken(): string | null {
-    if (typeof window === 'undefined' || !window.sessionStorage) return null;
-    return window.sessionStorage.getItem(TAB_SESSION_STORAGE_KEY);
+    return readTabSessionToken();
   }
 
   private setTabToken(token: string): void {
-    if (typeof window === 'undefined' || !window.sessionStorage || !token) return;
-    window.sessionStorage.setItem(TAB_SESSION_STORAGE_KEY, token);
+    if (typeof window === 'undefined' || !token) return;
+    window.sessionStorage?.setItem(TAB_SESSION_STORAGE_KEY, token);
+    if (isPersistentMobileClient()) {
+      window.localStorage?.setItem(TAB_SESSION_STORAGE_KEY, token);
+    }
   }
 
   private clearTabToken(): void {
-    if (typeof window === 'undefined' || !window.sessionStorage) return;
-    window.sessionStorage.removeItem(TAB_SESSION_STORAGE_KEY);
+    if (typeof window === 'undefined') return;
+    window.sessionStorage?.removeItem(TAB_SESSION_STORAGE_KEY);
+    window.localStorage?.removeItem(TAB_SESSION_STORAGE_KEY);
   }
 }
