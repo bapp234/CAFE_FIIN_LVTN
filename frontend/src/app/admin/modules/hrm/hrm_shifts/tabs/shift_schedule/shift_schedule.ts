@@ -215,7 +215,7 @@ export class ShiftSchedule {
   });
 
   readonly scheduleColumns = computed<GridColumn[]>(() =>
-    buildScheduleColumns(this.weekDaysMeta(), this.shiftBadgeMap())
+    buildScheduleColumns(this.weekDaysMeta(), this.shiftBadgeMap(), this.isStaffMode())
   );
 
   readonly scheduleRows = computed<GridRow[]>(() =>

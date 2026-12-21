@@ -72,7 +72,8 @@ export function buildShiftBadgeMap(templates: ShiftTemplate[]): Record<string, G
 
 export function buildScheduleColumns(
   days: WeekDayMeta[],
-  badgeMap: Record<string, GridBadge>
+  badgeMap: Record<string, GridBadge>,
+  isStaffMode = false
 ): GridColumn[] {
   const dayCols: GridColumn[] = days.map((d) => ({
     key: d.key,
@@ -83,6 +84,10 @@ export function buildScheduleColumns(
     badgeMap,
     editable: true,
   }));
+
+  if (isStaffMode) {
+    return dayCols;
+  }
 
   return [
     { key: 'code', label: 'Mã NV', type: 'code', width: '6.5rem', align: 'center', sortable: true, mono: true },
