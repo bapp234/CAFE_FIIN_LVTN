@@ -82,3 +82,11 @@
   animation: ab-spin 0.85s linear infinite;
   transform-origin: center;
 }
+
+@media (max-width: 768px) {
+  .ab {
+    height: auto;
+    min-height: 38px;
+    padding: 0.35rem 0.65rem;
+  }
+}

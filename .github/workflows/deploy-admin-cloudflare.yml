@@ -10,8 +10,9 @@ on:
       - 'frontend/src/app/pages/page_supplier_quote/**'
       - 'frontend/src/main.admin.ts'
       - 'frontend/src/index.html'
+      - 'frontend/src/index.admin.html'
       - 'frontend/src/styles.css'
-      - 'frontend/public/app-config.js'
+      - 'frontend/public/**'
       - 'frontend/angular.json'
       - 'frontend/package.json'
       - '.github/workflows/deploy-admin-cloudflare.yml'
@@ -72,12 +73,14 @@ jobs:
             echo "::notice::Variable BACKEND_API_URL chưa đặt — giữ nguyên app-config.js mặc định."
           fi
           printf '/* /index.html 200\n' > "$OUT_DIR/_redirects"
+          test -f "$OUT_DIR/.well-known/assetlinks.json"
 
       - name: Upload Admin Portal Artifact
         uses: actions/upload-artifact@v4
         with:
           name: fiincoffee-admin-dist
           path: frontend/dist/admin-portal/browser
+          include-hidden-files: true
           retention-days: 14
 
   deploy-cloudflare-admin:

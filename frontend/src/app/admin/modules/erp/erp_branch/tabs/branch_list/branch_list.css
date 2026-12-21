@@ -343,9 +343,17 @@
 }
 
 @media (max-width: 640px) {
-  .br-form-grid,
-  .br-gps-grid {
+  .br-form-grid {
     grid-template-columns: 1fr;
+  }
+
+  .br-gps-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
+  }
+
+  .br-gps-grid > .br-field:last-child {
+    grid-column: span 2;
   }
 
   .br-span-2 {
@@ -398,13 +406,29 @@
     display: block;
     width: 100%;
   }
-  .br-modal-head {
-    flex-wrap: wrap;
+  .br-modal-backdrop {
+    padding: 0.65rem;
   }
-  .br-head-left {
-    flex-wrap: wrap;
+  .br-modal-card {
+    max-height: 86dvh;
+  }
+  .br-modal-head {
+    padding: 0.65rem 0.85rem;
+    flex-wrap: nowrap;
+  }
+  .br-modal-body {
+    padding: 0.75rem 0.85rem;
+    gap: 0.6rem;
+  }
+  .br-modal-foot {
+    padding: 0.6rem 0.85rem;
+  }
+  .br-gps-box {
+    padding: 0.55rem 0.65rem;
+    gap: 0.45rem;
   }
   .br-form-grid {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.55rem;
   }
 }

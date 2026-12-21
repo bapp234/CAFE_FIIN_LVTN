@@ -532,7 +532,7 @@
 @media (max-width: 600px) {
   .field-grid-2,
   .sim-inputs {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
@@ -558,7 +558,13 @@
     justify-content: flex-start;
   }
   .delivery-body {
-    padding: 0.75rem;
+    padding: 0.65rem;
+    gap: 0.65rem;
+  }
+  .branch-meta-strip {
+    padding: 0.45rem 0.65rem;
+    font-size: 0.76rem;
+    gap: 0.35rem;
   }
   .meta-right {
     margin-left: 0;
@@ -567,20 +573,52 @@
   }
   .delivery-workspace {
     grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .card-head {
+    padding: 0.55rem 0.7rem;
+    gap: 0.45rem;
   }
   .card-head-left {
     flex-wrap: wrap;
   }
+  .card-body {
+    padding: 0.7rem;
+    gap: 0.65rem;
+  }
   .field-grid-2 {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.55rem;
+  }
+  .cfg-label {
+    font-size: 0.66rem;
+  }
+  .unit-tag {
+    padding: 0 0.4rem;
+    font-size: 0.68rem;
+  }
+  .cfg-input {
+    height: 2.05rem;
+    padding: 0 0.45rem;
+    font-size: 0.8rem;
+  }
+  .cfg-tip::after {
+    width: min(14rem, calc(100vw - 3rem));
   }
   .area-input-row {
     flex-wrap: nowrap;
   }
   .tier-row {
     flex-wrap: wrap;
+    padding: 0.42rem 0.6rem;
+    font-size: 0.78rem;
+  }
+  .sim-box {
+    padding: 0.65rem;
+    gap: 0.5rem;
   }
   .sim-inputs {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 }

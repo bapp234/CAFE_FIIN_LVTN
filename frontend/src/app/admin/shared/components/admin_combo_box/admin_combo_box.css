@@ -256,8 +256,8 @@
 @media (max-width: 768px) {
   :host {
     min-width: 0;
+    width: 100%;
     max-width: 100%;
-    flex: 1 1 10rem;
   }
 
   .combo,
@@ -269,10 +269,13 @@
     box-sizing: border-box;
   }
 
-  .combo-trigger,
+  .combo-trigger {
+    min-height: 38px;
+  }
+
   .combo-option,
   .combo-search {
-    min-height: 44px;
+    min-height: 40px;
   }
 
   .combo-search,
