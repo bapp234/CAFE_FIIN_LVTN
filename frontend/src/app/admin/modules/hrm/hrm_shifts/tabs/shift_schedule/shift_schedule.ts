@@ -22,6 +22,8 @@ import { AdminSession } from '../../../../../core/admin_session';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import {
@@ -82,6 +84,8 @@ import {
     LucideLock,
     LucideX,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
     AdminModal,
     AdminGridTableComponent,
     ShiftScheduleBulkBarComponent,
@@ -397,10 +401,69 @@ export class ShiftSchedule {
     });
   }
 
+  readonly dayShortLabels = ['T2', 'T3', 'T4', 'T5', 'T6', 'T7', 'CN'];
+
   getShiftColorVariant(val: string): string {
     if (!val || val === 'OFF') return 'neutral';
     const tmpl = this.templates().find((t) => t.code === val);
     return tmpl?.color || 'emerald';
+  }
+
+  getCompactShiftLabel(val: unknown): string {
+    const code = String(val ?? '').trim().toUpperCase();
+    if (!code || code === 'OFF') return '—';
+    const exactMap: Record<string, string> = {
+      'CA-SANG': 'S',
+      'CA-CHIEU': 'C',
+      'CA-TOI': 'T',
+      'CA-PT-SANG': 'PT·S',
+      'CA-PT-CHIEU': 'PT·C',
+      'CA-PT-TOI': 'PT·T',
+      'CA-HANH-CHINH': 'HC',
+      'CA-HC': 'HC',
+    };
+    if (exactMap[code]) return exactMap[code];
+    return code.replace(/^CA-/, '').slice(0, 4);
+  }
+
+  getRowPendingCount(row: GridRow): number {
+    let count = 0;
+    for (let i = 0; i < 7; i++) {
+      if (row[`day_${i}_status`] === 'pending') count++;
+    }
+    return count;
+  }
+
+  isEmployeeSelected(code: unknown): boolean {
+    return this.selectedEmployeeCodes().includes(String(code ?? ''));
+  }
+
+  toggleEmployeeSelection(code: unknown): void {
+    const key = String(code ?? '');
+    if (!key) return;
+    const current = this.selectedEmployeeCodes();
+    this.selectedEmployeeCodes.set(
+      current.includes(key) ? current.filter((c) => c !== key) : [...current, key]
+    );
+  }
+
+  openMobileDaySlot(row: GridRow, day: WeekDayMeta, event?: MouseEvent): void {
+    event?.stopPropagation();
+    const emp = row['_raw'] as Employee | undefined;
+    if (!emp) return;
+    this.openShiftPickerForEmployeeDay(emp, day);
+  }
+
+  openAssignDrawer(row: GridRow, event?: MouseEvent): void {
+    event?.stopPropagation();
+    if (this.lockState.isWeekLocked()) {
+      this.toastService.warning('Lịch ca tuần này đã bị khóa. Không thể điều chỉnh ca làm.');
+      return;
+    }
+    const emp = row['_raw'] as Employee | undefined;
+    if (!emp) return;
+    this.editingEmployee.set(emp);
+    this.isAssignDrawerOpen.set(true);
   }
 
   // =========================================================================

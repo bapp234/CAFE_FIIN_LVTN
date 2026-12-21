@@ -61,6 +61,94 @@
     </ng-template>
   </app-admin-grid-table>
 
+  <!-- GIAO DIỆN MOBILE QUẢN LÝ / ADMIN: THẺ NHÂN SỰ + DẢI 7 Ô T2→CN -->
+  @if (!isStaffMode()) {
+    <div class="manager-mobile-cards">
+      <app-admin-mobile-card-list
+        ariaLabel="Danh sách lịch phân ca tuần"
+        [items]="scheduleRows()"
+        trackByKey="code"
+        [loading]="isLoading()"
+        loadingText="Đang nạp dữ liệu phân ca tuần từ hệ thống..."
+        emptyTitle="Không tìm thấy nhân sự nào trong lịch tuần"
+        emptyDescription="Vui lòng chọn chi nhánh hoặc kỳ tuần khác."
+      >
+        <ng-template #card let-row>
+          <article class="mcl-card" [class.is-selected]="isEmployeeSelected(row['code'])">
+            <div class="mcl-head">
+              <div class="mcl-head-left">
+                <app-admin-checkbox
+                  [checked]="isEmployeeSelected(row['code'])"
+                  [ariaLabel]="'Chọn nhân viên ' + row['fullName']"
+                  (checkedChange)="toggleEmployeeSelection(row['code'])"
+                />
+                <div class="mgr-emp-ident">
+                  <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+                  <p class="mcl-desc">{{ row['position'] }}</p>
+                </div>
+              </div>
+              <span class="mcl-code">{{ row['code'] }}</span>
+            </div>
+
+            <div class="mcl-meta">
+              <span class="mcl-pill">{{ row['branchName'] }}</span>
+              <span class="mcl-pill is-active">{{ row['weekSummary'] }}</span>
+            </div>
+
+            <div class="mgr-week-strip" role="group" [attr.aria-label]="'Lịch tuần của ' + row['fullName']">
+              @for (day of weekDaysMeta(); track day.iso; let idx = $index) {
+                @let val = row[day.key];
+                @let st = row[day.key + '_status'];
+                <button
+                  type="button"
+                  [class]="'mgr-day-slot shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val))"
+                  [class.is-locked]="lockState.isWeekLocked()"
+                  [attr.aria-label]="day.dayName + ' ' + day.displayDate + ': ' + (val === 'OFF' ? 'Nghỉ' : val)"
+                  (click)="openMobileDaySlot(row, day, $event)"
+                >
+                  <span class="mgr-day-dow">{{ dayShortLabels[idx] }}</span>
+                  <span class="mgr-day-code">{{ getCompactShiftLabel(val) }}</span>
+                  @if (st === 'pending') {
+                    <span class="mgr-day-dot is-pending" aria-hidden="true"></span>
+                  } @else if (st === 'rejected') {
+                    <span class="mgr-day-dot is-rejected" aria-hidden="true"></span>
+                  }
+                </button>
+              }
+            </div>
+
+            <div class="mcl-foot">
+              <div class="mcl-meta">
+                @let pendingCount = getRowPendingCount(row);
+                @if (pendingCount > 0) {
+                  <span class="mgr-pending-badge">{{ pendingCount }} ca chờ duyệt</span>
+                }
+              </div>
+              <div class="mcl-actions">
+                <app-admin-button
+                  bgColor="var(--color-do)"
+                  textColor="var(--color-trang)"
+                  [disabled]="lockState.isWeekLocked()"
+                  (clicked)="openAssignDrawer(row)"
+                >
+                  <span>Xếp ca tuần</span>
+                </app-admin-button>
+              </div>
+            </div>
+          </article>
+        </ng-template>
+      </app-admin-mobile-card-list>
+
+      @if (hasMoreEmployees() && !isLoading()) {
+        <div class="mgr-load-more">
+          <app-admin-button [disabled]="isLoadingMore()" (clicked)="onScrollToBottom()">
+            <span>{{ isLoadingMore() ? 'Đang tải thêm...' : 'Tải thêm nhân sự' }}</span>
+          </app-admin-button>
+        </div>
+      }
+    </div>
+  }
+
   <!-- GIAO DIỆN MOBILE 7 THẺ NGÀY GỌN GÀNG CHO NHÂN VIÊN TỰ ĐĂNG KÝ CA -->
   @if (isStaffMode()) {
     <div class="staff-mobile-week">
