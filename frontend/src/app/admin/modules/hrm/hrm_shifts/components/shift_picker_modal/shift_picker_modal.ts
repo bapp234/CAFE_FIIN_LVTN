@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { LucideCalendar, LucideCheck, LucideClock, LucideX } from '@lucide/angular';
+import { LucideCalendar, LucideCheck, LucideClock } from '@lucide/angular';
 import { Employee } from '../../../models/employee';
 import { ShiftTemplate } from '../../../models/shift';
 import { WeekDayMeta } from '../../tabs/shift_schedule/shift_schedule_helpers';
@@ -11,7 +11,7 @@ import { WeekDayMeta } from '../../tabs/shift_schedule/shift_schedule_helpers';
   styleUrl: './shift_picker_modal.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [CommonModule, LucideCalendar, LucideCheck, LucideClock, LucideX],
+  imports: [CommonModule, LucideCalendar, LucideCheck, LucideClock],
 })
 export class ShiftPickerModalComponent {
   readonly isOpen = input<boolean>(false);
