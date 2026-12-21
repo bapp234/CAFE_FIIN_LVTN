@@ -437,7 +437,13 @@
     flex-wrap: wrap;
   }
   .stripe-left > .sub-branch-wrap {
-    display: none;
+    order: 0;
+    flex: 1 1 100%;
+    width: 100%;
+    max-width: 100%;
+  }
+  .stripe-left > .sub-branch-wrap > app-admin-combo-box {
+    width: 100%;
   }
   .stripe-left > .sub-search-wrap {
     display: flex;
@@ -493,41 +499,4 @@
   color: var(--color-do);
   background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
   border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
-}
-
-.bi-filter-sheet {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.bi-filter-field {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  flex: 0 0 auto;
-  min-width: 0;
-}
-
-.bi-filter-field > app-admin-combo-box {
-  flex: 0 0 auto;
-  width: 100%;
-}
-
-.bi-filter-label {
-  font-size: 0.75rem;
-  font-weight: 700;
-  color: var(--color-nau-dam);
-}
-
-.bi-filter-footer {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
-  gap: 10px;
-  width: 100%;
-}
-
-:host ::ng-deep .bi-filter-footer .ab {
-  width: 100%;
-  justify-content: center;
 }
