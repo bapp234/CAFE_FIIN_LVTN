@@ -9,10 +9,10 @@
       class="mobile-filter-btn"
       [class.is-active]="filterActiveCount() > 0"
       [attr.aria-label]="filterAriaLabel()"
-      title="Bộ lọc & Sắp xếp"
+      title="Bộ lọc"
       (click)="filterClick.emit()"
     >
-      <svg lucideSlidersHorizontal aria-hidden="true"></svg>
+      <svg lucideFunnel aria-hidden="true"></svg>
       @if (filterActiveCount() > 0) {
         <span class="mobile-filter-badge">{{ filterActiveCount() }}</span>
       }

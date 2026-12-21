@@ -1,9 +1,9 @@
 import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { LucideSlidersHorizontal } from '@lucide/angular';
+import { LucideFunnel } from '@lucide/angular';
 
 @Component({
     selector: 'app-admin-search-box',
-    imports: [LucideSlidersHorizontal],
+    imports: [LucideFunnel],
     templateUrl: './admin_search_box.html',
     styleUrl: './admin_search_box.css',
     changeDetection: ChangeDetectionStrategy.OnPush,

@@ -82,14 +82,12 @@
   }
 
   .search-box.has-mobile-filter {
-    display: flex;
-    align-items: stretch;
-    gap: 0.4rem;
+    position: relative;
+    display: block;
   }
 
   .search-box.has-mobile-filter .search-input {
-    flex: 1;
-    padding-right: 0.75rem;
+    padding-right: 2.75rem;
   }
 
   .search-box.has-mobile-filter .search-btn {
@@ -97,44 +95,55 @@
   }
 
   .mobile-filter-btn {
-    position: relative;
+    position: absolute;
+    top: 50%;
+    right: 0.2rem;
+    transform: translateY(-50%);
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    flex-shrink: 0;
-    width: 44px;
-    min-height: 44px;
-    background-color: var(--color-be-card);
-    border: 1.5px solid var(--color-vien-co);
-    border-radius: 2px;
-    box-shadow: 0 3px 0 rgba(107, 97, 87, 0.15);
-    color: var(--color-nau-dam);
+    width: 2.35rem;
+    height: calc(100% - 0.35rem);
+    min-height: 36px;
+    padding: 0;
+    background-color: transparent;
+    border: none;
+    border-radius: var(--radius-sm);
+    box-shadow: none;
+    color: var(--color-nau-xam);
     cursor: pointer;
+    transition: color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .mobile-filter-btn:hover,
+  .mobile-filter-btn:active {
+    background-color: color-mix(in srgb, var(--color-be) 70%, transparent);
+    color: var(--color-nau-dam);
   }
 
   .mobile-filter-btn svg {
-    width: 1.1rem;
-    height: 1.1rem;
+    width: 1.15rem;
+    height: 1.15rem;
   }
 
   .mobile-filter-btn.is-active {
-    background-color: var(--color-xanh-dam);
-    border-color: var(--color-xanh-dam);
-    color: var(--color-trang);
+    background-color: transparent;
+    color: var(--color-xanh-dam);
   }
 
   .mobile-filter-badge {
     position: absolute;
-    top: -5px;
-    right: -5px;
-    min-width: 1.1rem;
-    height: 1.1rem;
-    padding: 0 0.25rem;
+    top: 3px;
+    right: 3px;
+    min-width: 1rem;
+    height: 1rem;
+    padding: 0 0.22rem;
     border-radius: 9999px;
     background-color: var(--color-do);
     color: var(--color-trang);
-    font-size: 0.65rem;
+    font-size: 0.625rem;
     font-weight: 700;
+    line-height: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -142,8 +151,12 @@
 
   .search-input {
     min-height: 44px;
-    padding-left: 0.75rem;
-    font-size: 1rem;
+    padding-left: 0.85rem;
+    font-size: 0.95rem;
+    background-color: var(--color-trang);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    box-shadow: none;
   }
 
   .search-input:focus {
