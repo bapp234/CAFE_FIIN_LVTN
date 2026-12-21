@@ -537,6 +537,34 @@
 }
 
 @media (max-width: 768px) {
+  .stripe-left {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .branch-combo-wrap {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+  .branch-combo-wrap > app-admin-combo-box {
+    width: 100%;
+  }
+  .stripe-left > app-admin-button {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+  .stripe-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+  .delivery-body {
+    padding: 0.75rem;
+  }
+  .meta-right {
+    margin-left: 0;
+    width: 100%;
+    flex-wrap: wrap;
+  }
   .delivery-workspace {
     grid-template-columns: minmax(0, 1fr);
   }
@@ -547,7 +575,7 @@
     grid-template-columns: minmax(0, 1fr);
   }
   .area-input-row {
-    flex-wrap: wrap;
+    flex-wrap: nowrap;
   }
   .tier-row {
     flex-wrap: wrap;

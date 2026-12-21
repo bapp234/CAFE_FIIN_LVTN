@@ -14,6 +14,7 @@ import { firstValueFrom } from 'rxjs';
 import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
@@ -103,6 +104,7 @@ const DISCRETE_UNITS = new Set([
     AdminSearchBoxComponent,
     AdminComboBoxComponent,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
     AdminModal,
   ],
 })
@@ -113,6 +115,9 @@ export class MaterialRecipesTab implements OnInit {
 
   readonly searchQuery = signal('');
   readonly selectedCategory = signal('ALL');
+  readonly showMobileFilter = signal(false);
+  readonly draftCategory = signal('ALL');
+  readonly activeMobileFilterCount = computed(() => (this.selectedCategory() !== 'ALL' ? 1 : 0));
 
   readonly products = signal<BomProductSummary[]>([]);
   readonly materials = signal<MaterialLookupItem[]>([]);
@@ -231,6 +236,22 @@ export class MaterialRecipesTab implements OnInit {
 
   readonly dirtyLines = computed(() => this.allProductLines().filter((l) => l._isDirty));
   readonly dirtyCount = computed(() => this.dirtyLines().length);
+
+  openMobileFilter(): void {
+    this.draftCategory.set(this.selectedCategory());
+    this.showMobileFilter.set(true);
+  }
+
+  applyMobileFilter(): void {
+    this.selectedCategory.set(this.draftCategory() || 'ALL');
+    this.showMobileFilter.set(false);
+  }
+
+  resetMobileFilter(): void {
+    this.draftCategory.set('ALL');
+    this.selectedCategory.set('ALL');
+    this.showMobileFilter.set(false);
+  }
 
   ngOnInit(): void {
     void this.loadInitialData();

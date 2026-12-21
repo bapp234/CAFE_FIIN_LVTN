@@ -4,10 +4,13 @@
       <app-admin-search-box
         placeholder="Tìm tên món, mã SP..."
         ariaLabel="Tìm món pha chế"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
         (searched)="searchQuery.set($event)"
+        (filterClick)="openMobileFilter()"
       />
     </div>
-    <div class="sub-cat-wrap">
+    <div class="sub-cat-wrap desktop-filter-only">
       <app-admin-combo-box
         [options]="categoryOptions()"
         [value]="selectedCategory()"
@@ -16,8 +19,8 @@
         ariaLabel="Lọc theo danh mục"
       />
     </div>
-    <app-admin-button title="Làm mới" (clicked)="loadInitialData()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button title="Làm mới" [disabled]="isListLoading()" (clicked)="loadInitialData()">
+      <svg lucideRotateCcw [class.animate-spin]="isListLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
@@ -242,6 +245,70 @@
               </tfoot>
             }
           </table>
+
+          <app-admin-mobile-card-list
+            [items]="activeSizeLines()"
+            trackKey="_localKey"
+            [loading]="isDetailLoading()"
+            loadingText="Đang tải công thức..."
+            emptyTitle="Chưa có định lượng nguyên liệu"
+            emptyDescription="Bấm Thêm nguyên liệu để bắt đầu cấu hình cho size này."
+            ariaLabel="Danh sách nguyên liệu định mức trên di động"
+          >
+            <ng-template #card let-line let-idx="index">
+              <div class="bom-mcard" [class.is-dirty]="line._isDirty">
+                <div class="bom-mcard-head">
+                  <span class="bom-mcard-idx">#{{ idx + 1 }}</span>
+                  <div class="bom-mcard-combo">
+                    <app-admin-combo-box
+                      [options]="materialComboOptions()"
+                      [value]="'' + line.ingredientId"
+                      (valueChange)="onIngredientSelected(line, $event)"
+                      placeholder="Chọn nguyên liệu..."
+                      searchPlaceholder="Tìm mã hoặc tên nguyên liệu..."
+                    />
+                  </div>
+                  <button
+                    type="button"
+                    class="bom-del-btn"
+                    [class.is-locked]="!line._isNew && !canDeleteSavedLine()"
+                    [title]="!line._isNew && !canDeleteSavedLine() ? 'Không thể xóa dòng nguyên liệu cuối cùng khi món đang bán' : 'Xóa thành phần'"
+                    (click)="requestDeleteLine(line)"
+                  >
+                    <svg lucideTrash2 class="w-3.5 h-3.5" aria-hidden="true"></svg>
+                  </button>
+                </div>
+
+                <div class="bom-mcard-qty-row">
+                  <label class="bom-mcard-qty-wrap">
+                    <span class="bom-mcard-lbl">Định lượng</span>
+                    <input
+                      type="number"
+                      min="0"
+                      [step]="isDiscreteUnit(line.unit) ? 1 : 0.1"
+                      class="bom-qty-input"
+                      [class.is-invalid]="isInvalidDiscreteQty(line)"
+                      [ngModel]="line.quantity"
+                      (ngModelChange)="onQuantityChanged(line, $event)"
+                    />
+                  </label>
+                  <span class="bom-unit-pill">{{ line.unit }}</span>
+                </div>
+
+                <div class="bom-mcard-foot">
+                  <span class="bom-mcard-unit-price">Đơn giá: {{ formatUnitPrice(line.averageCost) }}</span>
+                  <span class="bom-mcard-total">{{ formatVnd(getLineCost(line)) }}</span>
+                </div>
+              </div>
+            </ng-template>
+          </app-admin-mobile-card-list>
+
+          @if (activeSizeLines().length > 0) {
+            <div class="bom-mobile-summary">
+              <span class="bom-mobile-summary-lbl">Tổng tiền nguyên liệu (1 {{ selectedVariant()?.sizeName }})</span>
+              <span class="bom-mobile-summary-val">{{ formatVnd(activeSizeBomCost()) }}</span>
+            </div>
+          }
         }
       </div>
     } @else {
@@ -271,3 +338,31 @@
   (confirm)="saveAllChanges(true)"
   (cancel)="isLossConfirmOpen.set(false)"
 />
+
+<app-admin-modal
+  [isOpen]="showMobileFilter()"
+  title="Bộ lọc định mức vật tư"
+  mode="form"
+  [hideFooter]="true"
+  [mobileBottomSheet]="true"
+  (closed)="showMobileFilter.set(false)"
+>
+  <div class="bom-filter-sheet">
+    <div class="bom-filter-field">
+      <label>Danh mục món</label>
+      <app-admin-combo-box
+        [options]="categoryOptions()"
+        [value]="draftCategory()"
+        width="100%"
+        ariaLabel="Chọn danh mục món"
+        (valueChange)="draftCategory.set($event || 'ALL')"
+      />
+    </div>
+  </div>
+  <div modalFooter class="bom-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilter()"><span>Đặt lại</span></app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">
+      <span>Áp dụng</span>
+    </app-admin-button>
+  </div>
+</app-admin-modal>
