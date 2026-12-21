@@ -12,9 +12,6 @@
           (searched)="searchChange.emit($event)"
         />
       </div>
-
-      <app-admin-combo-box class="combo-branch" [options]="branchOptions()" [value]="selectedBranchId()"
-        (valueChange)="branchFilterChange.emit($event)" ariaLabel="Chọn chi nhánh" />
     }
 
     <app-admin-combo-box

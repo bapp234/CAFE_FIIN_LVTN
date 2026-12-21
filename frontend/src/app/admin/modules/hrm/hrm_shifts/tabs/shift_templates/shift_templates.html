@@ -162,6 +162,7 @@
   [title]="editingTemplateId() ? 'Chỉnh sửa mẫu ca làm việc' : 'Thêm mẫu ca làm việc mới'"
   subtitle="Cấu hình khung giờ bắt đầu, kết thúc và giờ công chuẩn của ca"
   width="28rem"
+  [showCloseButton]="false"
   (close)="isDrawerOpen.set(false)"
 >
   <form class="drawer-form" [formGroup]="templateForm" (ngSubmit)="saveTemplate()">

@@ -54,7 +54,6 @@
             <thead>
               <tr>
                 @if (!isStaffMode()) {
-                  <th>Mã NV</th>
                   <th>Họ và tên</th>
                   <th>Chi nhánh</th>
                 }
@@ -68,7 +67,6 @@
               @for (emp of filteredFixedOfficeEmployees(); track emp.employeeId) {
                 <tr>
                   @if (!isStaffMode()) {
-                    <td class="fixed-code-col"><span>{{ emp.employeeCode }}</span></td>
                     <td class="fixed-name-col">
                       <strong>{{ emp.fullName }}</strong>
                       <small>{{ emp.position }}</small>
@@ -200,7 +198,7 @@
 <!-- BẢNG LƯỚI LỊCH PHÂN CA TUẦN DÙNG ADMIN-GRID-TABLE TRÀN VIỀN -->
 <div class="employee-grid-container" [class.is-staff-view]="isStaffMode()">
   <app-admin-grid-table ariaLabel="Bảng lưới lịch phân ca tuần" [columns]="scheduleColumns()" [rows]="scheduleRows()"
-    rowKey="code" [showIndex]="!isStaffMode()" [frozenCount]="isStaffMode() ? 0 : 3" [loading]="isLoading()" [loadingMore]="isLoadingMore()" [hasMore]="!isStaffMode() && hasMoreEmployees()"
+    rowKey="code" [showIndex]="!isStaffMode()" [frozenCount]="isStaffMode() ? 0 : 2" [loading]="isLoading()" [loadingMore]="isLoadingMore()" [hasMore]="!isStaffMode() && hasMoreEmployees()"
     loadingMoreText="Đang tải thêm 50 nhân sự tiếp theo..." [selectedKeys]="isStaffMode() ? [] : selectedEmployeeCodes()" [sortBy]="sortBy()"
     [sortOrder]="sortOrder()" [clientSort]="true" [cellTemplates]="scheduleCellTemplates()"
     loadingText="Đang nạp dữ liệu phân ca tuần từ hệ thống..." emptyTitle="Không tìm thấy nhân sự nào trong lịch tuần"

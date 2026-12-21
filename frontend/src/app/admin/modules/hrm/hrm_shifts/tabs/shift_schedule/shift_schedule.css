@@ -34,16 +34,15 @@
   .sub-header-stripe {
     padding-left: 1.25rem;
     padding-right: 1.25rem;
-    flex-wrap: nowrap;
   }
 }
 
 .stripe-left {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
   gap: 0.375rem;
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -59,9 +58,10 @@
 .stripe-right {
   display: flex;
   align-items: center;
-  flex-wrap: nowrap;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   gap: 0.375rem;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
   margin-left: auto;
 }
 
@@ -73,31 +73,14 @@
   flex-shrink: 0;
 }
 
-@media (max-width: 1140px) {
-  .stripe-right {
-    width: 100%;
-    justify-content: flex-end;
-  }
-
-  .stripe-right .selection-pill-group {
-    margin-right: auto;
-  }
-}
-
-.combo-branch {
-  --combo-width: 7.75rem;
-  width: 7.75rem;
-  flex-shrink: 0;
-}
-
 .sub-search-wrap {
-  width: 8rem;
+  width: 10.5rem;
   flex-shrink: 0;
 }
 
 .combo-month {
-  --combo-width: 8.25rem;
-  width: 8.25rem;
+  --combo-width: 8.75rem;
+  width: 8.75rem;
   flex-shrink: 0;
 }
 

@@ -20,6 +20,7 @@ export class AdminDrawer {
   readonly title = input.required<string>();
   readonly subtitle = input<string>('');
   readonly width = input<string>('28rem');
+  readonly showCloseButton = input<boolean>(true);
 
   readonly close = output<void>();
 

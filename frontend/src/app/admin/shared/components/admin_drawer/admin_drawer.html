@@ -16,14 +16,16 @@
           <p class="drawer-subtitle">{{ subtitle() }}</p>
         }
       </div>
-      <button
-        type="button"
-        class="btn-close"
-        (click)="close.emit()"
-        aria-label="Đóng ngăn kéo"
-      >
-        <svg lucideX class="close-icon" aria-hidden="true"></svg>
-      </button>
+      @if (showCloseButton()) {
+        <button
+          type="button"
+          class="btn-close"
+          (click)="close.emit()"
+          aria-label="Đóng ngăn kéo"
+        >
+          <svg lucideX class="close-icon" aria-hidden="true"></svg>
+        </button>
+      }
     </header>
 
     <!-- Body -->

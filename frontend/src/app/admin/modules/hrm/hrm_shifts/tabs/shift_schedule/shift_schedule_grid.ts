@@ -90,7 +90,6 @@ export function buildScheduleColumns(
   }
 
   return [
-    { key: 'code', label: 'Mã NV', type: 'code', width: '6.5rem', align: 'center', sortable: true, mono: true },
     {
       key: 'fullName',
       label: 'Họ và tên',
@@ -100,7 +99,7 @@ export function buildScheduleColumns(
       sortable: true,
       subKey: 'position',
     },
-    { key: 'branchName', label: 'Chi nhánh', type: 'pill', minWidth: '8.5rem', sortable: true },
+    { key: 'branchName', label: 'Chi nhánh', type: 'pill', minWidth: '9rem', sortable: true, filterable: true },
     { key: 'weekSummary', label: 'Tổng tuần', type: 'pill', width: '7.5rem', align: 'center', sortable: true },
     ...dayCols,
   ];
