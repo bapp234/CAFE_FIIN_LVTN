@@ -87,6 +87,10 @@
   transform: translateY(1px);
 }
 
+.folder-tab-btn.is-mobile-only {
+  display: none;
+}
+
 .folder-body-outlet {
   flex: 1;
   min-height: 0;
@@ -130,6 +134,10 @@
     flex-shrink: 0;
     min-height: 44px;
     padding: 0.5rem 0.75rem;
+  }
+
+  .folder-tab-btn.is-mobile-only {
+    display: inline-flex;
   }
 
   .folder-body-outlet {

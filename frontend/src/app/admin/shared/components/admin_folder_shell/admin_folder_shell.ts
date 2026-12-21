@@ -12,6 +12,8 @@ export interface AdminFolderTab {
   permission?: string;
   /** Danh sách mã quyền (chỉ cần có ít nhất 1). */
   anyPermissions?: readonly string[];
+  /** Chỉ hiển thị tab trên thiết bị di động (<= 768px), ẩn trên desktop. */
+  mobileOnly?: boolean;
 }
 
 /**

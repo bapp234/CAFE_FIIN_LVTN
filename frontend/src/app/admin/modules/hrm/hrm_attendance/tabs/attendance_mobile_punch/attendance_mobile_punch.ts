@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import {
   LucideCheck,
-  LucideClock,
   LucideLogIn,
   LucideLogOut,
   LucideMapPin,
@@ -20,12 +19,6 @@ import {
   LucideUnplug,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
-import {
-  AdminGridTableComponent,
-  GridColumn,
-  GridRow,
-} from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -51,7 +44,6 @@ interface GpsReading {
   imports: [
     CommonModule,
     LucideCheck,
-    LucideClock,
     LucideLogIn,
     LucideLogOut,
     LucideMapPin,
@@ -59,8 +51,6 @@ interface GpsReading {
     LucideShieldCheck,
     LucideSmartphone,
     LucideUnplug,
-    AdminButtonComponent,
-    AdminGridTableComponent,
     AdminMobileCardListComponent,
     AdminModal,
   ],
@@ -117,47 +107,6 @@ export class AttendanceMobilePunch implements OnInit {
     const s = this.summary();
     return !!s && !!s.checkInTime && !!s.checkOutTime;
   });
-
-  readonly historyGridRows = computed<GridRow[]>(() =>
-    this.history().map((item) => ({
-      attendanceId: item.attendanceId,
-      workDate: item.workDate,
-      shiftDisplay: item.shiftCode ? `${item.shiftCode} · ${item.shiftName}` : item.shiftName,
-      checkInTime: item.checkInTime,
-      checkOutTime: item.checkOutTime,
-      workHours: item.workHours,
-      attendanceStatus: item.attendanceStatus,
-      gpsSummary:
-        item.checkInDistanceMeters != null
-          ? `${item.checkInDistanceMeters}m${item.checkOutDistanceMeters != null ? ' / ' + item.checkOutDistanceMeters + 'm' : ''}`
-          : '--',
-      branchName: item.branchName || '--',
-    }))
-  );
-
-  readonly historyColumns: GridColumn[] = [
-    { key: 'workDate', label: 'Ngày', type: 'date', width: '115px', align: 'center' },
-    { key: 'shiftDisplay', label: 'Ca làm việc', minWidth: '170px', bold: true },
-    { key: 'checkInTime', label: 'Giờ vào', type: 'datetime', width: '145px', align: 'center' },
-    { key: 'checkOutTime', label: 'Giờ ra', type: 'datetime', width: '145px', align: 'center' },
-    { key: 'workHours', label: 'Giờ công', type: 'number', width: '95px', align: 'right', bold: true },
-    {
-      key: 'attendanceStatus',
-      label: 'Trạng thái',
-      type: 'badge',
-      width: '130px',
-      align: 'center',
-      badgeMap: {
-        on_time: { label: 'Đúng giờ', variant: 'success' },
-        late: { label: 'Đi muộn', variant: 'warning' },
-        early_leave: { label: 'Về sớm', variant: 'warning' },
-        missing_punch: { label: 'Quên chấm', variant: 'danger' },
-        absent: { label: 'Vắng mặt', variant: 'danger' },
-      },
-    },
-    { key: 'gpsSummary', label: 'Khoảng cách GPS', width: '135px', align: 'center', mono: true },
-    { key: 'branchName', label: 'Chi nhánh', minWidth: '150px' },
-  ];
 
   ngOnInit(): void {
     void this.refreshState();

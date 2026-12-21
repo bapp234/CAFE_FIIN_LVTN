@@ -3,13 +3,14 @@
     <div class="tabs-container">
       @for (tab of visibleTabs(); track tab.route ?? tab.id ?? tab.label) {
         @if (tab.route) {
-          <a [routerLink]="tab.route" routerLinkActive="active" class="folder-tab-btn">
+          <a [routerLink]="tab.route" routerLinkActive="active" class="folder-tab-btn" [class.is-mobile-only]="tab.mobileOnly">
             <span class="tab-label">{{ tab.label }}</span>
           </a>
         } @else {
           <button
             type="button"
             class="folder-tab-btn"
+            [class.is-mobile-only]="tab.mobileOnly"
             [class.active]="activeTabId() === tab.id"
             (click)="tabSelect.emit(tab.id ?? '')"
           >
