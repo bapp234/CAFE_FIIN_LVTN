@@ -521,7 +521,54 @@ public sealed partial class PosController(
             ip,
             expiresAt);
 
+        NormalizePairingTimestamps(created);
         return Ok(ApiResponse<PosPairingRequestDto>.Ok(created, "Đã gửi yêu cầu ghép nối. Vui lòng chờ Quản trị viên phê duyệt trên Web Admin."));
+    }
+
+    private static void NormalizePairingTimestamps(PosPairingRequestDto item)
+    {
+        var nowServer = DateTime.Now;
+        item.ExpiresInSeconds = Math.Max(0, (int)Math.Round((item.ExpiresAt - nowServer).TotalSeconds));
+        if (item.ExpiresAt.Kind == DateTimeKind.Unspecified)
+            item.ExpiresAt = DateTime.SpecifyKind(item.ExpiresAt, DateTimeKind.Local).ToUniversalTime();
+        else if (item.ExpiresAt.Kind == DateTimeKind.Local)
+            item.ExpiresAt = item.ExpiresAt.ToUniversalTime();
+
+        if (item.CreatedAt.Kind == DateTimeKind.Unspecified)
+            item.CreatedAt = DateTime.SpecifyKind(item.CreatedAt, DateTimeKind.Local).ToUniversalTime();
+        else if (item.CreatedAt.Kind == DateTimeKind.Local)
+            item.CreatedAt = item.CreatedAt.ToUniversalTime();
+    }
+
+    [HttpPost("verify-admin")]
+    [AllowAnonymous]
+    public async Task<IActionResult> VerifyPosAdmin([FromBody] PosVerifyAdminRequest request)
+    {
+        var identifier = request?.Identifier?.Trim();
+        var password = request?.Password;
+        if (string.IsNullOrWhiteSpace(identifier) || string.IsNullOrWhiteSpace(password))
+            return BadRequest(ApiResponse.Fail("Vui lòng nhập đầy đủ tài khoản và mật khẩu quản trị."));
+
+        var user = await authRepo.GetUserForLoginAsync(identifier);
+        if (user is null || !user.IsActive || !passwordHasher.VerifyPassword(password, user.PasswordHash))
+            return Unauthorized(ApiResponse.Fail("Tài khoản hoặc mật khẩu quản trị không đúng."));
+
+        var hasPrivilege = user.Roles.Any(r =>
+                string.Equals(r, "Admin", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(r, "StoreManager", StringComparison.OrdinalIgnoreCase)
+                || string.Equals(r, "HRManager", StringComparison.OrdinalIgnoreCase))
+            || user.Permissions.Any(p => string.Equals(p, "POS_OVERRIDE", StringComparison.OrdinalIgnoreCase))
+            || user.HierarchyLevel >= 3;
+
+        if (!hasPrivilege)
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Tài khoản này không có quyền quản trị hệ thống POS."));
+
+        return Ok(ApiResponse<PosVerifyAdminResponse>.Ok(new PosVerifyAdminResponse
+        {
+            Verified = true,
+            FullName = string.IsNullOrWhiteSpace(user.FullName) ? user.Username : user.FullName,
+            RoleName = user.Roles.FirstOrDefault() ?? "Quản trị"
+        }, "Xác thực quyền quản trị POS thành công."));
     }
 
     [HttpGet("pairing/poll")]
@@ -554,6 +601,8 @@ public sealed partial class PosController(
             return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Bạn không có quyền xem yêu cầu ghép nối POS."));
 
         var list = await repo.GetPendingPairingRequestsAsync();
+        foreach (var item in list)
+            NormalizePairingTimestamps(item);
         return Ok(ApiResponse<List<PosPairingRequestDto>>.Ok(list));
     }
 

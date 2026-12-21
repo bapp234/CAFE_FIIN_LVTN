@@ -2,7 +2,9 @@ namespace FiinCoffee.Pos.Models;
 
 public sealed class DesktopSettings
 {
-    public string BackendUrl { get; set; } = "http://localhost:5107";
+    public const string DefaultCloudBackendUrl = "https://fiin-gnfahebwetave4bg.eastasia-01.azurewebsites.net";
+
+    public string BackendUrl { get; set; } = DefaultCloudBackendUrl;
     public string GitHubOwner { get; set; } = "bapp234";
     public string GitHubRepo { get; set; } = "CAFE_FIIN_LVTN";
     public string ReleaseTagPrefix { get; set; } = "pos-v";

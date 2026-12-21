@@ -227,6 +227,13 @@ export interface PosPairingRequestApiDto {
   status: string;
   expiresAt: string;
   createdAt: string;
+  expiresInSeconds?: number;
+}
+
+export interface PosVerifyAdminApiResponse {
+  verified: boolean;
+  fullName: string;
+  roleName: string;
 }
 
 export interface PosPairingClaimResultApiDto {
@@ -458,6 +465,14 @@ export class PosApiService {
     return this.http.post<PosApiResponse<unknown>>(
       `${this.baseUrl}/auth/logout`,
       {},
+      { withCredentials: true, headers: this.buildDeviceHeaders() },
+    );
+  }
+
+  verifyPosAdmin(identifier: string, password: string): Observable<PosApiResponse<PosVerifyAdminApiResponse>> {
+    return this.http.post<PosApiResponse<PosVerifyAdminApiResponse>>(
+      `${this.baseUrl}/verify-admin`,
+      { identifier: identifier.trim(), password },
       { withCredentials: true, headers: this.buildDeviceHeaders() },
     );
   }

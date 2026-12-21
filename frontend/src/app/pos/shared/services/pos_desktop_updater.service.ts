@@ -55,8 +55,10 @@ export class PosDesktopUpdaterService {
 
   readonly isDesktop = signal<boolean>(Boolean(getDesktopRuntime()?.isDesktop || getWebViewBridge()));
   readonly currentVersion = signal<string>(getDesktopRuntime()?.version || 'Web Dev');
-  readonly backendUrl = signal<string>(getDesktopRuntime()?.backendUrl || 'http://localhost:5107');
-  readonly repo = signal<string>(getDesktopRuntime()?.repo || 'bapp234/CAFE_FIIN_LVTN');
+  readonly backendUrl = signal<string>(
+    getDesktopRuntime()?.backendUrl || 'https://fiin-gnfahebwetave4bg.eastasia-01.azurewebsites.net',
+  );
+  readonly repo = signal<string>(getDesktopRuntime()?.repo || '');
 
   readonly showModal = signal<boolean>(false);
   readonly status = signal<PosUpdateStatus>('idle');
@@ -112,14 +114,14 @@ export class PosDesktopUpdaterService {
     if (!this.isDesktop()) {
       this.status.set('idle');
       this.statusMessage.set(
-        'Bạn đang mở POS trên trình duyệt Web. Để dùng tính năng bấm 1 chạm cập nhật từ GitHub Releases, hãy chạy bản ứng dụng FiinCoffee.Pos.exe.',
+        'Bạn đang mở POS trên trình duyệt Web. Để dùng tính năng cập nhật tự động, hãy chạy ứng dụng FiinCoffee.Pos.exe.',
       );
       return;
     }
 
     this.status.set('checking');
     this.progressPercent.set(0);
-    this.statusMessage.set('Đang kiểm tra bản phát hành mới nhất trên GitHub...');
+    this.statusMessage.set('Đang kiểm tra bản phát hành mới nhất...');
     this.postToHost({ action: 'checkUpdate' });
   }
 
@@ -127,25 +129,58 @@ export class PosDesktopUpdaterService {
     if (!this.isDesktop() || this.isBusy()) return;
     this.status.set('downloading');
     this.progressPercent.set(0);
-    this.statusMessage.set('Đang tải gói cập nhật từ GitHub Releases...');
+    this.statusMessage.set('Đang tải gói cập nhật phần mềm POS...');
     this.postToHost({ action: 'downloadUpdate' });
   }
 
-  saveBackendUrl(rawUrl: string): void {
+  validateBackendUrlSecurity(rawUrl: string): string | null {
     const trimmed = rawUrl.trim().replace(/\/+$/, '');
-    if (!trimmed.startsWith('http://') && !trimmed.startsWith('https://')) {
-      this.backendSavedNotice.set('URL máy chủ phải bắt đầu bằng http:// hoặc https://');
-      return;
+    let parsed: URL;
+    try {
+      parsed = new URL(trimmed);
+    } catch {
+      return 'Địa chỉ máy chủ không hợp lệ. Ví dụ: https://domain.com hoặc http://192.168.1.10:5107';
+    }
+
+    if (parsed.protocol === 'https:') {
+      return null;
+    }
+    if (parsed.protocol !== 'http:') {
+      return 'Chỉ chấp nhận giao thức https:// (hoặc http:// trong mạng nội bộ LAN/localhost).';
+    }
+
+    const host = parsed.hostname.toLowerCase();
+    const isLocalOrPrivateLan =
+      host === 'localhost' ||
+      host === '127.0.0.1' ||
+      host === '::1' ||
+      /^10\.\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^192\.168\.\d{1,3}\.\d{1,3}$/.test(host) ||
+      /^172\.(1[6-9]|2\d|3[0-1])\.\d{1,3}\.\d{1,3}$/.test(host);
+
+    if (!isLocalOrPrivateLan) {
+      return 'Máy chủ ngoài mạng nội bộ bắt buộc sử dụng kết nối mã hóa HTTPS (https://).';
+    }
+    return null;
+  }
+
+  saveBackendUrl(rawUrl: string): boolean {
+    const trimmed = rawUrl.trim().replace(/\/+$/, '');
+    const validationErr = this.validateBackendUrlSecurity(trimmed);
+    if (validationErr) {
+      this.backendSavedNotice.set(validationErr);
+      return false;
     }
 
     this.backendUrl.set(trimmed);
     if (!this.isDesktop()) {
       this.backendSavedNotice.set('Chỉ áp dụng đổi máy chủ trực tiếp trên app POS Desktop (.exe).');
-      return;
+      return false;
     }
 
     this.backendSavedNotice.set('Đang lưu cấu hình máy chủ...');
     this.postToHost({ action: 'saveBackendUrl', backendUrl: trimmed });
+    return true;
   }
 
   /**

@@ -22,6 +22,16 @@
   max-width: 100%;
 }
 
+.branch-filter-wrap app-admin-combo-box,
+.pairing-target-wrap app-admin-combo-box,
+.quick-connect-select app-admin-combo-box {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  --combo-width: 100%;
+}
+
 .spin-icon {
   animation: pos-spin 0.9s linear infinite;
 }
@@ -126,10 +136,14 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 0.45rem;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .pairing-target-wrap {
-  width: 17rem;
+  flex: 0 1 20rem;
+  width: 20rem;
+  min-width: 14rem;
   max-width: 100%;
 }
 

@@ -283,6 +283,20 @@ public sealed class PosPairingRequestDto
     public string Status { get; set; } = "Pending";
     public DateTime ExpiresAt { get; set; }
     public DateTime CreatedAt { get; set; }
+    public int ExpiresInSeconds { get; set; }
+}
+
+public sealed class PosVerifyAdminRequest
+{
+    public string Identifier { get; set; } = string.Empty;
+    public string Password { get; set; } = string.Empty;
+}
+
+public sealed class PosVerifyAdminResponse
+{
+    public bool Verified { get; set; }
+    public string FullName { get; set; } = string.Empty;
+    public string RoleName { get; set; } = string.Empty;
 }
 
 public sealed class PosCreatePairingRequestDto

@@ -8,10 +8,10 @@
       (click)="$event.stopPropagation()">
       <header class="upd-head">
         <div>
-          <h2 id="posUpdateModalTitle" class="upd-title">Cập nhật &amp; Kết nối POS Desktop</h2>
+          <h2 id="posUpdateModalTitle" class="upd-title">Hệ thống &amp; Cập nhật POS Desktop</h2>
           <p class="upd-sub">
             Phiên bản hiện tại: <strong>v{{ updater.currentVersion() }}</strong>
-            · Nguồn: <span>{{ updater.repo() }}</span>
+            · Bảo vệ bằng quyền Quản trị
           </p>
         </div>
         <button
@@ -25,10 +25,10 @@
       </header>
 
       <div class="upd-body">
-        <!-- Khối 1: Kiểm tra & Tải cập nhật từ GitHub Releases -->
+        <!-- Khối 1: Cập nhật phần mềm POS -->
         <div class="upd-card">
           <div class="upd-card-head">
-            <span class="upd-card-label">Cập nhật tự động qua GitHub Releases</span>
+            <span class="upd-card-label">Cập nhật phần mềm POS</span>
             <span
               class="upd-pill"
               [class.pill-ok]="updater.status() === 'up_to_date'"
@@ -53,7 +53,7 @@
           @if (updater.status() === 'available') {
             <div class="upd-release-box">
               <div class="upd-release-meta">
-                <strong>{{ updater.releaseTag() || ('pos-v' + updater.latestVersion()) }}</strong>
+                <strong>Phiên bản v{{ updater.latestVersion() }}</strong>
                 @if (updater.downloadSizeBytes() > 0) {
                   <span>{{ updater.formatBytes(updater.downloadSizeBytes()) }}</span>
                 }
@@ -79,40 +79,173 @@
               Kiểm tra bản mới
             </button>
 
-            @if (updater.status() === 'available') {
+            @if (updater.status() === 'available' && isAdminUnlocked()) {
               <button
                 type="button"
                 class="upd-btn upd-btn-primary"
                 [disabled]="updater.isBusy()"
-                (click)="updater.downloadAndInstallUpdate()">
+                (click)="triggerProtectedUpdate()">
                 Cập nhật ngay &amp; Khởi động lại
               </button>
             }
           </div>
+
+          @if (updater.status() === 'available' && !isAdminUnlocked()) {
+            <p class="upd-lock-note">
+              Cần mở khóa quyền Quản trị bên dưới để cài đặt bản cập nhật và khởi động lại POS.
+            </p>
+          }
         </div>
 
-        <!-- Khối 2: Cấu hình URL Backend API không cần build lại -->
+        <!-- Khối 2: Kết nối máy chủ (ẩn URL nhạy cảm, chỉ mở khi Admin/Quản lý xác thực) -->
         <div class="upd-card">
           <div class="upd-card-head">
-            <span class="upd-card-label">Địa chỉ máy chủ Backend API</span>
+            <span class="upd-card-label">Kết nối máy chủ hệ thống</span>
+            <span
+              class="upd-pill"
+              [class.pill-ok]="connectionProfile().tone === 'secure'"
+              [class.pill-lan]="connectionProfile().tone === 'lan'">
+              {{ connectionProfile().label }}
+            </span>
           </div>
-          <p class="upd-hint">
-            Đổi sang IP LAN hoặc tên miền máy chủ bất kỳ lúc nào mà không cần đóng gói lại app POS.
-          </p>
-          <div class="upd-url-row">
-            <input
-              type="url"
-              class="upd-input"
-              placeholder="http://localhost:5107"
-              [ngModel]="backendUrlDraft()"
-              (ngModelChange)="backendUrlDraft.set($event)" />
-            <button
-              type="button"
-              class="upd-btn upd-btn-secondary"
-              (click)="updater.saveBackendUrl(backendUrlDraft())">
-              Lưu URL
-            </button>
-          </div>
+
+          @if (!isAdminUnlocked()) {
+            <p class="upd-hint">
+              Địa chỉ máy chủ API được ẩn và khóa để bảo vệ hệ thống quầy. Đăng nhập tài khoản Quản trị hoặc Quản lý để thay đổi kết nối hoặc cài bản cập nhật.
+            </p>
+
+            <form class="upd-auth-form" (ngSubmit)="unlockAdminSettings()">
+              <div class="upd-auth-grid">
+                <div class="upd-field">
+                  <label class="upd-label" for="posAdminIdentifier">Tài khoản quản trị</label>
+                  <input
+                    id="posAdminIdentifier"
+                    name="posAdminIdentifier"
+                    type="text"
+                    class="upd-input"
+                    autocomplete="username"
+                    placeholder="Tên đăng nhập hoặc email"
+                    [ngModel]="adminIdentifier()"
+                    (ngModelChange)="adminIdentifier.set($event)" />
+                </div>
+                <div class="upd-field">
+                  <label class="upd-label" for="posAdminPassword">Mật khẩu</label>
+                  <input
+                    id="posAdminPassword"
+                    name="posAdminPassword"
+                    type="password"
+                    class="upd-input"
+                    autocomplete="current-password"
+                    placeholder="••••••••"
+                    [ngModel]="adminPassword()"
+                    (ngModelChange)="adminPassword.set($event)" />
+                </div>
+              </div>
+
+              @if (verifyError()) {
+                <p class="upd-error-box">{{ verifyError() }}</p>
+              }
+
+              <div class="upd-actions">
+                <button
+                  type="submit"
+                  class="upd-btn upd-btn-danger"
+                  [disabled]="isVerifyingAdmin()">
+                  {{ isVerifyingAdmin() ? 'Đang xác thực...' : 'Mở khóa quản trị' }}
+                </button>
+
+                @if (backendUnreachable() && !offlineRecoveryOpen()) {
+                  <button
+                    type="button"
+                    class="upd-btn upd-btn-secondary"
+                    (click)="openOfflineRecovery()">
+                    Khôi phục kết nối (Offline)
+                  </button>
+                }
+              </div>
+            </form>
+
+            @if (offlineRecoveryOpen()) {
+              <div class="upd-recovery-box">
+                <div class="upd-recovery-title">Khôi phục khi máy chủ không phản hồi</div>
+                <p class="upd-hint">
+                  Địa chỉ cũ vẫn được giữ bí mật. Bấm khôi phục máy chủ Cloud mặc định hoặc nhập địa chỉ máy chủ mới (chỉ cho phép HTTPS hoặc IP mạng nội bộ LAN).
+                </p>
+                <div class="upd-url-row">
+                  <input
+                    id="posRecoveryUrl"
+                    name="posRecoveryUrl"
+                    type="url"
+                    class="upd-input"
+                    placeholder="https://... hoặc http://192.168.x.x:5107"
+                    [ngModel]="backendUrlDraft()"
+                    (ngModelChange)="backendUrlDraft.set($event)" />
+                  <button
+                    type="button"
+                    class="upd-btn upd-btn-primary"
+                    (click)="saveProtectedBackendUrl()">
+                    Lưu mới
+                  </button>
+                </div>
+                <div class="upd-actions">
+                  <button
+                    type="button"
+                    class="upd-btn upd-btn-secondary"
+                    (click)="restoreDefaultCloudServer()">
+                    Khôi phục Cloud mặc định
+                  </button>
+                </div>
+                @if (urlError()) {
+                  <p class="upd-error-box">{{ urlError() }}</p>
+                }
+              </div>
+            }
+          } @else {
+            <div class="upd-unlocked-bar">
+              <span>Đã mở khóa bởi <strong>{{ unlockedByName() }}</strong> ({{ unlockedByRole() }})</span>
+              <button type="button" class="upd-link-btn" (click)="lockAdminSettings()">Khóa lại</button>
+            </div>
+
+            <div class="upd-field">
+              <div class="upd-label-row">
+                <label class="upd-label" for="posProtectedBackendUrl">Địa chỉ máy chủ Backend API</label>
+                <button
+                  type="button"
+                  class="upd-link-btn"
+                  (click)="showRawUrl.set(!showRawUrl())">
+                  {{ showRawUrl() ? 'Ẩn địa chỉ' : 'Hiện địa chỉ' }}
+                </button>
+              </div>
+              <div class="upd-url-row">
+                <input
+                  id="posProtectedBackendUrl"
+                  name="posProtectedBackendUrl"
+                  [type]="showRawUrl() ? 'url' : 'password'"
+                  class="upd-input"
+                  autocomplete="off"
+                  placeholder="https://... hoặc http://192.168.x.x:5107"
+                  [ngModel]="backendUrlDraft()"
+                  (ngModelChange)="backendUrlDraft.set($event)" />
+                <button
+                  type="button"
+                  class="upd-btn upd-btn-primary"
+                  (click)="saveProtectedBackendUrl()">
+                  Lưu URL
+                </button>
+              </div>
+            </div>
+
+            <div class="upd-preset-row">
+              <span class="upd-preset-label">Chọn nhanh:</span>
+              <button type="button" class="upd-chip-btn" (click)="applyCloudPreset()">Cloud mặc định</button>
+              <button type="button" class="upd-chip-btn" (click)="applyLocalPreset()">Local (5107)</button>
+            </div>
+
+            @if (urlError()) {
+              <p class="upd-error-box">{{ urlError() }}</p>
+            }
+          }
+
           @if (updater.backendSavedNotice()) {
             <div class="upd-saved-row">
               <span>{{ updater.backendSavedNotice() }}</span>

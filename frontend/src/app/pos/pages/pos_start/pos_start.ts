@@ -155,8 +155,7 @@ export class PosStartComponent {
           return;
         }
         this.pairingCode.set(req.pairingCode);
-        const parsedExp = Date.parse(req.expiresAt);
-        this.pairingExpiresAt.set(Number.isFinite(parsedExp) ? parsedExp : Date.now() + 10 * 60 * 1000);
+        this.pairingExpiresAt.set(this.resolvePairingExpiryMs(req.expiresAt, req.expiresInSeconds));
         this.pairingStatus.set('waiting');
         this.updatePairingCountdown();
         this.startPairingWatchers(req.pairingCode);
@@ -166,6 +165,27 @@ export class PosStartComponent {
         this.errorMessage.set(err?.error?.message || 'Không thể tạo mã ghép nối. Kiểm tra Backend API.');
       },
     });
+  }
+
+  private resolvePairingExpiryMs(expiresAt?: string | null, expiresInSeconds?: number | null): number {
+    const now = Date.now();
+    if (typeof expiresInSeconds === 'number' && Number.isFinite(expiresInSeconds) && expiresInSeconds > 0) {
+      return now + Math.round(expiresInSeconds) * 1000;
+    }
+    if (expiresAt) {
+      const hasZone = /[zZ]|[+-]\d{2}:\d{2}$/.test(expiresAt);
+      const parsed = Date.parse(expiresAt);
+      if (Number.isFinite(parsed) && parsed > now + 5000) {
+        return parsed;
+      }
+      if (!hasZone) {
+        const parsedUtc = Date.parse(`${expiresAt}Z`);
+        if (Number.isFinite(parsedUtc) && parsedUtc > now + 5000) {
+          return parsedUtc;
+        }
+      }
+    }
+    return now + 10 * 60 * 1000;
   }
 
   private startPairingWatchers(code: string): void {
@@ -241,6 +261,7 @@ export class PosStartComponent {
           this.pos.boundTerminal.set(terminal);
           this.pos.terminalLabel.set(`${terminal.terminalCode} · ${terminal.branchName}`);
           this.pos.isOnline.set(true);
+          this.errorMessage.set(null);
           this.pos.notify(`Đã ghép nối thành công ${terminal.terminalCode} (${terminal.branchName}).`, 'success');
           this.step.set('pin');
         } else if (claim.status === 'Rejected') {
@@ -286,6 +307,7 @@ export class PosStartComponent {
         this.pos.terminalLabel.set(`${terminal.terminalCode} · ${terminal.branchName}`);
         this.pos.isOnline.set(true);
         this.activationCode.set('');
+        this.errorMessage.set(null);
         this.pos.notify(`Đã kích hoạt ${terminal.terminalCode} (${terminal.branchName}).`, 'success');
         this.step.set('pin');
       },

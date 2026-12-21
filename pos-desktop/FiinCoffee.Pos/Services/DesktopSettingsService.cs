@@ -43,7 +43,7 @@ public sealed class DesktopSettingsService
                 {
                     if (!PosVersionValidator.TryNormalizeHttpUrl(parsed.BackendUrl, out var normalizedUrl))
                     {
-                        normalizedUrl = "http://localhost:5107";
+                        normalizedUrl = DesktopSettings.DefaultCloudBackendUrl;
                     }
                     parsed.BackendUrl = normalizedUrl;
                     Current = parsed;
