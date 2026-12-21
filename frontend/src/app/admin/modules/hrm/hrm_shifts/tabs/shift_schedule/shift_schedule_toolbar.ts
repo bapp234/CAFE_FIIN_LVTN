@@ -57,6 +57,21 @@ export class ShiftScheduleToolbarComponent {
   readonly draftBranchId = signal('all');
   readonly activeMobileBranchFilterCount = computed(() => this.selectedBranchId() === 'all' ? 0 : 1);
 
+  /** Danh sách Tháng/Năm tiếng Việt chuẩn hệ thống (3 năm quanh năm đang chọn) thay cho input[type="month"] tiếng Anh. */
+  readonly monthYearOptions = computed<ComboOption[]>(() => {
+    const raw = this.selectedMonthYear();
+    const parsedYear = Number(raw?.split('-')[0]);
+    const centerYear = Number.isFinite(parsedYear) && parsedYear >= 2020 ? parsedYear : new Date().getFullYear();
+    const options: ComboOption[] = [];
+    for (let y = centerYear - 1; y <= centerYear + 1; y++) {
+      for (let m = 1; m <= 12; m++) {
+        const mm = String(m).padStart(2, '0');
+        options.push({ value: `${y}-${mm}`, label: `Tháng ${mm}/${y}` });
+      }
+    }
+    return options;
+  });
+
   openMobileFilter(): void {
     this.draftBranchId.set(this.selectedBranchId());
     this.isMobileFilterOpen.set(true);

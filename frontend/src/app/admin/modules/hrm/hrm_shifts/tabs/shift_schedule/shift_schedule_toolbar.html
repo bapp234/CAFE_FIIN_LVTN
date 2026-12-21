@@ -17,17 +17,16 @@
         (valueChange)="branchFilterChange.emit($event)" ariaLabel="Chọn chi nhánh" />
     }
 
-    <input
-      type="month"
-      class="month-picker-compact"
+    <app-admin-combo-box
+      class="combo-month"
+      [options]="monthYearOptions()"
       [value]="selectedMonthYear()"
-      (change)="monthYearInput.emit($any($event.target).value)"
-      title="Chọn tháng / năm"
-      aria-label="Chọn tháng và năm"
+      (valueChange)="monthYearInput.emit($event)"
+      ariaLabel="Chọn tháng và năm"
     />
 
     <div class="week-stepper">
-      <button type="button" class="btn-week-nav" (click)="previousWeek.emit()" title="Lùi về tuần trước"
+      <button type="button" class="btn-week-nav btn-week-prev" (click)="previousWeek.emit()" title="Lùi về tuần trước"
         aria-label="Tuần trước">
         <svg lucideChevronLeft class="w-4 h-4" aria-hidden="true"></svg>
       </button>
@@ -35,7 +34,7 @@
       <app-admin-combo-box class="combo-week" [options]="weekOptions()" [value]="weekStart()"
         (valueChange)="weekSelectChange.emit($event)" ariaLabel="Chọn tuần làm việc" />
 
-      <button type="button" class="btn-week-nav" (click)="nextWeek.emit()" title="Tiến sang tuần sau"
+      <button type="button" class="btn-week-nav btn-week-next" (click)="nextWeek.emit()" title="Tiến sang tuần sau"
         aria-label="Tuần sau">
         <svg lucideChevronRight class="w-4 h-4" aria-hidden="true"></svg>
       </button>
@@ -50,7 +49,7 @@
       (click)="refresh.emit()"
     >
       <svg lucideRotateCcw class="w-4 h-4" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
-      <span class="mobile-refresh-label">Làm mới</span>
+      <span class="refresh-label">Làm mới</span>
     </button>
 
     @if (!isStaffMode()) {
@@ -65,12 +64,8 @@
     }
   </div>
 
-  <div class="stripe-right">
-    @if (isStaffMode()) {
-      <span class="staff-mode-hint">
-        Lịch cá nhân · Bấm ngày chưa khóa để đăng ký ca (chờ duyệt)
-      </span>
-    } @else {
+  @if (!isStaffMode()) {
+    <div class="stripe-right">
       <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA CA TUẦN (CHỈ HIỆN VỚI CẤP QUẢN LÝ >= 3) -->
       @if (canLockOrUnlockWeek()) {
         @if (isWeekLocked()) {
@@ -114,8 +109,8 @@
         <svg lucideUpload aria-hidden="true"></svg>
         <span>{{ isImporting() ? 'Đang đọc...' : 'Nhập Excel' }}</span>
       </app-admin-button>
-    }
-  </div>
+    </div>
+  }
 </div>
 
 <app-admin-modal
