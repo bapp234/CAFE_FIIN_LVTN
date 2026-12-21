@@ -234,12 +234,23 @@ export const HRM_ROUTES: Routes = [
         canActivate: [
           firstAllowedTabGuard([
             { path: 'tong-hop-thang', permission: 'HRM_ATT_MONTHLY' },
+            { path: 'cham-cong-di-dong', permission: 'HRM_ATT_PERSONAL' },
             { path: 'cong-ca-nhan', permission: 'HRM_ATT_PERSONAL' },
             { path: 'phep-nam', permission: 'HRM_ATT_LEAVE' },
             { path: 'thiet-lap', permission: 'HRM_ATT_SETTINGS' },
           ]),
         ],
         children: [],
+      },
+      {
+        path: 'cham-cong-di-dong',
+        canActivate: [adminPermissionGuard],
+        data: { permission: 'HRM_ATT_PERSONAL' },
+        loadComponent: () =>
+          import('./hrm_attendance/tabs/attendance_mobile_punch/attendance_mobile_punch').then(
+            (m) => m.AttendanceMobilePunch
+          ),
+        title: 'Chấm công & Lịch sử · Quản trị Nhân sự · Cà Phê Fiin',
       },
       {
         path: 'tong-hop-thang',

@@ -257,4 +257,129 @@ export class HrmAttendanceOpsApi {
     if (branchId && branchId !== 'all') return normalizeBranchId(branchId);
     return null;
   }
+
+  getMobileAttendanceState(): Observable<MobileAttendanceState> {
+    return this.http
+      .get<ApiResponse<MobileAttendanceState>>(`${this.baseUrl}/mobile-state`, { withCredentials: true })
+      .pipe(
+        map((res) => {
+          if (!res.success || !res.data) throw new Error(res.message || 'Không thể tải trạng thái chấm công.');
+          return res.data;
+        }),
+        catchError((err) => throwError(() => new Error(err.error?.message || err.message || 'Không thể tải trạng thái chấm công.')))
+      );
+  }
+
+  registerBiometricDevice(payload: {
+    credentialId: string;
+    publicKeySpki: string;
+    clientDataJson: string;
+  }): Observable<boolean> {
+    return this.postBool(
+      `${this.baseUrl}/biometric-register`,
+      payload,
+      'Không thể đăng ký sinh trắc học thiết bị.'
+    );
+  }
+
+  resetBiometricDevice(employeeId?: number): Observable<boolean> {
+    const url = employeeId
+      ? `${this.baseUrl}/biometric-register/${employeeId}`
+      : `${this.baseUrl}/biometric-register`;
+    return this.deleteBool(url, 'Không thể gỡ thiết bị sinh trắc học.');
+  }
+
+  mobilePunch(payload: {
+    punchType: 'check_in' | 'check_out';
+    latitude: number;
+    longitude: number;
+    accuracyMeters: number;
+    credentialId: string;
+    clientDataJson: string;
+    authenticatorData: string;
+    signature: string;
+  }): Observable<{ message: string; data: MobilePunchResult }> {
+    return this.http
+      .post<ApiResponse<MobilePunchResult>>(`${this.baseUrl}/mobile-punch`, payload, { withCredentials: true })
+      .pipe(
+        map((res) => {
+          if (!res.success || !res.data) throw new Error(res.message || 'Chấm công thất bại.');
+          return { message: res.message || 'Chấm công thành công.', data: res.data };
+        }),
+        catchError((err) => throwError(() => new Error(err.error?.message || err.message || 'Chấm công thất bại.')))
+      );
+  }
+}
+
+export interface MobileAttendanceSummary {
+  employeeId: number;
+  employeeCode: string;
+  fullName: string;
+  position: string;
+  branchId: number | null;
+  branchCode: string | null;
+  branchName: string | null;
+  branchLatitude: number | null;
+  branchLongitude: number | null;
+  allowedRadiusMeters: number;
+  hasBiometricDevice: boolean;
+  webAuthnCredentialId: string | null;
+  shiftAssignmentId: number | null;
+  shiftCode: string | null;
+  shiftName: string | null;
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
+  attendanceId: number | null;
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  workHours: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  attendanceStatus: string;
+  checkInDistanceMeters: number | null;
+  checkOutDistanceMeters: number | null;
+  earlyCheckInMinutes: number;
+  lateGraceMinutes: number;
+  earlyLeaveGraceMinutes: number;
+  maxCheckOutAfterMinutes: number;
+  maxGpsAccuracyMeters: number;
+}
+
+export interface MobileAttendanceHistoryItem {
+  attendanceId: number;
+  workDate: string;
+  shiftCode: string;
+  shiftName: string;
+  scheduledStartTime: string | null;
+  scheduledEndTime: string | null;
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  workHours: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  attendanceStatus: string;
+  attendanceMethod: string;
+  checkInDistanceMeters: number | null;
+  checkOutDistanceMeters: number | null;
+  branchName: string;
+}
+
+export interface MobileAttendanceState {
+  serverNow: string;
+  challenge: string;
+  summary: MobileAttendanceSummary | null;
+  history: MobileAttendanceHistoryItem[];
+}
+
+export interface MobilePunchResult {
+  attendanceId: number;
+  workDate: string;
+  checkInTime: string | null;
+  checkOutTime: string | null;
+  workHours: number;
+  lateMinutes: number;
+  earlyLeaveMinutes: number;
+  attendanceStatus: string;
+  checkInDistanceMeters: number | null;
+  checkOutDistanceMeters: number | null;
 }

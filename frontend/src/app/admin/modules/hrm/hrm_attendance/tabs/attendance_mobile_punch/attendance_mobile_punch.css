@@ -1,0 +1,514 @@
+@reference "../../../../../../../styles.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+}
+
+.sub-header-stripe {
+  flex-shrink: 0;
+  background-color: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+  padding: 0.5rem 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.stripe-left,
+.stripe-right {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.punch-top-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.top-icon {
+  width: 1rem;
+  height: 1rem;
+  color: var(--color-do);
+}
+
+.punch-page-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+  padding: 0.9rem 1.25rem 1.25rem;
+}
+
+.desktop-only-notice {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.8rem 1rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+}
+
+.notice-icon {
+  width: 1.5rem;
+  height: 1.5rem;
+  color: var(--color-do);
+  flex-shrink: 0;
+}
+
+.notice-text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.82rem;
+  color: var(--color-nau-dam);
+}
+
+.notice-text strong {
+  color: var(--color-den);
+}
+
+/* Thẻ chấm công chỉ hiển thị trên mobile */
+.mobile-punch-card {
+  display: none;
+}
+
+.history-section {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.history-title {
+  margin: 0;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.history-grid-wrap {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.history-grid-wrap > app-admin-mobile-card-list {
+  display: none;
+}
+
+.hist-mcard {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.hist-mcard-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.hist-date-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.hist-date {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--color-den);
+}
+
+.hist-shift {
+  font-size: 0.75rem;
+  color: var(--color-nau-dam);
+}
+
+.hist-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.14rem 0.5rem;
+  border-radius: var(--radius-sm);
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be);
+  color: var(--color-nau-dam);
+}
+
+.hist-pill[data-tone="success"] {
+  background: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+  color: var(--color-xanh-dam);
+}
+
+.hist-pill[data-tone="warning"] {
+  background: color-mix(in srgb, var(--color-nau-dat, var(--color-nau-dam)) 15%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-nau-dam) 35%, transparent);
+  color: var(--color-nau-dam);
+}
+
+.hist-pill[data-tone="danger"] {
+  background: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+  border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  color: var(--color-do);
+}
+
+.hist-mcard-times {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.45rem;
+  padding: 0.45rem 0.55rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+  border: 1px solid var(--color-vien-co);
+}
+
+.hist-time-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+}
+
+.hist-lbl {
+  font-size: 0.68rem;
+  color: var(--color-nau-xam);
+}
+
+.hist-val {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-den);
+  font-variant-numeric: tabular-nums;
+}
+
+.hist-val.is-accent {
+  color: var(--color-xanh-dam);
+}
+
+.hist-mcard-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+.hist-chip {
+  font-size: 0.7rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-vien-co);
+  background: var(--color-be);
+  color: var(--color-nau-dam);
+}
+
+@media (max-width: 768px) {
+  .sub-header-stripe {
+    padding: 0.55rem 0.75rem;
+  }
+
+  .punch-page-body {
+    padding: 0.75rem 0.75rem 1.25rem;
+  }
+
+  .desktop-only-notice {
+    display: none;
+  }
+
+  .mobile-punch-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.9rem;
+    background: var(--color-trang);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-md);
+  }
+
+  .mp-head {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1px dashed var(--color-vien-co);
+  }
+
+  .mp-clock {
+    font-size: 1.75rem;
+    font-weight: 800;
+    line-height: 1.1;
+    color: var(--color-den);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.02em;
+  }
+
+  .mp-date {
+    font-size: 0.78rem;
+    color: var(--color-nau-dam);
+    text-transform: capitalize;
+  }
+
+  .mp-emp-badge {
+    display: flex;
+    flex-direction: column;
+    gap: 0.08rem;
+  }
+
+  .mp-emp-name {
+    font-size: 0.88rem;
+    font-weight: 700;
+    color: var(--color-den);
+  }
+
+  .mp-emp-sub {
+    font-size: 0.74rem;
+    color: var(--color-nau-xam);
+  }
+
+  .mp-shift-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.6rem 0.7rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-be-card);
+    border: 1px solid var(--color-vien-co);
+  }
+
+  .mp-shift-row {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    flex-wrap: wrap;
+  }
+
+  .mp-shift-code {
+    font-family: ui-monospace, monospace;
+    font-size: 0.72rem;
+    font-weight: 700;
+    padding: 0.1rem 0.4rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-xanh-dam);
+    color: var(--color-trang);
+  }
+
+  .mp-shift-name {
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--color-den);
+  }
+
+  .mp-shift-time,
+  .mp-shift-empty {
+    font-size: 0.74rem;
+    color: var(--color-nau-dam);
+    line-height: 1.35;
+  }
+
+  .mp-gps-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+  }
+
+  .mp-gps-info {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.35rem;
+    min-width: 0;
+    flex: 1 1 0;
+  }
+
+  .mp-gps-icon {
+    width: 0.95rem;
+    height: 0.95rem;
+    color: var(--color-do);
+    flex-shrink: 0;
+    margin-top: 0.1rem;
+  }
+
+  .mp-gps-text {
+    font-size: 0.76rem;
+    color: var(--color-nau-dam);
+    line-height: 1.35;
+  }
+
+  .mp-gps-text.is-ok {
+    color: var(--color-xanh-dam);
+  }
+
+  .mp-gps-text.is-err {
+    color: var(--color-do);
+  }
+
+  .mp-today-status {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.45rem;
+  }
+
+  .mp-time-pill {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 0.1rem;
+    padding: 0.45rem 0.35rem;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    background: var(--color-be);
+    text-align: center;
+  }
+
+  .mp-time-lbl {
+    font-size: 0.68rem;
+    color: var(--color-nau-xam);
+  }
+
+  .mp-time-pill strong {
+    font-size: 0.92rem;
+    color: var(--color-den);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .mp-time-pill small {
+    font-size: 0.66rem;
+    color: var(--color-nau-dam);
+  }
+
+  .mp-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+
+  .mp-primary-btn {
+    width: 100%;
+    min-height: 48px;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    font-family: var(--font-ui);
+    font-size: 0.9rem;
+    font-weight: 700;
+    color: var(--color-trang);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    cursor: pointer;
+  }
+
+  .mp-primary-btn svg {
+    width: 1.1rem;
+    height: 1.1rem;
+  }
+
+  .mp-primary-btn.is-green {
+    background: var(--color-xanh-dam);
+  }
+
+  .mp-primary-btn.is-red {
+    background: var(--color-do);
+  }
+
+  .mp-primary-btn:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+  }
+
+  .mp-hint {
+    margin: 0;
+    font-size: 0.72rem;
+    color: var(--color-nau-xam);
+    text-align: center;
+  }
+
+  .mp-done-banner {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.45rem;
+    padding: 0.7rem;
+    border-radius: var(--radius-sm);
+    background: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang));
+    border: 1px solid color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+    color: var(--color-xanh-dam);
+    font-size: 0.82rem;
+    font-weight: 700;
+  }
+
+  .mp-done-banner svg {
+    width: 1rem;
+    height: 1rem;
+  }
+
+  .mp-bio-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed var(--color-vien-co);
+    font-size: 0.74rem;
+  }
+
+  .mp-bio-ok {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    color: var(--color-xanh-dam);
+    font-weight: 600;
+  }
+
+  .mp-bio-ok svg,
+  .mp-unbind-link svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .mp-unbind-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.25rem;
+    border: none;
+    background: transparent;
+    color: var(--color-do);
+    font-size: 0.74rem;
+    font-weight: 600;
+    cursor: pointer;
+    padding: 0.2rem 0.3rem;
+  }
+
+  .history-grid-wrap > app-admin-grid-table {
+    display: none;
+  }
+
+  .history-grid-wrap > app-admin-mobile-card-list {
+    display: block;
+    width: 100%;
+  }
+}

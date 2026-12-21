@@ -354,4 +354,77 @@ public class AttendanceRepository : BaseRepository, IAttendanceRepository
         var affected = await connection.QuerySingleAsync<int>(spName, param, commandType: CommandType.StoredProcedure);
         return affected > 0;
     }
+
+    public async Task<MobileAttendanceStateResponse> GetMobileAttendanceStateAsync(int employeeId, DateTime workDate)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@WorkDate", workDate.Date);
+
+        using var multi = await connection.QueryMultipleAsync(
+            "dbo.sp_HRM_GetMobileAttendanceState",
+            param,
+            commandType: CommandType.StoredProcedure);
+
+        var summary = await multi.ReadSingleOrDefaultAsync<MobileAttendanceSummaryDto>();
+        var history = (await multi.ReadAsync<MobileAttendanceHistoryItemDto>()).ToList();
+
+        return new MobileAttendanceStateResponse
+        {
+            ServerNow = workDate,
+            Summary = summary,
+            History = history
+        };
+    }
+
+    public async Task<bool> SaveEmployeeBiometricAsync(int employeeId, string? credentialId, string? publicKey)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@CredentialId", credentialId);
+        param.Add("@PublicKey", publicKey);
+        return await connection.QuerySingleAsync<bool>(
+            "dbo.sp_HRM_SaveEmployeeBiometric",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<EmployeeBiometricRecordDto?> GetEmployeeBiometricAsync(int employeeId, DateTime workDate)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@WorkDate", workDate.Date);
+        return await connection.QuerySingleOrDefaultAsync<EmployeeBiometricRecordDto>(
+            "dbo.sp_HRM_GetEmployeeBiometric",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<MobilePunchResultDto> MobilePunchAttendanceAsync(
+        int employeeId,
+        string punchType,
+        DateTime workDate,
+        DateTime punchTime,
+        decimal latitude,
+        decimal longitude,
+        int distanceMeters)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@PunchType", punchType);
+        param.Add("@WorkDate", workDate.Date);
+        param.Add("@PunchTime", punchTime);
+        param.Add("@Latitude", latitude);
+        param.Add("@Longitude", longitude);
+        param.Add("@DistanceMeters", distanceMeters);
+
+        return await connection.QuerySingleAsync<MobilePunchResultDto>(
+            "dbo.sp_HRM_MobilePunchAttendance",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
 }

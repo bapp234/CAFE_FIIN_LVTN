@@ -47,4 +47,16 @@ public interface IAttendanceRepository
     Task<IEnumerable<LeaveRequestItemDto>> GetLeaveRequestsAsync(string? periodMonth = null, int? branchId = null, string? status = null, string? search = null);
     Task<int> CreateLeaveRequestAsync(CreateLeaveRequestDto request);
     Task<bool> ProcessLeaveRequestAsync(int leaveId, ProcessHrmRequestDto request);
+
+    Task<MobileAttendanceStateResponse> GetMobileAttendanceStateAsync(int employeeId, DateTime workDate);
+    Task<bool> SaveEmployeeBiometricAsync(int employeeId, string? credentialId, string? publicKey);
+    Task<EmployeeBiometricRecordDto?> GetEmployeeBiometricAsync(int employeeId, DateTime workDate);
+    Task<MobilePunchResultDto> MobilePunchAttendanceAsync(
+        int employeeId,
+        string punchType,
+        DateTime workDate,
+        DateTime punchTime,
+        decimal latitude,
+        decimal longitude,
+        int distanceMeters);
 }

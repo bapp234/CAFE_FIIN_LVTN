@@ -1,3 +1,7 @@
+using System.Collections.Concurrent;
+using System.Security.Claims;
+using System.Security.Cryptography;
+using System.Text.Json;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.HRM;
@@ -17,6 +21,9 @@ public class AttendanceController : ControllerBase
     private readonly IAttendanceRepository _attendanceRepository;
     private readonly ILockPasswordVerifier _lockPasswordVerifier;
     private readonly ILogger<AttendanceController> _logger;
+
+    // Anti-replay challenge ngắn hạn (3 phút) cho WebAuthn Face ID / Vân tay
+    private static readonly ConcurrentDictionary<int, (string Challenge, DateTime ExpiresUtc)> _webAuthnChallenges = new();
 
     public AttendanceController(
         IAttendanceRepository attendanceRepository,
@@ -397,5 +404,287 @@ public class AttendanceController : ControllerBase
         {
             return BadRequest(ApiResponse.Fail(ex.Message));
         }
+    }
+
+    // =========================================================================
+    // CHẤM CÔNG DI ĐỘNG (GPS TRONG BÁN KÍNH CHI NHÁNH + FACE ID / VÂN TAY)
+    // =========================================================================
+
+    [HttpGet("mobile-state")]
+    [ProducesResponseType(typeof(ApiResponse<MobileAttendanceStateResponse>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMobileState()
+    {
+        if (!TryGetCurrentEmployeeId(out var employeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        var vnNow = GetVietnamNow();
+        var state = await _attendanceRepository.GetMobileAttendanceStateAsync(employeeId, vnNow);
+        if (state.Summary is null)
+            return NotFound(ApiResponse.Fail("Không tìm thấy hồ sơ nhân viên."));
+
+        state.ServerNow = vnNow;
+        state.Challenge = IssueChallenge(employeeId);
+        return Ok(ApiResponse<MobileAttendanceStateResponse>.Ok(state, "Lấy trạng thái chấm công di động thành công."));
+    }
+
+    [HttpPost("biometric-register")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegisterBiometric([FromBody] RegisterBiometricRequest request)
+    {
+        if (!TryGetCurrentEmployeeId(out var employeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        if (string.IsNullOrWhiteSpace(request.CredentialId) ||
+            string.IsNullOrWhiteSpace(request.PublicKeySpki) ||
+            string.IsNullOrWhiteSpace(request.ClientDataJson))
+        {
+            return BadRequest(ApiResponse.Fail("Thiếu thông tin xác thực sinh trắc học."));
+        }
+
+        if (!TryValidateClientData(employeeId, request.ClientDataJson, "webauthn.create", out var clientErr))
+            return BadRequest(ApiResponse.Fail(clientErr));
+
+        byte[] publicKeyBytes;
+        try
+        {
+            publicKeyBytes = DecodeBase64Flexible(request.PublicKeySpki);
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(publicKeyBytes, out _);
+        }
+        catch
+        {
+            return BadRequest(ApiResponse.Fail("Khóa công khai thiết bị không hợp lệ (yêu cầu ECDSA P-256)."));
+        }
+
+        try
+        {
+            await _attendanceRepository.SaveEmployeeBiometricAsync(
+                employeeId,
+                request.CredentialId.Trim(),
+                Convert.ToBase64String(publicKeyBytes));
+
+            _webAuthnChallenges.TryRemove(employeeId, out _);
+            return Ok(ApiResponse<bool>.Ok(true, "Đã đăng ký Face ID / Vân tay cho thiết bị này."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("biometric-register/{targetEmployeeId:int?}")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResetBiometric(int? targetEmployeeId = null)
+    {
+        if (!TryGetCurrentEmployeeId(out var callerEmployeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        var employeeId = targetEmployeeId ?? callerEmployeeId;
+        if (employeeId != callerEmployeeId)
+        {
+            byte.TryParse(User.FindFirstValue("hierarchy_level"), out var level);
+            if (level < 3)
+                return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Chỉ quản lý mới được gỡ thiết bị chấm công của nhân viên khác."));
+        }
+
+        try
+        {
+            await _attendanceRepository.SaveEmployeeBiometricAsync(employeeId, null, null);
+            _webAuthnChallenges.TryRemove(employeeId, out _);
+            return Ok(ApiResponse<bool>.Ok(true, "Đã gỡ liên kết thiết bị sinh trắc học."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpPost("mobile-punch")]
+    [ProducesResponseType(typeof(ApiResponse<MobilePunchResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> MobilePunch([FromBody] MobilePunchRequest request)
+    {
+        if (!TryGetCurrentEmployeeId(out var employeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        var punchType = (request.PunchType ?? string.Empty).Trim().ToLowerInvariant();
+        if (punchType != "check_in" && punchType != "check_out")
+            return BadRequest(ApiResponse.Fail("Loại chấm công phải là check_in hoặc check_out."));
+
+        if (request.Latitude is < -90 or > 90 || request.Longitude is < -180 or > 180 ||
+            (request.Latitude == 0 && request.Longitude == 0))
+            return BadRequest(ApiResponse.Fail("Tọa độ GPS không hợp lệ."));
+
+        if (request.AccuracyMeters <= 0 || request.AccuracyMeters > 150)
+            return BadRequest(ApiResponse.Fail($"Tín hiệu GPS chưa đủ chính xác ({Math.Round(request.AccuracyMeters)}m > 150m). Vui lòng đứng gần khu vực thoáng hơn và thử lại."));
+
+        var vnNow = GetVietnamNow();
+        var record = await _attendanceRepository.GetEmployeeBiometricAsync(employeeId, vnNow);
+        if (record is null)
+            return NotFound(ApiResponse.Fail("Không tìm thấy hồ sơ nhân viên."));
+
+        if (!record.BranchLatitude.HasValue || !record.BranchLongitude.HasValue)
+            return BadRequest(ApiResponse.Fail("Chi nhánh chưa được cấu hình tọa độ GPS để chấm công."));
+
+        var distanceMeters = (int)Math.Round(CalculateHaversineMeters(
+            (double)request.Latitude,
+            (double)request.Longitude,
+            (double)record.BranchLatitude.Value,
+            (double)record.BranchLongitude.Value));
+
+        var allowedRadius = record.AllowedRadiusMeters > 0 ? record.AllowedRadiusMeters : 150;
+        if (distanceMeters > allowedRadius)
+        {
+            return BadRequest(ApiResponse.Fail(
+                $"Bạn đang cách {record.BranchName ?? "chi nhánh"} {distanceMeters}m, vượt bán kính cho phép ({allowedRadius}m)."));
+        }
+
+        if (string.IsNullOrWhiteSpace(record.WebAuthnCredentialId) || string.IsNullOrWhiteSpace(record.WebAuthnPublicKey))
+            return BadRequest(ApiResponse.Fail("Bạn chưa đăng ký Face ID / Vân tay trên thiết bị này."));
+
+        if (!string.Equals(record.WebAuthnCredentialId.Trim(), request.CredentialId?.Trim(), StringComparison.Ordinal))
+            return BadRequest(ApiResponse.Fail("Thiết bị không khớp với máy đã đăng ký chấm công của bạn."));
+
+        if (!TryValidateClientData(employeeId, request.ClientDataJson, "webauthn.get", out var clientErr))
+            return BadRequest(ApiResponse.Fail(clientErr));
+
+        if (!VerifyWebAuthnAssertion(record.WebAuthnPublicKey, request.ClientDataJson, request.AuthenticatorData, request.Signature, out var sigErr))
+            return BadRequest(ApiResponse.Fail(sigErr));
+
+        try
+        {
+            var result = await _attendanceRepository.MobilePunchAttendanceAsync(
+                employeeId,
+                punchType,
+                vnNow.Date,
+                vnNow,
+                request.Latitude,
+                request.Longitude,
+                distanceMeters);
+
+            _webAuthnChallenges.TryRemove(employeeId, out _);
+            var label = punchType == "check_in" ? "Chấm công vào ca" : "Chấm công ra ca";
+            return Ok(ApiResponse<MobilePunchResultDto>.Ok(result, $"{label} thành công ({distanceMeters}m)."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    private bool TryGetCurrentEmployeeId(out int employeeId)
+        => int.TryParse(User.FindFirstValue("employee_id"), out employeeId) && employeeId > 0;
+
+    private static DateTime GetVietnamNow() => DateTime.UtcNow.AddHours(7);
+
+    private static string IssueChallenge(int employeeId)
+    {
+        var challenge = ToBase64Url(RandomNumberGenerator.GetBytes(32));
+        _webAuthnChallenges[employeeId] = (challenge, DateTime.UtcNow.AddMinutes(3));
+        return challenge;
+    }
+
+    private static bool TryValidateClientData(int employeeId, string clientDataB64, string expectedType, out string error)
+    {
+        error = string.Empty;
+        if (!_webAuthnChallenges.TryGetValue(employeeId, out var entry) || entry.ExpiresUtc < DateTime.UtcNow)
+        {
+            error = "Phiên xác thực Face ID đã hết hạn. Vui lòng bấm Làm mới và thử lại.";
+            return false;
+        }
+
+        try
+        {
+            var bytes = DecodeBase64Flexible(clientDataB64);
+            using var doc = JsonDocument.Parse(bytes);
+            var root = doc.RootElement;
+            var type = root.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
+            var challenge = root.TryGetProperty("challenge", out var cEl) ? cEl.GetString() : null;
+
+            if (!string.Equals(type, expectedType, StringComparison.Ordinal))
+            {
+                error = "Dữ liệu xác thực sinh trắc học không đúng loại.";
+                return false;
+            }
+            if (!string.Equals(challenge, entry.Challenge, StringComparison.Ordinal))
+            {
+                error = "Mã thử thách xác thực không khớp. Vui lòng thử lại.";
+                return false;
+            }
+            return true;
+        }
+        catch
+        {
+            error = "Không đọc được dữ liệu xác thực WebAuthn.";
+            return false;
+        }
+    }
+
+    private static bool VerifyWebAuthnAssertion(
+        string storedPublicKeyBase64,
+        string clientDataB64,
+        string authenticatorDataB64,
+        string signatureB64,
+        out string error)
+    {
+        error = string.Empty;
+        try
+        {
+            var clientDataBytes = DecodeBase64Flexible(clientDataB64);
+            var authDataBytes = DecodeBase64Flexible(authenticatorDataB64);
+            var sigBytes = DecodeBase64Flexible(signatureB64);
+            var pubKeyBytes = Convert.FromBase64String(storedPublicKeyBase64);
+
+            // Bit 2 (0x04) của flags byte [32] xác nhận người dùng đã quét Face ID / Vân tay (User Verified)
+            if (authDataBytes.Length < 37 || (authDataBytes[32] & 0x04) == 0)
+            {
+                error = "Thiết bị chưa xác thực sinh trắc học (Face ID / Vân tay).";
+                return false;
+            }
+
+            var clientHash = SHA256.HashData(clientDataBytes);
+            var signedPayload = new byte[authDataBytes.Length + clientHash.Length];
+            Buffer.BlockCopy(authDataBytes, 0, signedPayload, 0, authDataBytes.Length);
+            Buffer.BlockCopy(clientHash, 0, signedPayload, authDataBytes.Length, clientHash.Length);
+
+            using var ecdsa = ECDsa.Create();
+            ecdsa.ImportSubjectPublicKeyInfo(pubKeyBytes, out _);
+            var ok = ecdsa.VerifyData(signedPayload, sigBytes, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
+            if (!ok)
+            {
+                error = "Chữ ký sinh trắc học không hợp lệ.";
+                return false;
+            }
+            return true;
+        }
+        catch
+        {
+            error = "Xác thực chữ ký Face ID / Vân tay thất bại.";
+            return false;
+        }
+    }
+
+    private static double CalculateHaversineMeters(double lat1, double lon1, double lat2, double lon2)
+    {
+        const double R = 6371000.0;
+        var dLat = (lat2 - lat1) * Math.PI / 180.0;
+        var dLon = (lon2 - lon1) * Math.PI / 180.0;
+        var a = Math.Sin(dLat / 2) * Math.Sin(dLat / 2) +
+                Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0) *
+                Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
+        return R * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
+    }
+
+    private static string ToBase64Url(byte[] bytes)
+        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
+
+    private static byte[] DecodeBase64Flexible(string input)
+    {
+        var s = input.Trim().Replace('-', '+').Replace('_', '/');
+        switch (s.Length % 4)
+        {
+            case 2: s += "=="; break;
+            case 3: s += "="; break;
+        }
+        return Convert.FromBase64String(s);
     }
 }

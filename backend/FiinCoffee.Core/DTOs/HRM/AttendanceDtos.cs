@@ -354,3 +354,117 @@ public class ProcessHrmRequestDto
     public string? ApproverName { get; set; }
     public string? Note { get; set; }
 }
+
+// ============================================================================
+// DTOs CHO CHẤM CÔNG DI ĐỘNG (GPS + WEBAUTHN FACE ID / VÂN TAY)
+// ============================================================================
+
+public class MobileAttendanceSummaryDto
+{
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Position { get; set; } = string.Empty;
+    public int? BranchId { get; set; }
+    public string? BranchCode { get; set; }
+    public string? BranchName { get; set; }
+    public decimal? BranchLatitude { get; set; }
+    public decimal? BranchLongitude { get; set; }
+    public int AllowedRadiusMeters { get; set; } = 150;
+    public bool HasBiometricDevice { get; set; }
+    public string? WebAuthnCredentialId { get; set; }
+    public int? ShiftAssignmentId { get; set; }
+    public string? ShiftCode { get; set; }
+    public string? ShiftName { get; set; }
+    public TimeSpan? ScheduledStartTime { get; set; }
+    public TimeSpan? ScheduledEndTime { get; set; }
+    public int? AttendanceId { get; set; }
+    public DateTime? CheckInTime { get; set; }
+    public DateTime? CheckOutTime { get; set; }
+    public decimal WorkHours { get; set; }
+    public int LateMinutes { get; set; }
+    public int EarlyLeaveMinutes { get; set; }
+    public string AttendanceStatus { get; set; } = string.Empty;
+    public int? CheckInDistanceMeters { get; set; }
+    public int? CheckOutDistanceMeters { get; set; }
+    public int EarlyCheckInMinutes { get; set; } = 30;
+    public int LateGraceMinutes { get; set; } = 5;
+    public int EarlyLeaveGraceMinutes { get; set; } = 5;
+    public int MaxCheckOutAfterMinutes { get; set; } = 120;
+    public int MaxGpsAccuracyMeters { get; set; } = 150;
+}
+
+public class MobileAttendanceHistoryItemDto
+{
+    public int AttendanceId { get; set; }
+    public DateTime WorkDate { get; set; }
+    public string ShiftCode { get; set; } = string.Empty;
+    public string ShiftName { get; set; } = string.Empty;
+    public TimeSpan? ScheduledStartTime { get; set; }
+    public TimeSpan? ScheduledEndTime { get; set; }
+    public DateTime? CheckInTime { get; set; }
+    public DateTime? CheckOutTime { get; set; }
+    public decimal WorkHours { get; set; }
+    public int LateMinutes { get; set; }
+    public int EarlyLeaveMinutes { get; set; }
+    public string AttendanceStatus { get; set; } = "on_time";
+    public string AttendanceMethod { get; set; } = string.Empty;
+    public int? CheckInDistanceMeters { get; set; }
+    public int? CheckOutDistanceMeters { get; set; }
+    public string BranchName { get; set; } = string.Empty;
+}
+
+public class MobileAttendanceStateResponse
+{
+    public DateTime ServerNow { get; set; }
+    public string Challenge { get; set; } = string.Empty;
+    public MobileAttendanceSummaryDto? Summary { get; set; }
+    public IEnumerable<MobileAttendanceHistoryItemDto> History { get; set; } = [];
+}
+
+public class EmployeeBiometricRecordDto
+{
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string? WebAuthnCredentialId { get; set; }
+    public string? WebAuthnPublicKey { get; set; }
+    public int? BranchId { get; set; }
+    public string? BranchName { get; set; }
+    public decimal? BranchLatitude { get; set; }
+    public decimal? BranchLongitude { get; set; }
+    public int AllowedRadiusMeters { get; set; } = 150;
+}
+
+public class RegisterBiometricRequest
+{
+    public string CredentialId { get; set; } = string.Empty;
+    public string PublicKeySpki { get; set; } = string.Empty;
+    public string ClientDataJson { get; set; } = string.Empty;
+}
+
+public class MobilePunchRequest
+{
+    public string PunchType { get; set; } = "check_in"; // check_in | check_out
+    public decimal Latitude { get; set; }
+    public decimal Longitude { get; set; }
+    public double AccuracyMeters { get; set; }
+    public string CredentialId { get; set; } = string.Empty;
+    public string ClientDataJson { get; set; } = string.Empty;
+    public string AuthenticatorData { get; set; } = string.Empty;
+    public string Signature { get; set; } = string.Empty;
+}
+
+public class MobilePunchResultDto
+{
+    public int AttendanceId { get; set; }
+    public DateTime WorkDate { get; set; }
+    public DateTime? CheckInTime { get; set; }
+    public DateTime? CheckOutTime { get; set; }
+    public decimal WorkHours { get; set; }
+    public int LateMinutes { get; set; }
+    public int EarlyLeaveMinutes { get; set; }
+    public string AttendanceStatus { get; set; } = string.Empty;
+    public int? CheckInDistanceMeters { get; set; }
+    public int? CheckOutDistanceMeters { get; set; }
+}

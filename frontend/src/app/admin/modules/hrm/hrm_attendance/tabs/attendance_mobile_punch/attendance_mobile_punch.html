@@ -1,0 +1,246 @@
+<div class="sub-header-stripe">
+  <div class="stripe-left">
+    <div class="punch-top-title">
+      <svg lucideClock class="top-icon" aria-hidden="true"></svg>
+      <span>Chấm công &amp; Lịch sử cá nhân</span>
+    </div>
+  </div>
+  <div class="stripe-right">
+    <app-admin-button title="Làm mới" [disabled]="isLoading()" (clicked)="refreshState()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+      <span>Làm mới</span>
+    </app-admin-button>
+  </div>
+</div>
+
+<div class="punch-page-body">
+  <!-- THÔNG BÁO TRÊN DESKTOP (CHỈ CHO CHẤM CÔNG TRÊN ĐIỆN THOẠI) -->
+  <section class="desktop-only-notice" aria-label="Thông báo chấm công di động">
+    <svg lucideSmartphone class="notice-icon" aria-hidden="true"></svg>
+    <div class="notice-text">
+      <strong>Chấm công GPS + Face ID / Vân tay chỉ khả dụng trên ứng dụng điện thoại</strong>
+      <span>Mở ứng dụng Cà Phê Fiin trên điện thoại của bạn để bấm chấm công vào/ra ca. Dưới đây là lịch sử chấm công 30 ngày gần nhất.</span>
+    </div>
+  </section>
+
+  <!-- KHỐI CHẤM CÔNG TRỰC TIẾP (CHỈ HIỆN TRÊN MOBILE <= 768px) -->
+  @if (summary(); as s) {
+    <section class="mobile-punch-card" aria-label="Chấm công hôm nay">
+      <header class="mp-head">
+        <div class="mp-clock-block">
+          <div class="mp-clock">{{ now() | date:'HH:mm:ss' }}</div>
+          <div class="mp-date">{{ now() | date:'EEEE, dd/MM/yyyy' }}</div>
+        </div>
+        <div class="mp-emp-badge">
+          <span class="mp-emp-name">{{ s.fullName }}</span>
+          <span class="mp-emp-sub">{{ s.employeeCode }} · {{ s.branchName || 'Chưa gắn chi nhánh' }}</span>
+        </div>
+      </header>
+
+      <!-- THÔNG TIN CA HÔM NAY -->
+      <div class="mp-shift-box">
+        @if (s.shiftCode) {
+          <div class="mp-shift-row">
+            <span class="mp-shift-code">{{ s.shiftCode }}</span>
+            <span class="mp-shift-name">{{ s.shiftName }}</span>
+          </div>
+          <div class="mp-shift-time">
+            Giờ ca: <b>{{ formatTimeOnly(s.scheduledStartTime) }} – {{ formatTimeOnly(s.scheduledEndTime) }}</b>
+            · Vào sớm ≤ {{ s.earlyCheckInMinutes }}p · Dung sai {{ s.lateGraceMinutes }}p
+          </div>
+        } @else {
+          <div class="mp-shift-empty">Hôm nay chưa có lịch phân ca cố định (chấm công tự do theo chi nhánh).</div>
+        }
+      </div>
+
+      <!-- TRẠNG THÁI GPS -->
+      <div class="mp-gps-row">
+        <div class="mp-gps-info">
+          <svg lucideMapPin class="mp-gps-icon" aria-hidden="true"></svg>
+          @if (gpsError()) {
+            <span class="mp-gps-text is-err">{{ gpsError() }}</span>
+          } @else if (s.branchLatitude == null || s.branchLongitude == null) {
+            <span class="mp-gps-text is-err">Chi nhánh chưa cấu hình tọa độ GPS.</span>
+          } @else if (distanceMeters() !== null) {
+            <span class="mp-gps-text" [class.is-ok]="isWithinRadius()" [class.is-err]="!isWithinRadius()">
+              Cách quán <b>{{ distanceMeters() }}m</b> / {{ s.allowedRadiusMeters }}m
+              (±{{ gps()?.accuracy }}m)
+              · {{ isWithinRadius() ? 'Hợp lệ' : 'Ngoài vùng' }}
+            </span>
+          } @else {
+            <span class="mp-gps-text">Chưa định vị GPS. Bấm Định vị để kiểm tra khoảng cách.</span>
+          }
+        </div>
+        <app-admin-button title="Định vị GPS lại" [disabled]="isLocating()" (clicked)="locateGps()">
+          <svg lucideRotateCcw [class.animate-spin]="isLocating()" aria-hidden="true"></svg>
+          <span>Định vị</span>
+        </app-admin-button>
+      </div>
+
+      <!-- TRẠNG THÁI ĐÃ CHẤM TRONG NGÀY -->
+      @if (s.checkInTime || s.checkOutTime) {
+        <div class="mp-today-status">
+          <div class="mp-time-pill">
+            <span class="mp-time-lbl">Giờ vào</span>
+            <strong>{{ s.checkInTime ? (s.checkInTime | date:'HH:mm') : '--:--' }}</strong>
+            @if (s.checkInDistanceMeters != null) {
+              <small>GPS {{ s.checkInDistanceMeters }}m</small>
+            }
+          </div>
+          <div class="mp-time-pill">
+            <span class="mp-time-lbl">Giờ ra</span>
+            <strong>{{ s.checkOutTime ? (s.checkOutTime | date:'HH:mm') : '--:--' }}</strong>
+            @if (s.checkOutDistanceMeters != null) {
+              <small>GPS {{ s.checkOutDistanceMeters }}m</small>
+            }
+          </div>
+          <div class="mp-time-pill">
+            <span class="mp-time-lbl">Giờ công</span>
+            <strong>{{ s.workHours | number:'1.1-2' }}h</strong>
+            @if (s.attendanceStatus) {
+              <small>{{ getStatusLabel(s) }}</small>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- NÚT HÀNH ĐỘNG FACE ID / CHẤM CÔNG -->
+      <div class="mp-actions">
+        @if (!s.hasBiometricDevice) {
+          <button
+            type="button"
+            class="mp-primary-btn is-red"
+            [disabled]="isSubmitting()"
+            (click)="registerBiometric()"
+          >
+            <svg lucideShieldCheck aria-hidden="true"></svg>
+            <span>{{ isSubmitting() ? 'Đang xác thực...' : 'Đăng ký Face ID / Vân tay máy này' }}</span>
+          </button>
+          <p class="mp-hint">Mỗi nhân viên chỉ gắn 1 điện thoại cá nhân để chấm công chống gian lận.</p>
+        } @else if (canCheckIn()) {
+          <button
+            type="button"
+            class="mp-primary-btn is-green"
+            [disabled]="isSubmitting()"
+            (click)="punch('check_in')"
+          >
+            <svg lucideLogIn aria-hidden="true"></svg>
+            <span>{{ isSubmitting() ? 'Đang quét GPS & Face ID...' : 'Chấm công vào ca (Face ID)' }}</span>
+          </button>
+        } @else if (canCheckOut()) {
+          <button
+            type="button"
+            class="mp-primary-btn is-red"
+            [disabled]="isSubmitting()"
+            (click)="punch('check_out')"
+          >
+            <svg lucideLogOut aria-hidden="true"></svg>
+            <span>{{ isSubmitting() ? 'Đang quét GPS & Face ID...' : 'Chấm công ra ca (Face ID)' }}</span>
+          </button>
+        } @else if (isShiftCompleted()) {
+          <div class="mp-done-banner">
+            <svg lucideCheck aria-hidden="true"></svg>
+            <span>Bạn đã hoàn tất chấm công vào &amp; ra ca hôm nay.</span>
+          </div>
+        }
+
+        @if (s.hasBiometricDevice) {
+          <div class="mp-bio-footer">
+            <span class="mp-bio-ok">
+              <svg lucideShieldCheck aria-hidden="true"></svg>
+              <span>Đã gắn Face ID / Vân tay</span>
+            </span>
+            <button type="button" class="mp-unbind-link" (click)="isResetConfirmOpen.set(true)">
+              <svg lucideUnplug aria-hidden="true"></svg>
+              <span>Đổi thiết bị</span>
+            </button>
+          </div>
+        }
+      </div>
+    </section>
+  }
+
+  <!-- LỊCH SỬ CHẤM CÔNG CÁ NHÂN (30 NGÀY GẦN NHẤT) -->
+  <section class="history-section" aria-label="Lịch sử chấm công cá nhân">
+    <div class="history-head">
+      <h3 class="history-title">Lịch sử chấm công gần đây ({{ history().length }})</h3>
+    </div>
+
+    <div class="history-grid-wrap">
+      <app-admin-grid-table
+        ariaLabel="Bảng lịch sử chấm công cá nhân"
+        [columns]="historyColumns"
+        [rows]="historyGridRows()"
+        rowKey="attendanceId"
+        [loading]="isLoading()"
+        [showIndex]="true"
+        indexLabel="STT"
+        emptyTitle="Chưa có lịch sử chấm công"
+        emptyDescription="Các lượt chấm công bằng GPS & Face ID của bạn sẽ hiển thị tại đây."
+      />
+
+      <app-admin-mobile-card-list
+        [items]="history()"
+        trackKey="attendanceId"
+        [loading]="isLoading()"
+        loadingText="Đang tải lịch sử chấm công..."
+        emptyTitle="Chưa có lịch sử chấm công"
+        emptyDescription="Các lượt chấm công của bạn sẽ hiển thị tại đây."
+        ariaLabel="Danh sách lịch sử chấm công trên di động"
+      >
+        <ng-template #card let-row>
+          <div class="hist-mcard">
+            <div class="hist-mcard-head">
+              <div class="hist-date-wrap">
+                <span class="hist-date">{{ row.workDate | date:'dd/MM/yyyy' }}</span>
+                <span class="hist-shift">{{ row.shiftCode ? row.shiftCode + ' · ' + row.shiftName : row.shiftName }}</span>
+              </div>
+              <span class="hist-pill" [attr.data-tone]="getStatusTone(row.attendanceStatus)">
+                {{ getStatusLabel(row) }}
+              </span>
+            </div>
+
+            <div class="hist-mcard-times">
+              <div class="hist-time-col">
+                <span class="hist-lbl">Vào ca</span>
+                <span class="hist-val">{{ row.checkInTime ? (row.checkInTime | date:'HH:mm') : '--:--' }}</span>
+              </div>
+              <div class="hist-time-col">
+                <span class="hist-lbl">Ra ca</span>
+                <span class="hist-val">{{ row.checkOutTime ? (row.checkOutTime | date:'HH:mm') : '--:--' }}</span>
+              </div>
+              <div class="hist-time-col">
+                <span class="hist-lbl">Giờ công</span>
+                <span class="hist-val is-accent">{{ row.workHours | number:'1.1-2' }}h</span>
+              </div>
+            </div>
+
+            <div class="hist-mcard-meta">
+              @if (row.branchName) {
+                <span class="hist-chip">{{ row.branchName }}</span>
+              }
+              @if (row.checkInDistanceMeters != null) {
+                <span class="hist-chip">GPS vào: {{ row.checkInDistanceMeters }}m</span>
+              }
+              @if (row.checkOutDistanceMeters != null) {
+                <span class="hist-chip">GPS ra: {{ row.checkOutDistanceMeters }}m</span>
+              }
+            </div>
+          </div>
+        </ng-template>
+      </app-admin-mobile-card-list>
+    </div>
+  </section>
+</div>
+
+<app-admin-modal
+  [isOpen]="isResetConfirmOpen()"
+  title="Gỡ liên kết thiết bị chấm công"
+  message="Sau khi gỡ, bạn cần đăng ký lại Face ID / Vân tay trên điện thoại mới để tiếp tục chấm công. Tiếp tục?"
+  confirmText="Gỡ thiết bị"
+  cancelText="Hủy"
+  variant="danger"
+  [isLoading]="isSubmitting()"
+  (confirm)="confirmResetBiometric()"
+  (cancel)="isResetConfirmOpen.set(false)"
+/>
