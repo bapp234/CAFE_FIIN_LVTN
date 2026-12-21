@@ -380,8 +380,12 @@
 
   .mobile-cards-wrap {
     display: block;
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
     width: 100%;
-    padding: 0.5rem 0.75rem 1rem;
+    padding: 0.5rem 0.75rem 5rem;
     box-sizing: border-box;
     background-color: var(--color-be-card);
   }

@@ -19,6 +19,7 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.625rem;
+  flex-shrink: 0;
 }
 
 @media (min-width: 1024px) {
@@ -89,6 +90,7 @@
 }
 
 .catalog-card {
+  flex: 0 0 auto;
   background-color: var(--color-be-card);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md, 4px);
@@ -423,8 +425,15 @@
   }
 
   .settings-body {
-    padding: 0.75rem 0.75rem 5rem;
+    padding: 0.75rem 0.75rem 6rem;
     background-color: var(--color-be-card);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .catalog-card {
+    flex: 0 0 auto;
+    overflow: visible;
   }
 
   .catalog-card > .table-wrap {
