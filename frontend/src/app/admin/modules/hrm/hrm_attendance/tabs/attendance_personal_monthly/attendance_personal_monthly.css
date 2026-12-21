@@ -166,6 +166,17 @@
 }
 
 
+.btn-mobile-filter,
+.mobile-cards-wrap {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .mobile-filter-sheet {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .sub-header-stripe,
   .stripe-left,
@@ -190,6 +201,33 @@
     flex-shrink: 1;
   }
 
+  .stripe-left {
+    width: 100%;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+
+  .stripe-left > .date-filter-item,
+  .stripe-left > .combo-status {
+    display: none;
+  }
+
+  .stripe-left > .combo-employee {
+    grid-column: 1 / -1;
+    --combo-width: 0;
+    width: 100%;
+  }
+
+  .btn-mobile-filter {
+    display: inline-flex;
+  }
+
+  .stripe-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   .form-row-2 {
     grid-template-columns: 1fr;
     min-width: 0;
@@ -211,35 +249,119 @@
     box-sizing: border-box;
   }
 
-  .employee-grid-container app-admin-grid-table,
-  .employee-grid-container ::ng-deep .gt-card {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  .employee-grid-container > app-admin-grid-table {
+    display: none;
   }
 
-  .employee-grid-container ::ng-deep .gt-viewport {
-    min-width: 0;
-    max-width: 100%;
+  .mobile-cards-wrap {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem 1rem;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    background-color: var(--color-be-card);
   }
 
-  /* Override the shared mobile frozen-column reset for the identifying column. */
-
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(2),
-  .employee-grid-container ::ng-deep .gt-table .gt-row > .gt-td:nth-child(2) {
-    position: sticky;
-    left: 0 !important;
-    z-index: 2;
+  .mobile-summary-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.65rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--color-nau-dam);
     background-color: var(--color-trang);
-    width: 10rem !important;
-    min-width: 10rem !important;
-    max-width: 10rem !important;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
   }
 
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(2) {
-    z-index: 10;
+  .att-day-ident {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .personal-status-pill[data-status='on_time'] {
+    color: var(--color-xanh-dam);
+    background-color: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-xanh-dam) 35%, transparent);
+  }
+
+  .personal-status-pill[data-status='late'] {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border-color: #fdba74;
+  }
+
+  .personal-status-pill[data-status='leave'] {
+    color: #5b21b6;
+    background-color: #ede9fe;
+    border-color: #c4b5fd;
+  }
+
+  .att-pill-ot {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border-color: #fdba74;
+  }
+
+  .att-pill-warn {
+    color: var(--color-do);
+    background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  }
+
+  .personal-note-text {
+    font-size: 0.75rem;
+    color: var(--color-nau-xam);
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .mobile-filter-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mobile-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .mobile-filter-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-nau-dam);
+  }
+
+  .mobile-date-input {
+    width: 100%;
+    height: 44px;
+    padding: 0 0.75rem;
+    font-size: 0.875rem;
+    color: var(--color-nau-dam);
+    background-color: var(--color-trang);
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    box-sizing: border-box;
+  }
+
+  .mobile-filter-combo {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .mobile-filter-footer {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .mobile-filter-footer app-admin-button ::ng-deep .ab {
+    width: 100%;
+    min-height: 44px;
   }
 }

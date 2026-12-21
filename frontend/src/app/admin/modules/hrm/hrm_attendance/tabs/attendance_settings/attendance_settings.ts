@@ -21,6 +21,7 @@ import { AdminToastService } from '../../../../../shared/services/admin_toast_se
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -64,6 +65,7 @@ export interface EditableLeaveRow extends LeaveTypeItem {
     AdminModal,
     AdminButtonComponent,
     AdminSearchBoxComponent,
+    AdminMobileCardListComponent,
     AdminComboBoxComponent,
   ],
 })
@@ -78,6 +80,21 @@ export class AttendanceSettings implements OnInit {
   readonly searchQuery = signal<string>('');
   readonly isLoading = signal<boolean>(false);
   readonly isSaving = signal<boolean>(false);
+
+  // ---- Bộ lọc Bottom Sheet trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftScope = signal('all');
+  readonly activeMobileFilterCount = computed(() => (this.selectedScope() !== 'all' ? 1 : 0));
+
+  openMobileFilter(): void {
+    this.draftScope.set(this.selectedScope());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  applyMobileFilter(): void {
+    this.selectedScope.set(this.draftScope());
+    this.isMobileFilterOpen.set(false);
+  }
 
   readonly scopeOptions: ComboOption[] = [
     { value: 'all', label: 'Tất cả khối' },

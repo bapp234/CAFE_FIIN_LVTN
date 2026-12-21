@@ -9,7 +9,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideDownload, LucideRotateCcw } from '@lucide/angular';
+import { LucideDownload, LucideEdit, LucideRotateCcw } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminBranchService } from '../../../../../shared/services/admin_branch_service';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
@@ -18,6 +18,9 @@ import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -49,12 +52,16 @@ interface LeaveOverride {
     CommonModule,
     ReactiveFormsModule,
     LucideDownload,
+    LucideEdit,
     LucideRotateCcw,
     AdminFormField,
     AdminDrawer,
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
+    AdminSelectionBarComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
   ],
@@ -82,6 +89,43 @@ export class AttendanceAnnualLeave {
   // ---- Drawer Cập nhật phép năm ----
   readonly isLeaveDrawerOpen = signal(false);
   readonly editingLeaveRow = signal<GridRow | null>(null);
+
+  // ---- Bộ lọc Bottom Sheet trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchId = signal('all');
+  readonly draftYear = signal('2026');
+  readonly draftLeaveStatus = signal('all');
+
+  readonly activeMobileFilterCount = computed(() => {
+    let n = 0;
+    if (this.branchService.selectedBranchId() !== 'all') n++;
+    if (this.leaveStatusFilter() !== 'all') n++;
+    return n;
+  });
+
+  openMobileFilter(): void {
+    this.draftBranchId.set(this.branchService.selectedBranchId());
+    this.draftYear.set(this.selectedYear());
+    this.draftLeaveStatus.set(this.leaveStatusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  resetMobileFilterDraft(): void {
+    this.draftBranchId.set('all');
+    this.draftYear.set('2026');
+    this.draftLeaveStatus.set('all');
+  }
+
+  applyMobileFilter(): void {
+    this.branchService.selectBranch(this.draftBranchId());
+    this.selectedYear.set(this.draftYear());
+    this.leaveStatusFilter.set(this.draftLeaveStatus());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeCodes().includes(String(row['code']));
+  }
 
   readonly leaveForm = new FormGroup({
     standardLeave: new FormControl(12, { nonNullable: true, validators: [Validators.required] }),

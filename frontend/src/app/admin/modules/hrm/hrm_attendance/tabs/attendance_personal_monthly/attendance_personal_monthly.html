@@ -44,7 +44,12 @@
       ariaLabel="Lọc trạng thái chấm công"
     />
 
-    <app-admin-button title="Làm mới bảng công cá nhân" (clicked)="refreshTab()">
+    <app-admin-button class="btn-mobile-filter" title="Lọc khoảng ngày và trạng thái" (clicked)="openMobileFilter()">
+      <svg lucideSlidersHorizontal aria-hidden="true"></svg>
+      <span>Lọc{{ activeMobileFilterCount() > 0 ? ' (' + activeMobileFilterCount() + ')' : '' }}</span>
+    </app-admin-button>
+
+    <app-admin-button class="btn-refresh-toolbar" title="Làm mới bảng công cá nhân" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -94,7 +99,113 @@
       </button>
     </ng-template>
   </app-admin-grid-table>
+
+  <div class="mobile-cards-wrap">
+    <div class="mobile-summary-strip">
+      <span>Tổng: <b>{{ mobilePersonalSummary().totalHours }}h</b></span>
+      <span>OT: <b>{{ mobilePersonalSummary().totalOt }}h</b></span>
+      <span>Muộn: <b>{{ mobilePersonalSummary().totalLate }}p</b></span>
+    </div>
+
+    <app-admin-mobile-card-list
+      ariaLabel="Nhật ký chấm công cá nhân trên điện thoại"
+      [items]="personalRows()"
+      trackByKey="dateIso"
+      [loading]="isLoading()"
+      loadingText="Đang tải nhật ký chấm công của nhân sự..."
+      emptyTitle="Không có dữ liệu chấm công trong khoảng thời gian này"
+      emptyDescription="Vui lòng chọn nhân sự hoặc thay đổi khoảng ngày lọc."
+    >
+      <ng-template #card let-row>
+        <article class="mcl-card">
+          <div class="mcl-head">
+            <div class="att-day-ident">
+              <h3 class="mcl-title">{{ row['dayOfWeek'] }} · {{ row['displayDate'] }}</h3>
+              <p class="mcl-desc">{{ row['shiftLabel'] }}</p>
+            </div>
+            <span class="mcl-pill personal-status-pill" [attr.data-status]="row['status']">
+              {{ getPersonalStatusLabel(row['status']) }}
+            </span>
+          </div>
+
+          <div class="mcl-meta">
+            <span class="mcl-pill">Vào: {{ row['checkIn'] }}</span>
+            <span class="mcl-pill">Ra: {{ row['checkOut'] }}</span>
+            <span class="mcl-pill is-active">{{ row['workHours'] }}h</span>
+            @if (row['overtimeHours'] > 0) {
+              <span class="mcl-pill att-pill-ot">+OT {{ row['overtimeHours'] }}h</span>
+            }
+            @if (row['lateMinutes'] > 0) {
+              <span class="mcl-pill att-pill-warn">Muộn {{ row['lateMinutes'] }}p</span>
+            }
+          </div>
+
+          <div class="mcl-foot">
+            <span class="personal-note-text">{{ row['note'] }}</span>
+            <div class="mcl-actions">
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openAdjustModal(row)"
+              >
+                <svg lucideEdit aria-hidden="true"></svg>
+                <span>Sửa giờ</span>
+              </app-admin-button>
+            </div>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
+  </div>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC CÔNG CÁ NHÂN TRÊN MOBILE -->
+<app-admin-modal
+  class="mobile-filter-sheet"
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc công cá nhân"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="isMobileFilterOpen.set(false)"
+>
+  <div class="mobile-filter-fields">
+    <div class="mobile-filter-group">
+      <label class="mobile-filter-label" for="mob-from-date">Từ ngày</label>
+      <input
+        id="mob-from-date"
+        type="date"
+        class="mobile-date-input"
+        [value]="draftFromDate()"
+        (change)="draftFromDate.set($any($event.target).value)"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <label class="mobile-filter-label" for="mob-to-date">Đến ngày</label>
+      <input
+        id="mob-to-date"
+        type="date"
+        class="mobile-date-input"
+        [value]="draftToDate()"
+        (change)="draftToDate.set($any($event.target).value)"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Trạng thái</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="statusFilterOptions"
+        [value]="draftStatusFilter()"
+        (valueChange)="draftStatusFilter.set($event)"
+        ariaLabel="Trạng thái chấm công"
+      />
+    </div>
+  </div>
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilterDraft()">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- DRAWER ĐIỀU CHỈNH GIỜ CHẤM CÔNG THỦ CÔNG (AUDIT TRAIL) -->
 <app-admin-drawer
@@ -102,6 +213,7 @@
   [title]="'Điều chỉnh giờ chấm công ngày ' + (adjustingRow()?.['displayDate'] || '')"
   [subtitle]="selectedEmployee() ? selectedEmployee()!.code + ' · ' + selectedEmployee()!.fullName : ''"
   width="28rem"
+  [showCloseButton]="false"
   (close)="isAdjustDrawerOpen.set(false)"
 >
   <form class="drawer-form" [formGroup]="adjustForm" (ngSubmit)="saveAdjust()">

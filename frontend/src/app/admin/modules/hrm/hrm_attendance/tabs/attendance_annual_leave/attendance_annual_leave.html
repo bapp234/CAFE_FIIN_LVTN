@@ -5,6 +5,9 @@
       <app-admin-search-box
         [placeholder]="'Tìm mã NV, họ tên...'"
         [ariaLabel]="'Tìm kiếm nhân sự trong danh sách phép năm'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (filterClick)="openMobileFilter()"
         (searched)="onSearchChange($event)"
       />
     </div>
@@ -35,7 +38,7 @@
       ariaLabel="Lọc tình trạng phép năm"
     />
 
-    <app-admin-button title="Làm mới danh sách phép năm" (clicked)="refreshTab()">
+    <app-admin-button class="btn-refresh-toolbar" title="Làm mới danh sách phép năm" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
@@ -73,26 +76,138 @@
     (sortChange)="onSortChange($event)"
   />
 
-  @if (selectedEmployeeCodes().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác phép năm đã chọn">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedEmployeeCodes().length }}</b> nhân sự
-        </span>
-      </div>
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ annualLeaveRows().length }})
-          </button>
-        }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-      </div>
+  <div class="mobile-cards-wrap">
+    <app-admin-mobile-card-list
+      ariaLabel="Danh sách quỹ phép năm trên điện thoại"
+      [items]="annualLeaveRows()"
+      trackByKey="code"
+      [loading]="isLoading()"
+      loadingText="Đang tải dữ liệu quỹ phép năm nhân viên..."
+      emptyTitle="Không tìm thấy hồ sơ phép năm nào"
+      emptyDescription="Vui lòng thay đổi từ khóa tìm kiếm hoặc chọn bộ lọc khác."
+    >
+      <ng-template #card let-row>
+        <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                [ariaLabel]="'Chọn ' + row['fullName']"
+                (checkedChange)="onRowClick(row)"
+              />
+              <div class="leave-emp-ident">
+                <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+                <p class="mcl-desc">{{ row['position'] }}</p>
+              </div>
+            </div>
+            <span class="mcl-code">{{ row['code'] }}</span>
+          </div>
+
+          <div class="mcl-meta">
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+            <span class="mcl-pill">Tổng {{ row['totalEntitlement'] }}d</span>
+            <span class="mcl-pill">Đã nghỉ {{ row['usedLeave'] }}d</span>
+            <span
+              class="mcl-pill"
+              [class.is-active]="row['leaveStatus'] === 'available'"
+              [class.leave-pill-warn]="row['leaveStatus'] === 'low'"
+              [class.leave-pill-danger]="row['leaveStatus'] === 'exhausted'"
+            >
+              Còn {{ row['remainingLeave'] }} ngày
+            </span>
+          </div>
+
+          <div class="mcl-foot">
+            <span class="mcl-pill">Năm {{ selectedYear() }}</span>
+            <div class="mcl-actions">
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="openLeaveDrawer(row)"
+              >
+                <svg lucideEdit aria-hidden="true"></svg>
+                <span>Cập nhật</span>
+              </app-admin-button>
+            </div>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
+  </div>
+
+  <app-admin-selection-bar
+    [visible]="selectedEmployeeCodes().length > 0"
+    [selectedCount]="selectedEmployeeCodes().length"
+    [totalCount]="annualLeaveRows().length"
+    itemLabel="nhân sự"
+    clearLabel="Bỏ chọn"
+    ariaLabel="Thanh thao tác phép năm đã chọn"
+    (selectAll)="toggleSelectAll()"
+    (deselectAll)="clearSelection()"
+    (clear)="clearSelection()"
+    (cancel)="clearSelection()"
+  >
+    <div actions>
+      <app-admin-button
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        [disabled]="isExporting()"
+        (clicked)="openExportConfirm()"
+      >
+        <svg lucideDownload aria-hidden="true"></svg>
+        <span>Xuất Excel ({{ selectedEmployeeCodes().length }})</span>
+      </app-admin-button>
     </div>
-  }
+  </app-admin-selection-bar>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC PHÉP NĂM TRÊN MOBILE -->
+<app-admin-modal
+  class="mobile-filter-sheet"
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc quỹ phép năm"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="isMobileFilterOpen.set(false)"
+>
+  <div class="mobile-filter-fields">
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Chi nhánh</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="branchOptions()"
+        [value]="draftBranchId()"
+        (valueChange)="draftBranchId.set($event)"
+        ariaLabel="Chi nhánh"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Năm phép</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="yearOptions"
+        [value]="draftYear()"
+        (valueChange)="draftYear.set($event)"
+        ariaLabel="Năm phép"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Tình trạng quỹ phép</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="leaveStatusOptions"
+        [value]="draftLeaveStatus()"
+        (valueChange)="draftLeaveStatus.set($event)"
+        ariaLabel="Tình trạng quỹ phép"
+      />
+    </div>
+  </div>
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilterDraft()">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- DRAWER GHI NHẬN NGHỈ PHÉP / CẬP NHẬT QUỸ PHÉP NĂM -->
 <app-admin-drawer
@@ -100,6 +215,7 @@
   [title]="'Cập nhật phép năm ' + selectedYear()"
   [subtitle]="editingLeaveRow() ? editingLeaveRow()!['code'] + ' · ' + editingLeaveRow()!['fullName'] : ''"
   width="28rem"
+  [showCloseButton]="false"
   (close)="isLeaveDrawerOpen.set(false)"
 >
   <form class="drawer-form" [formGroup]="leaveForm" (ngSubmit)="saveLeaveUpdate()">

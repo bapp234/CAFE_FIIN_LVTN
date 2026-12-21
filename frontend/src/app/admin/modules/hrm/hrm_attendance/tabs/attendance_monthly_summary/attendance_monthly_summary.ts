@@ -22,6 +22,9 @@ import { AdminSession } from '../../../../../core/admin_session';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminCheckboxComponent } from '../../../../../shared/components/admin_checkbox/admin_checkbox';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -65,6 +68,9 @@ import {
     AdminModal,
     AdminSearchBoxComponent,
     AdminButtonComponent,
+    AdminCheckboxComponent,
+    AdminMobileCardListComponent,
+    AdminSelectionBarComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
     HrmLockModalComponent,
@@ -107,6 +113,47 @@ export class AttendanceMonthlySummary {
   readonly isUnlockModalOpen = signal(false);
   readonly isUnlocking = signal(false);
   readonly unlockError = signal('');
+
+  // ---- Bộ lọc Bottom Sheet trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftBranchId = signal('all');
+  readonly draftMonth = signal('11');
+  readonly draftYear = signal('2026');
+  readonly activeMobileFilterCount = computed(() =>
+    this.branchService.selectedBranchId() !== 'all' ? 1 : 0
+  );
+
+  openMobileFilter(): void {
+    this.draftBranchId.set(this.branchService.selectedBranchId());
+    this.draftMonth.set(this.selectedMonth());
+    this.draftYear.set(this.selectedYear());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  resetMobileFilterDraft(): void {
+    this.draftBranchId.set('all');
+    this.draftMonth.set('11');
+    this.draftYear.set('2026');
+  }
+
+  applyMobileFilter(): void {
+    this.branchService.selectBranch(this.draftBranchId());
+    this.selectedMonth.set(this.draftMonth());
+    this.selectedYear.set(this.draftYear());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  isRowSelected(row: GridRow): boolean {
+    return this.selectedEmployeeCodes().includes(String(row['code']));
+  }
+
+  getRowTotalOt(row: GridRow): number {
+    const sum =
+      Number(row['otNormalHours'] || 0) +
+      Number(row['otWeekendHours'] || 0) +
+      Number(row['otHolidayHours'] || 0);
+    return Math.round(sum * 100) / 100;
+  }
 
   // ---- Tùy chọn Combobox ----
   readonly branchOptions = computed<ComboOption[]>(() => [

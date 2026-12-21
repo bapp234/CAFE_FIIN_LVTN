@@ -202,6 +202,16 @@
 }
 
 
+.mobile-cards-wrap {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .mobile-filter-sheet {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .sub-header-stripe,
   .stripe-left,
@@ -222,6 +232,39 @@
     max-width: 100%;
     box-sizing: border-box;
     flex-shrink: 1;
+  }
+
+  .stripe-left {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .stripe-left > .combo-branch,
+  .stripe-left > .combo-year,
+  .stripe-left > .combo-status {
+    display: none;
+  }
+
+  .stripe-left > .sub-search-wrap {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .sub-search-wrap > app-admin-search-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .stripe-left > .btn-refresh-toolbar {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .stripe-right {
+    width: 100%;
+    justify-content: flex-start;
   }
 
   .form-row-2 {
@@ -245,24 +288,69 @@
     box-sizing: border-box;
   }
 
-  .employee-grid-container app-admin-grid-table,
-  .employee-grid-container ::ng-deep .gt-card {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  .employee-grid-container > app-admin-grid-table {
+    display: none;
   }
 
-  .employee-grid-container ::ng-deep .gt-viewport {
-    min-width: 0;
-    max-width: 100%;
+  .mobile-cards-wrap {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem 1rem;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    background-color: var(--color-be-card);
   }
 
-  .stripe-left > .sub-search-wrap {
+  .leave-emp-ident {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  }
+
+  .leave-pill-warn {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border-color: #fdba74;
+  }
+
+  .leave-pill-danger {
+    color: var(--color-do);
+    background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  }
+
+  .mobile-filter-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mobile-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .mobile-filter-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-nau-dam);
+  }
+
+  .mobile-filter-combo {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .mobile-filter-footer {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .mobile-filter-footer app-admin-button ::ng-deep .ab {
+    width: 100%;
+    min-height: 44px;
   }
 }

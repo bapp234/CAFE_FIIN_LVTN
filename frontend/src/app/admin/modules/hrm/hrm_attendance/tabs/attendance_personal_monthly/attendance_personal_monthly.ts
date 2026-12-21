@@ -8,13 +8,14 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute } from '@angular/router';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
-import { LucideDownload, LucideEdit, LucideRotateCcw } from '@lucide/angular';
+import { LucideDownload, LucideEdit, LucideRotateCcw, LucideSlidersHorizontal } from '@lucide/angular';
 import { SortDirection } from '../../../../../shared/models/page';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
 import { AdminFormField } from '../../../../../shared/components/admin_form_field/admin_form_field';
 import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
+import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import {
   AdminComboBoxComponent,
   ComboOption,
@@ -42,10 +43,12 @@ import { getCurrentMonthRange } from '../../../utils/hrm_date_helpers';
     LucideDownload,
     LucideEdit,
     LucideRotateCcw,
+    LucideSlidersHorizontal,
     AdminFormField,
     AdminDrawer,
     AdminModal,
     AdminButtonComponent,
+    AdminMobileCardListComponent,
     AdminComboBoxComponent,
     AdminGridTableComponent,
   ],
@@ -76,6 +79,64 @@ export class AttendancePersonalMonthly {
   // ---- Drawer sửa giờ chấm công ----
   readonly isAdjustDrawerOpen = signal(false);
   readonly adjustingRow = signal<GridRow | null>(null);
+
+  // ---- Bộ lọc Bottom Sheet trên Mobile ----
+  readonly isMobileFilterOpen = signal(false);
+  readonly draftFromDate = signal(getCurrentMonthRange().fromDate);
+  readonly draftToDate = signal(getCurrentMonthRange().toDate);
+  readonly draftStatusFilter = signal('all');
+
+  readonly activeMobileFilterCount = computed(() =>
+    this.statusFilter() !== 'all' ? 1 : 0
+  );
+
+  readonly mobilePersonalSummary = computed(() => {
+    const rows = this.personalRows();
+    let totalHours = 0;
+    let totalOt = 0;
+    let totalLate = 0;
+    for (const r of rows) {
+      totalHours += Number(r['workHours'] || 0);
+      totalOt += Number(r['overtimeHours'] || 0);
+      totalLate += Number(r['lateMinutes'] || 0);
+    }
+    return {
+      days: rows.length,
+      totalHours: Math.round(totalHours * 100) / 100,
+      totalOt: Math.round(totalOt * 100) / 100,
+      totalLate,
+    };
+  });
+
+  openMobileFilter(): void {
+    this.draftFromDate.set(this.fromDate());
+    this.draftToDate.set(this.toDate());
+    this.draftStatusFilter.set(this.statusFilter());
+    this.isMobileFilterOpen.set(true);
+  }
+
+  resetMobileFilterDraft(): void {
+    const range = getCurrentMonthRange();
+    this.draftFromDate.set(range.fromDate);
+    this.draftToDate.set(range.toDate);
+    this.draftStatusFilter.set('all');
+  }
+
+  applyMobileFilter(): void {
+    if (this.draftFromDate()) this.fromDate.set(this.draftFromDate());
+    if (this.draftToDate()) this.toDate.set(this.draftToDate());
+    this.statusFilter.set(this.draftStatusFilter());
+    this.isMobileFilterOpen.set(false);
+  }
+
+  getPersonalStatusLabel(st: unknown): string {
+    switch (String(st || '')) {
+      case 'on_time': return 'Đúng giờ';
+      case 'late': return 'Đi muộn';
+      case 'leave': return 'Nghỉ phép (P)';
+      default: return 'Nghỉ lịch tuần';
+    }
+  }
 
   readonly adjustForm = new FormGroup({
     checkIn: new FormControl('06:30', { nonNullable: true, validators: [Validators.required] }),

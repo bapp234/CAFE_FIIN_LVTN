@@ -5,6 +5,9 @@
       <app-admin-search-box
         [placeholder]="'Tìm theo họ tên, mã NV...'"
         [ariaLabel]="'Tìm kiếm nhân sự theo họ tên hoặc mã nhân viên'"
+        [showFilter]="true"
+        [filterActiveCount]="activeMobileFilterCount()"
+        (filterClick)="openMobileFilter()"
         (searched)="onSearchChange($event)"
       />
     </div>
@@ -35,41 +38,14 @@
       ariaLabel="Chọn năm"
     />
 
-    <app-admin-button title="Làm mới bảng tổng hợp công tháng" (clicked)="refreshTab()">
+    <app-admin-button class="btn-refresh-toolbar" title="Làm mới bảng tổng hợp công tháng" [disabled]="isLoading()" (clicked)="refreshTab()">
       <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
   </div>
 
   <div class="stripe-right">
-    <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA BẢNG CÔNG (GOM GỌN TRẠNG THÁI & HÀNH ĐỘNG) -->
-    @if (isPeriodLocked()) {
-      <!-- KHI ĐÃ KHÓA: HIỂN THỊ NÚT MỞ KHÓA NGOẠI LỆ (BREAK-GLASS) -->
-      <app-admin-button
-        [title]="'Bảng công đã khóa bởi ' + (periodStatus()?.lockedBy || 'Hệ thống') + (periodStatus()?.lockedAt ? ' lúc ' + periodStatus()?.lockedAt : '') + '. Bấm để mở khóa ngoại lệ.'"
-        [disabled]="isUnlocking()"
-        bgColor="var(--color-do)"
-        textColor="var(--color-trang)"
-        (clicked)="openUnlockModal()"
-      >
-        <svg lucideUnlock aria-hidden="true"></svg>
-        <span>Mở khóa công</span>
-      </app-admin-button>
-    } @else {
-      <!-- KHI CHƯA KHÓA: HIỂN THỊ NÚT KHÓA BẢNG CÔNG -->
-      <app-admin-button
-        title="Chốt và khóa bảng công tháng (ngăn chặn chỉnh sửa ca làm và bản ghi chấm công)"
-        [disabled]="isLocking()"
-        bgColor="#8c6b38"
-        textColor="var(--color-trang)"
-        (clicked)="openLockConfirm()"
-      >
-        <svg lucideLock aria-hidden="true"></svg>
-        <span>Khóa bảng công</span>
-      </app-admin-button>
-    }
-
-    <!-- NÚT XUẤT EXCEL TỔNG HỢP CÔNG THÁNG -->
+    <!-- NÚT XUẤT EXCEL TỔNG HỢP CÔNG THÁNG (MÀU XANH) -->
     <app-admin-button
       [title]="isExporting() ? 'Đang tạo tệp Excel...' : 'Xuất bảng tổng hợp công tháng ra tệp Excel'"
       [disabled]="isExporting()"
@@ -88,6 +64,31 @@
         }
       </span>
     </app-admin-button>
+
+    <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA BẢNG CÔNG (MÀU ĐỎ) -->
+    @if (isPeriodLocked()) {
+      <app-admin-button
+        [title]="'Bảng công đã khóa bởi ' + (periodStatus()?.lockedBy || 'Hệ thống') + (periodStatus()?.lockedAt ? ' lúc ' + periodStatus()?.lockedAt : '') + '. Bấm để mở khóa ngoại lệ.'"
+        [disabled]="isUnlocking()"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        (clicked)="openUnlockModal()"
+      >
+        <svg lucideUnlock aria-hidden="true"></svg>
+        <span>Mở khóa công</span>
+      </app-admin-button>
+    } @else {
+      <app-admin-button
+        title="Chốt và khóa bảng công tháng (ngăn chặn chỉnh sửa ca làm và bản ghi chấm công)"
+        [disabled]="isLocking()"
+        bgColor="var(--color-do)"
+        textColor="var(--color-trang)"
+        (clicked)="openLockConfirm()"
+      >
+        <svg lucideLock aria-hidden="true"></svg>
+        <span>Khóa bảng công</span>
+      </app-admin-button>
+    }
   </div>
 </div>
 
@@ -120,36 +121,150 @@
     </ng-template>
   </app-admin-grid-table>
 
-  @if (selectedEmployeeCodes().length > 0) {
-    <div class="hrm-floating-action-bar" role="region" aria-label="Thanh thao tác công tháng đã chọn">
-      <div class="hrm-fab-left">
-        <span class="hrm-fab-count">
-          Đã chọn <b>{{ selectedEmployeeCodes().length }}</b> nhân sự
-        </span>
-      </div>
-      <div class="hrm-fab-right">
-        @if (!isAllSelected()) {
-          <button type="button" class="hrm-fab-btn" (click)="toggleSelectAll()">
-            Chọn tất cả ({{ monthlySummaryRows().length }})
-          </button>
-        }
-        <button type="button" class="hrm-fab-btn-clear" (click)="clearSelection()">
-          Bỏ chọn
-        </button>
-        <app-admin-button
-          [title]="'Xuất Excel cho ' + selectedEmployeeCodes().length + ' nhân sự đã chọn'"
-          [disabled]="isExporting()"
-          bgColor="var(--color-xanh-dam)"
-          textColor="var(--color-trang)"
-          (clicked)="openExportConfirm()"
-        >
-          <svg lucideDownload aria-hidden="true"></svg>
-          <span>Xuất Excel ({{ selectedEmployeeCodes().length }})</span>
-        </app-admin-button>
-      </div>
+  <div class="mobile-cards-wrap">
+    <div class="mobile-period-strip">
+      <span>Kỳ công: <b>Tháng {{ selectedMonth() }}/{{ selectedYear() }}</b></span>
+      <span class="mobile-period-status" [class.is-locked]="isPeriodLocked()">
+        {{ isPeriodLocked() ? 'Đã khóa' : 'Đang mở' }}
+      </span>
     </div>
-  }
+
+    <app-admin-mobile-card-list
+      ariaLabel="Danh sách công tổng hợp tháng trên điện thoại"
+      [items]="monthlySummaryRows()"
+      trackByKey="code"
+      [loading]="isLoading()"
+      loadingText="Đang tổng hợp dữ liệu công tháng từ hệ thống..."
+      emptyTitle="Không có dữ liệu công tổng hợp trong tháng này"
+      emptyDescription="Vui lòng chọn kỳ tháng/năm hoặc bộ lọc chi nhánh khác."
+    >
+      <ng-template #card let-row>
+        <article class="mcl-card" [class.is-selected]="isRowSelected(row)">
+          <div class="mcl-head">
+            <div class="mcl-head-left">
+              <app-admin-checkbox
+                [checked]="isRowSelected(row)"
+                [ariaLabel]="'Chọn ' + row['fullName']"
+                (checkedChange)="onRowClick(row)"
+              />
+              <div class="att-emp-ident">
+                <h3 class="mcl-title">{{ row['fullName'] }}</h3>
+                <p class="mcl-desc">{{ row['position'] }}</p>
+              </div>
+            </div>
+            <span class="mcl-code">{{ row['code'] }}</span>
+          </div>
+
+          <div class="mcl-meta">
+            <span class="mcl-pill">{{ row['branchName'] }}</span>
+            <span class="mcl-pill is-active">{{ row['workDays'] }}/{{ row['standardDays'] }} công</span>
+            <span class="mcl-pill">{{ row['totalWorkHours'] }}h</span>
+            @if (getRowTotalOt(row) > 0) {
+              <span class="mcl-pill att-pill-ot">OT {{ getRowTotalOt(row) }}h</span>
+            }
+            @if (row['earlyLateCount'] > 0) {
+              <span class="mcl-pill att-pill-warn">Trễ {{ row['earlyLateCount'] }} lần</span>
+            }
+          </div>
+
+          <div class="mcl-foot">
+            <div class="mcl-meta">
+              @if (row['paidLeaveDays'] > 0) {
+                <span class="mcl-pill">Phép {{ row['paidLeaveDays'] }}d</span>
+              }
+              @if (row['missingPunchCount'] > 0) {
+                <span class="mcl-pill att-pill-warn">Quên {{ row['missingPunchCount'] }}</span>
+              }
+            </div>
+            <div class="mcl-actions">
+              <app-admin-button
+                bgColor="var(--color-do)"
+                textColor="var(--color-trang)"
+                (clicked)="viewPersonalTimesheet(row)"
+              >
+                <span>Xem ngày</span>
+              </app-admin-button>
+            </div>
+          </div>
+        </article>
+      </ng-template>
+    </app-admin-mobile-card-list>
+  </div>
+
+  <app-admin-selection-bar
+    [visible]="selectedEmployeeCodes().length > 0"
+    [selectedCount]="selectedEmployeeCodes().length"
+    [totalCount]="monthlySummaryRows().length"
+    itemLabel="nhân sự"
+    clearLabel="Bỏ chọn"
+    ariaLabel="Thanh thao tác công tháng đã chọn"
+    (selectAll)="toggleSelectAll()"
+    (deselectAll)="clearSelection()"
+    (clear)="clearSelection()"
+    (cancel)="clearSelection()"
+  >
+    <div actions>
+      <app-admin-button
+        [title]="'Xuất Excel cho ' + selectedEmployeeCodes().length + ' nhân sự đã chọn'"
+        [disabled]="isExporting()"
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        (clicked)="openExportConfirm()"
+      >
+        <svg lucideDownload aria-hidden="true"></svg>
+        <span>Xuất Excel ({{ selectedEmployeeCodes().length }})</span>
+      </app-admin-button>
+    </div>
+  </app-admin-selection-bar>
 </div>
+
+<!-- BOTTOM SHEET BỘ LỌC CÔNG THÁNG TRÊN MOBILE -->
+<app-admin-modal
+  class="mobile-filter-sheet"
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc công tháng"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="isMobileFilterOpen.set(false)"
+>
+  <div class="mobile-filter-fields">
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Chi nhánh</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="branchOptions()"
+        [value]="draftBranchId()"
+        (valueChange)="draftBranchId.set($event)"
+        ariaLabel="Chi nhánh"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Tháng</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="monthOptions"
+        [value]="draftMonth()"
+        (valueChange)="draftMonth.set($event)"
+        ariaLabel="Tháng"
+      />
+    </div>
+    <div class="mobile-filter-group">
+      <span class="mobile-filter-label">Năm</span>
+      <app-admin-combo-box
+        class="mobile-filter-combo"
+        [options]="yearOptions"
+        [value]="draftYear()"
+        (valueChange)="draftYear.set($event)"
+        ariaLabel="Năm"
+      />
+    </div>
+  </div>
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="resetMobileFilterDraft()">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- MODAL XÁC NHẬN KẾT XUẤT EXCEL -->
 <app-admin-modal

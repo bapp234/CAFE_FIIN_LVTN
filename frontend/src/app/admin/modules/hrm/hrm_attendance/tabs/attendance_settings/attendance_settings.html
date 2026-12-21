@@ -27,28 +27,41 @@
     </div>
 
     <app-admin-combo-box
+      class="combo-scope-desktop"
       [options]="scopeOptions"
       [value]="selectedScope()"
       width="10.5rem"
       (valueChange)="selectedScope.set($event)"
     ></app-admin-combo-box>
 
-    <app-admin-search-box
-      placeholder="Tìm theo mã hoặc tên loại..."
-      ariaLabel="Tìm kiếm mã tăng ca hoặc nghỉ phép"
-      (searched)="searchQuery.set($event)"
-    ></app-admin-search-box>
+    <div class="settings-search-row">
+      <div class="settings-search-wrap">
+        <app-admin-search-box
+          placeholder="Tìm theo mã hoặc tên loại..."
+          ariaLabel="Tìm kiếm mã tăng ca hoặc nghỉ phép"
+          [showFilter]="true"
+          [filterActiveCount]="activeMobileFilterCount()"
+          (filterClick)="openMobileFilter()"
+          (searched)="searchQuery.set($event)"
+        ></app-admin-search-box>
+      </div>
+
+      <app-admin-button class="btn-refresh-mobile" title="Tải lại dữ liệu từ máy chủ" [disabled]="isLoading()" (clicked)="refresh()">
+        <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
+        <span>Làm mới</span>
+      </app-admin-button>
+    </div>
   </div>
 
   <div class="stripe-right">
-    <app-admin-button title="Tải lại dữ liệu từ máy chủ" (clicked)="refresh()">
-      <svg lucideRotateCcw aria-hidden="true"></svg>
+    <app-admin-button class="btn-refresh-desktop" title="Tải lại dữ liệu từ máy chủ" [disabled]="isLoading()" (clicked)="refresh()">
+      <svg lucideRotateCcw [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span>Làm mới</span>
     </app-admin-button>
 
     <app-admin-button
       [title]="activeSection() === 'ot' ? 'Thêm dòng mã tăng ca mới trên bảng' : 'Thêm dòng mã nghỉ phép mới trên bảng'"
-      bgColor="var(--color-xanh-dam)"
+      bgColor="var(--color-do)"
       textColor="var(--color-trang)"
       (clicked)="addNewRow()"
     >
@@ -205,6 +218,93 @@
             }
           </tbody>
         </table>
+      </div>
+      <div class="mobile-settings-cards">
+        <app-admin-mobile-card-list
+          ariaLabel="Danh sách mã tăng ca trên điện thoại"
+          [items]="filteredOtRows()"
+          trackByKey="_localKey"
+          [loading]="isLoading() && filteredOtRows().length === 0"
+          loadingText="Đang tải bảng thiết lập tăng ca..."
+          emptyTitle="Không có mã tăng ca phù hợp bộ lọc"
+          emptyDescription="Thay đổi từ khóa tìm kiếm hoặc bấm Thêm mã OT."
+        >
+          <ng-template #card let-row>
+            <article class="mcl-card" [class.is-editing]="row._isDirty">
+              <div class="mob-set-head">
+                <input
+                  type="text"
+                  class="mob-input is-code"
+                  placeholder="Mã OT..."
+                  [(ngModel)]="row.otCode"
+                  (ngModelChange)="markOtDirty(row)"
+                />
+                <button type="button" class="icon-btn is-danger" title="Xóa dòng" (click)="confirmDeleteOt(row)">
+                  <svg lucideTrash2 aria-hidden="true"></svg>
+                </button>
+              </div>
+
+              <input
+                type="text"
+                class="mob-input is-name"
+                placeholder="Tên loại tăng ca..."
+                [(ngModel)]="row.otName"
+                (ngModelChange)="markOtDirty(row)"
+              />
+
+              <div class="mob-set-grid2">
+                <label class="mob-field">
+                  <span>Phân loại</span>
+                  <select class="mob-input" [(ngModel)]="row.otCategory" (ngModelChange)="markOtDirty(row)">
+                    <option value="normal">Ngày thường</option>
+                    <option value="weekend">Nghỉ tuần</option>
+                    <option value="holiday">Ngày lễ</option>
+                    <option value="night">Ca đêm</option>
+                  </select>
+                </label>
+                <label class="mob-field">
+                  <span>Khối áp dụng</span>
+                  <select class="mob-input" [(ngModel)]="row.scope" (ngModelChange)="markOtDirty(row)">
+                    <option value="all">Toàn hệ thống</option>
+                    <option value="store">Quán cà phê</option>
+                    <option value="office">Khối văn phòng</option>
+                  </select>
+                </label>
+                <label class="mob-field">
+                  <span>Hệ số (%)</span>
+                  <input type="number" step="10" class="mob-input" [(ngModel)]="row.payMultiplier" (ngModelChange)="markOtDirty(row)" />
+                </label>
+                <label class="mob-field">
+                  <span>Đêm (+%)</span>
+                  <input type="number" step="5" class="mob-input" [(ngModel)]="row.nightExtraRate" (ngModelChange)="markOtDirty(row)" />
+                </label>
+                <label class="mob-field">
+                  <span>Max giờ/ngày</span>
+                  <input type="number" step="0.5" class="mob-input" [(ngModel)]="row.maxHoursPerDay" (ngModelChange)="markOtDirty(row)" />
+                </label>
+                <label class="mob-field">
+                  <span>Max giờ/tháng</span>
+                  <input type="number" step="1" class="mob-input" [(ngModel)]="row.maxHoursPerMonth" (ngModelChange)="markOtDirty(row)" />
+                </label>
+              </div>
+
+              <div class="mob-checks-row">
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.requireApproval" (ngModelChange)="markOtDirty(row)" />
+                  <span>Yêu cầu duyệt</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.allowCompensatoryLeave" (ngModelChange)="markOtDirty(row)" />
+                  <span>Nghỉ bù</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.isActive" (ngModelChange)="markOtDirty(row)" />
+                  <span>Áp dụng</span>
+                </label>
+              </div>
+            </article>
+          </ng-template>
+        </app-admin-mobile-card-list>
       </div>
     </section>
 
@@ -377,9 +477,117 @@
           </tbody>
         </table>
       </div>
+      <div class="mobile-settings-cards">
+        <app-admin-mobile-card-list
+          ariaLabel="Danh sách mã nghỉ phép trên điện thoại"
+          [items]="filteredLeaveRows()"
+          trackByKey="_localKey"
+          [loading]="isLoading() && filteredLeaveRows().length === 0"
+          loadingText="Đang tải bảng thiết lập nghỉ phép..."
+          emptyTitle="Không có mã nghỉ phép phù hợp bộ lọc"
+          emptyDescription="Thay đổi từ khóa tìm kiếm hoặc bấm Thêm mã LV."
+        >
+          <ng-template #card let-row>
+            <article class="mcl-card" [class.is-editing]="row._isDirty">
+              <div class="mob-set-head">
+                <input
+                  type="text"
+                  class="mob-input is-code is-leave"
+                  placeholder="Mã LV..."
+                  [(ngModel)]="row.leaveCode"
+                  (ngModelChange)="markLeaveDirty(row)"
+                />
+                <button type="button" class="icon-btn is-danger" title="Xóa dòng" (click)="confirmDeleteLeave(row)">
+                  <svg lucideTrash2 aria-hidden="true"></svg>
+                </button>
+              </div>
+
+              <input
+                type="text"
+                class="mob-input is-name"
+                placeholder="Tên loại nghỉ phép..."
+                [(ngModel)]="row.leaveName"
+                (ngModelChange)="markLeaveDirty(row)"
+              />
+
+              <div class="mob-set-grid2">
+                <label class="mob-field">
+                  <span>Khối áp dụng</span>
+                  <select class="mob-input" [(ngModel)]="row.scope" (ngModelChange)="markLeaveDirty(row)">
+                    <option value="all">Toàn hệ thống</option>
+                    <option value="store">Quán cà phê</option>
+                    <option value="office">Khối văn phòng</option>
+                  </select>
+                </label>
+                <label class="mob-field">
+                  <span>Tỷ lệ hưởng (%)</span>
+                  <input type="number" step="5" [disabled]="!row.isPaid" class="mob-input" [(ngModel)]="row.paidPercent" (ngModelChange)="markLeaveDirty(row)" />
+                </label>
+                <label class="mob-field">
+                  <span>Ngày/năm</span>
+                  <input type="number" step="0.5" class="mob-input" [(ngModel)]="row.standardDaysPerYear" (ngModelChange)="markLeaveDirty(row)" />
+                </label>
+                <label class="mob-field">
+                  <span>Báo trước (ngày)</span>
+                  <input type="number" step="1" class="mob-input" [(ngModel)]="row.minNoticeDays" (ngModelChange)="markLeaveDirty(row)" />
+                </label>
+              </div>
+
+              <div class="mob-checks-row">
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.isPaid" (ngModelChange)="markLeaveDirty(row)" />
+                  <span>Hưởng lương</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.deductAnnualLeave" (ngModelChange)="markLeaveDirty(row)" />
+                  <span>Trừ phép</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.monthlyAccrual" (ngModelChange)="markLeaveDirty(row)" />
+                  <span>Cộng dồn</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.probationEligible" (ngModelChange)="markLeaveDirty(row)" />
+                  <span>Thử việc</span>
+                </label>
+                <label class="mob-check-pill">
+                  <input type="checkbox" [(ngModel)]="row.isActive" (ngModelChange)="markLeaveDirty(row)" />
+                  <span>Áp dụng</span>
+                </label>
+              </div>
+            </article>
+          </ng-template>
+        </app-admin-mobile-card-list>
+      </div>
     </section>
   }
 </div>
+
+<!-- BOTTOM SHEET LỌC KHỐI ÁP DỤNG TRÊN MOBILE -->
+<app-admin-modal
+  class="mobile-filter-sheet"
+  [isOpen]="isMobileFilterOpen()"
+  [mobileBottomSheet]="true"
+  title="Bộ lọc thiết lập"
+  mode="form"
+  [hideFooter]="true"
+  (cancel)="isMobileFilterOpen.set(false)"
+>
+  <div class="mobile-filter-fields">
+    <span class="mobile-filter-label">Khối áp dụng</span>
+    <app-admin-combo-box
+      class="mobile-filter-combo"
+      [options]="scopeOptions"
+      [value]="draftScope()"
+      (valueChange)="draftScope.set($event)"
+      ariaLabel="Khối áp dụng"
+    />
+  </div>
+  <div modalFooter class="mobile-filter-footer">
+    <app-admin-button (clicked)="draftScope.set('all')">Đặt lại</app-admin-button>
+    <app-admin-button bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="applyMobileFilter()">Áp dụng</app-admin-button>
+  </div>
+</app-admin-modal>
 
 <!-- THANH LƯU THAY ĐỔI NỔI (FLOATING ACTION BAR) -->
 @if (totalDirtyCount() > 0) {

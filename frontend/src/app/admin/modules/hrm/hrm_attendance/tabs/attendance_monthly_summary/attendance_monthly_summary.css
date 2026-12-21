@@ -304,6 +304,16 @@
 }
 
 
+.mobile-cards-wrap {
+  display: none;
+}
+
+@media (min-width: 769px) {
+  .mobile-filter-sheet {
+    display: none;
+  }
+}
+
 @media (max-width: 768px) {
   .sub-header-stripe,
   .stripe-left,
@@ -324,6 +334,39 @@
     flex-shrink: 1;
   }
 
+  .stripe-left {
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+
+  .stripe-left > .combo-branch,
+  .stripe-left > .combo-month,
+  .stripe-left > .combo-year {
+    display: none;
+  }
+
+  .stripe-left > .sub-search-wrap {
+    display: flex;
+    flex: 1 1 0;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .sub-search-wrap > app-admin-search-box {
+    flex: 1 1 0;
+    min-width: 0;
+  }
+
+  .stripe-left > .btn-refresh-toolbar {
+    flex: 0 0 auto;
+    white-space: nowrap;
+  }
+
+  .stripe-right {
+    width: 100%;
+    justify-content: flex-start;
+  }
+
   :host,
   .employee-grid-container {
     min-width: 0;
@@ -331,41 +374,96 @@
     box-sizing: border-box;
   }
 
-  .employee-grid-container app-admin-grid-table,
-  .employee-grid-container ::ng-deep .gt-card {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
+  .employee-grid-container > app-admin-grid-table {
+    display: none;
   }
 
-  .employee-grid-container ::ng-deep .gt-viewport {
-    min-width: 0;
-    max-width: 100%;
+  .mobile-cards-wrap {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem 1rem;
     box-sizing: border-box;
-    overflow-x: auto;
-    -webkit-overflow-scrolling: touch;
+    background-color: var(--color-be-card);
   }
 
-  .stripe-left > .sub-search-wrap {
-    min-width: 0;
-    max-width: 100%;
-    box-sizing: border-box;
-  }
-
-  /* Override the shared mobile frozen-column reset for the identifying column. */
-
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3),
-  .employee-grid-container ::ng-deep .gt-table .gt-row > .gt-td:nth-child(3) {
-    position: sticky;
-    left: 0 !important;
-    z-index: 2;
+  .mobile-period-strip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.45rem 0.65rem;
+    margin-bottom: 0.25rem;
+    font-size: 0.78rem;
+    color: var(--color-nau-dam);
     background-color: var(--color-trang);
-    width: 10rem !important;
-    min-width: 10rem !important;
-    max-width: 10rem !important;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
   }
 
-  .employee-grid-container ::ng-deep .gt-table thead > tr > .gt-th:nth-child(3) {
-    z-index: 10;
+  .mobile-period-status {
+    padding: 0.125rem 0.5rem;
+    font-size: 0.7rem;
+    font-weight: 700;
+    border-radius: var(--radius-sm);
+    color: var(--color-xanh-dam);
+    background-color: color-mix(in srgb, var(--color-xanh-dam) 12%, var(--color-trang));
+  }
+
+  .mobile-period-status.is-locked {
+    color: var(--color-do);
+    background-color: color-mix(in srgb, var(--color-do) 12%, var(--color-trang));
+  }
+
+  .att-emp-ident {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+
+  .att-pill-ot {
+    color: #9a3412;
+    background-color: #ffedd5;
+    border-color: #fdba74;
+  }
+
+  .att-pill-warn {
+    color: var(--color-do);
+    background-color: color-mix(in srgb, var(--color-do) 10%, var(--color-trang));
+    border-color: color-mix(in srgb, var(--color-do) 35%, transparent);
+  }
+
+  .mobile-filter-fields {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .mobile-filter-group {
+    display: flex;
+    flex-direction: column;
+    gap: 0.3rem;
+  }
+
+  .mobile-filter-label {
+    font-size: 0.8125rem;
+    font-weight: 600;
+    color: var(--color-nau-dam);
+  }
+
+  .mobile-filter-combo {
+    flex: 0 0 auto;
+    width: 100%;
+  }
+
+  .mobile-filter-footer {
+    display: grid;
+    grid-template-columns: 1fr 2fr;
+    gap: 0.5rem;
+    width: 100%;
+  }
+
+  .mobile-filter-footer app-admin-button ::ng-deep .ab {
+    width: 100%;
+    min-height: 44px;
   }
 }
