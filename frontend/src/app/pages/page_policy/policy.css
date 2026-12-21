@@ -801,3 +801,43 @@
 .btn-verdict-primary:hover {
   background-color: var(--color-trang);
 }
+
+@media (max-width: 767.98px) {
+  .policy-shell {
+    padding: 0 0.75rem;
+  }
+
+  .section-head-split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.4rem;
+    padding-bottom: 0.85rem;
+  }
+
+  .stage-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .stage-sla-bar,
+  .verdict-specs {
+    grid-template-columns: 1fr;
+  }
+
+  .sla-cell {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-vien-co);
+    padding: 0.7rem 0.85rem;
+  }
+
+  .sla-cell:last-child {
+    border-bottom: 0;
+  }
+
+  .seal-3d-viewport {
+    min-height: 210px;
+  }
+}

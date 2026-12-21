@@ -214,8 +214,23 @@
 }
 
 @media (max-width: 640px) {
+  .search-container {
+    padding: 0 0.75rem;
+  }
+
+  .search-main-content {
+    padding: 1rem 0 2rem;
+  }
+
+  .scope-bar {
+    padding: 0.45rem 0.55rem;
+    gap: 0.55rem;
+    margin-bottom: 1rem;
+  }
+
   .search-skeleton-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
   }
 }
 

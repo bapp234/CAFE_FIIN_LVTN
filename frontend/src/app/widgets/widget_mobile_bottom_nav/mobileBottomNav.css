@@ -1,0 +1,78 @@
+@reference "../../../styles.css";
+
+:host {
+  display: block;
+}
+
+.bottom-nav-spacer,
+.bottom-nav {
+  display: none;
+}
+
+@media (max-width: 767.98px) {
+  .bottom-nav-spacer {
+    display: block;
+    height: calc(3.75rem + env(safe-area-inset-bottom, 0px));
+    width: 100%;
+    background-color: var(--color-trang);
+  }
+
+  .bottom-nav {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 48;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background-color: var(--color-trang);
+    border-top: 1px solid var(--color-vien-co);
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+
+  .bottom-nav-tab {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 0.2rem;
+    min-height: 3.5rem;
+    padding: 0.35rem 0.2rem;
+    text-decoration: none;
+    color: var(--color-nau-xam);
+    font-family: var(--font-ui);
+    border-top: 2px solid transparent;
+    transition: color 0.18s ease, border-color 0.18s ease, background-color 0.18s ease;
+  }
+
+  .bottom-nav-tab:active {
+    background-color: var(--color-be-card);
+  }
+
+  .bottom-nav-tab:focus-visible {
+    outline: 2px solid var(--color-do);
+    outline-offset: -2px;
+  }
+
+  .bottom-nav-tab.is-active {
+    color: var(--color-do);
+    border-top-color: var(--color-do);
+    background-color: var(--color-be-card);
+  }
+
+  .tab-icon {
+    width: 1.2rem;
+    height: 1.2rem;
+    flex-shrink: 0;
+  }
+
+  .tab-label {
+    font-size: 0.68rem;
+    font-weight: 600;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+}

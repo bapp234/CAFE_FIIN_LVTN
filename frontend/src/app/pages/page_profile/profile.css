@@ -544,6 +544,28 @@
 }
 
 @media (max-width: 680px) {
+  .profile-container {
+    padding: 0 0.75rem;
+  }
+
+  .profile-main {
+    padding: 1rem 0 2rem;
+  }
+
+  .identity-name {
+    white-space: normal;
+    font-size: 1.05rem;
+  }
+
+  .account-nav-bar {
+    padding: 0.45rem 0.5rem;
+  }
+
+  .account-tab-btn {
+    padding: 0.5rem 0.75rem;
+    font-size: 0.78rem;
+  }
+
   .account-inline-stats {
     display: grid;
     grid-template-columns: repeat(2, 1fr);

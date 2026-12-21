@@ -919,3 +919,46 @@
 .unlock-voucher-pill:hover .unlock-pts {
   background-color: var(--color-trang);
 }
+
+@media (max-width: 767.98px) {
+  .club-container {
+    padding: 0 0.75rem;
+  }
+
+  .section-head-split {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.75rem;
+    margin-bottom: 1.4rem;
+    padding-bottom: 0.85rem;
+  }
+
+  .stage-grid {
+    grid-template-columns: 1fr;
+    gap: 1.5rem;
+    padding-top: 1.5rem;
+    padding-bottom: 2rem;
+  }
+
+  .stage-readout-bar {
+    grid-template-columns: 1fr;
+  }
+
+  .readout-cell {
+    border-right: 0;
+    border-bottom: 1px solid var(--color-vien-co);
+    padding: 0.7rem 0.85rem;
+  }
+
+  .readout-cell:last-child {
+    border-bottom: 0;
+  }
+
+  .pass-3d-viewport {
+    min-height: 210px;
+  }
+
+  .sim-results-bento {
+    grid-template-columns: 1fr;
+  }
+}

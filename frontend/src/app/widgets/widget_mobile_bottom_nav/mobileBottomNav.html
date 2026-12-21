@@ -1,0 +1,25 @@
+@if (isVisible()) {
+  <div class="bottom-nav-spacer" aria-hidden="true"></div>
+  <nav class="bottom-nav" aria-label="Điều hướng ứng dụng di động">
+    <a routerLink="/home" class="bottom-nav-tab" [class.is-active]="isTabActive('/home')">
+      <svg lucideHome class="tab-icon" aria-hidden="true"></svg>
+      <span class="tab-label">Trang chủ</span>
+    </a>
+    <a routerLink="/san-pham" class="bottom-nav-tab" [class.is-active]="isTabActive('/san-pham')">
+      <svg lucideCoffee class="tab-icon" aria-hidden="true"></svg>
+      <span class="tab-label">Thực đơn</span>
+    </a>
+    <a routerLink="/tim-kiem" class="bottom-nav-tab" [class.is-active]="isTabActive('/tim-kiem')">
+      <svg lucideSearch class="tab-icon" aria-hidden="true"></svg>
+      <span class="tab-label">Tìm kiếm</span>
+    </a>
+    <a routerLink="/uu-dai" class="bottom-nav-tab" [class.is-active]="isTabActive('/uu-dai')">
+      <svg lucideTicket class="tab-icon" aria-hidden="true"></svg>
+      <span class="tab-label">Ưu đãi</span>
+    </a>
+    <a [routerLink]="accountPath()" class="bottom-nav-tab" [class.is-active]="isTabActive('/tai-khoan')">
+      <svg lucideUser class="tab-icon" aria-hidden="true"></svg>
+      <span class="tab-label">Tài khoản</span>
+    </a>
+  </nav>
+}

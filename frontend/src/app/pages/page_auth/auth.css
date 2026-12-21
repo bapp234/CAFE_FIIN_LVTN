@@ -306,6 +306,10 @@
 }
 
 @media (max-width: 480px) {
+  .auth-panel {
+    padding: 3.75rem 1rem 2rem;
+  }
+
   .field-grid {
     grid-template-columns: 1fr;
   }

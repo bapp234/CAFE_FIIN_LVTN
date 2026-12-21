@@ -122,3 +122,25 @@
     transform: translate(-50%, 0);
   }
 }
+
+@media (max-width: 767.98px) {
+  .home-main-layout {
+    padding: 0.85rem 0.75rem 1.75rem;
+  }
+
+  .layout-container,
+  .order-content-area {
+    gap: 1.5rem;
+  }
+
+  .floating-buttons-group {
+    right: 0.85rem;
+    bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  .app-toast-box {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 1.5rem);
+    text-align: center;
+  }
+}

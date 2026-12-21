@@ -14,6 +14,7 @@ import { initSmartTelHandler } from './core/smart_tel_handler';
 import { AppLoaderService } from './services/app_loader_service';
 import { WidgetCartDrawer } from './widgets/widget_cart_drawer/cart_drawer';
 import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader';
+import { WidgetMobileBottomNav } from './widgets/widget_mobile_bottom_nav/mobileBottomNav';
 
 /**
  * Root component độc lập cho Website Khách Hàng (fiincoffee-storefront).
@@ -22,10 +23,11 @@ import { WidgetGlobalLoader } from './widgets/widget_global_loader/globalLoader'
 @Component({
   selector: 'app-root',
   standalone: true,
-  imports: [RouterOutlet, WidgetCartDrawer, WidgetGlobalLoader],
+  imports: [RouterOutlet, WidgetCartDrawer, WidgetGlobalLoader, WidgetMobileBottomNav],
   template: `
     <app-widget-global-loader />
     <router-outlet />
+    <app-widget-mobile-bottom-nav />
     <app-widget-cart-drawer />
   `,
 })

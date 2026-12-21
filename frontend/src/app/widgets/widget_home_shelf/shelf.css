@@ -349,6 +349,40 @@
     max-width: 28ch;
 }
 
+@media (max-width: 767.98px) {
+    .shelf-section {
+        gap: 0.9rem;
+    }
+
+    .shelf-heading {
+        font-size: 1.18rem;
+    }
+
+    .products-fluid-grid {
+        gap: 0.65rem;
+    }
+
+    .product-card {
+        padding: 0.45rem;
+        gap: 0.5rem;
+    }
+
+    .card-title {
+        font-size: 0.88rem;
+    }
+
+    .price-text {
+        font-size: 0.92rem;
+    }
+
+    .quick-add-fab {
+        width: 2rem;
+        height: 2rem;
+        bottom: 0.4rem;
+        right: 0.4rem;
+    }
+}
+
 @media (min-width: 768px) {
     .products-fluid-grid {
         grid-template-columns: repeat(3, 1fr);

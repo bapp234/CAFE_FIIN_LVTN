@@ -472,13 +472,29 @@
   }
 
   .description-column {
-    padding: 1.25rem;
+    padding: 1.15rem;
+  }
+
+  .product-toast-banner {
+    bottom: calc(4.4rem + env(safe-area-inset-bottom, 0px));
+    max-width: calc(100vw - 1.5rem);
+    text-align: center;
   }
 }
 
 @media (max-width: 480px) {
   .related-products-grid,
   .recently-viewed-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+  }
+
+  .related-info-box {
+    padding: 0.55rem;
+  }
+
+  .related-item-title {
+    font-size: 0.82rem;
+    min-height: 2.15rem;
   }
 }
