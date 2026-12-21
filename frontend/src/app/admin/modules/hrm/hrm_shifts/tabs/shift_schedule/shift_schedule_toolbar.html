@@ -52,7 +52,7 @@
       <span class="refresh-label">Làm mới</span>
     </button>
 
-    @if (!isStaffMode()) {
+    @if (!isStaffMode() && scheduleMode() === 'rotating') {
       <button
         type="button"
         class="hrm-fab-btn toolbar-select-all"
@@ -66,48 +66,107 @@
 
   @if (!isStaffMode()) {
     <div class="stripe-right">
-      <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA CA TUẦN (CHỈ HIỆN VỚI CẤP QUẢN LÝ >= 3) -->
-      @if (canLockOrUnlockWeek()) {
-        @if (isWeekLocked()) {
-        <app-admin-button
-          [title]="'Lịch ca đã khóa bởi: ' + (weekStatus()?.lockedBy || 'Quản lý') + (weekStatus()?.lockedAt ? ' lúc ' + weekStatus()?.lockedAt : '') + '. Bấm để mở khóa ca.'"
-          [disabled]="isUnlockingWeek()"
-          bgColor="var(--color-do)"
-          textColor="var(--color-trang)"
-          (clicked)="unlockWeekClick.emit()"
+      <!-- CÔNG TẮC CHUYỂN CHẾ ĐỘ XEM (MÀU XANH): CA XOAY CHI NHÁNH vs HÀNH CHÍNH CỐ ĐỊNH -->
+      <div class="schedule-mode-switch" role="tablist" aria-label="Chế độ lịch làm việc">
+        <button
+          type="button"
+          class="mode-switch-btn"
+          [class.is-active]="scheduleMode() === 'rotating'"
+          (click)="scheduleModeChange.emit('rotating')"
         >
-          <svg lucideUnlock aria-hidden="true"></svg>
-          <span>Mở khóa</span>
-        </app-admin-button>
-        } @else {
-        <app-admin-button
-          title="Chốt và khóa lịch phân ca tuần (ngăn chặn chỉnh sửa ca làm việc)"
-          [disabled]="isLockingWeek()"
-          bgColor="#8c6b38"
-          textColor="var(--color-trang)"
-          (clicked)="lockWeekClick.emit()"
+          Ca xoay chi nhánh
+        </button>
+        <button
+          type="button"
+          class="mode-switch-btn"
+          [class.is-active]="scheduleMode() === 'fixed'"
+          (click)="scheduleModeChange.emit('fixed')"
         >
-          <svg lucideLock aria-hidden="true"></svg>
-          <span>Khóa ca tuần</span>
+          Hành chính ({{ fixedOfficeCount() }})
+        </button>
+      </div>
+
+      @if (scheduleMode() === 'rotating') {
+        <!-- ÁP DỤNG LỊCH TUẦN CHO CẢ THÁNG (MÀU XANH) -->
+        <app-admin-button
+          title="Áp dụng mẫu lịch 7 ngày tuần đang chọn cho toàn bộ các tuần còn lại trong tháng"
+          bgColor="var(--color-xanh-dam)"
+          textColor="var(--color-trang)"
+          [disabled]="isWeekLocked() || isApplyingMonth()"
+          (clicked)="applyMonthClick.emit()"
+        >
+          <svg lucideCalendarCheck aria-hidden="true"></svg>
+          <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng cả tháng' }}</span>
         </app-admin-button>
+
+        <!-- NÚT XUẤT DANH SÁCH CA LÀM CỦA TẤT CẢ NHÂN VIÊN -->
+        <app-admin-button title="Xuất bảng danh sách ca làm việc của tất cả nhân viên trong tuần ra tệp Excel (.xlsx)"
+          bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportClick.emit()">
+          <svg lucideDownload aria-hidden="true"></svg>
+          <span>Xuất Excel</span>
+        </app-admin-button>
+
+        <!-- NÚT NHẬP LỊCH PHÂN CA TUẦN TỪ EXCEL -->
+        <input #importFileInput type="file" accept=".xlsx, .xls" style="display: none"
+          (change)="importFileSelected.emit($event)" />
+        <app-admin-button title="Nhập lịch phân ca tuần từ tệp Excel (.xlsx)"
+          bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
+          [disabled]="isWeekLocked() || isImporting()" (clicked)="importFileInput.click()">
+          <svg lucideUpload aria-hidden="true"></svg>
+          <span>{{ isImporting() ? 'Đang đọc...' : 'Nhập Excel' }}</span>
+        </app-admin-button>
+
+        <!-- NÚT CHUYỂN ĐỔI KHÓA / MỞ KHÓA CA TUẦN (CHỈ HIỆN VỚI CẤP QUẢN LÝ >= 3) -->
+        @if (canLockOrUnlockWeek()) {
+          @if (isWeekLocked()) {
+          <app-admin-button
+            [title]="'Lịch ca đã khóa bởi: ' + (weekStatus()?.lockedBy || 'Quản lý') + (weekStatus()?.lockedAt ? ' lúc ' + weekStatus()?.lockedAt : '') + '. Bấm để mở khóa ca.'"
+            [disabled]="isUnlockingWeek()"
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            (clicked)="unlockWeekClick.emit()"
+          >
+            <svg lucideUnlock aria-hidden="true"></svg>
+            <span>Mở khóa</span>
+          </app-admin-button>
+          } @else {
+          <app-admin-button
+            title="Chốt và khóa lịch phân ca tuần (ngăn chặn chỉnh sửa ca làm việc)"
+            [disabled]="isLockingWeek()"
+            bgColor="var(--color-do)"
+            textColor="var(--color-trang)"
+            (clicked)="lockWeekClick.emit()"
+          >
+            <svg lucideLock aria-hidden="true"></svg>
+            <span>Khóa ca tuần</span>
+          </app-admin-button>
+          }
         }
+      } @else {
+        <!-- ĐỒNG BỘ CA HÀNH CHÍNH CỐ ĐỊNH VÀO ShiftAssignments CHO CHẤM CÔNG / BẢNG LƯƠNG -->
+        <app-admin-button
+          title="Đồng bộ lịch Hành chính cố định (HC26 / HC27) tuần đang chọn vào hệ thống Chấm công & Bảng lương"
+          bgColor="var(--color-xanh-dam)"
+          textColor="var(--color-trang)"
+          [disabled]="isSyncingFixed()"
+          (clicked)="syncFixedClick.emit()"
+        >
+          <svg lucideRefreshCw [class.animate-spin]="isSyncingFixed()" aria-hidden="true"></svg>
+          <span>{{ isSyncingFixed() ? 'Đang đồng bộ...' : 'Đồng bộ công tuần' }}</span>
+        </app-admin-button>
       }
-
-      <!-- NÚT XUẤT DANH SÁCH CA LÀM CỦA TẤT CẢ NHÂN VIÊN -->
-      <app-admin-button title="Xuất bảng danh sách ca làm việc của tất cả nhân viên trong tuần ra tệp Excel (.xlsx)"
-        bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)" (clicked)="exportClick.emit()">
-        <svg lucideDownload aria-hidden="true"></svg>
-        <span>Xuất Excel</span>
-      </app-admin-button>
-
-      <!-- NÚT NHẬP LỊCH PHÂN CA TUẦN TỪ EXCEL -->
-      <input #importFileInput type="file" accept=".xlsx, .xls" style="display: none"
-        (change)="importFileSelected.emit($event)" />
-      <app-admin-button title="Nhập lịch phân ca tuần từ tệp Excel (.xlsx)"
-        bgColor="var(--color-xanh-dam)" textColor="var(--color-trang)"
-        [disabled]="isWeekLocked() || isImporting()" (clicked)="importFileInput.click()">
-        <svg lucideUpload aria-hidden="true"></svg>
-        <span>{{ isImporting() ? 'Đang đọc...' : 'Nhập Excel' }}</span>
+    </div>
+  } @else if (!isFixedOfficeStaff()) {
+    <div class="stripe-right staff-apply-month-wrap">
+      <app-admin-button
+        title="Sao chép mẫu ca 7 ngày tuần này áp dụng cho các tuần còn lại trong tháng (chờ quản lý duyệt)"
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        [disabled]="isWeekLocked() || isApplyingMonth()"
+        (clicked)="applyMonthClick.emit()"
+      >
+        <svg lucideCalendarCheck aria-hidden="true"></svg>
+        <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng cả tháng' }}</span>
       </app-admin-button>
     </div>
   }

@@ -28,7 +28,7 @@
     <div class="picker-options-list">
       <div class="picker-section-label">Danh sách mẫu ca của chi nhánh:</div>
 
-      @for (tmpl of templates(); track tmpl.id) {
+      @for (tmpl of filteredTemplates(); track tmpl.id) {
       <button type="button" class="shift-option-card" [class.is-active]="currentShiftCode() === tmpl.code"
         (click)="selectShift.emit(tmpl.code)">
         <div class="option-color-bar" [class]="'bar-' + tmpl.color"></div>

@@ -322,6 +322,178 @@ public class ShiftsController : ControllerBase
         }
     }
 
+    /// <summary>
+    /// Áp dụng mẫu lịch 7 ngày của tuần đang chọn cho toàn bộ các tuần còn lại trong tháng
+    /// </summary>
+    [HttpPost("apply-month")]
+    [ProducesResponseType(typeof(ApiResponse<ApplyWeekToMonthResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ApplyWeekToMonth([FromBody] ApplyWeekToMonthRequest request)
+    {
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+        bool isSelfOnly = myLevel <= 2;
+
+        if (isSelfOnly && (!myEmpId.HasValue || myEmpId.Value <= 0))
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Tài khoản chưa liên kết hồ sơ nhân sự nên không thể áp dụng lịch cả tháng."));
+        }
+
+        int? targetEmpId = isSelfOnly ? myEmpId : request.EmployeeId;
+        int? targetBranchId = myLevel <= 3 && myBranchId.HasValue ? myBranchId : request.BranchId;
+        string registeredBy = isSelfOnly ? "employee" : "manager";
+        string status = isSelfOnly ? "pending" : "scheduled";
+
+        try
+        {
+            var result = await _shiftRepository.ApplyWeekPatternToMonthAsync(
+                request.SourceWeekStart,
+                targetEmpId,
+                targetBranchId,
+                registeredBy,
+                status,
+                isSelfOnly);
+
+            string msg = result.AppliedCount > 0
+                ? (isSelfOnly
+                    ? $"Đã áp dụng mẫu lịch sang {result.AppliedCount} ngày còn lại trong tháng (chờ quản lý duyệt)."
+                    : $"Đã áp dụng lịch cả tháng cho {result.AppliedCount} lượt ca (bỏ qua {result.SkippedCount} ngày đã khóa/nghỉ phép).")
+                : "Không có ngày mới nào cần áp dụng trong phần còn lại của tháng.";
+
+            return Ok(ApiResponse<ApplyWeekToMonthResultDto>.Ok(result, msg));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Lỗi khi áp dụng lịch cả tháng: {Message}", ex.Message);
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Kích hoạt hoặc kiểm tra kế thừa lịch tuần trước cho nhân viên quên đăng ký (không cần duyệt)
+    /// </summary>
+    [HttpPost("auto-carryover")]
+    [ProducesResponseType(typeof(ApiResponse<AutoCarryoverResultDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> TriggerAutoCarryover(
+        [FromQuery] DateTime? targetWeekStart = null,
+        [FromQuery] bool force = false)
+    {
+        var (myLevel, _, _) = GetCallerScope();
+        if (myLevel < 3)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Chỉ quản lý trở lên (Cấp >= 3) mới có quyền kích hoạt kế thừa lịch tuần."));
+        }
+
+        var monday = targetWeekStart.HasValue
+            ? targetWeekStart.Value.Date
+            : ShiftAutoCarryoverWorker.GetCurrentVietnamMonday();
+
+        try
+        {
+            var res = await _shiftRepository.AutoCarryoverWeeklyShiftsAsync(monday, "manual", force);
+            string msg = res.AlreadyRan && !force
+                ? $"Tuần {res.TargetWeekStart} đã chạy kế thừa tự động trước đó ({res.CopiedAssignments} ca / {res.AffectedEmployees} nhân sự)."
+                : $"Đã kế thừa {res.CopiedAssignments} ca tự động cho {res.AffectedEmployees} nhân sự quên đăng ký tuần {res.TargetWeekStart}.";
+            return Ok(ApiResponse<AutoCarryoverResultDto>.Ok(res, msg));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Lỗi khi chạy kế thừa lịch tuần: {Message}", ex.Message);
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Lấy danh sách nhân sự áp dụng ca Hành chính cố định (HC26 / HC27)
+    /// </summary>
+    [HttpGet("fixed-office")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<FixedOfficeEmployeeDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetFixedOfficeEmployees([FromQuery] int? branchId = null)
+    {
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+        int? scopedEmp = myLevel <= 2 ? myEmpId : null;
+        int? scopedBranch = myLevel == 3 ? myBranchId : branchId;
+
+        var list = await _shiftRepository.GetFixedOfficeEmployeesAsync(scopedBranch, scopedEmp);
+        return Ok(ApiResponse<IEnumerable<FixedOfficeEmployeeDto>>.Ok(list, "Lấy danh sách nhân sự ca hành chính cố định thành công"));
+    }
+
+    /// <summary>
+    /// Đổi khung ca Hành chính cố định (HC26 / HC27) cho nhân sự khối Quản lý / Văn phòng / Admin
+    /// </summary>
+    [HttpPut("fixed-office/{employeeId:int}")]
+    [ProducesResponseType(typeof(ApiResponse<FixedOfficeEmployeeDto?>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SetEmployeeFixedShift(
+        [FromRoute] int employeeId,
+        [FromBody] SetEmployeeFixedShiftRequest request)
+    {
+        var (myLevel, _, _) = GetCallerScope();
+        if (myLevel < 3)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Chỉ quản lý/HR trở lên mới có quyền cập nhật chế độ ca hành chính cố định."));
+        }
+
+        try
+        {
+            var updated = await _shiftRepository.SetEmployeeFixedShiftAsync(employeeId, request.FixedShiftCode);
+            return Ok(ApiResponse<FixedOfficeEmployeeDto?>.Ok(updated, $"Đã cập nhật chế độ ca cố định sang {request.FixedShiftCode}."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Đồng bộ ca Hành chính cố định (HC26 / HC27) vào ShiftAssignments cho kỳ Chấm công / Bảng lương
+    /// </summary>
+    [HttpPost("fixed-office/sync")]
+    [ProducesResponseType(typeof(ApiResponse<object>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> SyncFixedOfficeSchedule([FromBody] SyncFixedOfficeRequest request)
+    {
+        var (myLevel, _, _) = GetCallerScope();
+        if (myLevel < 3)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden,
+                ApiResponse.Fail("Chỉ quản lý/HR trở lên mới có quyền đồng bộ lịch hành chính cố định."));
+        }
+
+        if (request.EndDate < request.StartDate)
+        {
+            return BadRequest(ApiResponse.Fail("Ngày kết thúc không được nhỏ hơn ngày bắt đầu."));
+        }
+
+        try
+        {
+            var synced = await _shiftRepository.SyncFixedOfficeScheduleAsync(request.StartDate, request.EndDate, request.EmployeeId);
+            return Ok(ApiResponse<object>.Ok(new { syncedCount = synced }, $"Đã đồng bộ {synced} lượt ca Hành chính cố định vào lịch công."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    /// <summary>
+    /// Lấy lớp phủ Nghỉ phép, Tăng ca (OT), Bù công đã duyệt trong tuần để hiển thị trực tiếp lên Lịch phân ca
+    /// </summary>
+    [HttpGet("week-overlays")]
+    [ProducesResponseType(typeof(ApiResponse<IEnumerable<ScheduleOverlayDto>>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetWeekOverlays(
+        [FromQuery] DateTime startDate,
+        [FromQuery] DateTime endDate,
+        [FromQuery] int? branchId = null,
+        [FromQuery] int? employeeId = null)
+    {
+        var (myLevel, myEmpId, myBranchId) = GetCallerScope();
+        int? scopedBranchId = myLevel <= 3 && myBranchId.HasValue ? myBranchId.Value : branchId;
+        int? scopedEmployeeId = myLevel <= 2 && myEmpId.HasValue ? myEmpId.Value : employeeId;
+
+        var list = await _shiftRepository.GetWeekScheduleOverlaysAsync(startDate, endDate, scopedBranchId, scopedEmployeeId);
+        return Ok(ApiResponse<IEnumerable<ScheduleOverlayDto>>.Ok(list, "Lấy lớp phủ nghỉ phép, tăng ca, bù công thành công"));
+    }
+
     private (byte Level, int? EmployeeId, int? BranchId) GetCallerScope()
     {
         byte.TryParse(User.FindFirstValue("hierarchy_level"), out var lvl);

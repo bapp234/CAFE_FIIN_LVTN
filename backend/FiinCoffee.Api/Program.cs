@@ -22,6 +22,7 @@ builder.Services.AddControllers()
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<LocationSyncWorker>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LocationSyncWorker>());
+builder.Services.AddHostedService<ShiftAutoCarryoverWorker>();
 
 // 2. Cấu hình Swagger / OpenAPI
 builder.Services.AddEndpointsApiExplorer();

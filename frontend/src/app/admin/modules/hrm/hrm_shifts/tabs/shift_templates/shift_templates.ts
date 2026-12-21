@@ -33,7 +33,7 @@ import {
   GridRow,
   GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
-import { ShiftTemplate } from '../../../models/shift';
+import { ShiftScope, ShiftTemplate } from '../../../models/shift';
 import { HrmShiftApi } from '../../../services/hrm_shift_api';
 
 @Component({
@@ -88,40 +88,37 @@ export class ShiftTemplates {
   // CẤU HÌNH CỘT & DÒNG CHO ADMIN-GRID-TABLE
   // =========================================================================
   readonly templateColumns: GridColumn[] = [
-    { key: 'code', label: 'Mã ca', type: 'code', width: '8rem', sortable: true },
+    { key: 'code', label: 'Mã ca', type: 'code', width: '7.5rem', sortable: true },
     { key: 'name', label: 'Tên mẫu ca làm việc', type: 'text', bold: true, minWidth: '14rem', sortable: true },
     {
-      key: 'colorGroup',
-      label: 'Phân nhóm ca',
+      key: 'shiftScope',
+      label: 'Áp dụng cho',
       type: 'badge',
       align: 'center',
-      width: '10rem',
+      width: '11rem',
       sortable: true,
       badgeMap: {
-        emerald: { label: 'Ca Sáng', variant: 'success' },
-        amber: { label: 'Ca Chiều', variant: 'warning' },
-        indigo: { label: 'Ca Tối', variant: 'info' },
-        rose: { label: 'Ca Full / Gãy', variant: 'danger' },
+        full_time_branch: { label: 'Full-time chi nhánh', variant: 'success' },
+        part_time: { label: 'Part-time chi nhánh', variant: 'warning' },
+        fixed_office: { label: 'Hành chính cố định', variant: 'info' },
       },
     },
-    { key: 'startTime', label: 'Giờ vào ca', type: 'text', align: 'center', mono: true, width: '7.5rem', sortable: true },
-    { key: 'endTime', label: 'Giờ tan ca', type: 'text', align: 'center', mono: true, width: '7.5rem', sortable: true },
-    { key: 'timeRange', label: 'Khung giờ trực', type: 'pill', align: 'center', width: '9.5rem' },
+    { key: 'scheduleNote', label: 'Lịch / Khung giờ', type: 'pill', align: 'center', minWidth: '11.5rem' },
     {
       key: 'breakMinutes',
       label: 'Nghỉ giữa ca',
       type: 'number',
       align: 'right',
-      width: '8rem',
+      width: '7.5rem',
       suffix: ' phút',
       sortable: true,
     },
     {
       key: 'standardHours',
-      label: 'Giờ công chuẩn',
+      label: 'Giờ chuẩn',
       type: 'number',
       align: 'right',
-      width: '8.5rem',
+      width: '7.5rem',
       bold: true,
       tone: 'success',
       suffix: ' giờ',
@@ -145,10 +142,12 @@ export class ShiftTemplates {
         id: t.id,
         code: t.code,
         name: t.name,
+        shiftScope: t.shiftScope || 'full_time_branch',
         colorGroup: t.color || 'emerald',
         startTime: t.startTime,
         endTime: t.endTime,
         timeRange: `${t.startTime} – ${t.endTime}`,
+        scheduleNote: this.formatTemplateSchedule(t),
         breakMinutes: t.breakMinutes,
         standardHours: t.standardHours,
       }));
@@ -157,10 +156,14 @@ export class ShiftTemplates {
   readonly templateForm = new FormGroup({
     code: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
     name: new FormControl('', { nonNullable: true, validators: [Validators.required] }),
+    shiftScope: new FormControl<ShiftScope>('full_time_branch', { nonNullable: true }),
     startTime: new FormControl('06:30', { nonNullable: true, validators: [Validators.required] }),
     endTime: new FormControl('12:00', { nonNullable: true, validators: [Validators.required] }),
     breakMinutes: new FormControl(15, { nonNullable: true, validators: [Validators.required] }),
     standardHours: new FormControl(5.25, { nonNullable: true, validators: [Validators.required] }),
+    fixedDaysOfWeek: new FormControl('1,2,3,4,5', { nonNullable: true }),
+    saturdayEndTime: new FormControl('', { nonNullable: true }),
+    saturdayHours: new FormControl<number | null>(null),
     color: new FormControl('emerald', { nonNullable: true }),
   });
 
@@ -231,6 +234,28 @@ export class ShiftTemplates {
     return this.selectedTemplateCodes().includes(String(row['code']));
   }
 
+  getShiftScopeLabel(scope: unknown): string {
+    switch (String(scope || 'full_time_branch')) {
+      case 'part_time':
+        return 'Part-time chi nhánh';
+      case 'fixed_office':
+        return 'Hành chính cố định';
+      default:
+        return 'Full-time chi nhánh';
+    }
+  }
+
+  private formatTemplateSchedule(t: ShiftTemplate): string {
+    const base = `${t.startTime}–${t.endTime}`;
+    if (t.shiftScope !== 'fixed_office') return base;
+    const days = (t.fixedDaysOfWeek || '1,2,3,4,5').split(',');
+    const hasSat = days.includes('6');
+    if (hasSat && t.saturdayEndTime) {
+      return `T2–T6 (${base}) · T7 (${t.startTime}–${t.saturdayEndTime})`;
+    }
+    return hasSat ? `T2–T7 (${base})` : `T2–T6 (${base})`;
+  }
+
   getColorGroupLabel(color: unknown): string {
     switch (String(color || 'emerald')) {
       case 'amber':
@@ -274,10 +299,14 @@ export class ShiftTemplates {
     this.templateForm.reset({
       code: '',
       name: '',
+      shiftScope: 'full_time_branch',
       startTime: '08:00',
       endTime: '16:00',
       breakMinutes: 30,
       standardHours: 7.5,
+      fixedDaysOfWeek: '1,2,3,4,5',
+      saturdayEndTime: '',
+      saturdayHours: null,
       color: 'emerald',
     });
     this.isDrawerOpen.set(true);
@@ -290,10 +319,14 @@ export class ShiftTemplates {
     this.templateForm.reset({
       code: t.code,
       name: t.name,
+      shiftScope: t.shiftScope || 'full_time_branch',
       startTime: t.startTime,
       endTime: t.endTime,
       breakMinutes: t.breakMinutes,
       standardHours: t.standardHours,
+      fixedDaysOfWeek: t.fixedDaysOfWeek || '1,2,3,4,5',
+      saturdayEndTime: t.saturdayEndTime || '',
+      saturdayHours: t.saturdayHours ?? null,
       color: t.color || 'emerald',
     });
     this.isDrawerOpen.set(true);
@@ -306,10 +339,14 @@ export class ShiftTemplates {
     this.templateForm.reset({
       code: `${t.code}-COPY`,
       name: `${t.name} (Bản sao)`,
+      shiftScope: t.shiftScope || 'full_time_branch',
       startTime: t.startTime,
       endTime: t.endTime,
       breakMinutes: t.breakMinutes,
       standardHours: t.standardHours,
+      fixedDaysOfWeek: t.fixedDaysOfWeek || '1,2,3,4,5',
+      saturdayEndTime: t.saturdayEndTime || '',
+      saturdayHours: t.saturdayHours ?? null,
       color: t.color || 'emerald',
     });
     this.isDrawerOpen.set(true);

@@ -34,7 +34,12 @@ import {
   GridSort,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
-import { ShiftAssignment, ShiftTemplate } from '../../../models/shift';
+import {
+  FixedOfficeEmployee,
+  ScheduleOverlay,
+  ShiftAssignment,
+  ShiftTemplate,
+} from '../../../models/shift';
 import { HrmEmployeeApi } from '../../../services/hrm_employee_api';
 import { HrmShiftApi } from '../../../services/hrm_shift_api';
 import { getCurrentWeekMondayIso, getCurrentYearMonth } from '../../../utils/hrm_date_helpers';
@@ -49,7 +54,7 @@ import {
   buildShiftBadgeMap,
   buildWeekDaysMeta,
 } from './shift_schedule_grid';
-import { shiftIsoDateByDays } from './shift_schedule_actions';
+import { getWeekEndIso, shiftIsoDateByDays } from './shift_schedule_actions';
 import {
   performBulkShiftUpdate,
   performExportWeeklyExcel,
@@ -150,13 +155,69 @@ export class ShiftSchedule {
 
   // ---- Chế độ Nhân viên tự đăng ký ca & Modal Quản lý duyệt nhanh ca pending ----
   readonly isStaffMode = computed(() => getCurrentUserLevel(this.adminSession.user()) < 3);
+  readonly scheduleMode = signal<'rotating' | 'fixed'>('rotating');
+  readonly fixedOfficeEmployees = signal<FixedOfficeEmployee[]>([]);
+  readonly weekOverlays = signal<ScheduleOverlay[]>([]);
+  readonly isApplyMonthConfirmOpen = signal(false);
+  readonly isApplyingMonth = signal(false);
+  readonly isSyncingFixed = signal(false);
+  readonly updatingFixedEmpId = signal<number | null>(null);
   readonly reviewingAssignment = signal<{ emp: Employee; day: WeekDayMeta; asg: ShiftAssignment } | null>(null);
   readonly reviewRejectNote = signal('');
   readonly isReviewing = signal(false);
 
+  readonly rotatingTemplates = computed<ShiftTemplate[]>(() =>
+    this.templates().filter((t) => t.shiftScope !== 'fixed_office')
+  );
+
+  readonly fixedTemplates = computed<ShiftTemplate[]>(() =>
+    this.templates().filter((t) => t.shiftScope === 'fixed_office')
+  );
+
+  private readonly fixedEmployeeIdSet = computed<Set<number>>(
+    () => new Set(this.fixedOfficeEmployees().map((f) => f.employeeId))
+  );
+
+  readonly selfFixedOffice = computed<FixedOfficeEmployee | null>(() => {
+    if (!this.isStaffMode()) return null;
+    const user = this.adminSession.user();
+    const list = this.fixedOfficeEmployees();
+    if (list.length === 0) return null;
+    const myEmpId = Number(user?.employeeId || 0);
+    if (myEmpId > 0) {
+      const byId = list.find((f) => f.employeeId === myEmpId);
+      if (byId) return byId;
+    }
+    const handle = getCurrentUsername(user).trim().toLowerCase();
+    return list.find((f) => f.employeeCode.toLowerCase() === handle) ?? (list.length === 1 ? list[0] : null);
+  });
+
+  readonly isFixedOfficeStaff = computed<boolean>(() => this.isStaffMode() && !!this.selfFixedOffice());
+
+  readonly filteredFixedOfficeEmployees = computed<FixedOfficeEmployee[]>(() => {
+    if (this.isStaffMode()) {
+      const self = this.selfFixedOffice();
+      return self ? [self] : [];
+    }
+    const q = this.searchQuery().trim().toLowerCase();
+    return this.fixedOfficeEmployees().filter((f) => {
+      if (!q) return true;
+      return (
+        f.fullName.toLowerCase().includes(q) ||
+        f.employeeCode.toLowerCase().includes(q) ||
+        f.position.toLowerCase().includes(q) ||
+        f.branchName.toLowerCase().includes(q)
+      );
+    });
+  });
+
   readonly visibleEmployees = computed<Employee[]>(() => {
     const all = this.employees();
-    if (!this.isStaffMode()) return all;
+    if (!this.isStaffMode()) {
+      const fixedIds = this.fixedEmployeeIdSet();
+      if (fixedIds.size === 0) return all;
+      return all.filter((e) => !fixedIds.has(getEmployeeNumericId(e)));
+    }
     const user = this.adminSession.user();
     const scope = resolveScopedEmployees(all, user);
     if (scope.items.length === 1) return scope.items;
@@ -174,9 +235,13 @@ export class ShiftSchedule {
   readonly staffWeekCards = computed(() => {
     const emp = this.staffEmployee();
     if (!emp) return [];
+    const empNumId = getEmployeeNumericId(emp);
     return this.weekDaysMeta().map((day) => {
       const asg = this.findActiveAssignment(emp.id, day.iso) ?? null;
-      return { emp, day, asg };
+      const leave = this.findDayOverlay(empNumId, day.iso, 'leave');
+      const overtime = this.findDayOverlay(empNumId, day.iso, 'overtime');
+      const correction = this.findDayOverlay(empNumId, day.iso, 'correction');
+      return { emp, day, asg, leave, overtime, correction };
     });
   });
 
@@ -227,6 +292,7 @@ export class ShiftSchedule {
       employees: this.visibleEmployees(),
       templates: this.templates(),
       assignments: this.assignments(),
+      overlays: this.weekOverlays(),
       days: this.weekDaysMeta(),
       searchQuery: this.isStaffMode() ? '' : this.searchQuery(),
     })
@@ -274,6 +340,20 @@ export class ShiftSchedule {
       onWeekStatus: (status) => this.lockState.weekStatus.set(status),
       onWeekStatusDone: () => this.lockState.isCheckingWeekStatus.set(false),
     });
+
+    const branchId = this.branchService.selectedBranchId();
+    const startDate = this.weekStart();
+    const endDate = getWeekEndIso(startDate);
+
+    this.shiftApi.getFixedOfficeEmployees(branchId).subscribe({
+      next: (list) => this.fixedOfficeEmployees.set(list),
+      error: () => this.fixedOfficeEmployees.set([]),
+    });
+
+    this.shiftApi.getWeekScheduleOverlays({ branchId, startDate, endDate }).subscribe({
+      next: (list) => this.weekOverlays.set(list),
+      error: () => this.weekOverlays.set([]),
+    });
   }
 
   // =========================================================================
@@ -307,6 +387,12 @@ export class ShiftSchedule {
   openShiftPickerForEmployeeDay(emp: Employee, dayMeta: WeekDayMeta): void {
     if (this.lockState.isWeekLocked()) {
       this.toastService.warning('Lịch ca tuần này đã bị khóa. Không thể điều chỉnh ca làm.');
+      return;
+    }
+
+    const leaveOv = this.findDayOverlay(getEmployeeNumericId(emp), dayMeta.iso, 'leave');
+    if (leaveOv) {
+      this.toastService.info(`Ngày ${dayMeta.displayDate} đã có đơn ${leaveOv.title} được duyệt, không thể xếp ca.`);
       return;
     }
 
@@ -464,6 +550,162 @@ export class ShiftSchedule {
     if (!emp) return;
     this.editingEmployee.set(emp);
     this.isAssignDrawerOpen.set(true);
+  }
+
+  // =========================================================================
+  // CHẾ ĐỘ CA HÀNH CHÍNH CỐ ĐỊNH (HC26 / HC27), ÁP DỤNG CẢ THÁNG & LỚP PHỦ
+  // =========================================================================
+  setScheduleMode(mode: 'rotating' | 'fixed'): void {
+    this.scheduleMode.set(mode);
+    this.clearSelection();
+  }
+
+  findDayOverlay(
+    employeeId: number,
+    isoDate: string,
+    type: 'leave' | 'overtime' | 'correction'
+  ): ScheduleOverlay | null {
+    if (!employeeId) return null;
+    return (
+      this.weekOverlays().find(
+        (o) => o.employeeId === employeeId && o.workDate === isoDate && o.overlayType === type
+      ) ?? null
+    );
+  }
+
+  getFixedDayCell(emp: FixedOfficeEmployee, dayIdx: number, isoDate: string): {
+    isWorking: boolean;
+    codeLabel: string;
+    compactLabel: string;
+    timeLabel: string;
+    leave: ScheduleOverlay | null;
+    overtime: ScheduleOverlay | null;
+    correction: ScheduleOverlay | null;
+  } {
+    const isoDow = String(dayIdx + 1); // 1=T2 .. 6=T7, 7=CN
+    const days = (emp.fixedDaysOfWeek || '1,2,3,4,5').split(',').map((s) => s.trim());
+    const isWorking = days.includes(isoDow);
+    const isSat = dayIdx === 5;
+    const satEnd = emp.saturdayEndTime || '12:00';
+    const satHrs = emp.saturdayHours ?? 4;
+
+    const leave = this.findDayOverlay(emp.employeeId, isoDate, 'leave');
+    const overtime = this.findDayOverlay(emp.employeeId, isoDate, 'overtime');
+    const correction = this.findDayOverlay(emp.employeeId, isoDate, 'correction');
+
+    if (!isWorking) {
+      return {
+        isWorking: false,
+        codeLabel: '— Nghỉ —',
+        compactLabel: '—',
+        timeLabel: 'Ngày nghỉ cuối tuần',
+        leave,
+        overtime,
+        correction,
+      };
+    }
+
+    if (isSat && emp.saturdayEndTime) {
+      return {
+        isWorking: true,
+        codeLabel: `${emp.fixedShiftCode} · Sáng T7`,
+        compactLabel: `T7·${satHrs}h`,
+        timeLabel: `${emp.startTime}–${satEnd} (${satHrs}h)`,
+        leave,
+        overtime,
+        correction,
+      };
+    }
+
+    return {
+      isWorking: true,
+      codeLabel: emp.fixedShiftCode,
+      compactLabel: 'HC',
+      timeLabel: `${emp.startTime}–${emp.endTime} (${emp.standardHours}h)`,
+      leave,
+      overtime,
+      correction,
+    };
+  }
+
+  getFixedWeeklyHours(emp: FixedOfficeEmployee): string {
+    const days = (emp.fixedDaysOfWeek || '1,2,3,4,5').split(',').map((s) => s.trim()).filter(Boolean);
+    let total = 0;
+    for (const d of days) {
+      if (d === '6' && emp.saturdayHours != null) total += Number(emp.saturdayHours);
+      else total += Number(emp.standardHours || 8);
+    }
+    return `${days.length} ngày · ${Math.round(total * 100) / 100}h`;
+  }
+
+  onChangeEmployeeFixedShift(emp: FixedOfficeEmployee, newCode: string): void {
+    if (!newCode || newCode === emp.fixedShiftCode || this.updatingFixedEmpId() === emp.employeeId) return;
+    this.updatingFixedEmpId.set(emp.employeeId);
+    this.shiftApi.setEmployeeFixedShift(emp.employeeId, newCode).subscribe({
+      next: (updated) => {
+        this.updatingFixedEmpId.set(null);
+        if (updated) {
+          this.fixedOfficeEmployees.update((list) =>
+            list.map((item) => (item.employeeId === updated.employeeId ? updated : item))
+          );
+        }
+        this.toastService.success(`Đã đổi lịch cố định của ${emp.fullName} sang ${newCode}.`);
+      },
+      error: (err: Error) => {
+        this.updatingFixedEmpId.set(null);
+        this.toastService.error(err.message);
+      },
+    });
+  }
+
+  syncFixedOfficeWeek(): void {
+    if (this.isSyncingFixed()) return;
+    const startDate = this.weekStart();
+    const endDate = getWeekEndIso(startDate);
+    this.isSyncingFixed.set(true);
+    this.shiftApi.syncFixedOfficeSchedule(startDate, endDate).subscribe({
+      next: (res) => {
+        this.isSyncingFixed.set(false);
+        this.toastService.success(res.message);
+      },
+      error: (err: Error) => {
+        this.isSyncingFixed.set(false);
+        this.toastService.error(err.message);
+      },
+    });
+  }
+
+  openApplyMonthConfirm(): void {
+    if (this.lockState.isWeekLocked()) {
+      this.toastService.warning('Tuần đang chọn đã bị khóa, không thể áp dụng cả tháng.');
+      return;
+    }
+    this.isApplyMonthConfirmOpen.set(true);
+  }
+
+  confirmApplyWeekToMonth(): void {
+    if (this.isApplyingMonth()) return;
+    const rawBranch = this.branchService.selectedBranchId();
+    const branchId = rawBranch && rawBranch !== 'all' ? Number(rawBranch) : null;
+    this.isApplyingMonth.set(true);
+
+    this.shiftApi
+      .applyWeekToMonth({
+        sourceWeekStart: this.weekStart(),
+        branchId: Number.isFinite(branchId) ? branchId : null,
+      })
+      .subscribe({
+        next: (res) => {
+          this.isApplyingMonth.set(false);
+          this.isApplyMonthConfirmOpen.set(false);
+          this.toastService.success(res.message);
+          this.loadScheduleData();
+        },
+        error: (err: Error) => {
+          this.isApplyingMonth.set(false);
+          this.toastService.error(err.message);
+        },
+      });
   }
 
   // =========================================================================

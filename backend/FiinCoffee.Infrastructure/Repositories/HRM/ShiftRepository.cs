@@ -28,6 +28,10 @@ public class ShiftRepository : BaseRepository, IShiftRepository
         parameters.Add("@StandardHours", request.StandardHours);
         parameters.Add("@ColorCode", request.ColorCode);
         parameters.Add("@IsActive", request.IsActive);
+        parameters.Add("@ShiftScope", string.IsNullOrWhiteSpace(request.ShiftScope) ? "full_time_branch" : request.ShiftScope.Trim());
+        parameters.Add("@FixedDaysOfWeek", string.IsNullOrWhiteSpace(request.FixedDaysOfWeek) ? null : request.FixedDaysOfWeek.Trim());
+        parameters.Add("@SaturdayEndTime", request.SaturdayEndTime);
+        parameters.Add("@SaturdayHours", request.SaturdayHours);
 
         await connection.ExecuteAsync(
             "dbo.sp_HRM_UpsertShiftTemplate",
@@ -43,10 +47,19 @@ public class ShiftRepository : BaseRepository, IShiftRepository
         const string sql = @"
             SELECT 
                 TemplateId, ShiftCode, ShiftName, StartTime, EndTime, 
-                BreakMinutes, StandardHours, ColorCode, IsActive, CreatedAt
+                BreakMinutes, StandardHours, ColorCode, IsActive,
+                ISNULL(ShiftScope, 'full_time_branch') AS ShiftScope,
+                FixedDaysOfWeek, SaturdayEndTime, SaturdayHours, CreatedAt
             FROM dbo.ShiftTemplates
             WHERE IsActive = 1
-            ORDER BY StartTime";
+            ORDER BY
+                CASE ISNULL(ShiftScope, 'full_time_branch')
+                    WHEN 'full_time_branch' THEN 1
+                    WHEN 'part_time' THEN 2
+                    ELSE 3
+                END,
+                StartTime,
+                ShiftCode";
 
         return await connection.QueryAsync<ShiftTemplateDto>(sql);
     }
@@ -197,6 +210,107 @@ public class ShiftRepository : BaseRepository, IShiftRepository
 
         return await connection.QuerySingleAsync<ShiftAssignmentDto>(
             "dbo.sp_HRM_ReviewShiftAssignment",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<ApplyWeekToMonthResultDto> ApplyWeekPatternToMonthAsync(
+        DateTime sourceWeekStart,
+        int? employeeId,
+        int? branchId,
+        string registeredBy,
+        string status,
+        bool isSelfOnly)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@SourceWeekStart", ClampSqlDate(sourceWeekStart));
+        param.Add("@EmployeeId", employeeId <= 0 ? null : employeeId);
+        param.Add("@BranchId", branchId <= 0 ? null : branchId);
+        param.Add("@RegisteredBy", registeredBy);
+        param.Add("@Status", status);
+        param.Add("@IsSelfOnly", isSelfOnly);
+
+        return await connection.QuerySingleAsync<ApplyWeekToMonthResultDto>(
+            "dbo.sp_HRM_ApplyWeekPatternToMonth",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<AutoCarryoverResultDto> AutoCarryoverWeeklyShiftsAsync(
+        DateTime targetWeekStart,
+        string triggerSource = "worker",
+        bool force = false)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@TargetWeekStart", ClampSqlDate(targetWeekStart));
+        param.Add("@TriggerSource", triggerSource);
+        param.Add("@Force", force);
+
+        return await connection.QuerySingleAsync<AutoCarryoverResultDto>(
+            "dbo.sp_HRM_AutoCarryoverWeeklyShifts",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<FixedOfficeEmployeeDto>> GetFixedOfficeEmployeesAsync(
+        int? branchId = null,
+        int? employeeId = null)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@BranchId", branchId <= 0 ? null : branchId);
+        param.Add("@EmployeeId", employeeId <= 0 ? null : employeeId);
+
+        return await connection.QueryAsync<FixedOfficeEmployeeDto>(
+            "dbo.sp_HRM_GetFixedOfficeEmployees",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<FixedOfficeEmployeeDto?> SetEmployeeFixedShiftAsync(int employeeId, string fixedShiftCode)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@FixedShiftCode", fixedShiftCode);
+
+        return await connection.QuerySingleOrDefaultAsync<FixedOfficeEmployeeDto>(
+            "dbo.sp_HRM_SetEmployeeFixedShift",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<int> SyncFixedOfficeScheduleAsync(DateTime startDate, DateTime endDate, int? employeeId = null)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@StartDate", ClampSqlDate(startDate));
+        param.Add("@EndDate", ClampSqlDate(endDate));
+        param.Add("@EmployeeId", employeeId <= 0 ? null : employeeId);
+
+        return await connection.QuerySingleOrDefaultAsync<int>(
+            "dbo.sp_HRM_SyncFixedOfficeSchedule",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<IEnumerable<ScheduleOverlayDto>> GetWeekScheduleOverlaysAsync(
+        DateTime startDate,
+        DateTime endDate,
+        int? branchId = null,
+        int? employeeId = null)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@StartDate", ClampSqlDate(startDate));
+        param.Add("@EndDate", ClampSqlDate(endDate));
+        param.Add("@BranchId", branchId <= 0 ? null : branchId);
+        param.Add("@EmployeeId", employeeId <= 0 ? null : employeeId);
+
+        return await connection.QueryAsync<ScheduleOverlayDto>(
+            "dbo.sp_HRM_GetWeekScheduleOverlays",
             param,
             commandType: CommandType.StoredProcedure);
     }

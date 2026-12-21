@@ -35,4 +35,31 @@ public interface IShiftRepository
         int? reviewerEmployeeId,
         string? reviewNote,
         int? scopedBranchId = null);
+
+    Task<ApplyWeekToMonthResultDto> ApplyWeekPatternToMonthAsync(
+        DateTime sourceWeekStart,
+        int? employeeId,
+        int? branchId,
+        string registeredBy,
+        string status,
+        bool isSelfOnly);
+
+    Task<AutoCarryoverResultDto> AutoCarryoverWeeklyShiftsAsync(
+        DateTime targetWeekStart,
+        string triggerSource = "worker",
+        bool force = false);
+
+    Task<IEnumerable<FixedOfficeEmployeeDto>> GetFixedOfficeEmployeesAsync(
+        int? branchId = null,
+        int? employeeId = null);
+
+    Task<FixedOfficeEmployeeDto?> SetEmployeeFixedShiftAsync(int employeeId, string fixedShiftCode);
+
+    Task<int> SyncFixedOfficeScheduleAsync(DateTime startDate, DateTime endDate, int? employeeId = null);
+
+    Task<IEnumerable<ScheduleOverlayDto>> GetWeekScheduleOverlaysAsync(
+        DateTime startDate,
+        DateTime endDate,
+        int? branchId = null,
+        int? employeeId = null);
 }

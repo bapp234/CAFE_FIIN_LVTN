@@ -6,7 +6,7 @@ import {
   GridRow,
 } from '../../../../../shared/components/admin_grid_table/admin_grid_table';
 import { Employee } from '../../../models/employee';
-import { ShiftAssignment, ShiftTemplate } from '../../../models/shift';
+import { ScheduleOverlay, ShiftAssignment, ShiftTemplate } from '../../../models/shift';
 import { WeekDayMeta, formatShortDate, toIsoDate } from './shift_schedule_helpers';
 
 export const SCHEDULE_MONTH_OPTIONS: ComboOption[] = [
@@ -110,10 +110,11 @@ export function buildScheduleRows(params: {
   employees: Employee[];
   templates: ShiftTemplate[];
   assignments: ShiftAssignment[];
+  overlays?: ScheduleOverlay[];
   days: WeekDayMeta[];
   searchQuery: string;
 }): GridRow[] {
-  const { employees, templates, assignments, days, searchQuery } = params;
+  const { employees, templates, assignments, overlays = [], days, searchQuery } = params;
   const q = searchQuery.trim().toLowerCase();
 
   const asgMap = new Map<string, ShiftAssignment>();
@@ -121,6 +122,16 @@ export function buildScheduleRows(params: {
     if (a.status !== 'cancelled') {
       asgMap.set(`${a.employeeId}_${a.date}`, a);
     }
+  }
+
+  const leaveMap = new Map<string, ScheduleOverlay>();
+  const otMap = new Map<string, ScheduleOverlay>();
+  const corrMap = new Map<string, ScheduleOverlay>();
+  for (const ov of overlays) {
+    const key = `${ov.employeeId}_${ov.workDate}`;
+    if (ov.overlayType === 'leave') leaveMap.set(key, ov);
+    else if (ov.overlayType === 'overtime') otMap.set(key, ov);
+    else if (ov.overlayType === 'correction') corrMap.set(key, ov);
   }
 
   const tmplHoursMap = new Map<string, number>();
@@ -143,6 +154,7 @@ export function buildScheduleRows(params: {
   return sortedEmployees.map((emp) => {
     let totalShifts = 0;
     let totalHours = 0;
+    const empNumKey = String(emp.employeeId ?? emp.id).replace(/\D/g, '') || emp.id;
 
     const row: GridRow = {
       _raw: emp,
@@ -154,12 +166,20 @@ export function buildScheduleRows(params: {
     };
 
     for (const d of days) {
-      const found = asgMap.get(`${emp.id}_${d.iso}`);
+      const ovKey = `${empNumKey}_${d.iso}`;
+      const leaveOv = leaveMap.get(ovKey) ?? null;
+      const otOv = otMap.get(ovKey) ?? null;
+      const corrOv = corrMap.get(ovKey) ?? null;
+      row[`${d.key}_leave`] = leaveOv;
+      row[`${d.key}_overtime`] = otOv;
+      row[`${d.key}_correction`] = corrOv;
+
+      const found = asgMap.get(`${emp.id}_${d.iso}`) ?? asgMap.get(ovKey);
       if (found) {
         row[d.key] = found.shiftCode;
         row[`${d.key}_status`] = found.status || 'scheduled';
         row[`${d.key}_asg`] = found;
-        if (found.status !== 'rejected') {
+        if (found.status !== 'rejected' && !leaveOv) {
           totalShifts++;
           totalHours += tmplHoursMap.get(found.shiftId) ?? tmplHoursMap.get(found.shiftCode) ?? 5.5;
         }

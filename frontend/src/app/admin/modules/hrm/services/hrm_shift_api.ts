@@ -1,7 +1,15 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { Observable, catchError, map, throwError } from 'rxjs';
-import { ShiftAssignment, ShiftTemplate, WeekScheduleQuery } from '../models/shift';
+import {
+  ApplyWeekToMonthResult,
+  FixedOfficeEmployee,
+  ScheduleOverlay,
+  ShiftAssignment,
+  ShiftScope,
+  ShiftTemplate,
+  WeekScheduleQuery,
+} from '../models/shift';
 import { API_V1_URL } from '../../../../core/api_config';
 
 interface ApiResponse<T> {
@@ -79,7 +87,11 @@ export class HrmShiftApi {
           endTime: String(t.endTime || '').slice(0, 5),
           breakMinutes: Number(t.breakMinutes ?? 0),
           standardHours: Number(t.standardHours ?? 5.5),
-          color: (['emerald', 'amber', 'indigo', 'rose', 'sky'][idx % 5] as ShiftTemplate['color']),
+          color: (t.colorCode || (['emerald', 'amber', 'indigo', 'rose', 'sky'][idx % 5])) as ShiftTemplate['color'],
+          shiftScope: (t.shiftScope || 'full_time_branch') as ShiftScope,
+          fixedDaysOfWeek: t.fixedDaysOfWeek ?? null,
+          saturdayEndTime: t.saturdayEndTime ? String(t.saturdayEndTime).slice(0, 5) : null,
+          saturdayHours: t.saturdayHours != null ? Number(t.saturdayHours) : null,
           branchId: 'all',
         }));
         return mapped;
@@ -87,22 +99,28 @@ export class HrmShiftApi {
     );
   }
 
-  private toSqlTime(t?: string): string {
-    if (!t) return '08:00:00';
+  private toSqlTime(t?: string | null): string | null {
+    if (!t) return null;
     return t.length === 5 ? `${t}:00` : t;
   }
 
   createShiftTemplate(data: Partial<ShiftTemplate>): Observable<ShiftTemplate> {
+    const startTime = this.toSqlTime(data.startTime || '08:00') || '08:00:00';
+    const endTime = this.toSqlTime(data.endTime || '16:00') || '16:00:00';
     const payload = {
       templateId: null,
       shiftCode: (data.code || `CA-${Date.now()}`).trim().toUpperCase(),
       shiftName: (data.name || 'Ca làm việc mới').trim(),
-      startTime: this.toSqlTime(data.startTime || '08:00'),
-      endTime: this.toSqlTime(data.endTime || '16:00'),
+      startTime,
+      endTime,
       breakMinutes: Number(data.breakMinutes ?? 0),
       standardHours: Number(data.standardHours ?? 8),
       colorCode: data.color || 'emerald',
       isActive: true,
+      shiftScope: data.shiftScope || 'full_time_branch',
+      fixedDaysOfWeek: data.shiftScope === 'fixed_office' ? (data.fixedDaysOfWeek || '1,2,3,4,5') : null,
+      saturdayEndTime: data.shiftScope === 'fixed_office' ? this.toSqlTime(data.saturdayEndTime) : null,
+      saturdayHours: data.shiftScope === 'fixed_office' && data.saturdayHours != null ? Number(data.saturdayHours) : null,
     };
 
     return this.http
@@ -120,6 +138,10 @@ export class HrmShiftApi {
           breakMinutes: payload.breakMinutes,
           standardHours: payload.standardHours,
           color: (payload.colorCode as ShiftTemplate['color']) || 'emerald',
+          shiftScope: payload.shiftScope as ShiftScope,
+          fixedDaysOfWeek: payload.fixedDaysOfWeek,
+          saturdayEndTime: payload.saturdayEndTime ? payload.saturdayEndTime.slice(0, 5) : null,
+          saturdayHours: payload.saturdayHours,
           branchId: data.branchId || 'all',
         }))
       );
@@ -127,16 +149,22 @@ export class HrmShiftApi {
 
   updateShiftTemplate(id: string, data: Partial<ShiftTemplate>): Observable<ShiftTemplate> {
     const numId = parseInt(String(id), 10);
+    const startTime = this.toSqlTime(data.startTime || '08:00') || '08:00:00';
+    const endTime = this.toSqlTime(data.endTime || '16:00') || '16:00:00';
     const payload = {
       templateId: !isNaN(numId) && numId > 0 ? numId : null,
       shiftCode: (data.code || '').trim().toUpperCase(),
       shiftName: (data.name || '').trim(),
-      startTime: this.toSqlTime(data.startTime || '08:00'),
-      endTime: this.toSqlTime(data.endTime || '16:00'),
+      startTime,
+      endTime,
       breakMinutes: Number(data.breakMinutes ?? 0),
       standardHours: Number(data.standardHours ?? 8),
       colorCode: data.color || 'emerald',
       isActive: true,
+      shiftScope: data.shiftScope || 'full_time_branch',
+      fixedDaysOfWeek: data.shiftScope === 'fixed_office' ? (data.fixedDaysOfWeek || '1,2,3,4,5') : null,
+      saturdayEndTime: data.shiftScope === 'fixed_office' ? this.toSqlTime(data.saturdayEndTime) : null,
+      saturdayHours: data.shiftScope === 'fixed_office' && data.saturdayHours != null ? Number(data.saturdayHours) : null,
     };
 
     return this.http
@@ -154,6 +182,10 @@ export class HrmShiftApi {
           breakMinutes: payload.breakMinutes,
           standardHours: payload.standardHours,
           color: (payload.colorCode as ShiftTemplate['color']) || 'emerald',
+          shiftScope: payload.shiftScope as ShiftScope,
+          fixedDaysOfWeek: payload.fixedDaysOfWeek,
+          saturdayEndTime: payload.saturdayEndTime ? payload.saturdayEndTime.slice(0, 5) : null,
+          saturdayHours: payload.saturdayHours,
           branchId: data.branchId || 'all',
         }))
       );
@@ -318,5 +350,83 @@ export class HrmShiftApi {
         return throwError(() => new Error(msg));
       })
     );
+  }
+
+  applyWeekToMonth(req: {
+    sourceWeekStart: string;
+    employeeId?: number | null;
+    branchId?: number | null;
+  }): Observable<{ result: ApplyWeekToMonthResult; message: string }> {
+    return this.http
+      .post<ApiResponse<ApplyWeekToMonthResult>>(`${API_V1_URL}/shifts/apply-month`, req)
+      .pipe(
+        map((res) => ({ result: res.data, message: res.message })),
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể áp dụng lịch mẫu cho cả tháng.';
+          return throwError(() => new Error(msg));
+        })
+      );
+  }
+
+  getFixedOfficeEmployees(branchId?: string): Observable<FixedOfficeEmployee[]> {
+    let params = new HttpParams();
+    if (branchId && branchId !== 'all' && !isNaN(Number(branchId))) {
+      params = params.set('branchId', String(Number(branchId)));
+    }
+    return this.http
+      .get<ApiResponse<FixedOfficeEmployee[]>>(`${API_V1_URL}/shifts/fixed-office`, { params })
+      .pipe(map((res) => res?.data || []));
+  }
+
+  setEmployeeFixedShift(employeeId: number, fixedShiftCode: string): Observable<FixedOfficeEmployee | null> {
+    return this.http
+      .put<ApiResponse<FixedOfficeEmployee | null>>(
+        `${API_V1_URL}/shifts/fixed-office/${employeeId}`,
+        { fixedShiftCode }
+      )
+      .pipe(
+        map((res) => res?.data ?? null),
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể cập nhật ca hành chính cố định.';
+          return throwError(() => new Error(msg));
+        })
+      );
+  }
+
+  syncFixedOfficeSchedule(
+    startDate: string,
+    endDate: string,
+    employeeId?: number | null
+  ): Observable<{ syncedCount: number; message: string }> {
+    return this.http
+      .post<ApiResponse<{ syncedCount: number }>>(`${API_V1_URL}/shifts/fixed-office/sync`, {
+        startDate,
+        endDate,
+        employeeId: employeeId ?? null,
+      })
+      .pipe(
+        map((res) => ({ syncedCount: res?.data?.syncedCount ?? 0, message: res.message })),
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể đồng bộ lịch hành chính cố định.';
+          return throwError(() => new Error(msg));
+        })
+      );
+  }
+
+  getWeekScheduleOverlays(query: WeekScheduleQuery): Observable<ScheduleOverlay[]> {
+    let params = new HttpParams()
+      .set('startDate', query.startDate)
+      .set('endDate', query.endDate);
+
+    if (query.branchId && query.branchId !== 'all' && !isNaN(Number(query.branchId))) {
+      params = params.set('branchId', String(Number(query.branchId)));
+    }
+    if (query.employeeId && query.employeeId !== 'all' && !isNaN(Number(query.employeeId))) {
+      params = params.set('employeeId', String(Number(query.employeeId)));
+    }
+
+    return this.http
+      .get<ApiResponse<ScheduleOverlay[]>>(`${API_V1_URL}/shifts/week-overlays`, { params })
+      .pipe(map((res) => res?.data || []));
   }
 }

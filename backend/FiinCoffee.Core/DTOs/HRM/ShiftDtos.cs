@@ -14,6 +14,10 @@ public class UpsertShiftTemplateRequest
     public decimal? StandardHours { get; set; }
     public string ColorCode { get; set; } = "emerald";
     public bool IsActive { get; set; } = true;
+    public string ShiftScope { get; set; } = "full_time_branch";
+    public string? FixedDaysOfWeek { get; set; }
+    public TimeSpan? SaturdayEndTime { get; set; }
+    public decimal? SaturdayHours { get; set; }
 }
 
 /// <summary>
@@ -30,6 +34,10 @@ public class ShiftTemplateDto
     public decimal StandardHours { get; set; }
     public string ColorCode { get; set; } = "emerald";
     public bool IsActive { get; set; }
+    public string ShiftScope { get; set; } = "full_time_branch";
+    public string? FixedDaysOfWeek { get; set; }
+    public TimeSpan? SaturdayEndTime { get; set; }
+    public decimal? SaturdayHours { get; set; }
     public DateTime CreatedAt { get; set; }
 }
 
@@ -135,4 +143,69 @@ public class ReviewShiftAssignmentRequest
 {
     public string Decision { get; set; } = string.Empty;
     public string? ReviewNote { get; set; }
+}
+
+public class ApplyWeekToMonthRequest
+{
+    public DateTime SourceWeekStart { get; set; }
+    public int? EmployeeId { get; set; }
+    public int? BranchId { get; set; }
+}
+
+public class ApplyWeekToMonthResultDto
+{
+    public int AppliedCount { get; set; }
+    public int SkippedCount { get; set; }
+    public string MonthEnd { get; set; } = string.Empty;
+}
+
+public class AutoCarryoverResultDto
+{
+    public string TargetWeekStart { get; set; } = string.Empty;
+    public int CopiedAssignments { get; set; }
+    public int AffectedEmployees { get; set; }
+    public bool AlreadyRan { get; set; }
+    public DateTime? ExecutedAt { get; set; }
+}
+
+public class FixedOfficeEmployeeDto
+{
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string Position { get; set; } = string.Empty;
+    public int? BranchId { get; set; }
+    public string BranchName { get; set; } = string.Empty;
+    public string FixedShiftCode { get; set; } = "HC26";
+    public string? ShiftName { get; set; }
+    public string StartTime { get; set; } = "08:00";
+    public string EndTime { get; set; } = "17:30";
+    public decimal StandardHours { get; set; } = 8m;
+    public string FixedDaysOfWeek { get; set; } = "1,2,3,4,5";
+    public string? SaturdayEndTime { get; set; }
+    public decimal? SaturdayHours { get; set; }
+    public string RoleName { get; set; } = "Office";
+}
+
+public class SetEmployeeFixedShiftRequest
+{
+    public string FixedShiftCode { get; set; } = "HC26";
+}
+
+public class SyncFixedOfficeRequest
+{
+    public DateTime StartDate { get; set; }
+    public DateTime EndDate { get; set; }
+    public int? EmployeeId { get; set; }
+}
+
+public class ScheduleOverlayDto
+{
+    public string OverlayType { get; set; } = string.Empty; // leave | overtime | correction
+    public int EmployeeId { get; set; }
+    public string WorkDate { get; set; } = string.Empty;
+    public string Title { get; set; } = string.Empty;
+    public string? SubText { get; set; }
+    public decimal? Hours { get; set; }
+    public string Status { get; set; } = "approved";
 }

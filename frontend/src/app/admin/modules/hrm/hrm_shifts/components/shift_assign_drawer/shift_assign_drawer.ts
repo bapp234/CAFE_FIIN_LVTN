@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { AdminDrawer } from '../../../../../shared/components/admin_drawer/admin_drawer';
 import { Employee } from '../../../models/employee';
@@ -23,6 +23,16 @@ export class ShiftAssignDrawerComponent {
 
   readonly selectShift = output<{ employee: Employee; isoDate: string; shiftCode: string }>();
   readonly closed = output<void>();
+
+  readonly filteredTemplates = computed<ShiftTemplate[]>(() => {
+    const rotating = this.templates().filter((t) => t.shiftScope !== 'fixed_office');
+    const emp = this.employee();
+    if (!emp) return rotating;
+    const isPartTime = (emp.contractType || '').toLowerCase() === 'part_time';
+    const targetScope = isPartTime ? 'part_time' : 'full_time_branch';
+    const matched = rotating.filter((t) => (t.shiftScope || 'full_time_branch') === targetScope);
+    return matched.length > 0 ? matched : rotating;
+  });
 
   getShiftCode(employeeId: string, isoDate: string): string {
     const found = this.assignments().find(

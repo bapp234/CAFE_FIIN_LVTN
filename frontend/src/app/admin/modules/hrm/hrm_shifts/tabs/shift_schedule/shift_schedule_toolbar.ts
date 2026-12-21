@@ -1,9 +1,11 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import {
+  LucideCalendarCheck,
   LucideChevronLeft,
   LucideChevronRight,
   LucideDownload,
   LucideLock,
+  LucideRefreshCw,
   LucideRotateCcw,
   LucideUnlock,
   LucideUpload,
@@ -24,10 +26,12 @@ import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    LucideCalendarCheck,
     LucideChevronLeft,
     LucideChevronRight,
     LucideDownload,
     LucideLock,
+    LucideRefreshCw,
     LucideRotateCcw,
     LucideUnlock,
     LucideUpload,
@@ -52,6 +56,11 @@ export class ShiftScheduleToolbarComponent {
   readonly isUnlockingWeek = input<boolean>(false);
   readonly isImporting = input<boolean>(false);
   readonly isStaffMode = input<boolean>(false);
+  readonly isFixedOfficeStaff = input<boolean>(false);
+  readonly scheduleMode = input<'rotating' | 'fixed'>('rotating');
+  readonly isApplyingMonth = input<boolean>(false);
+  readonly isSyncingFixed = input<boolean>(false);
+  readonly fixedOfficeCount = input<number>(0);
 
   readonly isMobileFilterOpen = signal(false);
   readonly draftBranchId = signal('all');
@@ -99,4 +108,7 @@ export class ShiftScheduleToolbarComponent {
   readonly unlockWeekClick = output<void>();
   readonly exportClick = output<void>();
   readonly importFileSelected = output<Event>();
+  readonly scheduleModeChange = output<'rotating' | 'fixed'>();
+  readonly applyMonthClick = output<void>();
+  readonly syncFixedClick = output<void>();
 }

@@ -14,7 +14,7 @@
       <select class="day-select" [value]="getShiftCode(emp.id, day.iso)"
         (change)="onShiftChange(emp, day.iso, $event)">
         <option value="">— Nghỉ / Chưa xếp ca —</option>
-        @for (tmpl of templates(); track tmpl.id) {
+        @for (tmpl of filteredTemplates(); track tmpl.id) {
         <option [value]="tmpl.code">
           {{ tmpl.code }} · {{ tmpl.name }} ({{ tmpl.startTime }}–{{ tmpl.endTime }})
         </option>

@@ -103,9 +103,9 @@
 
         <div class="mcl-meta">
           <span class="mcl-pill mcl-pill-group" [attr.data-group]="row['colorGroup']">
-            {{ getColorGroupLabel(row['colorGroup']) }}
+            {{ getShiftScopeLabel(row['shiftScope']) }}
           </span>
-          <span class="mcl-pill">{{ row['timeRange'] }}</span>
+          <span class="mcl-pill">{{ row['scheduleNote'] }}</span>
           <span class="mcl-pill">Nghỉ {{ row['breakMinutes'] }}p</span>
         </div>
 
@@ -193,12 +193,41 @@
       </app-admin-form-field>
     </div>
 
+    <app-admin-form-field label="Đối tượng áp dụng" htmlFor="t-scope">
+      <select id="t-scope" formControlName="shiftScope">
+        <option value="full_time_branch">Full-time chi nhánh (Ca xoay 7.5h)</option>
+        <option value="part_time">Part-time chi nhánh (Ca xoay 4.5h)</option>
+        <option value="fixed_office">Hành chính cố định (QL / Văn phòng / Admin)</option>
+      </select>
+    </app-admin-form-field>
+
+    @if (templateForm.controls.shiftScope.value === 'fixed_office') {
+      <app-admin-form-field label="Ngày làm cố định trong tuần" htmlFor="t-fixed-days">
+        <select id="t-fixed-days" formControlName="fixedDaysOfWeek">
+          <option value="1,2,3,4,5">Thứ 2 – Thứ 6 (HC26)</option>
+          <option value="1,2,3,4,5,6">Thứ 2 – Thứ 7 (HC27)</option>
+        </select>
+      </app-admin-form-field>
+
+      @if (templateForm.controls.fixedDaysOfWeek.value === '1,2,3,4,5,6') {
+        <div class="form-row-2">
+          <app-admin-form-field label="Giờ kết thúc Thứ 7" htmlFor="t-sat-end">
+            <input id="t-sat-end" type="time" formControlName="saturdayEndTime" />
+          </app-admin-form-field>
+          <app-admin-form-field label="Giờ chuẩn Thứ 7 (h)" htmlFor="t-sat-hours">
+            <input id="t-sat-hours" type="number" step="0.5" formControlName="saturdayHours" />
+          </app-admin-form-field>
+        </div>
+      }
+    }
+
     <app-admin-form-field label="Nhóm màu hiển thị trên bảng lịch" htmlFor="t-color">
       <select id="t-color" formControlName="color">
         <option value="emerald">Xanh lá (Ca Sáng)</option>
-        <option value="amber">Vàng cam (Ca Chiều)</option>
-        <option value="indigo">Xanh lam (Ca Tối)</option>
-        <option value="rose">Đỏ đô (Ca Full / Gãy)</option>
+        <option value="amber">Vàng cam (Ca Chiều / PT)</option>
+        <option value="indigo">Xanh lam (HC27 / Ca Chiều)</option>
+        <option value="sky">Xanh trời (HC26 Hành chính)</option>
+        <option value="rose">Đỏ đô (Ca Tối / PT)</option>
       </select>
     </app-admin-form-field>
   </form>

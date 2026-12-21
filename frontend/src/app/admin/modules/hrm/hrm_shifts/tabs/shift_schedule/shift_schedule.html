@@ -13,6 +13,11 @@
   [isUnlockingWeek]="lockState.isUnlockingWeek()"
   [isImporting]="isImporting()"
   [isStaffMode]="isStaffMode()"
+  [isFixedOfficeStaff]="isFixedOfficeStaff()"
+  [scheduleMode]="scheduleMode()"
+  [isApplyingMonth]="isApplyingMonth()"
+  [isSyncingFixed]="isSyncingFixed()"
+  [fixedOfficeCount]="fixedOfficeEmployees().length"
   (searchChange)="onSearchChange($event)"
   (branchFilterChange)="onBranchFilterChange($event)"
   (monthYearInput)="onMonthYearInput($event)"
@@ -25,8 +30,173 @@
   (unlockWeekClick)="lockState.openUnlockConfirm()"
   (exportClick)="openExportConfirm()"
   (importFileSelected)="onImportFileSelected($event)"
+  (scheduleModeChange)="setScheduleMode($event)"
+  (applyMonthClick)="openApplyMonthConfirm()"
+  (syncFixedClick)="syncFixedOfficeWeek()"
 />
 
+<!-- CHẾ ĐỘ XEM LỊCH HÀNH CHÍNH CỐ ĐỊNH (HC26 / HC27) CHO QUẢN LÝ / VĂN PHÒNG / ADMIN -->
+@if ((!isStaffMode() && scheduleMode() === 'fixed') || isFixedOfficeStaff()) {
+  <div class="fixed-office-container">
+    <!-- BẢNG DESKTOP LỊCH HÀNH CHÍNH CỐ ĐỊNH -->
+    <div class="fixed-office-desktop">
+      <div class="fixed-policy-bar">
+        <span><b>HC26:</b> T2–T6 (08:00–17:30 · 40h/tuần)</span>
+        <span><b>HC27:</b> T2–T6 (08:00–17:30) + Sáng T7 (08:00–12:00 · 44h/tuần)</span>
+        <span class="fixed-policy-note">Tự động áp dụng theo quy định công ty — nghỉ ngày nào gửi Đơn xin nghỉ phép</span>
+      </div>
+
+      @if (filteredFixedOfficeEmployees().length === 0) {
+        <div class="fixed-empty">Chưa có nhân sự nào thuộc chế độ Ca Hành chính cố định.</div>
+      } @else {
+        <div class="fixed-table-wrap">
+          <table class="fixed-table" aria-label="Bảng lịch ca hành chính cố định">
+            <thead>
+              <tr>
+                @if (!isStaffMode()) {
+                  <th>Mã NV</th>
+                  <th>Họ và tên</th>
+                  <th>Chi nhánh</th>
+                }
+                <th>Chế độ ca</th>
+                @for (day of weekDaysMeta(); track day.iso) {
+                  <th>{{ day.columnLabel }}</th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of filteredFixedOfficeEmployees(); track emp.employeeId) {
+                <tr>
+                  @if (!isStaffMode()) {
+                    <td class="fixed-code-col"><span>{{ emp.employeeCode }}</span></td>
+                    <td class="fixed-name-col">
+                      <strong>{{ emp.fullName }}</strong>
+                      <small>{{ emp.position }}</small>
+                    </td>
+                    <td><span class="fixed-branch-pill">{{ emp.branchName }}</span></td>
+                  }
+                  <td class="fixed-mode-col">
+                    @if (!isStaffMode()) {
+                      <select
+                        class="fixed-shift-select"
+                        [value]="emp.fixedShiftCode"
+                        [disabled]="updatingFixedEmpId() === emp.employeeId"
+                        (change)="onChangeEmployeeFixedShift(emp, $any($event.target).value)"
+                        [attr.aria-label]="'Chọn chế độ ca cố định cho ' + emp.fullName"
+                      >
+                        @for (ft of fixedTemplates(); track ft.code) {
+                          <option [value]="ft.code">{{ ft.code }}</option>
+                        }
+                      </select>
+                    } @else {
+                      <span class="fixed-shift-tag">{{ emp.fixedShiftCode }}</span>
+                    }
+                    <small class="fixed-hours-sub">{{ getFixedWeeklyHours(emp) }}</small>
+                  </td>
+                  @for (day of weekDaysMeta(); track day.iso; let idx = $index) {
+                    @let cell = getFixedDayCell(emp, idx, day.iso);
+                    <td class="fixed-day-td">
+                      @if (cell.leave) {
+                        <span class="shift-leave-pill" [title]="cell.leave.title + ' · ' + (cell.leave.subText || '')">
+                          {{ cell.leave.title }}
+                        </span>
+                      } @else if (cell.isWorking) {
+                        <div class="fixed-day-badge" [class.is-sat]="idx === 5" [title]="cell.timeLabel">
+                          <strong>{{ cell.codeLabel }}</strong>
+                          <span>{{ cell.timeLabel }}</span>
+                        </div>
+                      } @else {
+                        <span class="fixed-day-off">— Nghỉ —</span>
+                      }
+                      @if (cell.overtime || cell.correction) {
+                        <div class="overlay-tags-row">
+                          @if (cell.overtime) {
+                            <span class="overlay-tag is-ot" [title]="cell.overtime.subText || ''">{{ cell.overtime.title }}</span>
+                          }
+                          @if (cell.correction) {
+                            <span class="overlay-tag is-corr" [title]="cell.correction.subText || ''">{{ cell.correction.title }}</span>
+                          }
+                        </div>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      }
+    </div>
+
+    <!-- THẺ MOBILE LỊCH HÀNH CHÍNH CỐ ĐỊNH -->
+    <div class="fixed-office-mobile">
+      <app-admin-mobile-card-list
+        ariaLabel="Danh sách lịch hành chính cố định"
+        [items]="filteredFixedOfficeEmployees()"
+        trackByKey="employeeId"
+        [loading]="isLoading()"
+        loadingText="Đang tải lịch hành chính cố định..."
+        emptyTitle="Chưa có nhân sự hành chính cố định"
+        emptyDescription="Gán khung HC26 hoặc HC27 trong danh mục mẫu ca."
+      >
+        <ng-template #card let-emp>
+          <article class="mcl-card">
+            <div class="mcl-head">
+              <div class="mgr-emp-ident">
+                <h3 class="mcl-title">{{ emp.fullName }}</h3>
+                <p class="mcl-desc">{{ emp.position }}</p>
+              </div>
+              <span class="mcl-code">{{ emp.employeeCode }}</span>
+            </div>
+
+            <div class="mcl-meta">
+              <span class="mcl-pill">{{ emp.branchName }}</span>
+              <span class="mcl-pill is-active">{{ getFixedWeeklyHours(emp) }}</span>
+              @if (isStaffMode()) {
+                <span class="mcl-pill">{{ emp.fixedShiftCode }}</span>
+              }
+            </div>
+
+            <div class="mgr-week-strip">
+              @for (day of weekDaysMeta(); track day.iso; let idx = $index) {
+                @let cell = getFixedDayCell(emp, idx, day.iso);
+                <div
+                  [class]="'mgr-day-slot is-readonly ' + (cell.leave ? 'shift-btn-leave' : cell.isWorking ? (idx === 5 ? 'shift-btn-indigo' : 'shift-btn-sky') : 'shift-btn-neutral')"
+                  [title]="cell.leave ? cell.leave.title : cell.timeLabel"
+                >
+                  <span class="mgr-day-dow">{{ dayShortLabels[idx] }}</span>
+                  <span class="mgr-day-code">{{ cell.leave ? 'Phép' : cell.compactLabel }}</span>
+                  @if (cell.overtime) {
+                    <span class="mgr-day-dot is-ot" title="Có tăng ca OT" aria-hidden="true"></span>
+                  } @else if (cell.correction) {
+                    <span class="mgr-day-dot is-corr" title="Có bù công" aria-hidden="true"></span>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (!isStaffMode()) {
+              <div class="mcl-foot">
+                <span class="fixed-mobile-label">Chế độ công ty</span>
+                <select
+                  class="fixed-shift-select"
+                  [value]="emp.fixedShiftCode"
+                  [disabled]="updatingFixedEmpId() === emp.employeeId"
+                  (change)="onChangeEmployeeFixedShift(emp, $any($event.target).value)"
+                  [attr.aria-label]="'Đổi chế độ ca cho ' + emp.fullName"
+                >
+                  @for (ft of fixedTemplates(); track ft.code) {
+                    <option [value]="ft.code">{{ ft.code }} · {{ ft.code === 'HC27' ? 'T2–Sáng T7' : 'T2–T6' }}</option>
+                  }
+                </select>
+              </div>
+            }
+          </article>
+        </ng-template>
+      </app-admin-mobile-card-list>
+    </div>
+  </div>
+} @else {
 <!-- BẢNG LƯỚI LỊCH PHÂN CA TUẦN DÙNG ADMIN-GRID-TABLE TRÀN VIỀN -->
 <div class="employee-grid-container" [class.is-staff-view]="isStaffMode()">
   <app-admin-grid-table ariaLabel="Bảng lưới lịch phân ca tuần" [columns]="scheduleColumns()" [rows]="scheduleRows()"
@@ -36,28 +206,49 @@
     loadingText="Đang nạp dữ liệu phân ca tuần từ hệ thống..." emptyTitle="Không tìm thấy nhân sự nào trong lịch tuần"
     emptyDescription="Vui lòng chọn chi nhánh hoặc kỳ tuần khác." (rowClick)="!isStaffMode() && onRowClick($event)"
     (sortChange)="onSortChange($event)" (scrolledToBottom)="!isStaffMode() && onScrollToBottom()">
-    <!-- TEMPLATE CHỌN CA TRỰC TIẾP KHI BẤM VÀO Ô THỨ / NGÀY -->
+    <!-- TEMPLATE CHỌN CA TRỰC TIẾP KHI BẤM VÀO Ô THỨ / NGÀY (PHỦ THÊM NGHỈ PHÉP / +OT / BÙ CÔNG) -->
     <ng-template #dayCellTemplate let-val let-row="row" let-col="col">
       @let st = row[col.key + '_status'];
-      <button type="button" class="shift-cell-badge-btn"
-        [class]="'shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val))"
-        [class.is-locked]="lockState.isWeekLocked() || (isStaffMode() && st === 'scheduled')"
-        (click)="openShiftPicker(row, col, $event)"
-        [title]="lockState.isWeekLocked() ? 'Tuần ca đã bị khóa' : st === 'pending' ? (isStaffMode() ? 'Đang chờ cấp trên duyệt (bấm để đổi/hủy)' : 'Nhân viên đăng ký chờ duyệt — bấm để duyệt nhanh') : st === 'rejected' ? 'Bị từ chối — bấm để chọn lại ca khác' : (isStaffMode() && st === 'scheduled') ? 'Ca đã được duyệt chính thức' : 'Bấm để chọn ca làm việc'">
-        <span class="shift-cell-content">
-          <span class="shift-cell-text">{{ val === 'OFF' ? '— Nghỉ —' : val }}</span>
-          @if (st === 'pending') {
-            <span class="shift-status-mini is-pending">Chờ duyệt</span>
-          } @else if (st === 'rejected') {
-            <span class="shift-status-mini is-rejected">Từ chối</span>
-          }
-        </span>
-        @if (!lockState.isWeekLocked() && !(isStaffMode() && st === 'scheduled')) {
-        <svg lucideClock class="shift-clock-hint" aria-hidden="true"></svg>
+      @let leaveOv = row[col.key + '_leave'];
+      @let otOv = row[col.key + '_overtime'];
+      @let corrOv = row[col.key + '_correction'];
+      <div class="shift-cell-stack">
+        @if (leaveOv) {
+          <span class="shift-leave-pill" [title]="leaveOv.title + ' · ' + (leaveOv.subText || '')">
+            {{ leaveOv.title }}
+          </span>
         } @else {
-        <svg lucideLock class="shift-clock-hint shift-lock-icon" aria-hidden="true"></svg>
+          <button type="button"
+            [class]="'shift-cell-badge-btn shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val))"
+            [class.is-locked]="lockState.isWeekLocked() || (isStaffMode() && st === 'scheduled')"
+            (click)="openShiftPicker(row, col, $event)"
+            [title]="lockState.isWeekLocked() ? 'Tuần ca đã bị khóa' : st === 'pending' ? (isStaffMode() ? 'Đang chờ cấp trên duyệt (bấm để đổi/hủy)' : 'Nhân viên đăng ký chờ duyệt — bấm để duyệt nhanh') : st === 'rejected' ? 'Bị từ chối — bấm để chọn lại ca khác' : (isStaffMode() && st === 'scheduled') ? 'Ca đã được duyệt chính thức' : 'Bấm để chọn ca làm việc'">
+            <span class="shift-cell-content">
+              <span class="shift-cell-text">{{ val === 'OFF' ? '— Nghỉ —' : val }}</span>
+              @if (st === 'pending') {
+                <span class="shift-status-mini is-pending">Chờ duyệt</span>
+              } @else if (st === 'rejected') {
+                <span class="shift-status-mini is-rejected">Từ chối</span>
+              }
+            </span>
+            @if (!lockState.isWeekLocked() && !(isStaffMode() && st === 'scheduled')) {
+            <svg lucideClock class="shift-clock-hint" aria-hidden="true"></svg>
+            } @else {
+            <svg lucideLock class="shift-clock-hint shift-lock-icon" aria-hidden="true"></svg>
+            }
+          </button>
         }
-      </button>
+        @if (otOv || corrOv) {
+          <div class="overlay-tags-row">
+            @if (otOv) {
+              <span class="overlay-tag is-ot" [title]="otOv.subText || ''">{{ otOv.title }}</span>
+            }
+            @if (corrOv) {
+              <span class="overlay-tag is-corr" [title]="corrOv.subText || ''">{{ corrOv.title }}</span>
+            }
+          </div>
+        }
+      </div>
     </ng-template>
   </app-admin-grid-table>
 
@@ -99,19 +290,26 @@
               @for (day of weekDaysMeta(); track day.iso; let idx = $index) {
                 @let val = row[day.key];
                 @let st = row[day.key + '_status'];
+                @let leaveOv = row[day.key + '_leave'];
+                @let otOv = row[day.key + '_overtime'];
+                @let corrOv = row[day.key + '_correction'];
                 <button
                   type="button"
-                  [class]="'mgr-day-slot shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val))"
-                  [class.is-locked]="lockState.isWeekLocked()"
-                  [attr.aria-label]="day.dayName + ' ' + day.displayDate + ': ' + (val === 'OFF' ? 'Nghỉ' : val)"
+                  [class]="'mgr-day-slot ' + (leaveOv ? 'shift-btn-leave is-locked' : 'shift-btn-' + (st === 'pending' ? 'pending' : st === 'rejected' ? 'rejected' : getShiftColorVariant(val)))"
+                  [class.is-locked]="lockState.isWeekLocked() || !!leaveOv"
+                  [attr.aria-label]="day.dayName + ' ' + day.displayDate + ': ' + (leaveOv ? leaveOv.title : (val === 'OFF' ? 'Nghỉ' : val))"
                   (click)="openMobileDaySlot(row, day, $event)"
                 >
                   <span class="mgr-day-dow">{{ dayShortLabels[idx] }}</span>
-                  <span class="mgr-day-code">{{ getCompactShiftLabel(val) }}</span>
-                  @if (st === 'pending') {
+                  <span class="mgr-day-code">{{ leaveOv ? 'Phép' : getCompactShiftLabel(val) }}</span>
+                  @if (st === 'pending' && !leaveOv) {
                     <span class="mgr-day-dot is-pending" aria-hidden="true"></span>
-                  } @else if (st === 'rejected') {
+                  } @else if (st === 'rejected' && !leaveOv) {
                     <span class="mgr-day-dot is-rejected" aria-hidden="true"></span>
+                  } @else if (otOv) {
+                    <span class="mgr-day-dot is-ot" title="Có tăng ca OT" aria-hidden="true"></span>
+                  } @else if (corrOv) {
+                    <span class="mgr-day-dot is-corr" title="Có bù công" aria-hidden="true"></span>
                   }
                 </button>
               }
@@ -153,13 +351,15 @@
   @if (isStaffMode()) {
     <div class="staff-mobile-week">
       @for (item of staffWeekCards(); track item.day.iso) {
-        <article class="staff-day-card" [attr.data-status]="item.asg?.status || 'off'">
+        <article class="staff-day-card" [attr.data-status]="item.leave ? 'leave' : (item.asg?.status || 'off')">
           <div class="staff-day-head">
             <div>
               <strong class="staff-day-name">{{ item.day.dayName }}</strong>
               <span class="staff-day-date">{{ item.day.displayDate }}</span>
             </div>
-            @if (item.asg) {
+            @if (item.leave) {
+              <span class="staff-day-status" data-status="leave">{{ item.leave.title }}</span>
+            } @else if (item.asg) {
               <span class="staff-day-status" [attr.data-status]="item.asg.status">
                 {{ item.asg.status === 'pending' ? 'Chờ duyệt' : item.asg.status === 'rejected' ? 'Từ chối' : 'Đã duyệt' }}
               </span>
@@ -169,7 +369,9 @@
           </div>
 
           <div class="staff-day-body">
-            @if (item.asg) {
+            @if (item.leave) {
+              <div class="staff-day-shift">{{ item.leave.subText || 'Đơn nghỉ phép đã được phê duyệt' }}</div>
+            } @else if (item.asg) {
               <div class="staff-day-shift">
                 <b>{{ item.asg.shiftCode }}</b> · {{ item.asg.shiftName }}
                 <span>({{ item.asg.startTime }}–{{ item.asg.endTime }})</span>
@@ -180,10 +382,23 @@
             } @else {
               <span class="staff-day-empty">— Nghỉ / Chưa chọn ca —</span>
             }
+
+            @if (item.overtime || item.correction) {
+              <div class="overlay-tags-row staff-overlay-row">
+                @if (item.overtime) {
+                  <span class="overlay-tag is-ot">{{ item.overtime.title }} · {{ item.overtime.subText }}</span>
+                }
+                @if (item.correction) {
+                  <span class="overlay-tag is-corr">{{ item.correction.title }} · {{ item.correction.subText }}</span>
+                }
+              </div>
+            }
           </div>
 
           <div class="staff-day-foot">
-            @if (lockState.isWeekLocked()) {
+            @if (item.leave) {
+              <span class="staff-day-locked">Đang nghỉ phép đã duyệt</span>
+            } @else if (lockState.isWeekLocked()) {
               <span class="staff-day-locked">Tuần đã khóa lịch</span>
             } @else if (item.asg?.status === 'scheduled') {
               <span class="staff-day-locked">Đã chốt chính thức</span>
@@ -210,13 +425,29 @@
       [isWeekLocked]="lockState.isWeekLocked()"
       [isBulkAssigning]="isBulkAssigning()"
       [weekDays]="weekDaysMeta()"
-      [templates]="templates()"
+      [templates]="rotatingTemplates()"
       (toggleSelectAll)="toggleSelectAll()"
       (clearSelection)="clearSelection()"
       (applyBulk)="applyBulkShiftAssignment($event.dayIso, $event.shiftCode)"
     />
   }
 </div>
+}
+
+<!-- MODAL XÁC NHẬN ÁP DỤNG LỊCH TUẦN CHO CẢ THÁNG -->
+<app-admin-modal
+  [isOpen]="isApplyMonthConfirmOpen()"
+  title="Áp dụng lịch mẫu cho cả tháng"
+  [message]="isStaffMode()
+    ? 'Hệ thống sẽ sao chép các ca bạn đã chọn trong tuần ' + weekRangeLabel() + ' sang các tuần còn lại trong tháng (trạng thái Chờ duyệt; tự bỏ qua ngày nghỉ phép hoặc tuần đã khóa). Bạn muốn tiếp tục?'
+    : 'Hệ thống sẽ sao chép mẫu phân ca 7 ngày tuần ' + weekRangeLabel() + ' sang toàn bộ các tuần còn lại trong tháng (tự bỏ qua tuần đã khóa và ngày nhân sự nghỉ phép). Bạn muốn tiếp tục?'"
+  confirmText="Áp dụng cả tháng"
+  cancelText="Hủy bỏ"
+  variant="primary"
+  [isLoading]="isApplyingMonth()"
+  (confirm)="confirmApplyWeekToMonth()"
+  (cancel)="isApplyMonthConfirmOpen.set(false)"
+/>
 
 <!-- MODAL DUYỆT NHANH ĐĂNG KÝ CA CỦA NHÂN VIÊN TRÊN LƯỚI (QUẢN LÝ >= 3) -->
 <app-admin-modal
