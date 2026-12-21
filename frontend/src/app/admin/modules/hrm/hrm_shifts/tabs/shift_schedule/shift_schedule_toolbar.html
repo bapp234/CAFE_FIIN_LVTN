@@ -1,5 +1,5 @@
 <!-- THANH ĐIỀU KHIỂN TRUNG TÂM (SUB-HEADER TOOLBAR GỌN 1 HÀNG) -->
-<div class="sub-header-stripe">
+<div class="sub-header-stripe" [class.is-staff-mode]="isStaffMode()">
   <div class="stripe-left">
     @if (!isStaffMode()) {
       <div class="sub-search-wrap">
