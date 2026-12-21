@@ -201,7 +201,10 @@
           "builder": "@angular/build:application",
           "options": {
             "outputPath": "dist/storefront",
-            "index": "src/index.storefront.html",
+            "index": {
+              "input": "src/index.storefront.html",
+              "output": "index.html"
+            },
             "browser": "src/main.storefront.ts",
             "tsConfig": "tsconfig.app.json",
             "assets": [
