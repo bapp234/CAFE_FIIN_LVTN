@@ -14,27 +14,72 @@
       </div>
     }
 
-    <app-admin-combo-box
-      class="combo-month"
-      [options]="monthYearOptions()"
-      [value]="selectedMonthYear()"
-      (valueChange)="monthYearInput.emit($event)"
-      ariaLabel="Chọn tháng và năm"
-    />
-
-    <div class="week-stepper">
+    <!-- KHỐI CHỌN TUẦN LIỀN MẠCH (MẪU A): < | 📅 Tuần 4 · 21/12–27/12/2026 v | > -->
+    <div class="week-picker-pill" [class.is-open]="isWeekPopoverOpen()">
       <button type="button" class="btn-week-nav btn-week-prev" (click)="previousWeek.emit()" title="Lùi về tuần trước"
         aria-label="Tuần trước">
         <svg lucideChevronLeft class="w-4 h-4" aria-hidden="true"></svg>
       </button>
 
-      <app-admin-combo-box class="combo-week" [options]="weekOptions()" [value]="weekStart()"
-        (valueChange)="weekSelectChange.emit($event)" ariaLabel="Chọn tuần làm việc" />
+      <button
+        #weekTriggerBtn
+        type="button"
+        class="week-picker-trigger"
+        [attr.aria-expanded]="isWeekPopoverOpen()"
+        aria-haspopup="listbox"
+        title="Bấm để chọn tháng hoặc tuần khác"
+        (click)="toggleWeekPopover($event)"
+      >
+        <svg lucideCalendar class="week-picker-cal" aria-hidden="true"></svg>
+        <span class="week-picker-text">{{ currentWeekDisplayLabel() }}</span>
+        <svg lucideChevronDown class="week-picker-caret" [class.is-open]="isWeekPopoverOpen()" aria-hidden="true"></svg>
+      </button>
 
       <button type="button" class="btn-week-nav btn-week-next" (click)="nextWeek.emit()" title="Tiến sang tuần sau"
         aria-label="Tuần sau">
         <svg lucideChevronRight class="w-4 h-4" aria-hidden="true"></svg>
       </button>
+
+      @if (isWeekPopoverOpen()) {
+        <div
+          class="week-popover"
+          role="dialog"
+          aria-label="Chọn tháng và tuần làm việc"
+          [style.top]="popoverStyle().top"
+          [style.left]="popoverStyle().left"
+          [style.minWidth]="popoverStyle().minWidth"
+          (click)="$event.stopPropagation()"
+        >
+          <div class="week-popover-head">
+            <button type="button" class="week-pop-nav" (click)="stepPopoverMonth(-1, $event)" aria-label="Tháng trước">
+              <svg lucideChevronLeft class="w-4 h-4" aria-hidden="true"></svg>
+            </button>
+            <strong class="week-pop-month">{{ popoverMonthLabel() }}</strong>
+            <button type="button" class="week-pop-nav" (click)="stepPopoverMonth(1, $event)" aria-label="Tháng sau">
+              <svg lucideChevronRight class="w-4 h-4" aria-hidden="true"></svg>
+            </button>
+          </div>
+
+          <div class="week-popover-list" role="listbox">
+            @for (w of popoverWeeks(); track w.value) {
+              <button
+                type="button"
+                class="week-pop-item"
+                [class.is-active]="w.value === weekStart()"
+                (click)="pickWeekFromPopover(w.value, $event)"
+              >
+                <span>{{ w.label }}</span>
+              </button>
+            }
+          </div>
+
+          <div class="week-popover-foot">
+            <button type="button" class="week-pop-today" (click)="jumpToCurrentWeek($event)">
+              Về tuần hiện tại
+            </button>
+          </div>
+        </div>
+      }
     </div>
 
     <button
@@ -48,22 +93,11 @@
       <svg lucideRotateCcw class="w-4 h-4" [class.animate-spin]="isLoading()" aria-hidden="true"></svg>
       <span class="refresh-label">Làm mới</span>
     </button>
-
-    @if (!isStaffMode() && scheduleMode() === 'rotating') {
-      <button
-        type="button"
-        class="hrm-fab-btn toolbar-select-all"
-        [title]="isAllSelected() ? 'Bỏ chọn tất cả nhân sự' : 'Chọn tất cả nhân sự đang hiển thị'"
-        (click)="toggleSelectAll.emit()"
-      >
-        {{ isAllSelected() ? 'Bỏ chọn hết' : 'Chọn tất cả' }}
-      </button>
-    }
   </div>
 
   @if (!isStaffMode()) {
     <div class="stripe-right">
-      <!-- CÔNG TẮC CHUYỂN CHẾ ĐỘ XEM (MÀU XANH): CA XOAY CHI NHÁNH vs HÀNH CHÍNH CỐ ĐỊNH -->
+      <!-- CÔNG TẮC CHUYỂN CHẾ ĐỘ XEM (MÀU XANH): CA XOAY vs HÀNH CHÍNH -->
       <div class="schedule-mode-switch" role="tablist" aria-label="Chế độ lịch làm việc">
         <button
           type="button"
@@ -71,7 +105,7 @@
           [class.is-active]="scheduleMode() === 'rotating'"
           (click)="scheduleModeChange.emit('rotating')"
         >
-          Ca xoay chi nhánh
+          Ca xoay
         </button>
         <button
           type="button"
@@ -93,7 +127,7 @@
           (clicked)="applyMonthClick.emit()"
         >
           <svg lucideCalendarCheck aria-hidden="true"></svg>
-          <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng cả tháng' }}</span>
+          <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng tháng' }}</span>
         </app-admin-button>
 
         <!-- NÚT XUẤT DANH SÁCH CA LÀM CỦA TẤT CẢ NHÂN VIÊN -->
@@ -135,7 +169,7 @@
             (clicked)="lockWeekClick.emit()"
           >
             <svg lucideLock aria-hidden="true"></svg>
-            <span>Khóa ca tuần</span>
+            <span>Khóa ca</span>
           </app-admin-button>
           }
         }
@@ -163,7 +197,7 @@
         (clicked)="applyMonthClick.emit()"
       >
         <svg lucideCalendarCheck aria-hidden="true"></svg>
-        <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng cả tháng' }}</span>
+        <span>{{ isApplyingMonth() ? 'Đang áp...' : 'Áp dụng tháng' }}</span>
       </app-admin-button>
     </div>
   }

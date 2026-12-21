@@ -5,6 +5,7 @@ import {
   AdminComboBoxComponent,
   ComboOption,
 } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
+import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { ShiftTemplate } from '../../../models/shift';
 import { WeekDayMeta } from './shift_schedule_helpers';
 
@@ -14,7 +15,7 @@ import { WeekDayMeta } from './shift_schedule_helpers';
   styleUrl: './shift_schedule.css',
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
-  imports: [LucideCheck, AdminButtonComponent, AdminComboBoxComponent],
+  imports: [LucideCheck, AdminButtonComponent, AdminComboBoxComponent, AdminSelectionBarComponent],
 })
 export class ShiftScheduleBulkBarComponent {
   readonly selectedCount = input.required<number>();

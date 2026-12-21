@@ -74,13 +74,7 @@
 }
 
 .sub-search-wrap {
-  width: 10.5rem;
-  flex-shrink: 0;
-}
-
-.combo-month {
-  --combo-width: 8.75rem;
-  width: 8.75rem;
+  width: 9.75rem;
   flex-shrink: 0;
 }
 
@@ -114,55 +108,92 @@
 }
 
 .combo-bulk-day {
-  --combo-width: 10.5rem;
+  --combo-width: 10rem;
 }
 
 .combo-bulk-shift {
-  --combo-width: 14rem;
+  --combo-width: 13.5rem;
 }
 
-.combo-week {
-  --combo-width: 10.25rem;
-  --combo-height: calc(2rem - 2px);
-  --combo-border: transparent;
-  width: 10.25rem;
-  flex-shrink: 0;
+.bulk-shift-actions {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
 }
 
 /* ==========================================================================
-   CỤM ĐIỀU KHIỂN CHUYỂN TUẦN LIỀN MẠCH (SEGMENTED WEEK STEPPER)
+   KHỐI CHỌN TUẦN LIỀN MẠCH (MẪU A: < | 📅 Tuần 4 · 21/12–27/12/2026 v | >)
    ========================================================================== */
-.week-stepper {
+.week-picker-pill {
+  position: relative;
   display: inline-flex;
   align-items: stretch;
-  gap: 0;
   height: 2rem;
   background-color: var(--color-trang);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-sm, 3px);
-  overflow: hidden;
   flex-shrink: 0;
   box-sizing: border-box;
+  transition: border-color 0.15s ease;
 }
 
-.week-stepper > .combo-week ::ng-deep .combo-trigger {
-  border: none;
-  border-radius: 0;
-  box-shadow: none;
+.week-picker-pill:hover,
+.week-picker-pill.is-open {
+  border-color: var(--color-xanh-dam);
+}
+
+.week-picker-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
   height: 100%;
-  min-height: 0;
+  padding: 0 0.625rem;
+  border: none;
+  background: transparent;
+  color: var(--color-nau-dam);
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: inherit;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
-.week-stepper > .combo-week ::ng-deep .combo-trigger:focus-visible,
-.week-stepper > .combo-week ::ng-deep .combo.is-open .combo-trigger {
-  box-shadow: none;
+.week-picker-trigger:hover {
+  background-color: var(--color-be-card);
+}
+
+.week-picker-cal {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-xanh-dam);
+  flex-shrink: 0;
+}
+
+.week-picker-text {
+  line-height: 1;
+}
+
+.week-picker-caret {
+  width: 0.875rem;
+  height: 0.875rem;
+  color: var(--color-nau-xam);
+  flex-shrink: 0;
+  transition: transform 0.15s ease;
+}
+
+.week-picker-caret.is-open {
+  transform: rotate(180deg);
 }
 
 .btn-week-nav {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 2rem;
+  width: 1.875rem;
   height: 100%;
   border: none;
   background-color: transparent;
@@ -188,6 +219,107 @@
 
 .btn-week-nav:active {
   background-color: var(--color-vien-co);
+}
+
+.week-popover {
+  position: fixed;
+  z-index: 1300;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-trang);
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-md, 6px);
+  box-shadow: 0 8px 24px rgba(43, 30, 22, 0.16);
+  overflow: hidden;
+}
+
+.week-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.5rem 0.625rem;
+  background-color: var(--color-be-card);
+  border-bottom: 1px solid var(--color-vien-co);
+}
+
+.week-pop-month {
+  font-size: 0.8125rem;
+  font-weight: 700;
+  color: var(--color-nau-dam);
+}
+
+.week-pop-nav {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.75rem;
+  height: 1.75rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  color: var(--color-nau-dam);
+  cursor: pointer;
+}
+
+.week-pop-nav:hover {
+  background-color: var(--color-be);
+  color: var(--color-xanh-dam);
+}
+
+.week-popover-list {
+  display: flex;
+  flex-direction: column;
+  padding: 0.375rem;
+  gap: 0.25rem;
+}
+
+.week-pop-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  padding: 0.5rem 0.625rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm, 3px);
+  background: transparent;
+  color: var(--color-nau-dam);
+  font-size: 0.78rem;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.12s ease, color 0.12s ease;
+}
+
+.week-pop-item:hover {
+  background-color: var(--color-be-card);
+}
+
+.week-pop-item.is-active {
+  background-color: var(--color-xanh-dam);
+  color: var(--color-trang);
+}
+
+.week-popover-foot {
+  padding: 0.375rem 0.625rem;
+  border-top: 1px solid var(--color-be);
+  background-color: var(--color-be-card);
+  text-align: center;
+}
+
+.week-pop-today {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--color-vien-co);
+  border-radius: var(--radius-sm, 3px);
+  background-color: var(--color-trang);
+  color: var(--color-xanh-dam);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.week-pop-today:hover {
+  background-color: var(--color-be);
 }
 
 .selection-count-badge {
@@ -806,39 +938,36 @@
     border-radius: var(--radius-sm);
   }
 
-  .stripe-left > .combo-month {
-    grid-column: 1;
+  .stripe-left > .week-picker-pill {
+    grid-column: 1 / -1;
     grid-row: 2;
-    --combo-width: 0;
     width: 100%;
-    min-width: 0;
-  }
-
-  .stripe-left > .week-stepper {
-    grid-column: 2 / 4;
-    grid-row: 2;
-    flex-wrap: nowrap;
-    gap: 0;
     height: 44px;
   }
 
-  .week-stepper > .combo-week {
-    --combo-width: 0;
-    --combo-height: 42px;
+  .week-picker-pill > .week-picker-trigger {
     flex: 1 1 0;
-    width: 0;
+    min-width: 0;
+    font-size: 0.8125rem;
+  }
+
+  .week-picker-pill > .btn-week-nav {
+    flex: 0 0 2.75rem;
+    width: 2.75rem;
     height: 100%;
   }
 
-  .week-stepper > .combo-week ::ng-deep .combo-trigger {
-    min-height: 42px;
-    height: 42px;
+  .bulk-shift-actions {
+    width: 100%;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
   }
 
-  .week-stepper > .btn-week-nav {
-    flex: 0 0 2.25rem;
-    width: 2.25rem;
-    height: 100%;
+  .bulk-shift-actions > .combo-bulk-day,
+  .bulk-shift-actions > .combo-bulk-shift {
+    --combo-width: 0;
+    flex: 1 1 8rem;
   }
 
   .stripe-right {
@@ -934,29 +1063,19 @@
     gap: 0.5rem;
   }
 
-  .sub-header-stripe.is-staff-mode .stripe-left > .combo-month {
-    grid-column: 1;
+  .sub-header-stripe.is-staff-mode .stripe-left > .week-picker-pill {
+    grid-column: 1 / -1;
     grid-row: 1;
+    width: 100%;
+    height: 44px;
   }
 
   .sub-header-stripe.is-staff-mode .stripe-left > .btn-icon-refresh {
-    grid-column: 2;
-    grid-row: 1;
-    padding: 0 0.75rem;
-  }
-
-  .sub-header-stripe.is-staff-mode .stripe-left > .week-stepper {
     grid-column: 1 / -1;
     grid-row: 2;
     width: 100%;
-    height: 44px;
-    gap: 0;
-  }
-
-  .sub-header-stripe.is-staff-mode .week-stepper > .btn-week-nav {
-    flex: 0 0 2.75rem;
-    width: 2.75rem;
-    height: 100%;
+    justify-content: center;
+    padding: 0 0.75rem;
   }
 
   .employee-grid-container > app-admin-grid-table {

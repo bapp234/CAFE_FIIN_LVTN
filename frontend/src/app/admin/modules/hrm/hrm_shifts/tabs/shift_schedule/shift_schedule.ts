@@ -373,6 +373,11 @@ export class ShiftSchedule {
 
   onWeekSelectChange(mondayIso: string): void {
     this.weekStart.set(mondayIso);
+    const mid = shiftIsoDateByDays(mondayIso, 3);
+    const newMonth = String(mid.getMonth() + 1).padStart(2, '0');
+    const newYear = String(mid.getFullYear());
+    if (this.selectedMonth() !== newMonth) this.selectedMonth.set(newMonth);
+    if (this.selectedYear() !== newYear) this.selectedYear.set(newYear);
     this.loadScheduleData();
   }
 

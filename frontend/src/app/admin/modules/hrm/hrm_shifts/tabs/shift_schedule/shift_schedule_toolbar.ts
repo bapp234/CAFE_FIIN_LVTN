@@ -1,6 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import {
+  ChangeDetectionStrategy,
+  Component,
+  ElementRef,
+  HostListener,
+  computed,
+  inject,
+  input,
+  output,
+  signal,
+  viewChild,
+} from '@angular/core';
+import {
+  LucideCalendar,
   LucideCalendarCheck,
+  LucideChevronDown,
   LucideChevronLeft,
   LucideChevronRight,
   LucideDownload,
@@ -18,6 +31,8 @@ import {
 import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_search_box/admin_search_box';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
+import { getCurrentWeekMondayIso } from '../../../utils/hrm_date_helpers';
+import { buildWeeksOfMonth } from './shift_schedule_helpers';
 
 @Component({
   selector: 'app-shift-schedule-toolbar',
@@ -26,7 +41,9 @@ import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
   changeDetection: ChangeDetectionStrategy.OnPush,
   standalone: true,
   imports: [
+    LucideCalendar,
     LucideCalendarCheck,
+    LucideChevronDown,
     LucideChevronLeft,
     LucideChevronRight,
     LucideDownload,
@@ -42,6 +59,9 @@ import { ShiftScheduleWeekStatus } from '../../../services/hrm_shift_api';
   ],
 })
 export class ShiftScheduleToolbarComponent {
+  private readonly hostRef = inject(ElementRef<HTMLElement>);
+  readonly weekTriggerRef = viewChild<ElementRef<HTMLButtonElement>>('weekTriggerBtn');
+
   readonly branchOptions = input<ComboOption[]>([]);
   readonly selectedBranchId = input<string>('all');
   readonly selectedMonthYear = input<string>('');
@@ -66,20 +86,101 @@ export class ShiftScheduleToolbarComponent {
   readonly draftBranchId = signal('all');
   readonly activeMobileBranchFilterCount = computed(() => this.selectedBranchId() === 'all' ? 0 : 1);
 
-  /** Danh sách Tháng/Năm tiếng Việt chuẩn hệ thống (3 năm quanh năm đang chọn) thay cho input[type="month"] tiếng Anh. */
-  readonly monthYearOptions = computed<ComboOption[]>(() => {
-    const raw = this.selectedMonthYear();
-    const parsedYear = Number(raw?.split('-')[0]);
-    const centerYear = Number.isFinite(parsedYear) && parsedYear >= 2020 ? parsedYear : new Date().getFullYear();
-    const options: ComboOption[] = [];
-    for (let y = centerYear - 1; y <= centerYear + 1; y++) {
-      for (let m = 1; m <= 12; m++) {
-        const mm = String(m).padStart(2, '0');
-        options.push({ value: `${y}-${mm}`, label: `Tháng ${mm}/${y}` });
-      }
-    }
-    return options;
+  // ---- Popover chọn Tháng / Tuần liền mạch (Mẫu A) ----
+  readonly isWeekPopoverOpen = signal(false);
+  readonly popoverMonthYear = signal('');
+  readonly popoverStyle = signal<{ top: string; left: string; minWidth: string }>({
+    top: '0px',
+    left: '0px',
+    minWidth: '240px',
   });
+
+  readonly currentWeekDisplayLabel = computed<string>(() => {
+    const start = this.weekStart();
+    const matched = this.weekOptions().find((w) => w.value === start);
+    const year = (this.selectedMonthYear() || start || '').slice(0, 4);
+    if (matched) {
+      // VD: "T4 (21/12–27/12)" -> "Tuần 4 · 21/12–27/12/2026"
+      const m = /^T(\d+)\s*\((.+)\)$/.exec(matched.label.trim());
+      if (m) {
+        return `Tuần ${m[1]} · ${m[2]}${year ? '/' + year : ''}`;
+      }
+      return matched.label;
+    }
+    return start || 'Chọn tuần';
+  });
+
+  readonly popoverMonthLabel = computed<string>(() => {
+    const ym = this.popoverMonthYear() || this.selectedMonthYear();
+    const [y, m] = (ym || '').split('-');
+    return y && m ? `Tháng ${m} / ${y}` : 'Chọn tháng';
+  });
+
+  readonly popoverWeeks = computed<ComboOption[]>(() => {
+    const ym = this.popoverMonthYear() || this.selectedMonthYear();
+    return ym ? buildWeeksOfMonth(ym) : this.weekOptions();
+  });
+
+  toggleWeekPopover(event: MouseEvent): void {
+    event.stopPropagation();
+    if (this.isWeekPopoverOpen()) {
+      this.isWeekPopoverOpen.set(false);
+      return;
+    }
+    this.popoverMonthYear.set(this.selectedMonthYear());
+    this.updatePopoverPosition();
+    this.isWeekPopoverOpen.set(true);
+  }
+
+  private updatePopoverPosition(): void {
+    const btn = this.weekTriggerRef()?.nativeElement;
+    if (!btn) return;
+    const rect = btn.getBoundingClientRect();
+    const popWidth = Math.max(256, rect.width + 64);
+    const left = Math.min(Math.max(8, rect.left - 32), Math.max(8, window.innerWidth - popWidth - 8));
+    this.popoverStyle.set({
+      top: `${rect.bottom + 6}px`,
+      left: `${left}px`,
+      minWidth: `${Math.min(popWidth, window.innerWidth - 16)}px`,
+    });
+  }
+
+  stepPopoverMonth(delta: number, event: MouseEvent): void {
+    event.stopPropagation();
+    const ym = this.popoverMonthYear() || this.selectedMonthYear();
+    const [yStr, mStr] = ym.split('-');
+    const d = new Date(Number(yStr) || new Date().getFullYear(), (Number(mStr) || 1) - 1 + delta, 1);
+    const nextYm = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    this.popoverMonthYear.set(nextYm);
+  }
+
+  pickWeekFromPopover(mondayIso: string, event: MouseEvent): void {
+    event.stopPropagation();
+    this.isWeekPopoverOpen.set(false);
+    this.weekSelectChange.emit(mondayIso);
+  }
+
+  jumpToCurrentWeek(event: MouseEvent): void {
+    event.stopPropagation();
+    this.isWeekPopoverOpen.set(false);
+    this.weekSelectChange.emit(getCurrentWeekMondayIso());
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.isWeekPopoverOpen()) return;
+    const target = event.target as Node | null;
+    if (target && !this.hostRef.nativeElement.contains(target)) {
+      this.isWeekPopoverOpen.set(false);
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (this.isWeekPopoverOpen()) {
+      this.isWeekPopoverOpen.set(false);
+    }
+  }
 
   openMobileFilter(): void {
     this.draftBranchId.set(this.selectedBranchId());
