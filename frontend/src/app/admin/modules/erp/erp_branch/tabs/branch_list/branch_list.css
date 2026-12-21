@@ -294,6 +294,30 @@
   font-variant-numeric: tabular-nums;
 }
 
+.br-gps-box {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.7rem 0.8rem;
+  border: 1px dashed var(--color-vien-co);
+  border-radius: var(--radius-sm);
+  background: var(--color-be-card);
+}
+
+.br-gps-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.br-gps-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.65rem;
+}
+
 .br-flags-row {
   display: flex;
   align-items: center;
@@ -319,7 +343,8 @@
 }
 
 @media (max-width: 640px) {
-  .br-form-grid {
+  .br-form-grid,
+  .br-gps-grid {
     grid-template-columns: 1fr;
   }
 

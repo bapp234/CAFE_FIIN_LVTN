@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { ChangeDetectionStrategy, Component, OnInit, computed, inject, signal, viewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { LucideBuilding2, LucideCheck, LucidePlus, LucideRotateCcw, LucideTrash2, LucideX } from '@lucide/angular';
+import { LucideBuilding2, LucideCheck, LucideMapPin, LucidePlus, LucideRotateCcw, LucideTrash2, LucideX } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { API_V1_URL } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
@@ -61,6 +61,7 @@ function generateBranchCodeFromName(name: string, existingCodes: Set<string>): s
     FormsModule,
     LucideBuilding2,
     LucideCheck,
+    LucideMapPin,
     LucidePlus,
     LucideRotateCcw,
     LucideTrash2,
@@ -251,6 +252,40 @@ export class BranchListTab implements OnInit {
       const existing = new Set(this.items().map((b) => b.branchCode.toUpperCase()));
       this.formCode.set(val.trim() ? generateBranchCodeFromName(val, existing) : '');
     }
+  }
+
+  readonly isLocatingGps = signal(false);
+
+  onLatInput(val: string | number | null): void {
+    const n = val === '' || val === null ? null : Number(val);
+    this.formLatitude.set(n !== null && Number.isFinite(n) ? n : null);
+  }
+
+  onLngInput(val: string | number | null): void {
+    const n = val === '' || val === null ? null : Number(val);
+    this.formLongitude.set(n !== null && Number.isFinite(n) ? n : null);
+  }
+
+  locateCurrentGps(): void {
+    if (this.isLocatingGps()) return;
+    if (typeof navigator === 'undefined' || !navigator.geolocation) {
+      this.toast.error('Trình duyệt không hỗ trợ định vị GPS.');
+      return;
+    }
+    this.isLocatingGps.set(true);
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        this.formLatitude.set(Number(pos.coords.latitude.toFixed(6)));
+        this.formLongitude.set(Number(pos.coords.longitude.toFixed(6)));
+        this.isLocatingGps.set(false);
+        this.toast.success(`Đã lấy tọa độ hiện tại (±${Math.round(pos.coords.accuracy)}m).`);
+      },
+      () => {
+        this.isLocatingGps.set(false);
+        this.toast.error('Không lấy được tọa độ GPS. Hãy cấp quyền vị trí cho trình duyệt.');
+      },
+      { enableHighAccuracy: true, timeout: 12000, maximumAge: 0 },
+    );
   }
 
   closeModal(): void {

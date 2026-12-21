@@ -186,6 +186,52 @@
           </label>
         </div>
 
+        <div class="br-gps-box">
+          <div class="br-gps-head">
+            <span class="br-label">Tọa độ chấm công GPS (Vĩ độ / Kinh độ)</span>
+            <app-admin-button [disabled]="isLocatingGps()" (clicked)="locateCurrentGps()">
+              <svg lucideMapPin aria-hidden="true"></svg>
+              <span>{{ isLocatingGps() ? 'Đang định vị...' : 'Lấy tọa độ hiện tại' }}</span>
+            </app-admin-button>
+          </div>
+          <div class="br-gps-grid">
+            <label class="br-field">
+              <span class="br-label">Vĩ độ (Latitude)</span>
+              <input
+                type="number"
+                step="0.000001"
+                class="br-input is-num"
+                placeholder="10.774500"
+                [ngModel]="formLatitude()"
+                (ngModelChange)="onLatInput($event)"
+              />
+            </label>
+            <label class="br-field">
+              <span class="br-label">Kinh độ (Longitude)</span>
+              <input
+                type="number"
+                step="0.000001"
+                class="br-input is-num"
+                placeholder="106.696800"
+                [ngModel]="formLongitude()"
+                (ngModelChange)="onLngInput($event)"
+              />
+            </label>
+            <label class="br-field">
+              <span class="br-label">Bán kính (m)</span>
+              <input
+                type="number"
+                min="20"
+                step="10"
+                class="br-input is-num"
+                placeholder="150"
+                [ngModel]="formRadius()"
+                (ngModelChange)="formRadius.set(+$event || 150)"
+              />
+            </label>
+          </div>
+        </div>
+
         <div class="br-flags-row">
           <app-admin-checkbox
             [checked]="formIsActive()"
@@ -204,7 +250,7 @@
           <span>Hủy</span>
         </app-admin-button>
         <app-admin-button
-          bgColor="var(--color-do)"
+          bgColor="var(--color-xanh-dam)"
           textColor="var(--color-trang)"
           [disabled]="isSaving()"
           (clicked)="saveBranch()"

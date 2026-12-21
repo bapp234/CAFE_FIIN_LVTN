@@ -507,3 +507,30 @@ END;
 GO
 PRINT N'-> Đã tạo SP: dbo.sp_HRM_MobilePunchAttendance.';
 GO
+
+-- 8. BỔ SUNG TỌA ĐỘ GPS MẪU TP.HCM CHO CÁC CHI NHÁNH CHƯA CÓ TỌA ĐỘ (NULL)
+UPDATE dbo.Branches
+SET Latitude  = CASE
+                    WHEN BranchCode = 'CN-Q1' OR BranchName LIKE N'%Quận 1%'     THEN 10.774500
+                    WHEN BranchName LIKE N'%Quận 3%'                             THEN 10.784300
+                    WHEN BranchName LIKE N'%Bình Thạnh%'                         THEN 10.803800
+                    WHEN BranchName LIKE N'%Phú Nhuận%'                          THEN 10.799200
+                    WHEN BranchName LIKE N'%Thủ Đức%'                            THEN 10.849400
+                    ELSE 10.774500
+                END,
+    Longitude = CASE
+                    WHEN BranchCode = 'CN-Q1' OR BranchName LIKE N'%Quận 1%'     THEN 106.696800
+                    WHEN BranchName LIKE N'%Quận 3%'                             THEN 106.684400
+                    WHEN BranchName LIKE N'%Bình Thạnh%'                         THEN 106.714700
+                    WHEN BranchName LIKE N'%Phú Nhuận%'                          THEN 106.680300
+                    WHEN BranchName LIKE N'%Thủ Đức%'                            THEN 106.753700
+                    ELSE 106.696800
+                END,
+    AllowedRadiusMeters = CASE
+                    WHEN ISNULL(AllowedRadiusMeters, 0) < 20 THEN 150
+                    ELSE AllowedRadiusMeters
+                END
+WHERE Latitude IS NULL OR Longitude IS NULL OR ISNULL(AllowedRadiusMeters, 0) < 20;
+GO
+PRINT N'-> Đã bổ sung tọa độ GPS mặc định cho các chi nhánh chưa có tọa độ.';
+GO
