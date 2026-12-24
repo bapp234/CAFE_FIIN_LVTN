@@ -384,8 +384,11 @@ public class CmsAdminController : ControllerBase
             return BadRequest(ApiResponse.Fail("Thiếu đường dẫn tệp ảnh cần xóa."));
         }
 
-        if (url.Contains("/products/", StringComparison.OrdinalIgnoreCase)
-            || url.Contains("/payments/", StringComparison.OrdinalIgnoreCase))
+        // Giải mã URL + chuẩn hóa dấu gạch chéo để chống bypass /payments/ bằng backslash hoặc double-encode
+        var normalized = Uri.UnescapeDataString(Uri.UnescapeDataString(url)).Replace('\\', '/');
+        if (normalized.Contains("..", StringComparison.Ordinal)
+            || normalized.Contains("/products/", StringComparison.OrdinalIgnoreCase)
+            || normalized.Contains("/payments/", StringComparison.OrdinalIgnoreCase))
         {
             return BadRequest(ApiResponse.Fail("Không thể xóa tài nguyên thuộc ERP/POS từ Kho Media CMS."));
         }

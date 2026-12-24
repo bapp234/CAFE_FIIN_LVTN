@@ -1,3 +1,4 @@
+using System.Security.Claims;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.Approval;
 using FiinCoffee.Core.Interfaces;
@@ -67,6 +68,12 @@ public class ApprovalsController : ControllerBase
             return BadRequest(ApiResponse.Fail("Dữ liệu đầu vào không hợp lệ", errors));
         }
 
+        // Luôn lấy danh tính người nộp từ Claim đã xác thực (không tin RequesterId từ body)
+        if (int.TryParse(User.FindFirstValue("employee_id"), out var callerEmpId) && callerEmpId > 0)
+        {
+            request.RequesterId = callerEmpId;
+        }
+
         var result = await _approvalRepository.SubmitRequestAsync(request);
 
         _logger.LogInformation("Nhân viên {RequesterId} đã nộp phiếu yêu cầu {RequestCode} ({WorkflowCode}) thành công", 
@@ -95,6 +102,13 @@ public class ApprovalsController : ControllerBase
                 .ToList();
             return BadRequest(ApiResponse.Fail("Dữ liệu đầu vào không hợp lệ", errors));
         }
+
+        // Luôn lấy danh tính người duyệt từ Claim đã xác thực (không tin ApproverEmployeeId từ body)
+        if (!int.TryParse(User.FindFirstValue("employee_id"), out var approverEmpId) || approverEmpId <= 0)
+        {
+            return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Tài khoản chưa gắn hồ sơ nhân viên nên không thể duyệt phiếu."));
+        }
+        request.ApproverEmployeeId = approverEmpId;
 
         var result = await _approvalRepository.ProcessStepAsync(id, request);
 

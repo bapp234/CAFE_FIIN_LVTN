@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { posShiftOpenGuard } from './core/pos_guards';
+import { posShiftOpenGuard, posStaffAuthGuard } from './core/pos_guards';
 import { PosLayoutComponent } from './layout/pos_layout/pos_layout';
 
 /**
@@ -16,6 +16,7 @@ export const POS_ROUTES: Routes = [
   {
     path: '',
     component: PosLayoutComponent,
+    canActivate: [posStaffAuthGuard],
     children: [
       {
         path: 'floor',

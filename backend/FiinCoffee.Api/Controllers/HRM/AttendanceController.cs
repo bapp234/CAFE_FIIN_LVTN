@@ -1,6 +1,4 @@
-using System.Collections.Concurrent;
 using System.Security.Claims;
-using System.Security.Cryptography;
 using System.Text.Json;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
@@ -26,9 +24,8 @@ public class AttendanceController : ControllerBase
     private const int FaceDescriptorLength = 128;
     private const double FaceMatchThreshold = 0.40;
     private const double FaceDuplicateThreshold = 0.42;
-
-    // Anti-replay challenge ngắn hạn (3 phút) cho WebAuthn Face ID / Vân tay
-    private static readonly ConcurrentDictionary<int, (string Challenge, DateTime ExpiresUtc)> _webAuthnChallenges = new();
+    private const double FaceMinVectorNorm = 0.40;
+    private const double FaceMaxVectorNorm = 2.50;
 
     public AttendanceController(
         IAttendanceRepository attendanceRepository,
@@ -134,9 +131,10 @@ public class AttendanceController : ControllerBase
             return BadRequest(ApiResponse.Fail(pwdError ?? "Mật khẩu xác nhận không chính xác."));
         }
 
-        string lockedBy = string.IsNullOrWhiteSpace(request.LockedBy) 
-            ? (User.Identity?.Name ?? "hr_admin") 
-            : request.LockedBy.Trim();
+        // Luôn lấy danh tính người khóa từ phiên đăng nhập (không tin body giả danh)
+        string lockedBy = !string.IsNullOrWhiteSpace(User.Identity?.Name)
+            ? User.Identity.Name.Trim()
+            : (string.IsNullOrWhiteSpace(request.LockedBy) ? "hr_admin" : request.LockedBy.Trim());
 
         try
         {
@@ -170,9 +168,10 @@ public class AttendanceController : ControllerBase
             return BadRequest(ApiResponse.Fail("Vui lòng nhập lý do mở khóa (tối thiểu 5 ký tự)."));
         }
 
-        string unlockedBy = string.IsNullOrWhiteSpace(request.UnlockedBy)
-            ? (User.Identity?.Name ?? "hr_admin")
-            : request.UnlockedBy.Trim();
+        // Luôn lấy danh tính người mở khóa từ phiên đăng nhập (không tin body giả danh)
+        string unlockedBy = !string.IsNullOrWhiteSpace(User.Identity?.Name)
+            ? User.Identity.Name.Trim()
+            : (string.IsNullOrWhiteSpace(request.UnlockedBy) ? "hr_admin" : request.UnlockedBy.Trim());
 
         string? clientIp = HttpContext.Connection.RemoteIpAddress?.ToString();
 
@@ -430,80 +429,7 @@ public class AttendanceController : ControllerBase
             return NotFound(ApiResponse.Fail("Không tìm thấy hồ sơ nhân viên."));
 
         state.ServerNow = vnNow;
-        state.Challenge = IssueChallenge(employeeId);
         return Ok(ApiResponse<MobileAttendanceStateResponse>.Ok(state, "Lấy trạng thái chấm công di động thành công."));
-    }
-
-    [HttpPost("biometric-register")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> RegisterBiometric([FromBody] RegisterBiometricRequest request)
-    {
-        if (!TryGetCurrentEmployeeId(out var employeeId))
-            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
-
-        if (string.IsNullOrWhiteSpace(request.CredentialId) ||
-            string.IsNullOrWhiteSpace(request.PublicKeySpki) ||
-            string.IsNullOrWhiteSpace(request.ClientDataJson))
-        {
-            return BadRequest(ApiResponse.Fail("Thiếu thông tin xác thực sinh trắc học."));
-        }
-
-        if (!TryValidateClientData(employeeId, request.ClientDataJson, "webauthn.create", out var clientErr))
-            return BadRequest(ApiResponse.Fail(clientErr));
-
-        byte[] publicKeyBytes;
-        try
-        {
-            publicKeyBytes = DecodeBase64Flexible(request.PublicKeySpki);
-            using var ecdsa = ECDsa.Create();
-            ecdsa.ImportSubjectPublicKeyInfo(publicKeyBytes, out _);
-        }
-        catch
-        {
-            return BadRequest(ApiResponse.Fail("Khóa công khai thiết bị không hợp lệ (yêu cầu ECDSA P-256)."));
-        }
-
-        try
-        {
-            await _attendanceRepository.SaveEmployeeBiometricAsync(
-                employeeId,
-                request.CredentialId.Trim(),
-                Convert.ToBase64String(publicKeyBytes));
-
-            _webAuthnChallenges.TryRemove(employeeId, out _);
-            return Ok(ApiResponse<bool>.Ok(true, "Đã đăng ký Face ID / Vân tay cho thiết bị này."));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
-    }
-
-    [HttpDelete("biometric-register/{targetEmployeeId:int?}")]
-    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> ResetBiometric(int? targetEmployeeId = null)
-    {
-        if (!TryGetCurrentEmployeeId(out var callerEmployeeId))
-            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
-
-        var employeeId = targetEmployeeId ?? callerEmployeeId;
-        if (employeeId != callerEmployeeId)
-        {
-            byte.TryParse(User.FindFirstValue("hierarchy_level"), out var level);
-            if (level < 3)
-                return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Chỉ quản lý mới được gỡ thiết bị chấm công của nhân viên khác."));
-        }
-
-        try
-        {
-            await _attendanceRepository.SaveEmployeeBiometricAsync(employeeId, null, null);
-            _webAuthnChallenges.TryRemove(employeeId, out _);
-            return Ok(ApiResponse<bool>.Ok(true, "Đã gỡ liên kết thiết bị sinh trắc học."));
-        }
-        catch (Exception ex)
-        {
-            return BadRequest(ApiResponse.Fail(ex.Message));
-        }
     }
 
     [HttpPost("face-register")]
@@ -513,11 +439,8 @@ public class AttendanceController : ControllerBase
         if (!TryGetCurrentEmployeeId(out var employeeId))
             return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
 
-        if (request.Descriptor is null || request.Descriptor.Length != FaceDescriptorLength)
-            return BadRequest(ApiResponse.Fail($"Vector khuôn mặt phải có đúng {FaceDescriptorLength} phần tử."));
-
-        if (request.Descriptor.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
-            return BadRequest(ApiResponse.Fail("Dữ liệu vector khuôn mặt không hợp lệ."));
+        if (!IsValidFaceVector(request.Descriptor))
+            return BadRequest(ApiResponse.Fail("Dữ liệu vector khuôn mặt không hợp lệ. Vui lòng quét lại trực diện bằng camera."));
 
         try
         {
@@ -529,7 +452,7 @@ public class AttendanceController : ControllerBase
                     && dist <= FaceDuplicateThreshold)
                 {
                     return BadRequest(ApiResponse.Fail(
-                        $"Khuôn mặt này đã được đăng ký cho nhân viên khác ({other.EmployeeCode} · {other.FullName}). Mỗi khuôn mặt chỉ được gắn với 1 tài khoản duy nhất."));
+                        "Khuôn mặt này đã được đăng ký cho một tài khoản nhân viên khác. Mỗi khuôn mặt chỉ được gắn với 1 tài khoản duy nhất."));
                 }
             }
 
@@ -539,7 +462,8 @@ public class AttendanceController : ControllerBase
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            _logger.LogWarning(ex, "Lỗi đăng ký khuôn mặt cho EmployeeId={EmployeeId}", employeeId);
+            return BadRequest(ApiResponse.Fail("Không thể lưu dữ liệu khuôn mặt lúc này. Vui lòng thử lại."));
         }
     }
 
@@ -671,6 +595,25 @@ public class AttendanceController : ControllerBase
         }
     }
 
+    private static bool IsValidFaceVector(float[]? vector)
+    {
+        if (vector is null || vector.Length != FaceDescriptorLength)
+            return false;
+
+        double normSq = 0;
+        for (var i = 0; i < FaceDescriptorLength; i++)
+        {
+            var v = vector[i];
+            if (float.IsNaN(v) || float.IsInfinity(v) || Math.Abs(v) > 2.0f)
+                return false;
+            normSq += (double)v * v;
+        }
+
+        // Chặn vector toàn 0 hoặc vector tổng hợp bất thường (vector thật của face-api có L2 norm ~ 0.6..1.5)
+        var norm = Math.Sqrt(normSq);
+        return norm >= FaceMinVectorNorm && norm <= FaceMaxVectorNorm;
+    }
+
     private static bool TryComputeFaceDistance(string storedJson, float[] probe, out double distance)
     {
         distance = double.MaxValue;
@@ -684,16 +627,13 @@ public class AttendanceController : ControllerBase
             return false;
         }
 
-        if (stored is null || stored.Length != FaceDescriptorLength || probe.Length != FaceDescriptorLength)
-            return false;
-
-        if (probe.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
+        if (!IsValidFaceVector(stored) || !IsValidFaceVector(probe))
             return false;
 
         double sum = 0;
         for (var i = 0; i < FaceDescriptorLength; i++)
         {
-            var diff = (double)stored[i] - probe[i];
+            var diff = (double)stored![i] - probe[i];
             sum += diff * diff;
         }
 
@@ -732,93 +672,6 @@ public class AttendanceController : ControllerBase
 
     private static DateTime GetVietnamNow() => DateTime.UtcNow.AddHours(7);
 
-    private static string IssueChallenge(int employeeId)
-    {
-        var challenge = ToBase64Url(RandomNumberGenerator.GetBytes(32));
-        _webAuthnChallenges[employeeId] = (challenge, DateTime.UtcNow.AddMinutes(3));
-        return challenge;
-    }
-
-    private static bool TryValidateClientData(int employeeId, string clientDataB64, string expectedType, out string error)
-    {
-        error = string.Empty;
-        if (!_webAuthnChallenges.TryGetValue(employeeId, out var entry) || entry.ExpiresUtc < DateTime.UtcNow)
-        {
-            error = "Phiên xác thực Face ID đã hết hạn. Vui lòng bấm Làm mới và thử lại.";
-            return false;
-        }
-
-        try
-        {
-            var bytes = DecodeBase64Flexible(clientDataB64);
-            using var doc = JsonDocument.Parse(bytes);
-            var root = doc.RootElement;
-            var type = root.TryGetProperty("type", out var tEl) ? tEl.GetString() : null;
-            var challenge = root.TryGetProperty("challenge", out var cEl) ? cEl.GetString() : null;
-
-            if (!string.Equals(type, expectedType, StringComparison.Ordinal))
-            {
-                error = "Dữ liệu xác thực sinh trắc học không đúng loại.";
-                return false;
-            }
-            if (!string.Equals(challenge, entry.Challenge, StringComparison.Ordinal))
-            {
-                error = "Mã thử thách xác thực không khớp. Vui lòng thử lại.";
-                return false;
-            }
-            return true;
-        }
-        catch
-        {
-            error = "Không đọc được dữ liệu xác thực WebAuthn.";
-            return false;
-        }
-    }
-
-    private static bool VerifyWebAuthnAssertion(
-        string storedPublicKeyBase64,
-        string clientDataB64,
-        string authenticatorDataB64,
-        string signatureB64,
-        out string error)
-    {
-        error = string.Empty;
-        try
-        {
-            var clientDataBytes = DecodeBase64Flexible(clientDataB64);
-            var authDataBytes = DecodeBase64Flexible(authenticatorDataB64);
-            var sigBytes = DecodeBase64Flexible(signatureB64);
-            var pubKeyBytes = Convert.FromBase64String(storedPublicKeyBase64);
-
-            // Bit 2 (0x04) của flags byte [32] xác nhận người dùng đã quét Face ID / Vân tay (User Verified)
-            if (authDataBytes.Length < 37 || (authDataBytes[32] & 0x04) == 0)
-            {
-                error = "Thiết bị chưa xác thực sinh trắc học (Face ID / Vân tay).";
-                return false;
-            }
-
-            var clientHash = SHA256.HashData(clientDataBytes);
-            var signedPayload = new byte[authDataBytes.Length + clientHash.Length];
-            Buffer.BlockCopy(authDataBytes, 0, signedPayload, 0, authDataBytes.Length);
-            Buffer.BlockCopy(clientHash, 0, signedPayload, authDataBytes.Length, clientHash.Length);
-
-            using var ecdsa = ECDsa.Create();
-            ecdsa.ImportSubjectPublicKeyInfo(pubKeyBytes, out _);
-            var ok = ecdsa.VerifyData(signedPayload, sigBytes, HashAlgorithmName.SHA256, DSASignatureFormat.Rfc3279DerSequence);
-            if (!ok)
-            {
-                error = "Chữ ký sinh trắc học không hợp lệ.";
-                return false;
-            }
-            return true;
-        }
-        catch
-        {
-            error = "Xác thực chữ ký Face ID / Vân tay thất bại.";
-            return false;
-        }
-    }
-
     private static double CalculateHaversineMeters(double lat1, double lon1, double lat2, double lon2)
     {
         const double R = 6371000.0;
@@ -828,19 +681,5 @@ public class AttendanceController : ControllerBase
                 Math.Cos(lat1 * Math.PI / 180.0) * Math.Cos(lat2 * Math.PI / 180.0) *
                 Math.Sin(dLon / 2) * Math.Sin(dLon / 2);
         return R * 2 * Math.Atan2(Math.Sqrt(a), Math.Sqrt(1 - a));
-    }
-
-    private static string ToBase64Url(byte[] bytes)
-        => Convert.ToBase64String(bytes).TrimEnd('=').Replace('+', '-').Replace('/', '_');
-
-    private static byte[] DecodeBase64Flexible(string input)
-    {
-        var s = input.Trim().Replace('-', '+').Replace('_', '/');
-        switch (s.Length % 4)
-        {
-            case 2: s += "=="; break;
-            case 3: s += "="; break;
-        }
-        return Convert.FromBase64String(s);
     }
 }

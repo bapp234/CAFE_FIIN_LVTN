@@ -96,6 +96,20 @@ export class PosLayoutComponent {
   }
 
   lockTerminal() {
+    // Xóa sạch phiên nhân viên & quyền trên client để nút Back không thể quay lại phiên cũ
+    this.pos.activeStaff.set({
+      staffId: 0,
+      fullName: 'Chưa đăng nhập',
+      initials: 'NV',
+      role: 'Cashier',
+      roleLabel: 'Thu ngân',
+      pin: '',
+      defaultRoute: '/pos/counter',
+    });
+    this.pos.staffPermissions.set([]);
+    this.pos.serverShiftId.set(null);
+    this.pos.shift.update((s) => ({ ...s, isOpen: false, cashierName: 'Chưa mở ca' }));
+
     this.posApi.logoutPos().subscribe({
       next: () => void this.router.navigate(['/pos/start']),
       error: () => void this.router.navigate(['/pos/start']),

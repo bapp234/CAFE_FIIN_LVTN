@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Interfaces;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
@@ -21,6 +22,7 @@ public sealed class LocationsController(ILocationRepository repo) : ControllerBa
         return Ok(await repo.GetWardsByProvinceAsync(provinceId));
     }
 
+    [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme, Roles = "Admin,HRManager,StoreManager")]
     [HttpPost("api/admin/locations/sync")]
     public IActionResult SyncLocationsNow([FromServices] LocationSyncWorker worker)
     {

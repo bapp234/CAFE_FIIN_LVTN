@@ -1,3 +1,4 @@
+using FiinCoffee.Api.Authorization;
 using FiinCoffee.Core.DTOs.HRM;
 using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authentication.Cookies;
@@ -8,6 +9,7 @@ namespace FiinCoffee.Api.Controllers;
 
 [ApiController]
 [Authorize(AuthenticationSchemes = CookieAuthenticationDefaults.AuthenticationScheme)]
+[RequirePermission("HRM_EMP_ROLES")]
 [Route("api/v1/hrm/role-settings")]
 public class HrmRoleSettingsController : ControllerBase
 {

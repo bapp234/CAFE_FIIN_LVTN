@@ -1,11 +1,15 @@
 using System.Security.Claims;
 using System.Text.Json;
+using System.Threading.RateLimiting;
+using FiinCoffee.Api.Authorization;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.Interfaces;
 using FiinCoffee.Infrastructure;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.OpenApi;
 using FiinCoffee.Api.Middleware;
 
@@ -247,13 +251,30 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
                 : CookieAuthenticationDefaults.AuthenticationScheme;
     });
 
+// Chỉ dùng Cookie Nhân viên làm DefaultPolicy để chặn tuyệt đối CustomerCookie gọi vào API nội bộ (ERP/CRM/HRM)
 builder.Services.AddAuthorization(options =>
 {
-    options.DefaultPolicy = new Microsoft.AspNetCore.Authorization.AuthorizationPolicyBuilder(
-            CookieAuthenticationDefaults.AuthenticationScheme,
-            "CustomerCookie")
+    options.DefaultPolicy = new AuthorizationPolicyBuilder(
+            CookieAuthenticationDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser()
         .Build();
+});
+builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
+builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();
+
+// Giới hạn tốc độ gọi các endpoint xác thực (chống brute-force mật khẩu / PIN)
+builder.Services.AddRateLimiter(options =>
+{
+    options.RejectionStatusCode = StatusCodes.Status429TooManyRequests;
+    options.AddPolicy("auth", httpContext =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            partitionKey: httpContext.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            factory: _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 20,
+                Window = TimeSpan.FromMinutes(1),
+                QueueLimit = 0
+            }));
 });
 
 // 5. Đăng ký Hạ tầng dữ liệu Dapper & Bảo mật
@@ -279,10 +300,19 @@ if (enableSwagger)
 if (!app.Environment.IsDevelopment())
 {
     app.UseHttpsRedirection();
+    app.UseHsts();
 }
+app.Use(async (ctx, next) =>
+{
+    ctx.Response.Headers["X-Content-Type-Options"] = "nosniff";
+    ctx.Response.Headers["X-Frame-Options"] = "SAMEORIGIN";
+    ctx.Response.Headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    await next();
+});
 app.UseMiddleware<GlobalExceptionMiddleware>();
 app.UseStaticFiles();
 app.UseCors("AllowAngularClient");
+app.UseRateLimiter();
 
 app.UseAuthentication();
 app.UseAuthorization();

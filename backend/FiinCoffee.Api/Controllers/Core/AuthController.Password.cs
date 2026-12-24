@@ -1,8 +1,10 @@
 using System.Security.Cryptography;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.Auth;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.AspNetCore.WebUtilities;
 
 namespace FiinCoffee.Api.Controllers;
@@ -13,7 +15,7 @@ public partial class AuthController
     /// Đổi mật khẩu của người dùng đang đăng nhập
     /// </summary>
     [HttpPost("change-password")]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = $"{CookieAuthenticationDefaults.AuthenticationScheme},CustomerCookie")]
     public async Task<IActionResult> ChangePassword([FromBody] ChangePasswordRequestDto request)
     {
         if (!ModelState.IsValid)
@@ -49,6 +51,7 @@ public partial class AuthController
     /// </summary>
     [HttpPost("forgot-password")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ForgotPassword([FromBody] ForgotPasswordRequestDto request)
     {
         if (!ModelState.IsValid)
@@ -79,7 +82,8 @@ public partial class AuthController
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            _logger.LogWarning(ex, "Lỗi gửi liên kết quên mật khẩu.");
+            return BadRequest(ApiResponse.Fail("Không thể gửi liên kết đặt lại mật khẩu lúc này. Vui lòng thử lại sau."));
         }
     }
 
@@ -88,6 +92,7 @@ public partial class AuthController
     /// </summary>
     [HttpPost("reset-password")]
     [AllowAnonymous]
+    [EnableRateLimiting("auth")]
     public async Task<IActionResult> ResetPassword([FromBody] ResetPasswordByTokenRequestDto request)
     {
         if (!ModelState.IsValid)
@@ -105,12 +110,13 @@ public partial class AuthController
         }
         catch (Exception ex)
         {
-            return BadRequest(ApiResponse.Fail(ex.Message));
+            _logger.LogWarning(ex, "Lỗi đặt lại mật khẩu bằng token.");
+            return BadRequest(ApiResponse.Fail("Liên kết đặt lại mật khẩu không hợp lệ hoặc đã hết hạn."));
         }
     }
 
     [HttpPost("change-password/request")]
-    [Authorize]
+    [Authorize(AuthenticationSchemes = $"{CookieAuthenticationDefaults.AuthenticationScheme},CustomerCookie")]
     public async Task<IActionResult> RequestPasswordChange([FromBody] ChangePasswordRequestDto request)
     {
         if (string.IsNullOrWhiteSpace(request.CurrentPassword) || string.IsNullOrWhiteSpace(request.NewPassword) || request.NewPassword.Length < 6)
