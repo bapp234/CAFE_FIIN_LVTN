@@ -76,7 +76,11 @@ export class HrmShiftApi {
   }
 
   getShiftTemplates(branchId?: string): Observable<ShiftTemplate[]> {
-    return this.http.get<ApiResponse<any[]>>(`${API_V1_URL}/shifts/templates`).pipe(
+    let params = new HttpParams();
+    if (branchId && branchId !== 'all') {
+      params = params.set('branchId', branchId);
+    }
+    return this.http.get<ApiResponse<any[]>>(`${API_V1_URL}/shifts/templates`, { params }).pipe(
       map((res) => {
         const items = res?.data || [];
         const mapped: ShiftTemplate[] = items.map((t, idx) => ({

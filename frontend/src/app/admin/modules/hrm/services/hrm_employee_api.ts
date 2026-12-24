@@ -43,6 +43,9 @@ export class HrmEmployeeApi {
     if (query.status && query.status !== 'all') {
       params = params.set('status', query.status === 'working' ? 'active' : query.status);
     }
+    if (query.position && query.position !== 'all') {
+      params = params.set('position', query.position.trim());
+    }
     if (query.q) params = params.set('search', query.q.trim());
 
     params = params.set('pageIndex', query.page || 1);
