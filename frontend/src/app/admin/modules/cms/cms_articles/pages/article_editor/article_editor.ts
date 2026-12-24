@@ -1,14 +1,6 @@
 import { CommonModule } from '@angular/common';
-import {
-  ChangeDetectionStrategy,
-  Component,
-  ElementRef,
-  OnInit,
-  computed,
-  inject,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, ElementRef, OnInit, SecurityContext, computed, inject, signal, viewChild } from '@angular/core';
+import { DomSanitizer } from '@angular/platform-browser';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { buildStorefrontUrl } from '../../../../../../core/api_config';
@@ -277,12 +269,14 @@ export class CmsArticleEditorPage implements OnInit {
     this.formRelatedProductIds.set(d.relatedProductIds || '');
   }
 
+  private readonly sanitizer = inject(DomSanitizer);
+
   // ---- WYSIWYG CANVAS SYNC & COMMANDS ----
   private syncCanvasFromSignal(): void {
     setTimeout(() => {
       const el = this.editorCanvas()?.nativeElement;
       if (el) {
-        el.innerHTML = this.formContent() || '';
+        el.innerHTML = this.sanitizer.sanitize(SecurityContext.HTML, this.formContent() || '') ?? '';
       }
     });
   }

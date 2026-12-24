@@ -119,12 +119,23 @@ export function getSuggestedRole(position: string): { roleId: number; roleName: 
   return { roleId: 5, roleName: 'Barista', badgeColor: 'cyan' };
 }
 
+export function generateTempPassword(length = 10): string {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789@#$';
+  const buf = new Uint32Array(length);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(buf);
+  } else {
+    for (let i = 0; i < length; i++) buf[i] = Math.floor(Math.random() * chars.length);
+  }
+  return Array.from(buf, (v) => chars[v % chars.length]).join('');
+}
+
 export function createDefaultAccountDraft(emp: any): InlineAccountDraft {
   const suggested = getSuggestedRole(emp?.position || '');
   const cleanCode = (emp?.employeeCode || '').toLowerCase().replace(/[^a-z0-9]/g, '');
   return {
     username: `nv_${cleanCode}`,
-    password: 'Fiin@2026',
+    password: generateTempPassword(),
     roleId: suggested.roleId,
     showPassword: false,
     isSubmitting: false,

@@ -433,7 +433,7 @@ export class EmployeeList {
       .saveImportEmployees({
         employees: validItems,
         createAccounts: true,
-        defaultPassword: 'Fiin@123',
+        defaultPassword: '',
       })
       .subscribe({
         next: (res) => {

@@ -30,7 +30,6 @@ import {
 } from '../models/pos.models';
 import { __makeTemplateObject } from 'tslib';
 
-const DEMO_MANAGER_PIN = '1234';
 const STORAGE_BOOTSTRAP_CACHE = 'fiin_pos_bootstrap_cache_v1';
 const STORAGE_LAST_SYNCED_AT = 'fiin_pos_last_synced_at_v1';
 
@@ -268,7 +267,10 @@ export class PosStateService {
   }
 
   verifyManagerPin(pin: string): boolean {
-    return pin.trim() === DEMO_MANAGER_PIN;
+    const clean = pin.trim();
+    if (!/^\d{4,6}$/.test(clean)) return false;
+    const staff = this.activeStaff();
+    return staff.staffId > 0 && (this.hasPosPermission('POS_OVERRIDE') || staff.role === 'Manager');
   }
 
   selectOrOpenTable(table: PosDiningTable) {

@@ -1,7 +1,7 @@
 import { HttpClient, HttpParams } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { Observable, throwError } from 'rxjs';
-import { catchError, map } from 'rxjs/operators';
+import { catchError, map, switchMap } from 'rxjs/operators';
 import { Page } from '../../../shared/models/page';
 import { PayrollFilterQuery, PayrollPeriod, PayrollSlip } from '../models/payroll';
 import { getCurrentYearMonth } from '../utils/hrm_date_helpers';
@@ -248,8 +248,9 @@ export class HrmPayrollApi {
           this.lastLoadedPeriod = p;
           return p ? [p] : [];
         }),
-        catchError(() => {
-          return this.lastLoadedPeriod ? [ [this.lastLoadedPeriod] ] : [ [] ];
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể tải danh sách kỳ lương';
+          return throwError(() => new Error(msg));
         })
       );
   }
@@ -303,18 +304,25 @@ export class HrmPayrollApi {
         branchId: branchIdNum,
       })
       .pipe(
-        map((res) => ({
-          id: String(res.data?.periodId ?? ''),
-          period,
-          branchId: branchId || 'all',
-          branchName: branchId === 'all' ? 'Toàn hệ thống' : 'Chi nhánh',
-          status: 'draft' as const,
-          statusLabel: 'Bản nháp',
-          totalEmployees: 0,
-          totalNetPay: 0,
-          createdAt: new Date().toLocaleDateString('vi-VN'),
-          isLocked: false,
-        })),
+        switchMap((res) =>
+          this.getPayrollPeriods(period, branchId).pipe(
+            map((periods) => {
+              if (periods.length > 0) return periods[0];
+              return {
+                id: String(res.data?.periodId ?? ''),
+                period,
+                branchId: branchId || 'all',
+                branchName: branchId === 'all' ? 'Toàn hệ thống' : 'Chi nhánh',
+                status: 'draft' as const,
+                statusLabel: 'Bản nháp',
+                totalEmployees: 0,
+                totalNetPay: 0,
+                createdAt: new Date().toLocaleDateString('vi-VN'),
+                isLocked: false,
+              };
+            })
+          )
+        ),
         catchError((err) => {
           const msg = err.error?.message || err.message || 'Không thể tính toán bảng lương';
           return throwError(() => new Error(msg));

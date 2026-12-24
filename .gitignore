@@ -7,3 +7,13 @@ dist/
 [Oo]bj/
 pos-desktop/FiinCoffee.Pos/wwwroot/
 graphify-out/
+
+# Local secrets & build artifacts
+.env
+.env.*
+**/appsettings.*.local.json
+**/appsettings.Production.json
+.vs/
+TestResults/
+publish_api/
+database/sync_azure_sql.ps1

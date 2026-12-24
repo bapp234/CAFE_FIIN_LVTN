@@ -366,7 +366,7 @@ export class EmployeeUnprovisioned {
     if (emp) return this.createDefaultDraft(emp);
     return {
       username: `nv_${empId}`,
-      password: 'Fiin@2026',
+      password: '',
       roleId: 5,
       showPassword: false,
       isSubmitting: false,
