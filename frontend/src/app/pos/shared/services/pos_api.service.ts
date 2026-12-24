@@ -169,6 +169,7 @@ export interface PosCheckoutApiRequest {
   buyerTaxCode?: string;
   buyerName?: string;
   buyerAddress?: string;
+  clientOrderId?: string;
 }
 
 export interface PosCheckoutApiResult {

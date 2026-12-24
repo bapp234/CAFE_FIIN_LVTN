@@ -362,15 +362,39 @@ public class CmsAdminController : ControllerBase
             return BadRequest(ApiResponse.Fail("Vui lòng chọn tệp ảnh để tải lên."));
         }
 
+        var ext = Path.GetExtension(file.FileName)?.ToLowerInvariant();
+        if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".gif"))
+        {
+            return BadRequest(ApiResponse.Fail("Chỉ hỗ trợ tải lên tệp ảnh (.jpg, .jpeg, .png, .webp, .gif)."));
+        }
+
         var normalizedFolder = (folder ?? "cms").Trim().ToLowerInvariant();
         if (normalizedFolder is not ("cms" or "articles" or "banners" or "about" or "hero"))
         {
             normalizedFolder = "cms";
         }
 
-        await using var stream = file.OpenReadStream();
-        var relativeUrl = await mediaStorage.SaveImageAsync(stream, file.FileName, normalizedFolder, cancellationToken);
+        await using var ms = new MemoryStream();
+        await file.CopyToAsync(ms, cancellationToken);
+        if (!IsValidImageMagicBytes(ms.GetBuffer(), (int)ms.Length))
+        {
+            return BadRequest(ApiResponse.Fail("Nội dung tệp không phải định dạng ảnh hợp lệ."));
+        }
+        ms.Position = 0;
+
+        var relativeUrl = await mediaStorage.SaveImageAsync(ms, file.FileName, normalizedFolder, cancellationToken);
         return Ok(ApiResponse<object>.Ok(new { url = relativeUrl }, "Tải ảnh lên thành công."));
+    }
+
+    private static bool IsValidImageMagicBytes(byte[] b, int len)
+    {
+        if (len < 12) return false;
+        var isJpeg = b[0] == 0xFF && b[1] == 0xD8 && b[2] == 0xFF;
+        var isPng = b[0] == 0x89 && b[1] == 0x50 && b[2] == 0x4E && b[3] == 0x47;
+        var isGif = b[0] == 0x47 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x38;
+        var isWebp = b[0] == 0x52 && b[1] == 0x49 && b[2] == 0x46 && b[3] == 0x46
+                  && b[8] == 0x57 && b[9] == 0x45 && b[10] == 0x42 && b[11] == 0x50;
+        return isJpeg || isPng || isGif || isWebp;
     }
 
     [HttpDelete("media")]

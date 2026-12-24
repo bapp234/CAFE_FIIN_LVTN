@@ -317,13 +317,43 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapGet("/api/v1/health", () => Results.Ok(new
+app.MapGet("/api/v1/health", async (IConfiguration cfg, CancellationToken ct) =>
 {
-    status = "ok",
-    service = "FiinCoffee.Api",
-    environment = app.Environment.EnvironmentName,
-    utcTime = DateTime.UtcNow,
-})).AllowAnonymous();
+    var connStr = cfg.GetConnectionString("DefaultConnection");
+    if (string.IsNullOrWhiteSpace(connStr))
+    {
+        return Results.Json(new { status = "unhealthy", database = "unconfigured", utcTime = DateTime.UtcNow }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+
+    try
+    {
+        var csb = new Microsoft.Data.SqlClient.SqlConnectionStringBuilder(connStr) { ConnectTimeout = 3 };
+        await using var conn = new Microsoft.Data.SqlClient.SqlConnection(csb.ConnectionString);
+        await conn.OpenAsync(ct);
+        await using var cmd = conn.CreateCommand();
+        cmd.CommandText = "SELECT 1";
+        cmd.CommandTimeout = 3;
+        await cmd.ExecuteScalarAsync(ct);
+
+        return Results.Ok(new
+        {
+            status = "ok",
+            database = "connected",
+            service = "FiinCoffee.Api",
+            utcTime = DateTime.UtcNow,
+        });
+    }
+    catch
+    {
+        return Results.Json(new
+        {
+            status = "unhealthy",
+            database = "disconnected",
+            service = "FiinCoffee.Api",
+            utcTime = DateTime.UtcNow,
+        }, statusCode: StatusCodes.Status503ServiceUnavailable);
+    }
+}).AllowAnonymous();
 
 app.MapControllers();
 

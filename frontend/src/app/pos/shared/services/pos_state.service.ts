@@ -967,12 +967,21 @@ export class PosStateService {
         },
       });
     } else if (this.serverShiftId()) {
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const idempotencyId = uuidRe.test(order.clientOrderId)
+        ? order.clientOrderId
+        : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined);
+
+      const matchedCustomer = order.customerPhone
+        ? this.crmCustomers().find((c) => c.phone === order.customerPhone)
+        : undefined;
+
       this.posApi
         .checkoutOrder({
           shiftId: this.serverShiftId()!,
           orderType: order.orderType,
           diningTableId: order.tableId,
-          customerId: null,
+          customerId: matchedCustomer?.customerId ?? null,
           voucherCode: order.voucherCode,
           subTotal: totals.subTotal,
           discountAmount: totals.lineDiscountTotal + totals.orderDiscountTotal + totals.loyaltyDiscount,
@@ -980,19 +989,26 @@ export class PosStateService {
           totalAmount: totals.finalTotal,
           cashAmount: cashPortion,
           vietQrAmount: qrPortion,
+          clientOrderId: idempotencyId,
           items: order.items
             .filter((i) => i.kdsStatus !== 'Voided')
-            .map((i) => ({
-              variantId: i.variantId,
-              productName: i.productName,
-              sizeName: i.sizeName,
-              unitPrice: i.unitPrice,
-              quantity: i.quantity,
-              totalPrice: this.calcLineTotal(i),
-              icePercent: i.icePercent >= 0 ? i.icePercent : 0,
-              sugarPercent: i.sugarPercent,
-              notes: i.notes,
-            })),
+            .map((i) => {
+              const toppingExtra = (i.toppings ?? []).reduce(
+                (s, t) => s + (t.unitPrice || 0) * (t.quantity || 1),
+                0,
+              );
+              return {
+                variantId: i.variantId,
+                productName: i.productName,
+                sizeName: i.sizeName,
+                unitPrice: i.unitPrice + toppingExtra,
+                quantity: i.quantity,
+                totalPrice: this.calcLineTotal(i),
+                icePercent: i.icePercent >= 0 ? i.icePercent : 0,
+                sugarPercent: i.sugarPercent,
+                notes: i.notes,
+              };
+            }),
         })
         .subscribe({
           next: (res) => {
