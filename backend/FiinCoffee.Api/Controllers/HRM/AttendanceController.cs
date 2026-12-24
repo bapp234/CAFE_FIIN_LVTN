@@ -20,7 +20,11 @@ public class AttendanceController : ControllerBase
 {
     private readonly IAttendanceRepository _attendanceRepository;
     private readonly ILockPasswordVerifier _lockPasswordVerifier;
+    private readonly PosAttendanceTokenStore _posTokenStore;
     private readonly ILogger<AttendanceController> _logger;
+
+    private const int FaceDescriptorLength = 128;
+    private const double FaceMatchThreshold = 0.50;
 
     // Anti-replay challenge ngắn hạn (3 phút) cho WebAuthn Face ID / Vân tay
     private static readonly ConcurrentDictionary<int, (string Challenge, DateTime ExpiresUtc)> _webAuthnChallenges = new();
@@ -28,10 +32,12 @@ public class AttendanceController : ControllerBase
     public AttendanceController(
         IAttendanceRepository attendanceRepository,
         ILockPasswordVerifier lockPasswordVerifier,
+        PosAttendanceTokenStore posTokenStore,
         ILogger<AttendanceController> logger)
     {
         _attendanceRepository = attendanceRepository;
         _lockPasswordVerifier = lockPasswordVerifier;
+        _posTokenStore = posTokenStore;
         _logger = logger;
     }
 
@@ -499,6 +505,57 @@ public class AttendanceController : ControllerBase
         }
     }
 
+    [HttpPost("face-register")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> RegisterFace([FromBody] RegisterFaceRequest request)
+    {
+        if (!TryGetCurrentEmployeeId(out var employeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        if (request.Descriptor is null || request.Descriptor.Length != FaceDescriptorLength)
+            return BadRequest(ApiResponse.Fail($"Vector khuôn mặt phải có đúng {FaceDescriptorLength} phần tử."));
+
+        if (request.Descriptor.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
+            return BadRequest(ApiResponse.Fail("Dữ liệu vector khuôn mặt không hợp lệ."));
+
+        try
+        {
+            var json = JsonSerializer.Serialize(request.Descriptor);
+            await _attendanceRepository.SaveEmployeeFaceAsync(employeeId, json);
+            return Ok(ApiResponse<bool>.Ok(true, "Đã đăng ký khuôn mặt chấm công thành công."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
+    [HttpDelete("face-register/{targetEmployeeId:int?}")]
+    [ProducesResponseType(typeof(ApiResponse<bool>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> ResetFace(int? targetEmployeeId = null)
+    {
+        if (!TryGetCurrentEmployeeId(out var callerEmployeeId))
+            return BadRequest(ApiResponse.Fail("Tài khoản hiện tại chưa gắn hồ sơ nhân viên."));
+
+        var employeeId = targetEmployeeId ?? callerEmployeeId;
+        if (employeeId != callerEmployeeId)
+        {
+            byte.TryParse(User.FindFirstValue("hierarchy_level"), out var level);
+            if (level < 3)
+                return StatusCode(StatusCodes.Status403Forbidden, ApiResponse.Fail("Chỉ quản lý mới được gỡ dữ liệu khuôn mặt của nhân viên khác."));
+        }
+
+        try
+        {
+            await _attendanceRepository.SaveEmployeeFaceAsync(employeeId, null);
+            return Ok(ApiResponse<bool>.Ok(true, "Đã gỡ dữ liệu khuôn mặt chấm công."));
+        }
+        catch (Exception ex)
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     [HttpPost("mobile-punch")]
     [ProducesResponseType(typeof(ApiResponse<MobilePunchResultDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> MobilePunch([FromBody] MobilePunchRequest request)
@@ -510,45 +567,71 @@ public class AttendanceController : ControllerBase
         if (punchType != "check_in" && punchType != "check_out")
             return BadRequest(ApiResponse.Fail("Loại chấm công phải là check_in hoặc check_out."));
 
-        if (request.Latitude is < -90 or > 90 || request.Longitude is < -180 or > 180 ||
-            (request.Latitude == 0 && request.Longitude == 0))
-            return BadRequest(ApiResponse.Fail("Tọa độ GPS không hợp lệ."));
-
-        if (request.AccuracyMeters <= 0 || request.AccuracyMeters > 150)
-            return BadRequest(ApiResponse.Fail($"Tín hiệu GPS chưa đủ chính xác ({Math.Round(request.AccuracyMeters)}m > 150m). Vui lòng đứng gần khu vực thoáng hơn và thử lại."));
+        var mode = (request.Mode ?? "gps").Trim().ToLowerInvariant();
+        if (mode != "gps" && mode != "pos_qr")
+            return BadRequest(ApiResponse.Fail("Chế độ chấm công phải là gps hoặc pos_qr."));
 
         var vnNow = GetVietnamNow();
         var record = await _attendanceRepository.GetEmployeeBiometricAsync(employeeId, vnNow);
         if (record is null)
             return NotFound(ApiResponse.Fail("Không tìm thấy hồ sơ nhân viên."));
 
-        if (!record.BranchLatitude.HasValue || !record.BranchLongitude.HasValue)
-            return BadRequest(ApiResponse.Fail("Chi nhánh chưa được cấu hình tọa độ GPS để chấm công."));
+        decimal? verifiedLat = null;
+        decimal? verifiedLng = null;
+        int? verifiedDistance = null;
+        string attendanceMethod;
+        string? noteSuffix = null;
 
-        var distanceMeters = (int)Math.Round(CalculateHaversineMeters(
-            (double)request.Latitude,
-            (double)request.Longitude,
-            (double)record.BranchLatitude.Value,
-            (double)record.BranchLongitude.Value));
-
-        var allowedRadius = record.AllowedRadiusMeters > 0 ? record.AllowedRadiusMeters : 150;
-        if (distanceMeters > allowedRadius)
+        if (mode == "pos_qr")
         {
-            return BadRequest(ApiResponse.Fail(
-                $"Bạn đang cách {record.BranchName ?? "chi nhánh"} {distanceMeters}m, vượt bán kính cho phép ({allowedRadius}m)."));
+            if (!_posTokenStore.TryValidateCode(request.PosCode, out var posToken) || posToken is null)
+                return BadRequest(ApiResponse.Fail("Mã QR/POS không hợp lệ hoặc đã hết hạn (60 giây). Vui lòng quét lại mã mới trên POS."));
+
+            if (record.BranchId.HasValue && posToken.BranchId != record.BranchId.Value)
+                return BadRequest(ApiResponse.Fail(
+                    $"Mã POS thuộc {posToken.BranchName}, không khớp chi nhánh làm việc hôm nay của bạn ({record.BranchName ?? "khác"})."));
+
+            attendanceMethod = "PosQrFaceAi";
+            noteSuffix = $"POS {posToken.TerminalCode}";
+        }
+        else
+        {
+            if (!request.Latitude.HasValue || !request.Longitude.HasValue ||
+                request.Latitude.Value is < -90 or > 90 || request.Longitude.Value is < -180 or > 180 ||
+                (request.Latitude.Value == 0 && request.Longitude.Value == 0))
+                return BadRequest(ApiResponse.Fail("Tọa độ GPS không hợp lệ."));
+
+            if (!request.AccuracyMeters.HasValue || request.AccuracyMeters.Value <= 0 || request.AccuracyMeters.Value > 150)
+                return BadRequest(ApiResponse.Fail($"Tín hiệu GPS chưa đủ chính xác ({Math.Round(request.AccuracyMeters ?? 0)}m > 150m)."));
+
+            if (!record.BranchLatitude.HasValue || !record.BranchLongitude.HasValue)
+                return BadRequest(ApiResponse.Fail("Chi nhánh chưa được cấu hình tọa độ GPS để chấm công."));
+
+            var dist = (int)Math.Round(CalculateHaversineMeters(
+                (double)request.Latitude.Value,
+                (double)request.Longitude.Value,
+                (double)record.BranchLatitude.Value,
+                (double)record.BranchLongitude.Value));
+
+            var allowedRadius = record.AllowedRadiusMeters > 0 ? record.AllowedRadiusMeters : 150;
+            if (dist > allowedRadius)
+                return BadRequest(ApiResponse.Fail($"Bạn đang cách {record.BranchName ?? "chi nhánh"} {dist}m, vượt bán kính cho phép ({allowedRadius}m)."));
+
+            verifiedLat = request.Latitude.Value;
+            verifiedLng = request.Longitude.Value;
+            verifiedDistance = dist;
+            attendanceMethod = "MobileGpsFaceAi";
         }
 
-        if (string.IsNullOrWhiteSpace(record.WebAuthnCredentialId) || string.IsNullOrWhiteSpace(record.WebAuthnPublicKey))
-            return BadRequest(ApiResponse.Fail("Bạn chưa đăng ký Face ID / Vân tay trên thiết bị này."));
+        // Xác thực khuôn mặt AI bằng vector 128 chiều ở Backend (chống giả mạo từ Frontend)
+        if (string.IsNullOrWhiteSpace(record.FaceDescriptorJson))
+            return BadRequest(ApiResponse.Fail("Bạn chưa đăng ký khuôn mặt chấm công."));
 
-        if (!string.Equals(record.WebAuthnCredentialId.Trim(), request.CredentialId?.Trim(), StringComparison.Ordinal))
-            return BadRequest(ApiResponse.Fail("Thiết bị không khớp với máy đã đăng ký chấm công của bạn."));
+        if (request.FaceDescriptor is null || request.FaceDescriptor.Length != FaceDescriptorLength)
+            return BadRequest(ApiResponse.Fail("Chưa nhận diện được khuôn mặt từ camera. Vui lòng thử lại."));
 
-        if (!TryValidateClientData(employeeId, request.ClientDataJson, "webauthn.get", out var clientErr))
-            return BadRequest(ApiResponse.Fail(clientErr));
-
-        if (!VerifyWebAuthnAssertion(record.WebAuthnPublicKey, request.ClientDataJson, request.AuthenticatorData, request.Signature, out var sigErr))
-            return BadRequest(ApiResponse.Fail(sigErr));
+        if (!VerifyFaceDescriptor(record.FaceDescriptorJson, request.FaceDescriptor, out var faceDistance, out var faceErr))
+            return BadRequest(ApiResponse.Fail(faceErr));
 
         try
         {
@@ -557,18 +640,71 @@ public class AttendanceController : ControllerBase
                 punchType,
                 vnNow.Date,
                 vnNow,
-                request.Latitude,
-                request.Longitude,
-                distanceMeters);
+                verifiedLat,
+                verifiedLng,
+                verifiedDistance,
+                attendanceMethod,
+                noteSuffix);
 
-            _webAuthnChallenges.TryRemove(employeeId, out _);
             var label = punchType == "check_in" ? "Chấm công vào ca" : "Chấm công ra ca";
-            return Ok(ApiResponse<MobilePunchResultDto>.Ok(result, $"{label} thành công ({distanceMeters}m)."));
+            var detail = mode == "pos_qr" ? (noteSuffix ?? "POS") : $"{verifiedDistance}m";
+            return Ok(ApiResponse<MobilePunchResultDto>.Ok(
+                result,
+                $"{label} thành công ({detail} · khớp mặt {Math.Round((1.0 - faceDistance) * 100)}%)."));
         }
         catch (Exception ex)
         {
             return BadRequest(ApiResponse.Fail(ex.Message));
         }
+    }
+
+    private static bool VerifyFaceDescriptor(
+        string storedJson,
+        float[] probe,
+        out double distance,
+        out string error)
+    {
+        distance = 1.0;
+        error = string.Empty;
+
+        float[]? stored;
+        try
+        {
+            stored = JsonSerializer.Deserialize<float[]>(storedJson);
+        }
+        catch
+        {
+            error = "Dữ liệu khuôn mặt lưu trữ bị lỗi. Vui lòng đăng ký lại khuôn mặt.";
+            return false;
+        }
+
+        if (stored is null || stored.Length != FaceDescriptorLength)
+        {
+            error = "Dữ liệu khuôn mặt đăng ký không hợp lệ. Vui lòng đăng ký lại.";
+            return false;
+        }
+
+        if (probe.Length != FaceDescriptorLength || probe.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
+        {
+            error = "Vector khuôn mặt từ camera không hợp lệ.";
+            return false;
+        }
+
+        double sum = 0;
+        for (var i = 0; i < FaceDescriptorLength; i++)
+        {
+            var diff = (double)stored[i] - probe[i];
+            sum += diff * diff;
+        }
+
+        distance = Math.Sqrt(sum);
+        if (double.IsNaN(distance) || distance > FaceMatchThreshold)
+        {
+            error = $"Khuôn mặt không khớp (độ lệch {distance:0.00} > {FaceMatchThreshold:0.00}). Vui lòng thử lại ở nơi đủ sáng.";
+            return false;
+        }
+
+        return true;
     }
 
     private bool TryGetCurrentEmployeeId(out int employeeId)

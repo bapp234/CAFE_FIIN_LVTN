@@ -373,6 +373,8 @@ public class MobileAttendanceSummaryDto
     public int AllowedRadiusMeters { get; set; } = 150;
     public bool HasBiometricDevice { get; set; }
     public string? WebAuthnCredentialId { get; set; }
+    public bool HasFaceProfile { get; set; }
+    public DateTime? FaceRegisteredAt { get; set; }
     public int? ShiftAssignmentId { get; set; }
     public string? ShiftCode { get; set; }
     public string? ShiftName { get; set; }
@@ -429,6 +431,7 @@ public class EmployeeBiometricRecordDto
     public string FullName { get; set; } = string.Empty;
     public string? WebAuthnCredentialId { get; set; }
     public string? WebAuthnPublicKey { get; set; }
+    public string? FaceDescriptorJson { get; set; }
     public int? BranchId { get; set; }
     public string? BranchName { get; set; }
     public decimal? BranchLatitude { get; set; }
@@ -443,12 +446,21 @@ public class RegisterBiometricRequest
     public string ClientDataJson { get; set; } = string.Empty;
 }
 
+public class RegisterFaceRequest
+{
+    /// <summary>Vector khuôn mặt 128 chiều trích xuất từ face-api trên camera</summary>
+    public float[] Descriptor { get; set; } = [];
+}
+
 public class MobilePunchRequest
 {
     public string PunchType { get; set; } = "check_in"; // check_in | check_out
-    public decimal Latitude { get; set; }
-    public decimal Longitude { get; set; }
-    public double AccuracyMeters { get; set; }
+    public string Mode { get; set; } = "gps";           // gps | pos_qr
+    public string? PosCode { get; set; }                // Mã 6 ký tự hoặc chuỗi QR động từ POS
+    public decimal? Latitude { get; set; }
+    public decimal? Longitude { get; set; }
+    public double? AccuracyMeters { get; set; }
+    public float[]? FaceDescriptor { get; set; }        // Vector khuôn mặt 128 chiều
     public string CredentialId { get; set; } = string.Empty;
     public string ClientDataJson { get; set; } = string.Empty;
     public string AuthenticatorData { get; set; } = string.Empty;

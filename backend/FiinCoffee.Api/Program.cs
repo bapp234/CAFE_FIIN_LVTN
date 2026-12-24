@@ -21,6 +21,7 @@ builder.Services.AddControllers()
 
 builder.Services.AddHttpClient();
 builder.Services.AddSingleton<LocationSyncWorker>();
+builder.Services.AddSingleton<PosAttendanceTokenStore>();
 builder.Services.AddHostedService(sp => sp.GetRequiredService<LocationSyncWorker>());
 builder.Services.AddHostedService<ShiftAutoCarryoverWorker>();
 

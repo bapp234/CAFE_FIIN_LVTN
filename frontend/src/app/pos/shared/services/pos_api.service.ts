@@ -14,6 +14,15 @@ export interface PosApiResponse<T> {
   data: T;
 }
 
+export interface PosAttendanceTokenApiDto {
+  code: string;
+  qrPayload: string;
+  branchId: number;
+  branchName: string;
+  terminalCode: string;
+  expiresInSeconds: number;
+}
+
 export interface PosTerminalConfigApiDto {
   branchId: number;
   branchCode: string;
@@ -473,6 +482,13 @@ export class PosApiService {
     return this.http.post<PosApiResponse<PosVerifyAdminApiResponse>>(
       `${this.baseUrl}/verify-admin`,
       { identifier: identifier.trim(), password },
+      { withCredentials: true, headers: this.buildDeviceHeaders() },
+    );
+  }
+
+  getAttendanceToken(): Observable<PosApiResponse<PosAttendanceTokenApiDto>> {
+    return this.http.get<PosApiResponse<PosAttendanceTokenApiDto>>(
+      `${this.baseUrl}/attendance-token`,
       { withCredentials: true, headers: this.buildDeviceHeaders() },
     );
   }

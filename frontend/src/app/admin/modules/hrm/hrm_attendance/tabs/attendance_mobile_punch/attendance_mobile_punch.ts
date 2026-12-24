@@ -3,30 +3,38 @@ import {
   ChangeDetectionStrategy,
   Component,
   DestroyRef,
+  ElementRef,
   OnInit,
   computed,
   inject,
   signal,
+  viewChild,
 } from '@angular/core';
+import { FormsModule } from '@angular/forms';
 import {
+  LucideCamera,
   LucideCheck,
   LucideLogIn,
   LucideLogOut,
   LucideMapPin,
+  LucideQrCode,
   LucideRotateCcw,
-  LucideShieldCheck,
+  LucideScanFace,
   LucideSmartphone,
   LucideUnplug,
+  LucideX,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
 import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
 import { AdminModal } from '../../../../../shared/components/admin_modal/admin_modal';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
+import { FaceRecognitionService } from '../../../services/face_recognition.service';
 import {
   HrmAttendanceOpsApi,
   MobileAttendanceHistoryItem,
   MobileAttendanceSummary,
 } from '../../../services/hrm_attendance_ops_api';
+import { QrScannerService } from '../../../services/qr_scanner.service';
 
 interface GpsReading {
   lat: number;
@@ -34,6 +42,9 @@ interface GpsReading {
   accuracy: number;
   capturedAt: number;
 }
+
+type PunchMode = 'gps' | 'pos_qr';
+type CameraTask = 'none' | 'qr_scan' | 'face_register' | 'face_check_in' | 'face_check_out';
 
 @Component({
   selector: 'app-attendance-mobile-punch',
@@ -43,40 +54,50 @@ interface GpsReading {
   standalone: true,
   imports: [
     CommonModule,
+    FormsModule,
+    LucideCamera,
     LucideCheck,
     LucideLogIn,
     LucideLogOut,
     LucideMapPin,
+    LucideQrCode,
     LucideRotateCcw,
-    LucideShieldCheck,
+    LucideScanFace,
     LucideSmartphone,
     LucideUnplug,
+    LucideX,
     AdminMobileCardListComponent,
     AdminModal,
   ],
 })
 export class AttendanceMobilePunch implements OnInit {
   private readonly api = inject(HrmAttendanceOpsApi);
+  private readonly faceAi = inject(FaceRecognitionService);
+  private readonly qrScanner = inject(QrScannerService);
   private readonly toast = inject(AdminToastService);
   private readonly destroyRef = inject(DestroyRef);
+
+  readonly cameraVideo = viewChild<ElementRef<HTMLVideoElement>>('cameraVideo');
 
   readonly isLoading = signal(false);
   readonly isLocating = signal(false);
   readonly isSubmitting = signal(false);
   readonly isResetConfirmOpen = signal(false);
+  readonly isModelLoading = signal(false);
 
-  readonly challenge = signal('');
+  readonly punchMode = signal<PunchMode>('gps');
+  readonly posCodeInput = signal('');
+  readonly cameraTask = signal<CameraTask>('none');
+  readonly cameraHint = signal('');
+
   readonly summary = signal<MobileAttendanceSummary | null>(null);
   readonly history = signal<MobileAttendanceHistoryItem[]>([]);
   readonly gps = signal<GpsReading | null>(null);
   readonly gpsError = signal('');
   readonly now = signal(new Date());
 
-  readonly isWebAuthnSupported =
-    typeof window !== 'undefined' &&
-    typeof window.PublicKeyCredential !== 'undefined' &&
-    typeof navigator !== 'undefined' &&
-    !!navigator.credentials;
+  private activeStream: MediaStream | null = null;
+  private qrRafId: number | null = null;
 
   readonly distanceMeters = computed<number | null>(() => {
     const pos = this.gps();
@@ -91,6 +112,14 @@ export class AttendanceMobilePunch implements OnInit {
     const s = this.summary();
     if (d === null || !pos || !s) return false;
     return d <= (s.allowedRadiusMeters || 150) && pos.accuracy <= (s.maxGpsAccuracyMeters || 150);
+  });
+
+  readonly normalizedPosCode = computed(() =>
+    this.qrScanner.extractPosCode(this.posCodeInput()) ?? ''
+  );
+
+  readonly isLocationReady = computed<boolean>(() => {
+    return this.punchMode() === 'gps' ? this.isWithinRadius() : this.normalizedPosCode().length === 6;
   });
 
   readonly canCheckIn = computed(() => {
@@ -114,14 +143,25 @@ export class AttendanceMobilePunch implements OnInit {
       void this.locateGps();
     }
     const timer = setInterval(() => this.now.set(new Date()), 1000);
-    this.destroyRef.onDestroy(() => clearInterval(timer));
+    this.destroyRef.onDestroy(() => {
+      clearInterval(timer);
+      this.closeCamera();
+    });
+  }
+
+  setPunchMode(mode: PunchMode): void {
+    if (this.punchMode() === mode) return;
+    this.closeCamera();
+    this.punchMode.set(mode);
+    if (mode === 'gps' && !this.gps()) {
+      void this.locateGps();
+    }
   }
 
   async refreshState(): Promise<void> {
     this.isLoading.set(true);
     try {
       const state = await firstValueFrom(this.api.getMobileAttendanceState());
-      this.challenge.set(state.challenge);
       this.summary.set(state.summary);
       this.history.set(state.history ?? []);
     } catch (err: unknown) {
@@ -159,9 +199,9 @@ export class AttendanceMobilePunch implements OnInit {
     } catch (err: unknown) {
       const code = (err as GeolocationPositionError)?.code;
       if (code === 1) {
-        this.gpsError.set('Bạn đã từ chối quyền vị trí. Vui lòng bật GPS cho trình duyệt.');
+        this.gpsError.set('Bạn đã từ chối quyền vị trí. Có thể chuyển sang Quét QR POS.');
       } else if (code === 3) {
-        this.gpsError.set('Định vị GPS quá thời gian. Vui lòng thử lại ở nơi thoáng hơn.');
+        this.gpsError.set('Định vị GPS quá thời gian. Vui lòng thử lại hoặc dùng QR POS.');
       } else {
         this.gpsError.set('Không lấy được tín hiệu GPS hiện tại.');
       }
@@ -171,226 +211,238 @@ export class AttendanceMobilePunch implements OnInit {
     }
   }
 
-  async registerBiometric(): Promise<void> {
-    if (this.isSubmitting()) return;
-    if (!this.isWebAuthnSupported) {
-      this.toast.error('Trình duyệt này chưa hỗ trợ xác thực Face ID / Vân tay (WebAuthn).');
+  async openCameraFor(task: Exclude<CameraTask, 'none'>): Promise<void> {
+    this.closeCamera();
+
+    if ((task === 'face_check_in' || task === 'face_check_out') && !this.isLocationReady()) {
+      this.toast.error(
+        this.punchMode() === 'gps'
+          ? 'Vị trí GPS chưa nằm trong bán kính chi nhánh.'
+          : 'Vui lòng quét QR hoặc nhập đủ mã 6 ký tự trên máy POS.'
+      );
       return;
     }
 
-    const s = this.summary();
-    if (!s) return;
+    this.cameraTask.set(task);
+    this.cameraHint.set(
+      task === 'qr_scan'
+        ? 'Đưa khung hình vào mã QR trên màn hình POS'
+        : 'Giữ khuôn mặt ở giữa khung hình, đủ sáng'
+    );
 
+    // Đợi Angular render thẻ <video>
+    await new Promise((r) => setTimeout(r, 40));
+    const videoEl = this.cameraVideo()?.nativeElement;
+    if (!videoEl) {
+      this.closeCamera();
+      return;
+    }
+
+    try {
+      if (task !== 'qr_scan') {
+        this.isModelLoading.set(true);
+        await this.faceAi.ensureModelsLoaded();
+        this.isModelLoading.set(false);
+      }
+
+      const facing = task === 'qr_scan' ? 'environment' : 'user';
+      this.activeStream = await this.faceAi.openCamera(videoEl, facing);
+
+      if (task === 'qr_scan') {
+        this.startQrScanLoop(videoEl);
+      }
+    } catch (err: unknown) {
+      this.isModelLoading.set(false);
+      this.closeCamera();
+      this.toast.error(err instanceof Error ? err.message : 'Không mở được camera.');
+    }
+  }
+
+  closeCamera(): void {
+    if (this.qrRafId !== null) {
+      cancelAnimationFrame(this.qrRafId);
+      this.qrRafId = null;
+    }
+    this.faceAi.stopStream(this.activeStream, this.cameraVideo()?.nativeElement ?? null);
+    this.activeStream = null;
+    this.cameraTask.set('none');
+    this.cameraHint.set('');
+  }
+
+  private startQrScanLoop(videoEl: HTMLVideoElement): void {
+    const tick = () => {
+      if (this.cameraTask() !== 'qr_scan') return;
+      const raw = this.qrScanner.scanVideoFrame(videoEl);
+      const code = this.qrScanner.extractPosCode(raw);
+      if (code) {
+        this.posCodeInput.set(code);
+        this.closeCamera();
+        this.toast.success(`Đã nhận mã POS: ${code}`);
+        return;
+      }
+      this.qrRafId = requestAnimationFrame(tick);
+    };
+    this.qrRafId = requestAnimationFrame(tick);
+  }
+
+  async captureFaceAction(): Promise<void> {
+    const task = this.cameraTask();
+    const videoEl = this.cameraVideo()?.nativeElement;
+    if (!videoEl || task === 'none' || task === 'qr_scan') return;
+
+    if (task === 'face_register') {
+      await this.registerFaceFromCamera(videoEl);
+    } else if (task === 'face_check_in') {
+      await this.punchWithFace(videoEl, 'check_in');
+    } else if (task === 'face_check_out') {
+      await this.punchWithFace(videoEl, 'check_out');
+    }
+  }
+
+  private async registerFaceFromCamera(videoEl: HTMLVideoElement): Promise<void> {
+    if (this.isSubmitting()) return;
     this.isSubmitting.set(true);
     try {
-      await this.refreshState();
-      const ch = this.challenge();
-      if (!ch) throw new Error('Không khởi tạo được phiên xác thực.');
+      const sampleCount = 3;
+      const samples: number[][] = [];
 
-      const cred = (await navigator.credentials.create({
-        publicKey: {
-          challenge: base64UrlToBuffer(ch),
-          rp: { name: 'Cà Phê Fiin' },
-          user: {
-            id: new TextEncoder().encode(`emp-${s.employeeId}`),
-            name: s.employeeCode || `emp-${s.employeeId}`,
-            displayName: s.fullName || s.employeeCode,
-          },
-          pubKeyCredParams: [{ type: 'public-key', alg: -7 }],
-          authenticatorSelection: {
-            authenticatorAttachment: 'platform',
-            userVerification: 'required',
-          },
-          timeout: 60000,
-        },
-      })) as PublicKeyCredential | null;
-
-      if (!cred) throw new Error('Đã hủy đăng ký sinh trắc học.');
-
-      const attRes = cred.response as AuthenticatorAttestationResponse & {
-        getPublicKey?: () => ArrayBuffer | null;
-      };
-      const spkiBuf = attRes.getPublicKey?.();
-      if (!spkiBuf) {
-        throw new Error('Thiết bị không trả về khóa công khai chuẩn WebAuthn.');
+      for (let i = 0; i < sampleCount; i++) {
+        this.cameraHint.set(`Đang lấy mẫu khuôn mặt (${i + 1}/${sampleCount})...`);
+        const vec = await this.faceAi.detectSingleFaceDescriptor(videoEl);
+        samples.push(vec);
+        if (i < sampleCount - 1) {
+          await new Promise((r) => setTimeout(r, 250));
+        }
       }
 
-      await firstValueFrom(
-        this.api.registerBiometricDevice({
-          credentialId: cred.id,
-          publicKeySpki: bufferToBase64Url(spkiBuf),
-          clientDataJson: bufferToBase64Url(attRes.clientDataJSON),
-        })
-      );
+      const avg = new Array<number>(128);
+      for (let k = 0; k < 128; k++) {
+        let sum = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          sum += samples[i][k];
+        }
+        avg[k] = Number((sum / sampleCount).toFixed(6));
+      }
 
-      this.toast.success('Đã liên kết Face ID / Vân tay cho thiết bị này.');
+      this.cameraHint.set('Đang lưu dữ liệu khuôn mặt...');
+      await firstValueFrom(this.api.registerFace(avg));
+      this.closeCamera();
+      this.toast.success('Đã đăng ký khuôn mặt chấm công thành công.');
       await this.refreshState();
     } catch (err: unknown) {
-      const name = (err as DOMException)?.name;
-      if (name === 'NotAllowedError') {
-        this.toast.error('Bạn đã hủy hoặc xác thực Face ID / Vân tay không thành công.');
-      } else {
-        this.toast.error(err instanceof Error ? err.message : 'Đăng ký Face ID / Vân tay thất bại.');
-      }
+      this.toast.error(err instanceof Error ? err.message : 'Đăng ký khuôn mặt thất bại.');
     } finally {
       this.isSubmitting.set(false);
     }
   }
 
-  async confirmResetBiometric(): Promise<void> {
+  private async punchWithFace(
+    videoEl: HTMLVideoElement,
+    punchType: 'check_in' | 'check_out'
+  ): Promise<void> {
     if (this.isSubmitting()) return;
     this.isSubmitting.set(true);
     try {
-      await firstValueFrom(this.api.resetBiometricDevice());
+      this.cameraHint.set('Đang đối chiếu khuôn mặt...');
+      const faceDescriptor = await this.faceAi.detectSingleFaceDescriptor(videoEl);
+      const mode = this.punchMode();
+
+      let res: { message: string };
+      if (mode === 'gps') {
+        let pos = this.gps();
+        if (!pos || Date.now() - pos.capturedAt > 60000) {
+          pos = await this.locateGps();
+        }
+        if (!pos) {
+          throw new Error(this.gpsError() || 'Không lấy được tọa độ GPS hiện tại.');
+        }
+
+        res = await firstValueFrom(
+          this.api.mobilePunch({
+            punchType,
+            mode: 'gps',
+            latitude: pos.lat,
+            longitude: pos.lng,
+            accuracyMeters: pos.accuracy,
+            faceDescriptor,
+          })
+        );
+      } else {
+        const code = this.normalizedPosCode();
+        if (code.length !== 6) {
+          throw new Error('Vui lòng quét QR hoặc nhập đủ mã 6 ký tự trên máy POS.');
+        }
+
+        res = await firstValueFrom(
+          this.api.mobilePunch({
+            punchType,
+            mode: 'pos_qr',
+            posCode: code,
+            faceDescriptor,
+          })
+        );
+      }
+
+      this.closeCamera();
+      this.posCodeInput.set('');
+      this.toast.success(res.message);
+      await this.refreshState();
+    } catch (err: unknown) {
+      this.toast.error(err instanceof Error ? err.message : 'Chấm công thất bại.');
+    } finally {
+      this.isSubmitting.set(false);
+    }
+  }
+
+  async confirmResetFace(): Promise<void> {
+    if (this.isSubmitting()) return;
+    this.isSubmitting.set(true);
+    try {
+      await firstValueFrom(this.api.resetFace());
       this.isResetConfirmOpen.set(false);
-      this.toast.success('Đã gỡ thiết bị chấm công. Bạn có thể đăng ký lại trên máy mới.');
+      this.toast.success('Đã gỡ khuôn mặt. Bạn có thể đăng ký lại ngay.');
       await this.refreshState();
     } catch (err: unknown) {
-      this.toast.error(err instanceof Error ? err.message : 'Không thể gỡ thiết bị.');
+      this.toast.error(err instanceof Error ? err.message : 'Không thể gỡ dữ liệu khuôn mặt.');
     } finally {
       this.isSubmitting.set(false);
     }
   }
 
-  async punch(punchType: 'check_in' | 'check_out'): Promise<void> {
-    if (this.isSubmitting()) return;
-    const s = this.summary();
-    if (!s) return;
-
-    if (!s.hasBiometricDevice || !s.webAuthnCredentialId) {
-      this.toast.error('Vui lòng đăng ký Face ID / Vân tay trên thiết bị này trước khi chấm công.');
-      return;
-    }
-
-    if (!this.isWebAuthnSupported) {
-      this.toast.error('Trình duyệt không hỗ trợ xác thực Face ID / Vân tay.');
-      return;
-    }
-
-    this.isSubmitting.set(true);
-    try {
-      const reading = await this.locateGps();
-      if (!reading) {
-        throw new Error(this.gpsError() || 'Không lấy được vị trí GPS.');
-      }
-
-      if (s.branchLatitude == null || s.branchLongitude == null) {
-        throw new Error('Chi nhánh chưa được cấu hình tọa độ GPS.');
-      }
-
-      const dist = Math.round(haversineMeters(reading.lat, reading.lng, s.branchLatitude, s.branchLongitude));
-      const allowed = s.allowedRadiusMeters || 150;
-      if (dist > allowed) {
-        throw new Error(`Bạn đang cách ${s.branchName || 'chi nhánh'} ${dist}m (vượt giới hạn ${allowed}m).`);
-      }
-
-      if (reading.accuracy > (s.maxGpsAccuracyMeters || 150)) {
-        throw new Error(`Sai số GPS quá lớn (${reading.accuracy}m). Vui lòng đứng nơi thoáng và thử lại.`);
-      }
-
-      await this.refreshState();
-      const ch = this.challenge();
-      if (!ch) throw new Error('Không lấy được mã thử thách xác thực.');
-
-      const assertion = (await navigator.credentials.get({
-        publicKey: {
-          challenge: base64UrlToBuffer(ch),
-          allowCredentials: [
-            {
-              id: base64UrlToBuffer(s.webAuthnCredentialId),
-              type: 'public-key',
-            },
-          ],
-          userVerification: 'required',
-          timeout: 60000,
-        },
-      })) as PublicKeyCredential | null;
-
-      if (!assertion) throw new Error('Đã hủy xác thực sinh trắc học.');
-
-      const res = assertion.response as AuthenticatorAssertionResponse;
-      const punchRes = await firstValueFrom(
-        this.api.mobilePunch({
-          punchType,
-          latitude: reading.lat,
-          longitude: reading.lng,
-          accuracyMeters: reading.accuracy,
-          credentialId: assertion.id,
-          clientDataJson: bufferToBase64Url(res.clientDataJSON),
-          authenticatorData: bufferToBase64Url(res.authenticatorData),
-          signature: bufferToBase64Url(res.signature),
-        })
-      );
-
-      this.toast.success(punchRes.message);
-      await this.refreshState();
-    } catch (err: unknown) {
-      const name = (err as DOMException)?.name;
-      if (name === 'NotAllowedError') {
-        this.toast.error('Xác thực Face ID / Vân tay bị hủy hoặc không khớp thiết bị đã đăng ký.');
-      } else {
-        this.toast.error(err instanceof Error ? err.message : 'Chấm công thất bại.');
-      }
-    } finally {
-      this.isSubmitting.set(false);
-    }
-  }
-
-  formatTimeOnly(val: string | null | undefined): string {
+  formatTimeOnly(val: string | null): string {
     if (!val) return '--:--';
-    const m = String(val).match(/(\d{2}:\d{2})/);
-    return m ? m[1] : String(val).slice(0, 5);
+    return val.length >= 5 ? val.slice(0, 5) : val;
   }
 
-  getStatusLabel(item: { attendanceStatus: string; lateMinutes?: number; earlyLeaveMinutes?: number }): string {
-    switch (item.attendanceStatus) {
-      case 'on_time':
-        return 'Đúng giờ';
-      case 'late':
-        return item.lateMinutes ? `Đi muộn ${item.lateMinutes}p` : 'Đi muộn';
-      case 'early_leave':
-        return item.earlyLeaveMinutes ? `Về sớm ${item.earlyLeaveMinutes}p` : 'Về sớm';
-      case 'missing_punch':
-        return 'Quên chấm';
-      case 'absent':
-        return 'Vắng mặt';
-      default:
-        return item.attendanceStatus || '--';
-    }
+  getStatusLabel(item: MobileAttendanceHistoryItem): string {
+    if (item.lateMinutes > 0) return `Trễ ${item.lateMinutes}p`;
+    if (item.earlyLeaveMinutes > 0) return `Về sớm ${item.earlyLeaveMinutes}p`;
+    if (item.attendanceStatus === 'missing_punch') return 'Thiếu chấm';
+    if (item.attendanceStatus === 'absent') return 'Vắng';
+    return 'Đúng giờ';
   }
 
-  getStatusTone(status: string): string {
+  getStatusTone(status: string): 'success' | 'warning' | 'danger' | 'neutral' {
     if (status === 'on_time') return 'success';
     if (status === 'late' || status === 'early_leave') return 'warning';
-    return 'danger';
+    if (status === 'missing_punch' || status === 'absent') return 'danger';
+    return 'neutral';
+  }
+
+  getMethodBadge(item: MobileAttendanceHistoryItem): string {
+    if (item.attendanceMethod === 'PosQrFaceAi') return 'QR POS';
+    if (item.checkInDistanceMeters != null) return `${item.checkInDistanceMeters}m`;
+    return 'GPS';
   }
 }
 
 function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const R = 6371000;
-  const dLat = ((lat2 - lat1) * Math.PI) / 180;
-  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const toRad = (d: number) => (d * Math.PI) / 180;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
   const a =
     Math.sin(dLat / 2) * Math.sin(dLat / 2) +
-    Math.cos((lat1 * Math.PI) / 180) *
-      Math.cos((lat2 * Math.PI) / 180) *
-      Math.sin(dLon / 2) *
-      Math.sin(dLon / 2);
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
   return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-}
-
-function base64UrlToBuffer(base64Url: string): ArrayBuffer {
-  const padded = base64Url.replace(/-/g, '+').replace(/_/g, '/');
-  const padLen = (4 - (padded.length % 4)) % 4;
-  const bin = atob(padded + '='.repeat(padLen));
-  const bytes = new Uint8Array(bin.length);
-  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
-  return bytes.buffer;
-}
-
-function bufferToBase64Url(buffer: ArrayBuffer): string {
-  const bytes = new Uint8Array(buffer);
-  let bin = '';
-  for (let i = 0; i < bytes.byteLength; i++) bin += String.fromCharCode(bytes[i]);
-  return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }

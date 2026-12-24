@@ -9,6 +9,7 @@ import { PosStateService } from '../../shared/services/pos_state.service';
 import { PosPrintPreviewComponent } from '../../shared/components/pos_print_preview/pos_print_preview';
 import { PosBillPanelComponent } from '../../shared/components/pos_bill_panel/pos_bill_panel';
 import { PosUpdateModalComponent } from '../../shared/components/pos_update_modal/pos_update_modal';
+import { PosAttendanceQrModalComponent } from '../../shared/components/pos_attendance_qr_modal/pos_attendance_qr_modal';
 import { PosDesktopUpdaterService } from '../../shared/services/pos_desktop_updater.service';
 import { AdminToast } from '../../../admin/shared/components/admin_toast/admin_toast';
 
@@ -23,6 +24,7 @@ import { AdminToast } from '../../../admin/shared/components/admin_toast/admin_t
     PosPrintPreviewComponent,
     PosBillPanelComponent,
     PosUpdateModalComponent,
+    PosAttendanceQrModalComponent,
     AdminToast,
   ],
   templateUrl: './pos_layout.html',
@@ -36,6 +38,7 @@ export class PosLayoutComponent {
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   readonly showOpenTablesMenu = signal(false);
+  readonly showAttendanceQr = signal(false);
   readonly isRouteLoading = signal(false);
   readonly currentTime = signal(this.formatClock());
 

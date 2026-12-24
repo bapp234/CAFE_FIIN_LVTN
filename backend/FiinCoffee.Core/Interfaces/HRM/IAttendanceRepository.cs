@@ -50,13 +50,16 @@ public interface IAttendanceRepository
 
     Task<MobileAttendanceStateResponse> GetMobileAttendanceStateAsync(int employeeId, DateTime workDate);
     Task<bool> SaveEmployeeBiometricAsync(int employeeId, string? credentialId, string? publicKey);
+    Task<bool> SaveEmployeeFaceAsync(int employeeId, string? faceDescriptorJson);
     Task<EmployeeBiometricRecordDto?> GetEmployeeBiometricAsync(int employeeId, DateTime workDate);
     Task<MobilePunchResultDto> MobilePunchAttendanceAsync(
         int employeeId,
         string punchType,
         DateTime workDate,
         DateTime punchTime,
-        decimal latitude,
-        decimal longitude,
-        int distanceMeters);
+        decimal? latitude,
+        decimal? longitude,
+        int? distanceMeters,
+        string attendanceMethod = "MobileGpsFaceAi",
+        string? noteSuffix = null);
 }

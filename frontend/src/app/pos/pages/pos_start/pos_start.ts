@@ -7,11 +7,12 @@ import { PosConfigService } from '../../shared/services/pos_config.service';
 import { PosDesktopUpdaterService } from '../../shared/services/pos_desktop_updater.service';
 import { PosStateService } from '../../shared/services/pos_state.service';
 import { PosUpdateModalComponent } from '../../shared/components/pos_update_modal/pos_update_modal';
+import { PosAttendanceQrModalComponent } from '../../shared/components/pos_attendance_qr_modal/pos_attendance_qr_modal';
 
 @Component({
   selector: 'app-pos-start',
   standalone: true,
-  imports: [CommonModule, FormsModule, PosUpdateModalComponent],
+  imports: [CommonModule, FormsModule, PosUpdateModalComponent, PosAttendanceQrModalComponent],
   templateUrl: './pos_start.html',
   styleUrl: './pos_start.css',
 })
@@ -29,6 +30,7 @@ export class PosStartComponent {
   readonly activationCode = signal('');
   readonly deviceLabel = signal(this.posApi.getMachineName());
   readonly isSubmitting = signal(false);
+  readonly showAttendanceQr = signal(false);
 
   readonly machineName = signal(this.posApi.getMachineName());
   readonly hardwareId = signal(this.posApi.getHardwareId());

@@ -97,6 +97,20 @@
       <button
         type="button"
         class="rail-btn"
+        title="Hiển thị mã QR động chấm công tại quầy"
+        (click)="showAttendanceQr.set(true)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
+          <rect x="3" y="3" width="7" height="7" rx="1" />
+          <rect x="14" y="3" width="7" height="7" rx="1" />
+          <rect x="3" y="14" width="7" height="7" rx="1" />
+          <path d="M14 14h3v3h-3zM20 14v3h-3M14 20h7" />
+        </svg>
+        <span>QR Công</span>
+      </button>
+
+      <button
+        type="button"
+        class="rail-btn"
         [title]="'Cập nhật POS & Cấu hình máy chủ (v' + updater.currentVersion() + ')'"
         (click)="updater.openModal()">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9">
@@ -237,4 +251,5 @@
 
   <app-pos-print-preview />
   <app-pos-update-modal />
+  <app-pos-attendance-qr-modal [isOpen]="showAttendanceQr()" (closed)="showAttendanceQr.set(false)" />
 </div>

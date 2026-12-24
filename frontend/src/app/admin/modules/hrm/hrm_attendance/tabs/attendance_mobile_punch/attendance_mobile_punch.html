@@ -4,7 +4,7 @@
     <svg lucideSmartphone class="notice-icon" aria-hidden="true"></svg>
     <div class="notice-text">
       <strong>Chấm công chỉ khả dụng trên ứng dụng điện thoại</strong>
-      <span>Vui lòng mở ứng dụng Cà Phê Fiin trên điện thoại để chấm công bằng GPS &amp; Face ID / Vân tay.</span>
+      <span>Mở ứng dụng Cà Phê Fiin trên điện thoại để chấm công bằng Camera khuôn mặt (GPS hoặc QR tại quầy POS).</span>
     </div>
   </section>
 
@@ -27,7 +27,33 @@
         </button>
       </header>
 
-      <!-- CA + GPS GỌN 2 DÒNG -->
+      <!-- CÔNG TẮC 2 CHẾ ĐỘ: GPS CHI NHÁNH | TẠI QUẦY POS -->
+      <div class="mp-mode-switch" role="tablist" aria-label="Phương thức xác định vị trí">
+        <button
+          type="button"
+          role="tab"
+          class="mp-mode-btn"
+          [class.is-active]="punchMode() === 'gps'"
+          [attr.aria-selected]="punchMode() === 'gps'"
+          (click)="setPunchMode('gps')"
+        >
+          <svg lucideMapPin aria-hidden="true"></svg>
+          <span>GPS chi nhánh</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="mp-mode-btn"
+          [class.is-active]="punchMode() === 'pos_qr'"
+          [attr.aria-selected]="punchMode() === 'pos_qr'"
+          (click)="setPunchMode('pos_qr')"
+        >
+          <svg lucideQrCode aria-hidden="true"></svg>
+          <span>Tại quầy POS</span>
+        </button>
+      </div>
+
+      <!-- THÔNG TIN CA + VỊ TRÍ -->
       <div class="mp-info-strip">
         <div class="mp-info-row">
           @if (s.shiftCode) {
@@ -41,28 +67,100 @@
           }
         </div>
 
-        <div class="mp-info-row mp-gps-line">
-          <div class="mp-gps-left">
-            <svg lucideMapPin class="mp-gps-icon" aria-hidden="true"></svg>
-            @if (gpsError()) {
-              <span class="mp-gps-text is-err">{{ gpsError() }}</span>
-            } @else if (s.branchLatitude == null || s.branchLongitude == null) {
-              <span class="mp-gps-text is-err">Chi nhánh chưa có tọa độ GPS</span>
-            } @else if (distanceMeters() !== null) {
-              <span class="mp-gps-text" [class.is-ok]="isWithinRadius()" [class.is-err]="!isWithinRadius()">
-                <b>{{ distanceMeters() }}m</b> / {{ s.allowedRadiusMeters }}m · {{ isWithinRadius() ? 'Hợp lệ' : 'Ngoài vùng' }}
-              </span>
-            } @else {
-              <span class="mp-gps-text">Đang chờ định vị GPS...</span>
-            }
+        @if (punchMode() === 'gps') {
+          <div class="mp-info-row mp-gps-line">
+            <div class="mp-gps-left">
+              <svg lucideMapPin class="mp-gps-icon" aria-hidden="true"></svg>
+              @if (gpsError()) {
+                <span class="mp-gps-text is-err">{{ gpsError() }}</span>
+              } @else if (s.branchLatitude == null || s.branchLongitude == null) {
+                <span class="mp-gps-text is-err">Chi nhánh chưa có tọa độ GPS</span>
+              } @else if (distanceMeters() !== null) {
+                <span class="mp-gps-text" [class.is-ok]="isWithinRadius()" [class.is-err]="!isWithinRadius()">
+                  <b>{{ distanceMeters() }}m</b> / {{ s.allowedRadiusMeters }}m · {{ isWithinRadius() ? 'Hợp lệ' : 'Ngoài vùng' }}
+                </span>
+              } @else {
+                <span class="mp-gps-text">Đang chờ định vị GPS...</span>
+              }
+            </div>
+            <button type="button" class="mp-gps-refresh" [disabled]="isLocating()" (click)="locateGps()">
+              {{ isLocating() ? 'Định vị...' : 'Định vị' }}
+            </button>
           </div>
-          <button type="button" class="mp-gps-refresh" [disabled]="isLocating()" (click)="locateGps()">
-            {{ isLocating() ? 'Định vị...' : 'Định vị' }}
-          </button>
-        </div>
+        } @else {
+          <div class="mp-pos-row">
+            <input
+              type="text"
+              class="mp-pos-input"
+              maxlength="24"
+              placeholder="Nhập mã 6 ký tự trên POS"
+              [ngModel]="posCodeInput()"
+              (ngModelChange)="posCodeInput.set($event)"
+            />
+            <button
+              type="button"
+              class="mp-scan-qr-btn"
+              (click)="openCameraFor('qr_scan')"
+            >
+              <svg lucideQrCode aria-hidden="true"></svg>
+              <span>Quét QR</span>
+            </button>
+          </div>
+          @if (normalizedPosCode().length === 6) {
+            <div class="mp-pos-ready">
+              <svg lucideCheck aria-hidden="true"></svg>
+              <span>Đã nhận mã POS: <strong>{{ normalizedPosCode() }}</strong></span>
+            </div>
+          }
+        }
       </div>
 
-      <!-- KẾT QUẢ CHẤM HÔM NAY (NẾU ĐÃ CHẤM) -->
+      <!-- KHUNG CAMERA TRỰC TIẾP (QUÉT QR POS HOẶC QUÉT KHUÔN MẶT AI) -->
+      @if (cameraTask() !== 'none') {
+        <div class="mp-camera-box">
+          <div class="mp-camera-head">
+            <span>{{ cameraHint() }}</span>
+            <button type="button" class="mp-camera-close" aria-label="Đóng camera" (click)="closeCamera()">
+              <svg lucideX aria-hidden="true"></svg>
+            </button>
+          </div>
+
+          <div class="mp-video-wrap" [class.is-mirror]="cameraTask() !== 'qr_scan'">
+            <video #cameraVideo autoplay muted playsinline class="mp-video"></video>
+            @if (cameraTask() !== 'qr_scan') {
+              <div class="mp-face-guide" aria-hidden="true"></div>
+            } @else {
+              <div class="mp-qr-guide" aria-hidden="true"></div>
+            }
+          </div>
+
+          @if (isModelLoading()) {
+            <div class="mp-camera-loading">Đang tải mô hình nhận diện khuôn mặt...</div>
+          } @else if (cameraTask() !== 'qr_scan') {
+            <button
+              type="button"
+              class="mp-primary-btn is-green"
+              [disabled]="isSubmitting()"
+              (click)="captureFaceAction()"
+            >
+              <svg lucideCamera aria-hidden="true"></svg>
+              <span>
+                @if (isSubmitting()) {
+                  Đang xử lý...
+                } @else if (cameraTask() === 'face_register') {
+                  Chụp &amp; lưu khuôn mặt
+                } @else if (cameraTask() === 'face_check_in') {
+                  Xác nhận vào ca
+                } @else {
+                  Xác nhận ra ca
+                }
+              </span>
+            </button>
+          }
+        </div>
+      }
+
+      <!-- KẾT QUẢ CHẤM HÔM NAY -->
       @if (s.checkInTime || s.checkOutTime) {
         <div class="mp-today-status">
           <div class="mp-time-pill">
@@ -82,35 +180,35 @@
 
       <!-- NÚT CHÍNH -->
       <div class="mp-actions">
-        @if (!s.hasBiometricDevice) {
+        @if (!s.hasFaceProfile) {
           <button
             type="button"
             class="mp-primary-btn is-red"
             [disabled]="isSubmitting()"
-            (click)="registerBiometric()"
+            (click)="openCameraFor('face_register')"
           >
-            <svg lucideShieldCheck aria-hidden="true"></svg>
-            <span>{{ isSubmitting() ? 'Đang xác thực...' : 'Đăng ký Face ID / Vân tay' }}</span>
+            <svg lucideScanFace aria-hidden="true"></svg>
+            <span>Đăng ký khuôn mặt</span>
           </button>
         } @else if (canCheckIn()) {
           <button
             type="button"
             class="mp-primary-btn is-green"
             [disabled]="isSubmitting()"
-            (click)="punch('check_in')"
+            (click)="openCameraFor('face_check_in')"
           >
             <svg lucideLogIn aria-hidden="true"></svg>
-            <span>{{ isSubmitting() ? 'Đang xác thực...' : 'Chấm công vào ca' }}</span>
+            <span>Quét mặt vào ca</span>
           </button>
         } @else if (canCheckOut()) {
           <button
             type="button"
             class="mp-primary-btn is-red"
             [disabled]="isSubmitting()"
-            (click)="punch('check_out')"
+            (click)="openCameraFor('face_check_out')"
           >
             <svg lucideLogOut aria-hidden="true"></svg>
-            <span>{{ isSubmitting() ? 'Đang xác thực...' : 'Chấm công ra ca' }}</span>
+            <span>Quét mặt ra ca</span>
           </button>
         } @else if (isShiftCompleted()) {
           <div class="mp-done-banner">
@@ -119,22 +217,22 @@
           </div>
         }
 
-        @if (s.hasBiometricDevice) {
+        @if (s.hasFaceProfile) {
           <div class="mp-bio-footer">
             <span class="mp-bio-ok">
-              <svg lucideShieldCheck aria-hidden="true"></svg>
-              <span>Đã gắn Face ID / Vân tay</span>
+              <svg lucideScanFace aria-hidden="true"></svg>
+              <span>Đã đăng ký khuôn mặt AI</span>
             </span>
             <button type="button" class="mp-unbind-link" (click)="isResetConfirmOpen.set(true)">
               <svg lucideUnplug aria-hidden="true"></svg>
-              <span>Đổi máy</span>
+              <span>Đăng ký lại</span>
             </button>
           </div>
         }
       </div>
     </section>
 
-    <!-- NHẬT KÝ GẦN ĐÂY (GỌN) -->
+    <!-- NHẬT KÝ GẦN ĐÂY -->
     <section class="history-section" aria-label="Nhật ký chấm công gần đây">
       <h3 class="history-title">Gần đây ({{ history().length }})</h3>
       <app-admin-mobile-card-list
@@ -160,9 +258,7 @@
             <div class="hist-row-bottom">
               <span>{{ row.checkInTime ? (row.checkInTime | date:'HH:mm') : '--:--' }} → {{ row.checkOutTime ? (row.checkOutTime | date:'HH:mm') : '--:--' }}</span>
               <span class="hist-hours">{{ row.workHours | number:'1.1-2' }}h</span>
-              @if (row.checkInDistanceMeters != null) {
-                <span class="hist-gps">{{ row.checkInDistanceMeters }}m</span>
-              }
+              <span class="hist-gps">{{ getMethodBadge(row) }}</span>
             </div>
           </div>
         </ng-template>
@@ -173,12 +269,12 @@
 
 <app-admin-modal
   [isOpen]="isResetConfirmOpen()"
-  title="Gỡ liên kết thiết bị"
-  message="Gỡ Face ID / Vân tay máy hiện tại để đăng ký lại trên điện thoại mới?"
-  confirmText="Gỡ thiết bị"
+  title="Đăng ký lại khuôn mặt"
+  message="Gỡ dữ liệu khuôn mặt hiện tại để quét đăng ký lại bằng camera?"
+  confirmText="Gỡ &amp; đăng ký lại"
   cancelText="Hủy"
   variant="danger"
   [isLoading]="isSubmitting()"
-  (confirm)="confirmResetBiometric()"
+  (confirm)="confirmResetFace()"
   (cancel)="isResetConfirmOpen.set(false)"
 />

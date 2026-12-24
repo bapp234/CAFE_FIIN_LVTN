@@ -1,0 +1,49 @@
+@if (isOpen()) {
+  <div class="att-qr-backdrop" role="dialog" aria-modal="true" aria-label="Mã QR chấm công tại quầy POS" (click)="close()">
+    <div class="att-qr-modal" (click)="$event.stopPropagation()">
+      <header class="att-qr-head">
+        <div>
+          <h2 class="att-qr-title">QR Chấm công tại quầy</h2>
+          @if (token(); as t) {
+            <p class="att-qr-sub">{{ t.terminalCode }} · {{ t.branchName }}</p>
+          } @else {
+            <p class="att-qr-sub">Mở app Nhân viên trên điện thoại để quét mã</p>
+          }
+        </div>
+        <button type="button" class="att-qr-close" aria-label="Đóng" (click)="close()">✕</button>
+      </header>
+
+      <div class="att-qr-body">
+        @if (errorMessage(); as err) {
+          <div class="att-qr-error" role="alert">{{ err }}</div>
+        }
+
+        <div class="att-qr-stage">
+          @if (isLoading() && !qrDataUrl()) {
+            <div class="att-qr-placeholder">Đang tạo mã QR động...</div>
+          } @else if (qrDataUrl(); as src) {
+            <img [src]="src" alt="Mã QR chấm công động" class="att-qr-img" width="240" height="240" />
+          } @else {
+            <div class="att-qr-placeholder">Chưa có mã QR</div>
+          }
+        </div>
+
+        @if (token(); as t) {
+          <div class="att-qr-code-box">
+            <span class="att-qr-code-label">MÃ DỰ PHÒNG 6 KÝ TỰ</span>
+            <strong class="att-qr-code-value">{{ t.code }}</strong>
+            <span class="att-qr-timer" [class.is-low]="remainingSeconds() <= 10">
+              Tự đổi sau {{ remainingSeconds() }}s
+            </span>
+          </div>
+        }
+
+        <div class="att-qr-actions">
+          <button type="button" class="att-qr-refresh" [disabled]="isLoading()" (click)="fetchNewToken()">
+            {{ isLoading() ? 'Đang tạo mã...' : 'Đổi mã ngay' }}
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

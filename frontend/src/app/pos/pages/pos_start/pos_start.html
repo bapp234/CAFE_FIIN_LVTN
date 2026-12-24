@@ -271,6 +271,11 @@
           }
         </span>
 
+        @if (boundTerminal()) {
+          <button type="button" class="recheck-btn" (click)="showAttendanceQr.set(true)">
+            QR Chấm công
+          </button>
+        }
         <button type="button" class="recheck-btn" (click)="runConnectionChecks()">Kiểm tra lại</button>
         <button type="button" class="recheck-btn" (click)="updater.openModal()">
           {{ updater.hasUpdate() ? 'Có bản mới · Cập nhật' : 'Cập nhật v' + updater.currentVersion() }}
@@ -279,4 +284,5 @@
     </div>
   </footer>
   <app-pos-update-modal />
+  <app-pos-attendance-qr-modal [isOpen]="showAttendanceQr()" (closed)="showAttendanceQr.set(false)" />
 </div>

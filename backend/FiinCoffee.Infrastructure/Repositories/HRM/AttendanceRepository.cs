@@ -391,6 +391,18 @@ public class AttendanceRepository : BaseRepository, IAttendanceRepository
             commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<bool> SaveEmployeeFaceAsync(int employeeId, string? faceDescriptorJson)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@EmployeeId", employeeId);
+        param.Add("@FaceDescriptorJson", faceDescriptorJson);
+        return await connection.QuerySingleAsync<bool>(
+            "dbo.sp_HRM_SaveEmployeeFace",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<EmployeeBiometricRecordDto?> GetEmployeeBiometricAsync(int employeeId, DateTime workDate)
     {
         using var connection = CreateConnection();
@@ -408,9 +420,11 @@ public class AttendanceRepository : BaseRepository, IAttendanceRepository
         string punchType,
         DateTime workDate,
         DateTime punchTime,
-        decimal latitude,
-        decimal longitude,
-        int distanceMeters)
+        decimal? latitude,
+        decimal? longitude,
+        int? distanceMeters,
+        string attendanceMethod = "MobileGpsFaceAi",
+        string? noteSuffix = null)
     {
         using var connection = CreateConnection();
         var param = new DynamicParameters();
@@ -421,6 +435,8 @@ public class AttendanceRepository : BaseRepository, IAttendanceRepository
         param.Add("@Latitude", latitude);
         param.Add("@Longitude", longitude);
         param.Add("@DistanceMeters", distanceMeters);
+        param.Add("@AttendanceMethod", attendanceMethod);
+        param.Add("@NoteSuffix", noteSuffix);
 
         return await connection.QuerySingleAsync<MobilePunchResultDto>(
             "dbo.sp_HRM_MobilePunchAttendance",

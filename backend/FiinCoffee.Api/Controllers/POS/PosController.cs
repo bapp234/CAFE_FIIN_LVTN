@@ -2,6 +2,7 @@ using System.Security.Claims;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.RegularExpressions;
+using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.POS;
 using FiinCoffee.Core.Interfaces;
@@ -20,7 +21,8 @@ namespace FiinCoffee.Api.Controllers;
 public sealed partial class PosController(
     IPosRepository repo,
     IAuthRepository authRepo,
-    IPasswordHasher passwordHasher) : ControllerBase
+    IPasswordHasher passwordHasher,
+    PosAttendanceTokenStore attendanceTokenStore) : ControllerBase
 {
     private const string DeviceCookieName = "FiinPosDevice";
     private const string DeviceHeaderName = "X-Pos-Device-Token";
@@ -130,6 +132,40 @@ public sealed partial class PosController(
                 Terminal = bound
             },
             bound != null ? "Thiết bị POS đã được kích hoạt." : "Thiết bị chưa được kích hoạt vào quầy nào."));
+    }
+
+    /// <summary>
+    /// Cấp mã QR động / mã 6 ký tự chấm công cho máy POS đã ghép nối (xoay mỗi 60 giây).
+    /// Cho phép gọi từ màn hình khóa PIN mà không cần nhân viên đăng nhập thu ngân.
+    /// </summary>
+    [HttpGet("attendance-token")]
+    [AllowAnonymous]
+    [ProducesResponseType(typeof(ApiResponse<PosAttendanceTokenDto>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetAttendanceToken()
+    {
+        var bound = await ResolveBoundTerminalAsync();
+        if (bound is null)
+            return Unauthorized(ApiResponse.Fail("Thiết bị POS chưa được kích hoạt."));
+
+        if (bound.BranchId <= 0)
+            return BadRequest(ApiResponse.Fail("Thiết bị POS chưa gắn chi nhánh hợp lệ."));
+
+        var entry = attendanceTokenStore.IssueToken(
+            bound.BranchId,
+            bound.BranchName ?? string.Empty,
+            string.IsNullOrWhiteSpace(bound.TerminalCode) ? "POS" : bound.TerminalCode);
+
+        var dto = new PosAttendanceTokenDto
+        {
+            Code = entry.Code,
+            QrPayload = entry.QrPayload,
+            BranchId = entry.BranchId,
+            BranchName = entry.BranchName,
+            TerminalCode = entry.TerminalCode,
+            ExpiresInSeconds = PosAttendanceTokenStore.TokenTtlSeconds
+        };
+
+        return Ok(ApiResponse<PosAttendanceTokenDto>.Ok(dto, "Đã tạo mã QR chấm công."));
     }
 
     [HttpPost("device/activate")]

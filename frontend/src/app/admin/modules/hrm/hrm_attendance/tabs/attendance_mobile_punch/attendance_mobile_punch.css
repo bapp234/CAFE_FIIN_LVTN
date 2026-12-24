@@ -127,10 +127,47 @@
     opacity: 0.5;
   }
 
+  /* Công tắc 2 chế độ: GPS | Tại quầy POS */
+  .mp-mode-switch {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.3rem;
+    padding: 0.22rem;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    background: var(--color-be-card);
+  }
+
+  .mp-mode-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.32rem;
+    min-height: 34px;
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--color-nau-dam);
+    font-family: var(--font-ui);
+    font-size: 0.76rem;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .mp-mode-btn svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .mp-mode-btn.is-active {
+    background: var(--color-xanh-dam);
+    color: var(--color-trang);
+  }
+
   .mp-info-strip {
     display: flex;
     flex-direction: column;
-    gap: 0.35rem;
+    gap: 0.4rem;
     padding: 0.5rem 0.6rem;
     border-radius: var(--radius-sm);
     background: var(--color-be-card);
@@ -202,6 +239,145 @@
     font-weight: 600;
     padding: 0.16rem 0.45rem;
     cursor: pointer;
+  }
+
+  .mp-pos-row {
+    display: flex;
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .mp-pos-input {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 36px;
+    padding: 0 0.55rem;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    background: var(--color-trang);
+    color: var(--color-den);
+    font-family: ui-monospace, monospace;
+    font-size: 0.84rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  .mp-scan-qr-btn {
+    flex: 0 0 auto;
+    height: 36px;
+    padding: 0 0.65rem;
+    border: none;
+    border-radius: var(--radius-sm);
+    background: var(--color-do);
+    color: var(--color-trang);
+    font-family: var(--font-ui);
+    font-size: 0.76rem;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    cursor: pointer;
+  }
+
+  .mp-scan-qr-btn svg {
+    width: 0.88rem;
+    height: 0.88rem;
+  }
+
+  .mp-pos-ready {
+    display: flex;
+    align-items: center;
+    gap: 0.3rem;
+    font-size: 0.74rem;
+    color: var(--color-xanh-dam);
+  }
+
+  .mp-pos-ready svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  /* Khung camera trực tiếp */
+  .mp-camera-box {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.55rem;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    background: var(--color-be-card);
+  }
+
+  .mp-camera-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: var(--color-nau-dam);
+  }
+
+  .mp-camera-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    border: 1px solid var(--color-vien-co);
+    border-radius: var(--radius-sm);
+    background: var(--color-trang);
+    color: var(--color-nau-dam);
+    cursor: pointer;
+  }
+
+  .mp-camera-close svg {
+    width: 0.85rem;
+    height: 0.85rem;
+  }
+
+  .mp-video-wrap {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    overflow: hidden;
+    border-radius: var(--radius-sm);
+    background: var(--color-den);
+  }
+
+  .mp-video-wrap.is-mirror .mp-video {
+    transform: scaleX(-1);
+  }
+
+  .mp-video {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .mp-face-guide {
+    position: absolute;
+    inset: 14% 24%;
+    border: 2px dashed var(--color-trang);
+    border-radius: 50%;
+    pointer-events: none;
+  }
+
+  .mp-qr-guide {
+    position: absolute;
+    inset: 16% 22%;
+    border: 2px solid var(--color-trang);
+    border-radius: var(--radius-sm);
+    pointer-events: none;
+  }
+
+  .mp-camera-loading {
+    font-size: 0.76rem;
+    text-align: center;
+    color: var(--color-nau-dam);
+    padding: 0.35rem;
   }
 
   .mp-today-status {

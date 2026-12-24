@@ -289,15 +289,29 @@ export class HrmAttendanceOpsApi {
     return this.deleteBool(url, 'Không thể gỡ thiết bị sinh trắc học.');
   }
 
+  registerFace(descriptor: number[]): Observable<boolean> {
+    return this.postBool(
+      `${this.baseUrl}/face-register`,
+      { descriptor },
+      'Không thể đăng ký khuôn mặt chấm công.'
+    );
+  }
+
+  resetFace(employeeId?: number): Observable<boolean> {
+    const url = employeeId
+      ? `${this.baseUrl}/face-register/${employeeId}`
+      : `${this.baseUrl}/face-register`;
+    return this.deleteBool(url, 'Không thể gỡ dữ liệu khuôn mặt.');
+  }
+
   mobilePunch(payload: {
     punchType: 'check_in' | 'check_out';
-    latitude: number;
-    longitude: number;
-    accuracyMeters: number;
-    credentialId: string;
-    clientDataJson: string;
-    authenticatorData: string;
-    signature: string;
+    mode: 'gps' | 'pos_qr';
+    posCode?: string | null;
+    latitude?: number | null;
+    longitude?: number | null;
+    accuracyMeters?: number | null;
+    faceDescriptor: number[];
   }): Observable<{ message: string; data: MobilePunchResult }> {
     return this.http
       .post<ApiResponse<MobilePunchResult>>(`${this.baseUrl}/mobile-punch`, payload, { withCredentials: true })
@@ -324,6 +338,8 @@ export interface MobileAttendanceSummary {
   allowedRadiusMeters: number;
   hasBiometricDevice: boolean;
   webAuthnCredentialId: string | null;
+  hasFaceProfile: boolean;
+  faceRegisteredAt: string | null;
   shiftAssignmentId: number | null;
   shiftCode: string | null;
   shiftName: string | null;
