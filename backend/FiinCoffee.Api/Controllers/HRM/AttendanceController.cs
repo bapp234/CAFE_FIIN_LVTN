@@ -24,8 +24,8 @@ public class AttendanceController : ControllerBase
     private readonly ILogger<AttendanceController> _logger;
 
     private const int FaceDescriptorLength = 128;
-    private const double FaceMatchThreshold = 0.50;
-    private const double FaceDuplicateThreshold = 0.48;
+    private const double FaceMatchThreshold = 0.40;
+    private const double FaceDuplicateThreshold = 0.42;
 
     // Anti-replay challenge ngắn hạn (3 phút) cho WebAuthn Face ID / Vân tay
     private static readonly ConcurrentDictionary<int, (string Challenge, DateTime ExpiresUtc)> _webAuthnChallenges = new();

@@ -343,8 +343,8 @@ export class AttendanceMobilePunch implements OnInit {
     if (this.isSubmitting()) return;
     this.isSubmitting.set(true);
     try {
-      this.cameraHint.set('Đang đối chiếu khuôn mặt...');
-      const faceDescriptor = await this.faceAi.detectSingleFaceDescriptor(videoEl);
+      this.cameraHint.set('Giữ yên mặt nhìn thẳng để xác thực...');
+      const faceDescriptor = await this.faceAi.captureStableFaceDescriptor(videoEl);
       const mode = this.punchMode();
 
       let res: { message: string };
