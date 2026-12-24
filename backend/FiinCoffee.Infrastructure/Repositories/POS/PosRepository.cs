@@ -102,7 +102,8 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
                 ItemsJson = itemsJson,
                 BuyerTaxCode = NormalizeSearch(request.BuyerTaxCode),
                 BuyerName = NormalizeSearch(request.BuyerName),
-                BuyerAddress = NormalizeSearch(request.BuyerAddress)
+                BuyerAddress = NormalizeSearch(request.BuyerAddress),
+                request.ClientOrderId
             },
             commandType: CommandType.StoredProcedure);
     }

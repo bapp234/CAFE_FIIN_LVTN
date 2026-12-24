@@ -168,6 +168,7 @@ public sealed class PosCheckoutRequest
     public string? BuyerTaxCode { get; set; }
     public string? BuyerName { get; set; }
     public string? BuyerAddress { get; set; }
+    public Guid? ClientOrderId { get; set; }
 }
 
 public sealed class PosCheckoutResultDto
