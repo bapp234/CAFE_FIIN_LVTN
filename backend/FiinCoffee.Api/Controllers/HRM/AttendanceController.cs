@@ -25,6 +25,7 @@ public class AttendanceController : ControllerBase
 
     private const int FaceDescriptorLength = 128;
     private const double FaceMatchThreshold = 0.50;
+    private const double FaceDuplicateThreshold = 0.48;
 
     // Anti-replay challenge ngắn hạn (3 phút) cho WebAuthn Face ID / Vân tay
     private static readonly ConcurrentDictionary<int, (string Challenge, DateTime ExpiresUtc)> _webAuthnChallenges = new();
@@ -520,6 +521,18 @@ public class AttendanceController : ControllerBase
 
         try
         {
+            // Kiểm tra chéo: 1 khuôn mặt chỉ được gắn với duy nhất 1 tài khoản nhân viên
+            var existingFaces = await _attendanceRepository.GetOtherEmployeeFaceDescriptorsAsync(employeeId);
+            foreach (var other in existingFaces)
+            {
+                if (TryComputeFaceDistance(other.FaceDescriptorJson, request.Descriptor, out var dist)
+                    && dist <= FaceDuplicateThreshold)
+                {
+                    return BadRequest(ApiResponse.Fail(
+                        $"Khuôn mặt này đã được đăng ký cho nhân viên khác ({other.EmployeeCode} · {other.FullName}). Mỗi khuôn mặt chỉ được gắn với 1 tài khoản duy nhất."));
+                }
+            }
+
             var json = JsonSerializer.Serialize(request.Descriptor);
             await _attendanceRepository.SaveEmployeeFaceAsync(employeeId, json);
             return Ok(ApiResponse<bool>.Ok(true, "Đã đăng ký khuôn mặt chấm công thành công."));
@@ -658,6 +671,38 @@ public class AttendanceController : ControllerBase
         }
     }
 
+    private static bool TryComputeFaceDistance(string storedJson, float[] probe, out double distance)
+    {
+        distance = double.MaxValue;
+        float[]? stored;
+        try
+        {
+            stored = JsonSerializer.Deserialize<float[]>(storedJson);
+        }
+        catch
+        {
+            return false;
+        }
+
+        if (stored is null || stored.Length != FaceDescriptorLength || probe.Length != FaceDescriptorLength)
+            return false;
+
+        if (probe.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
+            return false;
+
+        double sum = 0;
+        for (var i = 0; i < FaceDescriptorLength; i++)
+        {
+            var diff = (double)stored[i] - probe[i];
+            sum += diff * diff;
+        }
+
+        var d = Math.Sqrt(sum);
+        if (double.IsNaN(d)) return false;
+        distance = d;
+        return true;
+    }
+
     private static bool VerifyFaceDescriptor(
         string storedJson,
         float[] probe,
@@ -667,38 +712,13 @@ public class AttendanceController : ControllerBase
         distance = 1.0;
         error = string.Empty;
 
-        float[]? stored;
-        try
+        if (!TryComputeFaceDistance(storedJson, probe, out distance))
         {
-            stored = JsonSerializer.Deserialize<float[]>(storedJson);
-        }
-        catch
-        {
-            error = "Dữ liệu khuôn mặt lưu trữ bị lỗi. Vui lòng đăng ký lại khuôn mặt.";
+            error = "Dữ liệu khuôn mặt không hợp lệ. Vui lòng thử lại hoặc đăng ký lại khuôn mặt.";
             return false;
         }
 
-        if (stored is null || stored.Length != FaceDescriptorLength)
-        {
-            error = "Dữ liệu khuôn mặt đăng ký không hợp lệ. Vui lòng đăng ký lại.";
-            return false;
-        }
-
-        if (probe.Length != FaceDescriptorLength || probe.Any(v => float.IsNaN(v) || float.IsInfinity(v)))
-        {
-            error = "Vector khuôn mặt từ camera không hợp lệ.";
-            return false;
-        }
-
-        double sum = 0;
-        for (var i = 0; i < FaceDescriptorLength; i++)
-        {
-            var diff = (double)stored[i] - probe[i];
-            sum += diff * diff;
-        }
-
-        distance = Math.Sqrt(sum);
-        if (double.IsNaN(distance) || distance > FaceMatchThreshold)
+        if (distance > FaceMatchThreshold)
         {
             error = $"Khuôn mặt không khớp (độ lệch {distance:0.00} > {FaceMatchThreshold:0.00}). Vui lòng thử lại ở nơi đủ sáng.";
             return false;

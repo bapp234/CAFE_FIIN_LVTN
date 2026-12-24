@@ -452,6 +452,14 @@ public class RegisterFaceRequest
     public float[] Descriptor { get; set; } = [];
 }
 
+public class EmployeeFaceEntryDto
+{
+    public int EmployeeId { get; set; }
+    public string EmployeeCode { get; set; } = string.Empty;
+    public string FullName { get; set; } = string.Empty;
+    public string FaceDescriptorJson { get; set; } = string.Empty;
+}
+
 public class MobilePunchRequest
 {
     public string PunchType { get; set; } = "check_in"; // check_in | check_out

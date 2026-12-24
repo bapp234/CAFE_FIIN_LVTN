@@ -403,6 +403,17 @@ public class AttendanceRepository : BaseRepository, IAttendanceRepository
             commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<IEnumerable<EmployeeFaceEntryDto>> GetOtherEmployeeFaceDescriptorsAsync(int excludeEmployeeId)
+    {
+        using var connection = CreateConnection();
+        var param = new DynamicParameters();
+        param.Add("@ExcludeEmployeeId", excludeEmployeeId);
+        return await connection.QueryAsync<EmployeeFaceEntryDto>(
+            "dbo.sp_HRM_GetOtherEmployeeFaceDescriptors",
+            param,
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<EmployeeBiometricRecordDto?> GetEmployeeBiometricAsync(int employeeId, DateTime workDate)
     {
         using var connection = CreateConnection();
