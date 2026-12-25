@@ -396,21 +396,22 @@ export class PosStartComponent {
 
     this.posApi.loginByPin(pin).subscribe({
       next: (res) => {
-        this.isSubmitting.set(false);
         const session = res?.data;
         if (!session) {
+          this.isSubmitting.set(false);
           this.triggerPinError('Phản hồi đăng nhập không hợp lệ.');
           return;
         }
         const staff = this.pos.applyPinLogin(session);
-        this.pos.syncBootstrapFromServer(session.terminalCode);
-
-        if (this.pos.shift().isOpen || staff.role === 'Barista') {
-          this.pos.notify(`Xin chào ${staff.fullName} (${staff.roleLabel}).`, 'success');
-          void this.router.navigate([staff.defaultRoute]);
-          return;
-        }
-        this.step.set('open_shift');
+        this.pos.syncBootstrapFromServer(session.terminalCode, false, () => {
+          this.isSubmitting.set(false);
+          if ((this.pos.shift().isOpen && (!this.pos.isOnline() || this.pos.serverShiftId())) || staff.role === 'Barista') {
+            this.pos.notify(`Xin chào ${staff.fullName} (${staff.roleLabel}).`, 'success');
+            void this.router.navigate([staff.defaultRoute]);
+            return;
+          }
+          this.step.set('open_shift');
+        });
       },
       error: (err) => {
         this.isSubmitting.set(false);
@@ -446,14 +447,23 @@ export class PosStartComponent {
   }
 
   confirmOpenShift() {
+    if (this.isSubmitting()) return;
     const amount = Number(this.openingFloat()) || 0;
     if (amount < 0) {
       this.errorMessage.set('Tiền đầu ca không được âm.');
       return;
     }
     const staff = this.pos.activeStaff();
-    this.pos.openNewShift(amount, staff.fullName);
-    void this.router.navigate([staff.defaultRoute]);
+    this.isSubmitting.set(true);
+    this.errorMessage.set(null);
+    this.pos.openNewShift(amount, staff.fullName, (ok) => {
+      this.isSubmitting.set(false);
+      if (ok) {
+        void this.router.navigate([staff.defaultRoute]);
+      } else {
+        this.errorMessage.set('Không thể mở ca làm việc trên máy chủ. Vui lòng thử lại.');
+      }
+    });
   }
 
   backToPin() {

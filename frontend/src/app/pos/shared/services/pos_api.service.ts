@@ -536,6 +536,14 @@ export class PosApiService {
     );
   }
 
+  openShift(startingCash: number, notes?: string): Observable<PosApiResponse<PosShiftSummaryApiDto>> {
+    return this.http.post<PosApiResponse<PosShiftSummaryApiDto>>(
+      `${this.baseUrl}/shifts/open`,
+      { startingCash, notes },
+      { withCredentials: true, headers: this.buildDeviceHeaders() }
+    );
+  }
+
   closeShiftBlind(
     shiftId: number,
     countedCash: number,

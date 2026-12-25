@@ -64,8 +64,8 @@ export class PosStateService {
   });
 
   readonly shift = signal<PosShiftState>({
-    isOpen: true,
-    shiftCode: 'CA-POS',
+    isOpen: false,
+    shiftCode: 'CHƯA MỞ CA',
     cashierName: 'Chưa mở ca',
     openedAt: this.nowTime(),
     openingFloat: 0,
@@ -135,7 +135,12 @@ export class PosStateService {
 
   private ensureOrderCode(order: PosOrder): string {
     if (order.orderCode) return order.orderCode;
-    return `POS01-261130-${String(this.orderSeq++).padStart(3, '0')}`;
+    const now = new Date();
+    const yy = String(now.getFullYear()).slice(-2);
+    const mm = String(now.getMonth() + 1).padStart(2, '0');
+    const dd = String(now.getDate()).padStart(2, '0');
+    const prefix = (this.boundTerminal()?.terminalCode || 'POS01').replace(/[^A-Z0-9]/gi, '').slice(0, 8);
+    return `${prefix}-${yy}${mm}${dd}-${String(this.orderSeq++).padStart(3, '0')}`;
   }
 
   readonly activeTotals = computed<PosBillTotals>(() => {
@@ -900,6 +905,10 @@ export class PosStateService {
   completePayment(payments: PosPaymentEntry[], shouldPrintReceipt = true) {
     const order = this.activeOrder();
     if (!order) return;
+    if (this.isOnline() && order.orderType !== 'Online' && !this.serverShiftId()) {
+      this.notify('Chưa có ca làm việc mở trên máy chủ — vui lòng vào tab Ca để mở ca trước khi thu tiền.', 'error');
+      return;
+    }
     const totals = this.computeBillTotals(order);
 
     const cashPortion = payments.filter((p) => p.method === 'Cash').reduce((s, p) => s + p.amount, 0);
@@ -1014,11 +1023,22 @@ export class PosStateService {
           next: (res) => {
             const srvId = res?.data?.orderId;
             if (srvId && srvId > 0) {
+              const serverCode = res.data?.orderCode || issuedCode;
               this.patchOrder(order.clientOrderId, (o) => ({
                 ...o,
                 serverOrderId: srvId,
-                orderCode: res.data?.orderCode || o.orderCode,
+                orderCode: serverCode,
               }));
+              this.printPreview.update((prev) =>
+                prev && prev.orderCode === issuedCode
+                  ? {
+                      ...prev,
+                      orderCode: serverCode,
+                      eInvoiceNo: res.data?.invoiceNumber || prev.eInvoiceNo,
+                      lookupCode: res.data?.lookupCode || prev.lookupCode,
+                    }
+                  : prev,
+              );
               if (allAlreadyReady) {
                 this.posApi.completeHandoff(srvId).subscribe({
                   error: () => { /* non-blocking */ },
@@ -1773,11 +1793,43 @@ export class PosStateService {
     this.shift.update((s) => ({ ...s, isOpen: !s.isOpen }));
   }
 
-  openNewShift(openingFloat: number, cashierName?: string) {
+  openNewShift(openingFloat: number, cashierName?: string, onDone?: (ok: boolean) => void) {
     const resolvedCashier = cashierName ?? this.activeStaff().fullName;
+    if (this.isOnline()) {
+      this.posApi.openShift(openingFloat).subscribe({
+        next: (res) => {
+          const s = res?.data;
+          if (!s?.shiftId) {
+            this.notify('Không nhận được mã ca hợp lệ từ máy chủ.', 'error');
+            onDone?.(false);
+            return;
+          }
+          this.serverShiftId.set(s.shiftId);
+          this.shift.set({
+            isOpen: s.shiftStatus === 'Open',
+            shiftCode: `CA-${s.shiftId}`,
+            cashierName: s.cashierName || resolvedCashier,
+            openedAt: this.formatServerTime(s.startTime),
+            openingFloat: s.startingCash,
+            cashSales: s.cashSales,
+            vietQrSales: s.vietQrSales,
+            cashTransactions: [],
+          });
+          this.ensureActiveDraftOrder();
+          this.notify(`Đã mở ca #${s.shiftId} (${s.cashierName || resolvedCashier}) với tiền đầu ca ${this.fmt(s.startingCash)}.`, 'success');
+          onDone?.(true);
+        },
+        error: (err) => {
+          this.notify(err?.error?.message || 'Không thể mở ca trên máy chủ SQL.', 'error');
+          onDone?.(false);
+        },
+      });
+      return;
+    }
+
     this.shift.set({
       isOpen: true,
-      shiftCode: `CA-POS01-${String(Math.floor(Math.random() * 90) + 10)}`,
+      shiftCode: `CA-OFFLINE-${String(Math.floor(Math.random() * 90) + 10)}`,
       cashierName: resolvedCashier,
       openedAt: this.nowTime(),
       openingFloat,
@@ -1785,7 +1837,16 @@ export class PosStateService {
       vietQrSales: 0,
       cashTransactions: [],
     });
-    this.notify(`Đã mở ca (${resolvedCashier}) với tiền đầu ca ${this.fmt(openingFloat)}.`);
+    this.ensureActiveDraftOrder();
+    this.notify(`Đang mất mạng — mở ca tạm Offline (${resolvedCashier}) với ${this.fmt(openingFloat)}.`, 'warning');
+    onDone?.(true);
+  }
+
+  private formatServerTime(raw?: string | null): string {
+    if (!raw) return this.nowTime();
+    const d = new Date(raw);
+    if (Number.isNaN(d.getTime())) return this.nowTime();
+    return d.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit', hour12: false });
   }
 
   closeShiftBlind(actualCountedCash: number): { ok: boolean; expected: number; diff: number; handoverTables: number } {
@@ -1796,6 +1857,20 @@ export class PosStateService {
     const expected = this.expectedDrawerCash();
     const diff = actualCountedCash - expected;
     const handoverTables = this.openDineInOrders().length;
+
+    const currentShiftId = this.serverShiftId();
+    if (this.isOnline() && currentShiftId) {
+      this.posApi.closeShiftBlind(currentShiftId, actualCountedCash).subscribe({
+        next: () => {
+          this.serverShiftId.set(null);
+        },
+        error: (err) => {
+          this.notify(err?.error?.message || 'Lỗi đồng bộ chốt ca lên máy chủ.', 'error');
+        },
+      });
+    } else {
+      this.serverShiftId.set(null);
+    }
 
     this.shift.update((s) => ({ ...s, isOpen: false }));
     this.notify(`Đã chốt ca mù! Chênh lệch: ${this.fmt(diff)}. Chuyển giao ${handoverTables} bàn đang ngồi sang ca sau.`);
@@ -1973,21 +2048,37 @@ export class PosStateService {
       this.shift.update((s) => ({
         ...s,
         isOpen: data.activeShift!.shiftStatus === 'Open',
+        shiftCode: `CA-${data.activeShift!.shiftId}`,
         cashierName: data.activeShift!.cashierName || s.cashierName,
+        openedAt: this.formatServerTime(data.activeShift!.startTime),
         openingFloat: data.activeShift!.startingCash,
         cashSales: data.activeShift!.cashSales,
         vietQrSales: data.activeShift!.vietQrSales,
       }));
+      this.ensureActiveDraftOrder();
+    } else {
+      this.serverShiftId.set(null);
+      this.shift.update((s) => ({
+        ...s,
+        isOpen: false,
+        shiftCode: 'CHƯA MỞ CA',
+        openingFloat: 0,
+        cashSales: 0,
+        vietQrSales: 0,
+      }));
     }
   }
 
-  syncBootstrapFromServer(terminalCode?: string, showSuccessToast = false): void {
+  syncBootstrapFromServer(terminalCode?: string, showSuccessToast = false, onComplete?: () => void): void {
     this.isSyncing.set(true);
     this.posApi.getBootstrap(terminalCode).subscribe({
       next: (res) => {
         this.isSyncing.set(false);
         const data = res?.data;
-        if (!data) return;
+        if (!data) {
+          onComplete?.();
+          return;
+        }
 
         this.isOnline.set(true);
         this.applyBootstrapPayload(data);
@@ -2008,6 +2099,7 @@ export class PosStateService {
         }
         this.loadOnlineOrdersFromServer();
         this.syncKdsQueueFromServer(true);
+        onComplete?.();
       },
       error: (err) => {
         this.isSyncing.set(false);
@@ -2017,6 +2109,7 @@ export class PosStateService {
           if (restored && showSuccessToast) {
             this.notify('Đang mất mạng — tiếp tục sử dụng dữ liệu Offline đã lưu.', 'warning');
           }
+          onComplete?.();
           return;
         }
         this.notify(
@@ -2025,6 +2118,7 @@ export class PosStateService {
             : err?.error?.message || 'Không thể tải dữ liệu POS từ máy chủ.',
           'error',
         );
+        onComplete?.();
       },
     });
   }

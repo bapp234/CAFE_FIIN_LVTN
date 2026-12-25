@@ -499,7 +499,7 @@ export class PageMembership implements OnInit {
     try {
       const [overview, user] = await Promise.all([
         this.orderService.loadPublicMembershipOverview().catch(() => null),
-        this.authService.ensureLoaded().catch(() => null),
+        this.authService.loadMe().catch(() => null),
       ]);
 
       if (overview) {
@@ -513,12 +513,27 @@ export class PageMembership implements OnInit {
           this.authService.getProfile().catch(() => null),
           this.orderService.loadVoucherWallet().catch(() => null),
         ]);
-        if (profile) {
-          this.profile.set(profile);
-          const resolved = this.resolveTierKey(profile.membershipTier);
-          this.previewTier.set(resolved);
-          this.selectedTierKey.set(resolved);
-        }
+        const resolvedProfile: CustomerProfile = profile ?? {
+          customerId: user.customerId ?? user.userId,
+          userId: user.userId,
+          username: user.username,
+          fullName: user.fullName || user.username,
+          phoneNumber: user.phoneNumber ?? null,
+          email: user.email ?? null,
+          defaultAddress: null,
+          membershipTier: 'Standard',
+          loyaltyPoints: 0,
+          totalOrders: 0,
+          totalSpent: 0,
+          dateOfBirth: null,
+          gender: null,
+          createdAt: '',
+          updatedAt: '',
+        };
+        this.profile.set(resolvedProfile);
+        const resolved = this.resolveTierKey(resolvedProfile.membershipTier);
+        this.previewTier.set(resolved);
+        this.selectedTierKey.set(resolved);
         if (wallet?.myVouchers) {
           this.myVouchers.set(wallet.myVouchers);
         }
@@ -603,7 +618,7 @@ export class PageMembership implements OnInit {
 
   async redeemVoucher(ticket: VaultTicketView): Promise<void> {
     if (!this.isLoggedIn()) {
-      this.router.navigate(['/login']);
+      this.router.navigate(['/auth']);
       return;
     }
     const p = this.profile();

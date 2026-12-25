@@ -126,6 +126,28 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
             commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<PosShiftSummaryDto> OpenShiftAsync(
+        int branchId,
+        int? terminalId,
+        string? terminalCode,
+        int cashierId,
+        PosOpenShiftRequest request)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosShiftSummaryDto>(
+            "dbo.sp_POS_OpenShift",
+            new
+            {
+                BranchId = branchId,
+                TerminalId = terminalId,
+                TerminalCode = NormalizeFilter(terminalCode),
+                CashierId = cashierId,
+                request.StartingCash,
+                Notes = NormalizeSearch(request.Notes)
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<PosCloseShiftResultDto> CloseShiftBlindAsync(int branchId, PosCloseShiftRequest request)
     {
         using var conn = CreateConnection();

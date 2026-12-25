@@ -198,6 +198,12 @@ public sealed class PosOrderActionResultDto
     public DateTime UpdatedAt { get; set; }
 }
 
+public sealed class PosOpenShiftRequest
+{
+    public decimal StartingCash { get; set; }
+    public string? Notes { get; set; }
+}
+
 public sealed class PosCloseShiftRequest
 {
     public int ShiftId { get; set; }

@@ -459,6 +459,13 @@
   background-color: var(--color-do);
 }
 
+:host ::ng-deep app-admin-toast .toast-container {
+  top: 62px;
+  bottom: auto;
+  right: 16px;
+  flex-direction: column;
+}
+
 .pos-toast {
   position: fixed;
   top: 60px;
@@ -495,7 +502,7 @@
 
 @media (max-width: 1120px) {
   .pos-workspace-body.has-bill-panel {
-    grid-template-columns: minmax(0, 1fr) 315px;
+    grid-template-columns: minmax(0, 1fr) 332px;
   }
 }
 

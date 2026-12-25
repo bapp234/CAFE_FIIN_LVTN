@@ -137,7 +137,11 @@ export class PageProfile implements OnInit {
   );
 
   readonly estimatedShipping = computed(() =>
-    this.selectedOrderType() === 'OnlineDelivery' && this.cartSubtotal() > 0 ? 15000 : 0
+    this.selectedOrderType() === 'OnlineDelivery' &&
+    this.cartSubtotal() > 0 &&
+    this.cartSubtotal() < 200000
+      ? 15000
+      : 0
   );
 
   readonly estimatedTotal = computed(() =>

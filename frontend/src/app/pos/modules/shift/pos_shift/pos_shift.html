@@ -98,7 +98,7 @@
               @if (selectedTx(); as tx) {
                 <div class="k80-paper">
                   <div class="k80-brand">FIINCOFFEE SAIGON</div>
-                  <div class="k80-sub">Chi nhánh Quận 1 · Quầy 01</div>
+                  <div class="k80-sub">{{ pos.terminalLabel() }}</div>
                   <div class="k80-divider"></div>
 
                   <div class="k80-title">{{ txVoucherTitle(tx.type) }}</div>
@@ -242,7 +242,7 @@
               @if (lastCloseResult(); as res) {
                 <div class="k80-paper">
                   <div class="k80-brand">FIINCOFFEE SAIGON</div>
-                  <div class="k80-sub">Quầy 01 · Báo cáo Z-Report</div>
+                  <div class="k80-sub">{{ pos.terminalLabel() }} · Báo cáo Z-Report</div>
                   <div class="k80-divider"></div>
                   <div class="k80-title">PHIẾU BÀN GIAO & KẾT CA</div>
 

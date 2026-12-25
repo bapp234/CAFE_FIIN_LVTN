@@ -12,6 +12,9 @@
   display: flex;
   flex-direction: column;
   flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
   background-color: var(--color-trang);
   border-left: 1px solid var(--color-vien-co);
   min-height: 0;
@@ -192,7 +195,9 @@
 }
 
 .cart-row {
-  padding: 11px 14px;
+  padding: 10px 12px;
+  box-sizing: border-box;
+  max-width: 100%;
   background-color: var(--color-trang);
   border-bottom: 1px solid rgba(180, 165, 145, 0.28);
   border-left: 2.5px solid transparent;
@@ -221,7 +226,9 @@
   display: flex;
   justify-content: space-between;
   align-items: flex-start;
-  gap: 10px;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .item-left-col {
@@ -252,7 +259,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 78px;
+  width: 72px;
   flex-shrink: 0;
 }
 

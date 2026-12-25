@@ -429,6 +429,25 @@ public sealed partial class PosController(
         return Ok(ApiResponse<PosOrderActionResultDto?>.Ok(result, "Chuyển thẻ bàn thành công."));
     }
 
+    [HttpPost("shifts/open")]
+    public async Task<IActionResult> OpenShift([FromBody] PosOpenShiftRequest request)
+    {
+        var cashierId = GetCurrentUserId();
+        if (cashierId <= 0)
+            return Unauthorized(ApiResponse<object>.Fail("Phiên đăng nhập thu ngân không hợp lệ."));
+
+        if (request.StartingCash < 0)
+            return BadRequest(ApiResponse<object>.Fail("Tiền mặt đầu ca không được âm."));
+
+        var bound = await ResolveBoundTerminalAsync();
+        var (branchId, resolvedTerminalCode) = await ResolvePosScopeAsync(bound?.TerminalCode);
+        if (branchId <= 0)
+            return BadRequest(ApiResponse<object>.Fail("Chưa xác định chi nhánh cho máy POS."));
+
+        var shift = await repo.OpenShiftAsync(branchId, bound?.TerminalId, resolvedTerminalCode, cashierId, request);
+        return Ok(ApiResponse<PosShiftSummaryDto>.Ok(shift, "Mở ca làm việc thành công."));
+    }
+
     [HttpPost("shifts/close-blind")]
     public async Task<IActionResult> CloseShiftBlind([FromBody] PosCloseShiftRequest request)
     {

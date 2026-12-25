@@ -53,18 +53,33 @@ export class PosKdsComponent {
         return 'Tại bàn';
       case 'Online':
         return 'Online';
+      case 'TakeAway':
+        return 'Mang về';
       default:
         return 'Tại quầy';
     }
   }
 
+  private isNonDrinkItem(item: PosOrderItem): boolean {
+    const prod = this.pos.products().find((p) => p.productId === item.productId);
+    if (prod) {
+      const cat = this.pos.categories().find((c) => c.categoryId === prod.categoryId);
+      const catName = (cat?.categoryName || '').toLowerCase();
+      if (/bánh|ngọt|đồ ăn|đóng gói|hạt|phụ kiện|combo/.test(catName)) return true;
+    }
+    return /bánh|croissant|flan|tiramisu|mousse|cookie|baguette|que|hạt|bột|phin|combo/i.test(item.productName);
+  }
+
   formatItemRecipe(item: PosOrderItem): string {
+    const isFood = this.isNonDrinkItem(item);
     const parts: string[] = [];
-    if (item.sugarPercent !== 100) parts.push(`${item.sugarPercent}% đường`);
-    if (item.icePercent === 0) parts.push('Không đá');
-    else if (item.icePercent === 50) parts.push('Ít đá');
-    else if (item.icePercent === -1) parts.push('Đá riêng');
-    else if (item.icePercent !== 100) parts.push(`${item.icePercent}% đá`);
+    if (!isFood) {
+      if (item.sugarPercent !== 100) parts.push(`${item.sugarPercent}% đường`);
+      if (item.icePercent === 0) parts.push('Không đá');
+      else if (item.icePercent === 50) parts.push('Ít đá');
+      else if (item.icePercent === -1) parts.push('Đá riêng');
+      else if (item.icePercent !== 100) parts.push(`${item.icePercent}% đá`);
+    }
 
     if (item.toppings.length > 0) {
       parts.push(item.toppings.map((t) => `+${t.toppingName}`).join(', '));
@@ -72,7 +87,8 @@ export class PosKdsComponent {
     if (item.notes.trim()) {
       parts.push(`"${item.notes.trim()}"`);
     }
-    return parts.length > 0 ? parts.join(' · ') : 'Tiêu chuẩn (100% đường · Đá thường)';
+    if (parts.length > 0) return parts.join(' · ');
+    return isFood ? 'Chuẩn bị / Đóng gói theo suất' : 'Tiêu chuẩn (100% đường · Đá thường)';
   }
 
   elapsedMinutes(order: PosOrder): number {

@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute } from '@angular/router';
 import { LucideAlertCircle, LucideCheckCircle } from '@lucide/angular';
 import { BrandLogoComponent } from '../../../components/brand_logo/brand_logo';
 import { InputFloatingComponent } from '../../../components/input_floating/input_floating';
@@ -18,7 +18,6 @@ type LoginViewMode = 'login' | 'forgot' | 'reset';
   standalone: true,
   imports: [
     FormsModule,
-    RouterLink,
     BrandLogoComponent,
     InputFloatingComponent,
     AdminButtonComponent,
@@ -30,6 +29,11 @@ export class AdminLogin {
   private readonly session = inject(AdminSession);
   private readonly authService = inject(AdminAuthService);
   private readonly route = inject(ActivatedRoute);
+
+  readonly storefrontUrl =
+    typeof window !== 'undefined' && window.location.hostname.includes('fiincoffee-admin')
+      ? 'https://fiincoffee-storefront.pages.dev/'
+      : '/';
 
   readonly viewMode = signal<LoginViewMode>('login');
 

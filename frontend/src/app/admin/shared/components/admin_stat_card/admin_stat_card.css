@@ -24,6 +24,7 @@
   flex: 1;
   min-width: 0;
   max-width: 100%;
+  overflow: hidden;
   box-sizing: border-box;
 }
 
@@ -65,10 +66,12 @@
 
 .stat-value {
   font-family: var(--font-heading);
-  font-size: 1.875rem;
+  font-size: clamp(1.125rem, 1.5vw, 1.625rem);
   font-weight: 700;
   color: var(--color-nau-dam);
   line-height: 1.2;
+  overflow-wrap: anywhere;
+  max-width: 100%;
 }
 
 .stat-bottom {

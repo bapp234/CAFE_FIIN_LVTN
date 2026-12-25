@@ -33,7 +33,7 @@
               <span>Đặt Món Tích Điểm</span>
             </a>
           } @else {
-            <a routerLink="/login" class="btn-stage-primary">
+            <a routerLink="/auth" class="btn-stage-primary">
               <svg lucideCreditCard class="ico-sm"></svg>
               <span>Đăng Nhập Mở Thẻ Thật</span>
             </a>
@@ -625,7 +625,7 @@
                       }
                     </button>
                   } @else if (!isLoggedIn()) {
-                    <a routerLink="/login" class="btn-ticket-login">
+                    <a routerLink="/auth" class="btn-ticket-login">
                       <svg lucideLock class="ico-xs"></svg>
                       <span>Đăng Nhập Đổi</span>
                     </a>

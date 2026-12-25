@@ -77,7 +77,7 @@ export const DEFAULT_DIARY_BOOK_CONFIG: DiaryBookConfig = {
       detail:
         'Quầy nhỏ đầu tiên ở góc phố Quận 1 chỉ có chiếc bàn gỗ dài và mẻ rang đầu tay. Không biển hiệu cầu kỳ, chỉ giữ một lời hứa: cà phê mộc, không hương liệu, chờ đủ sáu phút để giọt cốt rơi hết.',
       highlight: 'Góc phố Quận 1 · 12 chiếc phin nhôm',
-      imageUrl: '/assets/images/products/cf-den.png',
+      imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204138/fiin/products/cf-den.png',
       handwrittenNote: 'Mẻ rang đầu tiên buổi sớm tháng 10/2016',
       layout: 'classic-split',
     },
@@ -90,7 +90,7 @@ export const DEFAULT_DIARY_BOOK_CONFIG: DiaryBookConfig = {
       detail:
         'Mở chi nhánh thứ hai trên đường Võ Văn Tần. Dù thêm quầy pha mới và đông khách hơn, hạt vẫn rang cùng một công thức để người khách quen ghé góc phố nào cũng nhận ra đúng vị Fiin.',
       highlight: 'Chi nhánh thứ 2 · Đường Võ Văn Tần, Quận 3',
-      imageUrl: '/assets/images/products/cf-sua.png',
+      imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204145/fiin/products/cf-sua.png',
       handwrittenNote: 'Buổi sáng khai trương góc phố Quận 3',
       layout: 'photo-right',
     },
@@ -103,7 +103,7 @@ export const DEFAULT_DIARY_BOOK_CONFIG: DiaryBookConfig = {
       detail:
         'Những tháng ngày Sài Gòn im ắng sau dịch bệnh cũng là lúc tình cảm khách quen rõ nhất. Quán xoay sang đóng chai cốt phin và rang gói gửi tận cửa để giữ trọn đội ngũ và không tắt lửa xưởng rang.',
       highlight: 'Vượt qua dịch bệnh · Giữ trọn đội ngũ',
-      imageUrl: '/assets/images/products/cf-bacxiu.png',
+      imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204131/fiin/products/cf-bacxiu.png',
       handwrittenNote: 'Từng chai cốt phin gửi qua khe cửa mùa vắng',
       layout: 'classic-split',
     },
@@ -116,7 +116,7 @@ export const DEFAULT_DIARY_BOOK_CONFIG: DiaryBookConfig = {
       detail:
         'Khi nhịp phố nhộn nhịp trở lại, Fiin quay về vùng hạt Buôn Ma Thuột và Cầu Đất, chuẩn hóa mẻ rang mộc 208°C để phục hồi trọn vẹn độ dày và hậu ngọt sâu của ly phin truyền thống.',
       highlight: 'Phục hồi hương vị · Chuẩn rang mộc 208°C',
-      imageUrl: '/assets/images/products/cf-kemuoi.png',
+      imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204141/fiin/products/cf-kemuoi.png',
       handwrittenNote: 'Mẻ rang 208°C và dòng kem muối ra đời',
       layout: 'full-bleed-photo',
     },
@@ -129,7 +129,7 @@ export const DEFAULT_DIARY_BOOK_CONFIG: DiaryBookConfig = {
       detail:
         'Hôm nay Fiin có hệ thống chi nhánh khắp Sài Gòn cùng đặt món trực tuyến giao nóng trong 20 phút — chỉ có sáu phút nhỏ giọt qua đáy phin nhôm là vẫn giữ nguyên vẹn như buổi sáng đầu tiên năm 2016.',
       highlight: 'Tròn 10 năm · 2016 đến 2026',
-      imageUrl: '/assets/images/products/cf-trung.png',
+      imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204148/fiin/products/cf-trung.png',
       handwrittenNote: 'Cảm ơn bạn đã ngồi cùng Fiin suốt 10 năm',
       layout: 'classic-split',
     },
@@ -171,7 +171,7 @@ export function createEmptyDiaryPage(nextIndex: number): DiaryBookPage {
     title: 'Tiêu đề trang nhật ký mới',
     detail: 'Nhập nội dung câu chuyện cho cột mốc mới tại đây...',
     highlight: 'Cà Phê Fiin · Sài Gòn',
-    imageUrl: '/assets/images/products/cf-den.png',
+    imageUrl: 'https://res.cloudinary.com/dtcndan1a/image/upload/f_auto,q_auto/v1798204138/fiin/products/cf-den.png',
     handwrittenNote: 'Ghi chú tay dưới khung ảnh',
     layout: 'classic-split',
   };
