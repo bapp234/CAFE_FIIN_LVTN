@@ -17,3 +17,6 @@ graphify-out/
 TestResults/
 publish_api/
 database/sync_azure_sql.ps1
+
+# Cloudflare Tunnel local runtime logs
+.tunnel-logs/
