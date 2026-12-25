@@ -129,7 +129,18 @@
   pointer-events: none;
   clip-path: polygon(0 0, 100% 0, 100% 0, 0 0);
   transform: translateY(-8px);
+  max-height: calc(100dvh - 6.5rem);
+  overflow-y: auto;
+  overscroll-behavior: contain;
   will-change: clip-path, transform, opacity;
+}
+
+.mobile-nav-panel.is-open {
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  clip-path: none;
+  transform: translateY(0);
 }
 
 .mobile-search-wrap {

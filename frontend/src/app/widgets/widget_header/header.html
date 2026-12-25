@@ -51,7 +51,7 @@
   ></app-widget-header-subbar>
 
   <!-- Mobile Dropdown Menu -->
-  <nav class="mobile-nav-panel" [attr.aria-hidden]="!isMobileMenuOpen()" aria-label="Menu trên thiết bị di động">
+  <nav class="mobile-nav-panel" [class.is-open]="isMobileMenuOpen()" [attr.aria-hidden]="!isMobileMenuOpen()" aria-label="Menu trên thiết bị di động">
     <div class="mobile-search-wrap">
       <app-search-box (searched)="onSearch($event)"></app-search-box>
     </div>

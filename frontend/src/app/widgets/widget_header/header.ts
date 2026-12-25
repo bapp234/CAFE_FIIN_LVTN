@@ -144,6 +144,9 @@ export class WidgetHeader {
 
   openMobileMenu(): void {
     if (this.isMobileMenuOpen()) return;
+    if (this.effectiveSidebarOpen()) {
+      this.onCloseSidebar();
+    }
     this.isMobileMenuOpen.set(true);
 
     const panel = this.host.nativeElement.querySelector('.mobile-nav-panel');
@@ -155,16 +158,17 @@ export class WidgetHeader {
     }
 
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set(panel, { autoAlpha: 1, pointerEvents: 'auto', clipPath: 'none', y: 0 });
-      gsap.set(items, { autoAlpha: 1, y: 0 });
+      gsap.set(panel, { clearProps: 'all' });
+      gsap.set(items, { clearProps: 'all' });
       return;
     }
 
     this.mobileMenuTl = gsap.timeline({
       defaults: { ease: 'power3.out' },
       onComplete: () => {
-        gsap.set(panel, { clearProps: 'clipPath,transform' });
-        gsap.set(items, { clearProps: 'transform' });
+        // Class .is-open giữ menu hiện ổn định sau khi GSAP gỡ style inline
+        gsap.set(panel, { clearProps: 'clipPath,transform,opacity,visibility,pointerEvents' });
+        gsap.set(items, { clearProps: 'transform,opacity,visibility' });
         this.mobileMenuTl = null;
       },
     });
@@ -197,28 +201,33 @@ export class WidgetHeader {
     }
 
     if (typeof window !== 'undefined' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      gsap.set(panel, { autoAlpha: 0, pointerEvents: 'none' });
+      gsap.set(panel, { clearProps: 'all' });
+      gsap.set(items, { clearProps: 'all' });
       return;
     }
 
     this.mobileMenuTl = gsap.timeline({
       defaults: { ease: 'power2.in', duration: 0.22 },
       onComplete: () => {
-        gsap.set(panel, { autoAlpha: 0, pointerEvents: 'none' });
+        gsap.set(panel, { clearProps: 'clipPath,transform,opacity,visibility,pointerEvents' });
+        gsap.set(items, { clearProps: 'transform,opacity,visibility' });
         this.mobileMenuTl = null;
       },
     });
 
     this.mobileMenuTl
-      .to(items, { autoAlpha: 0, y: -8, stagger: 0.02 })
-      .to(
+      .fromTo(
         panel,
-        { clipPath: 'polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)', y: -8 },
-        '-=0.12'
-      );
+        { autoAlpha: 1, clipPath: 'polygon(0% 0%, 100% 0%, 100% 100%, 0% 100%)', y: 0 },
+        { autoAlpha: 0, clipPath: 'polygon(0% 0%, 100% 0%, 100% 0%, 0% 0%)', y: -8 }
+      )
+      .to(items, { autoAlpha: 0, y: -8, stagger: 0.02 }, '<');
   }
 
   onToggleSidebar(): void {
+    if (this.isMobileMenuOpen()) {
+      this.closeMobileMenu();
+    }
     if (this.isHome()) {
       this.toggleSidebar.emit();
     } else {
