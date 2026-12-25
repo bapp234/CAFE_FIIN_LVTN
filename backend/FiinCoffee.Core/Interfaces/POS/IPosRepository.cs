@@ -10,6 +10,8 @@ public interface IPosRepository
     Task<PosOrderActionResultDto?> CompleteHandoffAsync(int branchId, int orderId);
     Task<PosOrderActionResultDto?> MoveOrderToTableAsync(int branchId, int orderId, int targetTableId);
     Task<PosShiftSummaryDto> OpenShiftAsync(int branchId, int? terminalId, string? terminalCode, int cashierId, PosOpenShiftRequest request);
+    Task<PosCashDrawerTxResultDto> AddCashDrawerTxAsync(int branchId, int createdByUserId, PosAddCashDrawerTxRequest request);
+    Task<PosWasteLogResultDto> RecordWasteAsync(int branchId, int recordedByUserId, PosRecordWasteRequest request);
     Task<PosCloseShiftResultDto> CloseShiftBlindAsync(int branchId, PosCloseShiftRequest request);
 
     // ERP: Quản lý Máy POS, Cấu hình quầy & Kích hoạt thiết bị (Web + WPF)

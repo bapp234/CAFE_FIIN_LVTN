@@ -47,7 +47,7 @@
               <svg lucideTrash2 class="remove-svg" aria-hidden="true"></svg>
             </button>
           </div>
-          <span class="cart-item-size-badge">Size {{ item.sizeName }}</span>
+          <span class="cart-item-size-badge">{{ item.sizeName.toLowerCase().startsWith('size') ? item.sizeName : 'Size ' + item.sizeName }}</span>
           @if (item.notes) {
           <p class="cart-item-note">“{{ item.notes }}”</p>
           }

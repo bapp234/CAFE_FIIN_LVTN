@@ -448,6 +448,42 @@ public sealed partial class PosController(
         return Ok(ApiResponse<PosShiftSummaryDto>.Ok(shift, "Mở ca làm việc thành công."));
     }
 
+    [HttpPost("shifts/cash-tx")]
+    public async Task<IActionResult> AddCashDrawerTx([FromBody] PosAddCashDrawerTxRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId <= 0)
+            return Unauthorized(ApiResponse<object>.Fail("Phiên đăng nhập thu ngân không hợp lệ."));
+
+        if (request.ShiftId <= 0 || string.IsNullOrWhiteSpace(request.Reason))
+            return BadRequest(ApiResponse<object>.Fail("Thiếu mã ca hoặc lý do lập phiếu két."));
+
+        var (branchId, _) = await ResolvePosScopeAsync();
+        if (branchId <= 0)
+            return BadRequest(ApiResponse<object>.Fail("Chưa xác định chi nhánh cho máy POS."));
+
+        var result = await repo.AddCashDrawerTxAsync(branchId, userId, request);
+        return Ok(ApiResponse<PosCashDrawerTxResultDto>.Ok(result, "Đã lưu phiếu thu/chi két vào máy chủ."));
+    }
+
+    [HttpPost("shifts/waste")]
+    public async Task<IActionResult> RecordWaste([FromBody] PosRecordWasteRequest request)
+    {
+        var userId = GetCurrentUserId();
+        if (userId <= 0)
+            return Unauthorized(ApiResponse<object>.Fail("Phiên đăng nhập nhân viên không hợp lệ."));
+
+        if (request.Quantity <= 0 || string.IsNullOrWhiteSpace(request.Reason))
+            return BadRequest(ApiResponse<object>.Fail("Số lượng hủy phải lớn hơn 0 và có lý do."));
+
+        var (branchId, _) = await ResolvePosScopeAsync();
+        if (branchId <= 0)
+            return BadRequest(ApiResponse<object>.Fail("Chưa xác định chi nhánh cho máy POS."));
+
+        var result = await repo.RecordWasteAsync(branchId, userId, request);
+        return Ok(ApiResponse<PosWasteLogResultDto>.Ok(result, "Đã lưu phiếu hủy hàng vào máy chủ."));
+    }
+
     [HttpPost("shifts/close-blind")]
     public async Task<IActionResult> CloseShiftBlind([FromBody] PosCloseShiftRequest request)
     {

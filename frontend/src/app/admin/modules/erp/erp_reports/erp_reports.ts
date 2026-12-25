@@ -71,9 +71,10 @@ export class ErpReports implements OnInit {
   readonly pnlColumns: GridColumn[] = [
     { key: 'monthLabel', label: 'KỲ BÁO CÁO', type: 'code', width: '9.5rem', align: 'center', sortable: true, filterable: true },
     { key: 'orderCount', label: 'SỐ ĐƠN', type: 'number', align: 'right', width: '7.5rem', sortable: true, summary: 'sum' },
-    { key: 'grossRevenue', label: 'TỔNG TIỀN BÁN', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
-    { key: 'discountTotal', label: 'GIẢM GIÁ', type: 'currency', align: 'right', width: '10rem', sortable: true, summary: 'sum' },
-    { key: 'netRevenue', label: 'THỰC THU', type: 'currency', align: 'right', width: '11.5rem', bold: true, sortable: true, summary: 'sum' },
+    { key: 'grossRevenue', label: 'TỔNG TIỀN BÁN', type: 'currency', align: 'right', width: '10.5rem', sortable: true, summary: 'sum' },
+    { key: 'discountTotal', label: 'GIẢM GIÁ', type: 'currency', align: 'right', width: '9.5rem', sortable: true, summary: 'sum' },
+    { key: 'shippingTotal', label: 'PHÍ GIAO HÀNG', type: 'currency', align: 'right', width: '9.5rem', sortable: true, summary: 'sum' },
+    { key: 'netRevenue', label: 'THỰC THU', type: 'currency', align: 'right', width: '11rem', bold: true, sortable: true, summary: 'sum' },
     { key: 'cogsAmount', label: 'TIỀN NGUYÊN LIỆU', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
     { key: 'grossProfit', label: 'TIỀN LÃI', type: 'currency', align: 'right', width: '11rem', bold: true, sortable: true, summary: 'sum' },
     { key: 'purchaseCost', label: 'TIỀN NHẬP HÀNG', type: 'currency', align: 'right', width: '11rem', sortable: true, summary: 'sum' },
@@ -154,6 +155,7 @@ export class ErpReports implements OnInit {
         orderCount: Number(r['orderCount'] ?? 0),
         grossRevenue: Math.round(Number(r['grossRevenue'] ?? 0)),
         discountTotal: Math.round(Number(r['discountTotal'] ?? 0)),
+        shippingTotal: Math.round(Number(r['shippingTotal'] ?? 0)),
         netRevenue: net,
         cogsAmount: cogs,
         grossProfit: Math.round(Number(p?.['grossProfit'] ?? net - cogs)),
@@ -239,12 +241,13 @@ export class ErpReports implements OnInit {
     if (tab === 'pnl') {
       const data = this.pnlRows();
       if (data.length === 0) return;
-      headers = ['Kỳ báo cáo', 'Số đơn', 'Tổng tiền bán (VND)', 'Giảm giá (VND)', 'Thực thu (VND)', 'Tiền nguyên liệu (VND)', 'Tiền lãi (VND)', 'Tiền nhập hàng (VND)'];
+      headers = ['Kỳ báo cáo', 'Số đơn', 'Tổng tiền bán (VND)', 'Giảm giá (VND)', 'Phí giao hàng (VND)', 'Thực thu (VND)', 'Tiền nguyên liệu (VND)', 'Tiền lãi (VND)', 'Tiền nhập hàng (VND)'];
       exportRows = data.map((r) => ({
         'Kỳ báo cáo': r['monthLabel'],
         'Số đơn': r['orderCount'],
         'Tổng tiền bán (VND)': Math.round(Number(r['grossRevenue'] ?? 0)),
         'Giảm giá (VND)': Math.round(Number(r['discountTotal'] ?? 0)),
+        'Phí giao hàng (VND)': Math.round(Number(r['shippingTotal'] ?? 0)),
         'Thực thu (VND)': Math.round(Number(r['netRevenue'] ?? 0)),
         'Tiền nguyên liệu (VND)': Math.round(Number(r['cogsAmount'] ?? 0)),
         'Tiền lãi (VND)': Math.round(Number(r['grossProfit'] ?? 0)),

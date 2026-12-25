@@ -532,7 +532,7 @@
             <article class="cart-row-card">
               <app-media-frame [src]="item.imageUrl" [alt]="item.productName" class="cart-row-thumb" />
               <div class="cart-row-info">
-                <h4 class="cart-row-title">{{ item.productName }} <span class="size-tag">Size {{ item.sizeName }}</span></h4>
+                <h4 class="cart-row-title">{{ item.productName }} <span class="size-tag">{{ item.sizeName.toLowerCase().startsWith('size') ? item.sizeName : 'Size ' + item.sizeName }}</span></h4>
                 <p class="cart-row-sub">
                   {{ formatCurrency(item.unitPrice) }} × {{ item.quantity }}
                   @if (item.notes) {
@@ -551,6 +551,18 @@
 
           <div class="checkout-summary-box">
             <div class="checkout-controls">
+              <div class="checkout-field checkout-field-full">
+                <label for="branch-select" class="checkout-label">Chi nhánh phục vụ</label>
+                <select id="branch-select" class="checkout-select" [ngModel]="selectedBranchId()"
+                  (ngModelChange)="selectedBranchId.set(+$event || 1)">
+                  @for (b of retailBranches(); track b.branchId) {
+                  <option [ngValue]="b.branchId">{{ b.branchName }}{{ b.address ? ' — ' + b.address : '' }}</option>
+                  } @empty {
+                  <option [ngValue]="1">Cà Phê Fiin Quận 1</option>
+                  }
+                </select>
+              </div>
+
               <div class="checkout-field">
                 <label for="order-type-select" class="checkout-label">Hình thức nhận món</label>
                 <select id="order-type-select" class="checkout-select" [ngModel]="selectedOrderType()"

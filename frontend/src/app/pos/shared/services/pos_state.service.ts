@@ -4,6 +4,7 @@ import {
   PosApiService,
   PosBootstrapApiDto,
   PosBoundTerminalApiDto,
+  PosCheckoutApiRequest,
   PosKdsQueueOrderApiDto,
   PosPinLoginApiResponse,
 } from './pos_api.service';
@@ -32,6 +33,7 @@ import { __makeTemplateObject } from 'tslib';
 
 const STORAGE_BOOTSTRAP_CACHE = 'fiin_pos_bootstrap_cache_v1';
 const STORAGE_LAST_SYNCED_AT = 'fiin_pos_last_synced_at_v1';
+const STORAGE_OFFLINE_QUEUE = 'fiin_pos_offline_queue_v1';
 
 @Injectable({ providedIn: 'root' })
 export class PosStateService {
@@ -111,6 +113,7 @@ export class PosStateService {
       this.terminalLabel.set(`${cachedTerminal.terminalCode} · ${cachedTerminal.branchName}`);
     }
     this.hydrateBootstrapFromOfflineCache();
+    this.pendingSyncCount.set(this.readOfflineQueue().length);
     this.ensureActiveDraftOrder();
   }
 
@@ -960,8 +963,53 @@ export class PosStateService {
       }));
     }
 
+    const buildCheckoutPayload = (): PosCheckoutApiRequest => {
+      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+      const idempotencyId = uuidRe.test(order.clientOrderId)
+        ? order.clientOrderId
+        : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined);
+      const matchedCustomer = order.customerPhone
+        ? this.crmCustomers().find((c) => c.phone === order.customerPhone)
+        : undefined;
+      return {
+        shiftId: this.serverShiftId() ?? 0,
+        orderType: order.orderType,
+        diningTableId: order.tableId,
+        customerId: matchedCustomer?.customerId ?? null,
+        voucherCode: order.voucherCode,
+        subTotal: totals.subTotal,
+        discountAmount: totals.lineDiscountTotal + totals.orderDiscountTotal + totals.loyaltyDiscount,
+        roundingAmount: totals.roundingAmount,
+        totalAmount: totals.finalTotal,
+        cashAmount: cashPortion,
+        vietQrAmount: qrPortion,
+        clientOrderId: idempotencyId,
+        items: order.items
+          .filter((i) => i.kdsStatus !== 'Voided')
+          .map((i) => {
+            const toppingExtra = (i.toppings ?? []).reduce(
+              (s, t) => s + (t.unitPrice || 0) * (t.quantity || 1),
+              0,
+            );
+            return {
+              variantId: i.variantId,
+              productName: i.productName,
+              sizeName: i.sizeName,
+              unitPrice: i.unitPrice + toppingExtra,
+              quantity: i.quantity,
+              totalPrice: this.calcLineTotal(i),
+              icePercent: i.icePercent >= 0 ? i.icePercent : 0,
+              sugarPercent: i.sugarPercent,
+              notes: i.notes,
+            };
+          }),
+      };
+    };
+
     if (!this.isOnline()) {
-      this.pendingSyncCount.update((c) => c + 1);
+      if (order.orderType !== 'Online') {
+        this.enqueueOfflineOrder(buildCheckoutPayload());
+      }
     } else if (order.orderType === 'Online' && order.serverOrderId && order.serverOrderId > 0) {
       // Đơn đặt từ Website đã tồn tại trong dbo.Orders -> gọi respondOnlineOrder('PayAndComplete') thay vì checkoutOrder mới (tránh trùng đơn & lỗi FK variantId)
       const srvOnlineId = order.serverOrderId;
@@ -976,49 +1024,9 @@ export class PosStateService {
         },
       });
     } else if (this.serverShiftId()) {
-      const uuidRe = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-      const idempotencyId = uuidRe.test(order.clientOrderId)
-        ? order.clientOrderId
-        : (typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined);
-
-      const matchedCustomer = order.customerPhone
-        ? this.crmCustomers().find((c) => c.phone === order.customerPhone)
-        : undefined;
-
+      const payload = buildCheckoutPayload();
       this.posApi
-        .checkoutOrder({
-          shiftId: this.serverShiftId()!,
-          orderType: order.orderType,
-          diningTableId: order.tableId,
-          customerId: matchedCustomer?.customerId ?? null,
-          voucherCode: order.voucherCode,
-          subTotal: totals.subTotal,
-          discountAmount: totals.lineDiscountTotal + totals.orderDiscountTotal + totals.loyaltyDiscount,
-          roundingAmount: totals.roundingAmount,
-          totalAmount: totals.finalTotal,
-          cashAmount: cashPortion,
-          vietQrAmount: qrPortion,
-          clientOrderId: idempotencyId,
-          items: order.items
-            .filter((i) => i.kdsStatus !== 'Voided')
-            .map((i) => {
-              const toppingExtra = (i.toppings ?? []).reduce(
-                (s, t) => s + (t.unitPrice || 0) * (t.quantity || 1),
-                0,
-              );
-              return {
-                variantId: i.variantId,
-                productName: i.productName,
-                sizeName: i.sizeName,
-                unitPrice: i.unitPrice + toppingExtra,
-                quantity: i.quantity,
-                totalPrice: this.calcLineTotal(i),
-                icePercent: i.icePercent >= 0 ? i.icePercent : 0,
-                sugarPercent: i.sugarPercent,
-                notes: i.notes,
-              };
-            }),
-        })
+        .checkoutOrder(payload)
         .subscribe({
           next: (res) => {
             const srvId = res?.data?.orderId;
@@ -1049,6 +1057,12 @@ export class PosStateService {
             }
           },
           error: (err) => {
+            if (err?.status === 0) {
+              this.isOnline.set(false);
+              this.enqueueOfflineOrder(payload);
+              this.notify('Mất kết nối — đơn đã lưu hàng đợi Offline và sẽ tự đồng bộ khi có mạng.', 'warning');
+              return;
+            }
             this.notify(err?.error?.message || 'Lỗi đồng bộ đơn hàng lên máy chủ.', 'error');
           },
         });
@@ -1718,6 +1732,27 @@ export class PosStateService {
       { id: this.uid(), productName, quantity, reason, createdAt: this.nowTime() },
       ...list,
     ]);
+    if (this.isOnline()) {
+      const matched = this.products().find(
+        (p) => p.productName.toLowerCase() === productName.trim().toLowerCase(),
+      );
+      const clientWasteId =
+        typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined;
+      this.posApi
+        .recordWaste({
+          shiftId: this.serverShiftId(),
+          productId: matched?.productId ?? null,
+          variantId: matched?.variants?.[0]?.variantId ?? null,
+          quantity,
+          reason: `${productName}: ${reason}`,
+          clientWasteId,
+        })
+        .subscribe({
+          error: (err) => {
+            this.notify(err?.error?.message || 'Lỗi đồng bộ phiếu hủy hàng lên máy chủ.', 'error');
+          },
+        });
+    }
   }
 
   recordAudit(actionType: string, reason: string, approvedByManager: boolean) {
@@ -1739,6 +1774,24 @@ export class PosStateService {
         ...s.cashTransactions,
       ],
     }));
+    const shiftId = this.serverShiftId();
+    if (this.isOnline() && shiftId) {
+      const clientTxId =
+        typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : undefined;
+      this.posApi
+        .addCashDrawerTx({
+          shiftId,
+          txType: type,
+          amount: type === 'NO_SALE_OPEN' ? 0 : amount,
+          reason,
+          clientTxId,
+        })
+        .subscribe({
+          error: (err) => {
+            this.notify(err?.error?.message || 'Lỗi lưu phiếu quỹ két lên máy chủ.', 'error');
+          },
+        });
+    }
     if (type === 'NO_SALE_OPEN') {
       this.recordAudit('NO_SALE_DRAWER', reason, true);
       this.notify('Đã gửi xung bung két tiền (No-Sale) & ghi Audit Log.');
@@ -2099,6 +2152,7 @@ export class PosStateService {
         }
         this.loadOnlineOrdersFromServer();
         this.syncKdsQueueFromServer(true);
+        this.flushOfflineOrderQueue();
         onComplete?.();
       },
       error: (err) => {
@@ -2119,6 +2173,58 @@ export class PosStateService {
           'error',
         );
         onComplete?.();
+      },
+    });
+  }
+
+  private readOfflineQueue(): PosCheckoutApiRequest[] {
+    if (typeof localStorage === 'undefined') return [];
+    try {
+      const raw = localStorage.getItem(STORAGE_OFFLINE_QUEUE);
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? (parsed as PosCheckoutApiRequest[]) : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveOfflineQueue(items: PosCheckoutApiRequest[]): void {
+    this.pendingSyncCount.set(items.length);
+    if (typeof localStorage === 'undefined') return;
+    try {
+      if (items.length === 0) localStorage.removeItem(STORAGE_OFFLINE_QUEUE);
+      else localStorage.setItem(STORAGE_OFFLINE_QUEUE, JSON.stringify(items));
+    } catch {
+      // ignore storage quota errors
+    }
+  }
+
+  private enqueueOfflineOrder(payload: PosCheckoutApiRequest): void {
+    const queue = this.readOfflineQueue();
+    queue.push(payload);
+    this.saveOfflineQueue(queue);
+  }
+
+  flushOfflineOrderQueue(): void {
+    const shiftId = this.serverShiftId();
+    if (!this.isOnline() || !shiftId) return;
+    const queue = this.readOfflineQueue();
+    if (queue.length === 0) return;
+
+    const [head, ...rest] = queue;
+    this.posApi.checkoutOrder({ ...head, shiftId }).subscribe({
+      next: () => {
+        this.saveOfflineQueue(rest);
+        if (rest.length > 0) {
+          this.flushOfflineOrderQueue();
+        } else {
+          this.failedSyncCount.set(0);
+          this.notify('Đã đồng bộ toàn bộ đơn hàng Offline lên máy chủ SQL.', 'success');
+          this.syncKdsQueueFromServer(true);
+        }
+      },
+      error: () => {
+        this.failedSyncCount.update((c) => c + 1);
       },
     });
   }

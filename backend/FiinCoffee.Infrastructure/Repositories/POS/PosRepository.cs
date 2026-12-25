@@ -148,6 +148,50 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
             commandType: CommandType.StoredProcedure);
     }
 
+    public async Task<PosCashDrawerTxResultDto> AddCashDrawerTxAsync(
+        int branchId,
+        int createdByUserId,
+        PosAddCashDrawerTxRequest request)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosCashDrawerTxResultDto>(
+            "dbo.sp_POS_AddCashDrawerTx",
+            new
+            {
+                BranchId = branchId,
+                request.ShiftId,
+                TxType = (request.TxType ?? string.Empty).Trim().ToUpperInvariant(),
+                request.Amount,
+                Reason = NormalizeSearch(request.Reason),
+                CreatedByUserId = createdByUserId,
+                ApprovedByManagerId = (int?)null,
+                request.ClientTxId
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<PosWasteLogResultDto> RecordWasteAsync(
+        int branchId,
+        int recordedByUserId,
+        PosRecordWasteRequest request)
+    {
+        using var conn = CreateConnection();
+        return await conn.QuerySingleAsync<PosWasteLogResultDto>(
+            "dbo.sp_POS_RecordWaste",
+            new
+            {
+                BranchId = branchId,
+                request.ShiftId,
+                request.ProductId,
+                request.VariantId,
+                request.Quantity,
+                Reason = NormalizeSearch(request.Reason),
+                RecordedByUserId = recordedByUserId,
+                request.ClientWasteId
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
     public async Task<PosCloseShiftResultDto> CloseShiftBlindAsync(int branchId, PosCloseShiftRequest request)
     {
         using var conn = CreateConnection();

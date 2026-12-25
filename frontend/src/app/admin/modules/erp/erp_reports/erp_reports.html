@@ -85,6 +85,10 @@
                 <span class="rep-metric-val">{{ (+row['discountTotal'] || 0) | number:'1.0-0' }} đ</span>
               </div>
               <div class="rep-metric">
+                <span class="rep-metric-lbl">Phí giao hàng</span>
+                <span class="rep-metric-val">{{ (+row['shippingTotal'] || 0) | number:'1.0-0' }} đ</span>
+              </div>
+              <div class="rep-metric">
                 <span class="rep-metric-lbl">Tiền nguyên liệu</span>
                 <span class="rep-metric-val">{{ (+row['cogsAmount'] || 0) | number:'1.0-0' }} đ</span>
               </div>

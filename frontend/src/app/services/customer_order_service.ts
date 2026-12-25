@@ -166,6 +166,12 @@ export interface CustomerOrderDto {
   itemsSummary: string;
 }
 
+export interface PublicBranchDto {
+  branchId: number;
+  branchName: string;
+  address: string;
+}
+
 export interface PlaceOrderResultDto {
   orderId: number;
   orderCode: string;
@@ -190,6 +196,7 @@ export class CustomerOrderService {
   readonly isCartOpen = signal<boolean>(false);
   readonly wallet = signal<VoucherWalletDto>({ myVouchers: [], availableVouchers: [] });
   readonly myOrders = signal<CustomerOrderDto[]>([]);
+  readonly retailBranches = signal<PublicBranchDto[]>([]);
 
   readonly cartCount = computed(() =>
     this.cartItems().reduce((sum, item) => sum + item.quantity, 0)
@@ -537,6 +544,26 @@ export class CustomerOrderService {
       orderCode: String(pick(raw, 'orderCode', 'OrderCode', '')),
       totalAmount: Number(pick(raw, 'totalAmount', 'TotalAmount', 0)),
     };
+  }
+
+  async loadRetailBranches(): Promise<PublicBranchDto[]> {
+    try {
+      const res = await firstValueFrom(
+        this.http.get<{ data?: Record<string, unknown>[] }>(`${API_BASE}/employees/branches`),
+      );
+      const list = (res.data ?? [])
+        .filter((r) => !Boolean(pick(r, 'isCentralWarehouse', 'IsCentralWarehouse', false)))
+        .map((r) => ({
+          branchId: Number(pick(r, 'branchId', 'BranchId', 0)),
+          branchName: String(pick(r, 'branchName', 'BranchName', '')),
+          address: String(pick(r, 'address', 'Address', '')),
+        }))
+        .filter((b) => b.branchId > 0 && b.branchName.length > 0);
+      this.retailBranches.set(list);
+      return list;
+    } catch {
+      return this.retailBranches();
+    }
   }
 
   async loadMyOrders(): Promise<CustomerOrderDto[]> {

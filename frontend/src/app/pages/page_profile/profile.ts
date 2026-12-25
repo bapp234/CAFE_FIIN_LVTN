@@ -115,6 +115,8 @@ export class PageProfile implements OnInit {
   readonly cartPairDiscount = this.orderService.cartPairDiscount;
   readonly wallet = this.orderService.wallet;
   readonly myOrders = this.orderService.myOrders;
+  readonly retailBranches = this.orderService.retailBranches;
+  readonly selectedBranchId = signal<number>(1);
   readonly selectedOrderType = signal<'OnlineDelivery' | 'OnlinePickUp'>('OnlineDelivery');
   readonly selectedPaymentMethod = signal<'VietQR' | 'Cash'>('VietQR');
   readonly selectedCustomerVoucherId = signal<number | null>(null);
@@ -249,6 +251,11 @@ export class PageProfile implements OnInit {
 
     void this.loadProfile();
     void this.loadProvinces();
+    void this.orderService.loadRetailBranches().then((list) => {
+      if (list.length > 0 && !list.some((b) => b.branchId === this.selectedBranchId())) {
+        this.selectedBranchId.set(list[0].branchId);
+      }
+    });
 
     const timer = setInterval(() => {
       if (this.activeTab() === 'orders' && this.profile()) {
@@ -627,7 +634,7 @@ export class PageProfile implements OnInit {
       const result = await this.orderService.placeOrder(
         this.selectedOrderType(),
         this.selectedCustomerVoucherId(),
-        1
+        this.selectedBranchId() || 1
       );
       this.selectedCustomerVoucherId.set(null);
       await this.refreshProfileSilent();

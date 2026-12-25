@@ -204,6 +204,46 @@ public sealed class PosOpenShiftRequest
     public string? Notes { get; set; }
 }
 
+public sealed class PosAddCashDrawerTxRequest
+{
+    public int ShiftId { get; set; }
+    public string TxType { get; set; } = "CASH_OUT";
+    public decimal Amount { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public Guid? ClientTxId { get; set; }
+}
+
+public sealed class PosCashDrawerTxResultDto
+{
+    public int CashTxId { get; set; }
+    public int ShiftId { get; set; }
+    public string TxType { get; set; } = string.Empty;
+    public decimal Amount { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
+public sealed class PosRecordWasteRequest
+{
+    public int? ShiftId { get; set; }
+    public int? ProductId { get; set; }
+    public int? VariantId { get; set; }
+    public decimal Quantity { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public Guid? ClientWasteId { get; set; }
+}
+
+public sealed class PosWasteLogResultDto
+{
+    public int WasteId { get; set; }
+    public int? ShiftId { get; set; }
+    public int? ProductId { get; set; }
+    public int? VariantId { get; set; }
+    public decimal Quantity { get; set; }
+    public string Reason { get; set; } = string.Empty;
+    public DateTime CreatedAt { get; set; }
+}
+
 public sealed class PosCloseShiftRequest
 {
     public int ShiftId { get; set; }

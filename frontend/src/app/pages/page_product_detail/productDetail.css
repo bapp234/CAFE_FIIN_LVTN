@@ -310,22 +310,25 @@
 /* Nút chọn Kích thước Size */
 .size-button-group {
   display: flex;
-  gap: 0.75rem;
+  flex-wrap: wrap;
+  gap: 0.65rem;
 }
 
 .size-choice-btn {
-  width: 3rem;
-  height: 3rem;
-  border-radius: 50%;
+  min-width: 3rem;
+  min-height: 2.65rem;
+  padding: 0.45rem 1rem;
+  border-radius: 9999px;
   border: 1px solid var(--color-vien-co);
   background-color: var(--color-trang);
   color: var(--color-den);
   font-family: var(--font-ui);
-  font-size: 0.95rem;
+  font-size: 0.9rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: all 180ms ease;
-  display: flex;
+  display: inline-flex;
   align-items: center;
   justify-content: center;
 }

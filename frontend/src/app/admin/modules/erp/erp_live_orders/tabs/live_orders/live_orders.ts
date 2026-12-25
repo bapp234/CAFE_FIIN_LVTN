@@ -43,14 +43,14 @@ export class LiveOrdersTab implements OnInit {
   ];
 
   readonly columns: GridColumn[] = [
-    { key: 'orderCode', label: 'Mã đơn', type: 'code', width: '130px' },
-    { key: 'customerName', label: 'Khách hàng', minWidth: '170px', bold: true },
-    { key: 'phoneNumber', label: 'Số điện thoại', width: '125px', mono: true },
+    { key: 'orderCode', label: 'Mã đơn', type: 'code', width: '115px' },
+    { key: 'customerName', label: 'Khách hàng', minWidth: '130px', bold: true },
+    { key: 'phoneNumber', label: 'SĐT', width: '105px', mono: true },
     {
       key: 'orderStatus',
       label: 'Bước xử lý',
       type: 'badge',
-      width: '140px',
+      width: '110px',
       align: 'center',
       badgeMap: {
         Pending: { label: 'Lên món', variant: 'warning' },
@@ -66,7 +66,7 @@ export class LiveOrdersTab implements OnInit {
       key: 'paymentStatus',
       label: 'Thanh toán',
       type: 'badge',
-      width: '130px',
+      width: '115px',
       align: 'center',
       badgeMap: {
         Unpaid: { label: 'Chờ thanh toán', variant: 'warning' },
@@ -74,8 +74,8 @@ export class LiveOrdersTab implements OnInit {
         Refunded: { label: 'Đã hoàn tiền', variant: 'danger' },
       },
     },
-    { key: 'totalAmount', label: 'Thành tiền', type: 'currency', align: 'right', width: '130px', bold: true },
-    { key: 'updatedAt', label: 'Cập nhật lúc', type: 'datetime', width: '150px', align: 'center' },
+    { key: 'totalAmount', label: 'Thành tiền', type: 'currency', align: 'right', width: '105px', bold: true },
+    { key: 'updatedAt', label: 'Cập nhật', type: 'datetime', width: '125px', align: 'center' },
   ];
 
   ngOnInit(): void {

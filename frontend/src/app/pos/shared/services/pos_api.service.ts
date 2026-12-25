@@ -544,6 +544,35 @@ export class PosApiService {
     );
   }
 
+  addCashDrawerTx(payload: {
+    shiftId: number;
+    txType: 'CASH_IN' | 'CASH_OUT' | 'NO_SALE_OPEN';
+    amount: number;
+    reason: string;
+    clientTxId?: string;
+  }): Observable<PosApiResponse<{ cashTxId: number }>> {
+    return this.http.post<PosApiResponse<{ cashTxId: number }>>(
+      `${this.baseUrl}/shifts/cash-tx`,
+      payload,
+      { withCredentials: true, headers: this.buildDeviceHeaders() }
+    );
+  }
+
+  recordWaste(payload: {
+    shiftId: number | null;
+    productId?: number | null;
+    variantId?: number | null;
+    quantity: number;
+    reason: string;
+    clientWasteId?: string;
+  }): Observable<PosApiResponse<{ wasteId: number }>> {
+    return this.http.post<PosApiResponse<{ wasteId: number }>>(
+      `${this.baseUrl}/shifts/waste`,
+      payload,
+      { withCredentials: true, headers: this.buildDeviceHeaders() }
+    );
+  }
+
   closeShiftBlind(
     shiftId: number,
     countedCash: number,

@@ -66,7 +66,7 @@ export class WidgetHeader {
     return user?.fullName?.trim() || 'Đăng nhập';
   });
 
-  readonly accountLink = computed(() => (this.customerAuth.isAuthenticated() ? '/tai-khoan' : '/login'));
+  readonly accountLink = computed(() => (this.customerAuth.isAuthenticated() ? '/tai-khoan' : '/auth'));
 
   /** Quản lý trạng thái mở sidebar dropdown khi không ở trang Home */
   readonly internalSidebarOpen = signal<boolean>(false);
