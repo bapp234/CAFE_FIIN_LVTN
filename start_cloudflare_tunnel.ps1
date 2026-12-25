@@ -87,7 +87,7 @@ Write-Host "[2/4] Đang khởi động Backend .NET 10 tại http://localhost:$B
 $env:ASPNETCORE_URLS = "http://0.0.0.0:$BackendPort"
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 $env:Auth__CrossSiteCookies = "true"
-$env:Cors__AllowedOriginsCsv = "http://localhost:4200,https://localhost:4200,$AdminOrigin,$StorefrontOrigin"
+$env:Cors__AllowedOriginsCsv = "http://localhost:4200,https://localhost:4200,http://127.0.0.1:4299,http://localhost:4299,$AdminOrigin,$StorefrontOrigin"
 $env:EmailSettings__FrontendBaseUrl = $StorefrontOrigin
 $env:EmailSettings__AdminBaseUrl = $AdminOrigin
 $env:VnPay__ReturnUrl = "$tunnelUrl/api/v1/payments/vnpay-return"
