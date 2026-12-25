@@ -14,7 +14,19 @@ public interface ICustomerOrderRepository
     Task<dynamic?> PayOrderAsync(int userId, int orderId, string paymentMethod, string? referenceCode);
     Task<IReadOnlyList<dynamic>> GetMyOrdersAsync(int userId);
     Task CancelOrReturnOrderAsync(int userId, int orderId, string reason);
+    Task<CustomerOrderPaymentTargetDto?> GetOrderForPaymentAsync(int userId, int orderId);
+    Task<VnPayIpnResultDto> ConfirmVnPayIpnAsync(string orderCode, decimal amountVnd, string vnpTransactionNo, string? vnpBankCode, string? vnpPayDate);
+    Task<dynamic> ConfirmOrderReceivedAsync(int userId, int orderId);
 }
+
+public sealed record CustomerOrderPaymentTargetDto(
+    int OrderId,
+    string OrderCode,
+    decimal TotalAmount,
+    string OrderStatus,
+    string PaymentStatus);
+
+public sealed record VnPayIpnResultDto(string RspCode, string Message);
 
 public interface ILocationRepository
 {

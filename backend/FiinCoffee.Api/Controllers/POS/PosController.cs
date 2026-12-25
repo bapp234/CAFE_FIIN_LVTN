@@ -398,10 +398,12 @@ public sealed partial class PosController(
         try
         {
             var actorId = GetCurrentUserId();
-            var result = await repo.RespondOnlineOrderAsync(orderId, req.Action, req.Reason, actorId > 0 ? actorId : 1);
+            var result = await repo.RespondOnlineOrderAsync(orderId, req.Action, req.Reason, actorId > 0 ? actorId : 1, req.DistanceKm);
             var msg = req.Action switch
             {
                 "Approve" => "Đã duyệt đơn Online và đẩy sang pha chế (KDS).",
+                "MarkReady" => "Đơn Online đã pha xong và sẵn sàng giao.",
+                "StartDelivery" => "Đã bàn giao shipper và bắt đầu tính thời gian giao dự kiến.",
                 "PayAndComplete" => "Đã xác nhận thanh toán và hoàn tất giao đơn Online.",
                 "Reject" => "Đã từ chối đơn Online và tự động hoàn kho nguyên vật liệu.",
                 _ => "Đã cập nhật đơn Online."
@@ -414,7 +416,7 @@ public sealed partial class PosController(
         }
     }
 
-    public sealed record PosRespondOnlineOrderDto(string Action, string? Reason = null);
+    public sealed record PosRespondOnlineOrderDto(string Action, string? Reason = null, decimal? DistanceKm = null);
 
     [HttpPut("orders/{orderId:int}/table")]
     public async Task<IActionResult> MoveOrderToTable(int orderId, [FromBody] PosMoveTableRequest request)

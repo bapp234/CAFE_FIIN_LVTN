@@ -557,12 +557,13 @@ export class PosApiService {
 
   respondOnlineOrder(
     orderId: number,
-    action: 'Approve' | 'PayAndComplete' | 'Reject',
-    reason?: string
+    action: 'Approve' | 'MarkReady' | 'StartDelivery' | 'PayAndComplete' | 'Reject',
+    reason?: string,
+    distanceKm?: number
   ): Observable<PosApiResponse<Record<string, unknown>>> {
     return this.http.post<PosApiResponse<Record<string, unknown>>>(
       `${this.baseUrl}/online-orders/${orderId}/respond`,
-      { action, reason },
+      { action, reason, distanceKm },
       { withCredentials: true, headers: this.buildDeviceHeaders() }
     );
   }

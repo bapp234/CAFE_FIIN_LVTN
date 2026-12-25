@@ -35,7 +35,7 @@ public interface IPosRepository
 
     // POS Online Orders (đồng bộ đơn đặt hàng từ Website)
     Task<IReadOnlyList<dynamic>> GetOnlineOrdersAsync(int? branchId);
-    Task<dynamic> RespondOnlineOrderAsync(int orderId, string action, string? reason, int? performedByUserId);
+    Task<dynamic> RespondOnlineOrderAsync(int orderId, string action, string? reason, int? performedByUserId, decimal? distanceKm = null);
 
     // POS KDS (hàng chờ pha chế đồng bộ thật qua SQL Server)
     Task<List<PosKdsQueueOrderDto>> GetKdsQueueAsync(int branchId);

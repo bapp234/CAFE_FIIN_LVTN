@@ -385,12 +385,19 @@ public sealed class PosRepository(IDbConnectionFactory connectionFactory)
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
-    public async Task<dynamic> RespondOnlineOrderAsync(int orderId, string action, string? reason, int? performedByUserId)
+    public async Task<dynamic> RespondOnlineOrderAsync(int orderId, string action, string? reason, int? performedByUserId, decimal? distanceKm = null)
     {
         using var conn = CreateConnection();
         return await conn.QueryFirstAsync(
             "dbo.sp_POS_RespondOnlineOrder",
-            new { OrderId = orderId, Action = action, Reason = reason, PerformedByUserId = performedByUserId ?? 1 },
+            new
+            {
+                OrderId = orderId,
+                Action = action,
+                Reason = reason,
+                PerformedByUserId = performedByUserId ?? 1,
+                DistanceKm = distanceKm ?? 2.5m,
+            },
             commandType: CommandType.StoredProcedure);
     }
 

@@ -116,11 +116,21 @@
                     Duyệt & Đẩy KDS
                   </button>
                 } @else if (o.status === 'Approved') {
+                  <button type="button" class="btn-outline" [disabled]="!pos.isOnline()"
+                    (click)="pos.startDeliveryOnlineOrder(o.orderId)">
+                    Bắt đầu giao
+                  </button>
                   <button type="button" class="btn-primary" [disabled]="!pos.isOnline()"
                     (click)="pos.completeOnlineOrderPayment(o.orderId)">
                     {{ o.paymentStatus === 'Paid' ? 'Hoàn tất giao món' : 'Xác nhận thu tiền & Hoàn tất' }}
                   </button>
                   <a routerLink="/pos/kds" class="kds-link">Xem ở KDS</a>
+                } @else if (o.status === 'Delivering') {
+                  <span class="channel-tag">Đang giao hàng</span>
+                  <button type="button" class="btn-primary" [disabled]="!pos.isOnline()"
+                    (click)="pos.completeOnlineOrderPayment(o.orderId)">
+                    {{ o.paymentStatus === 'Paid' ? 'Hoàn tất giao món' : 'Xác nhận thu tiền & Hoàn tất' }}
+                  </button>
                 } @else if (o.status === 'Completed') {
                   <span class="pay-badge is-paid">Đã hoàn tất · Đã ghi nhận doanh thu</span>
                 } @else {

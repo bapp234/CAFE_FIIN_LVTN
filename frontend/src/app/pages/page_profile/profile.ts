@@ -7,7 +7,6 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import {
   LucideArrowRight,
   LucideAward,
-  LucideCheck,
   LucideCoins,
   LucideKeyRound,
   LucideLogOut,
@@ -36,6 +35,7 @@ import {
 } from '../../services/customer_order_service';
 import { WidgetHeader } from '../../widgets/widget_header/header';
 import { WidgetLandingFooter } from '../../widgets/widget_landingFooter/landingFooter';
+import { WidgetOrderTracking } from '../../widgets/widget_order_tracking/orderTracking';
 import { MediaFrameComponent } from '../../components/media_frame/media_frame';
 import { API_ORIGIN, API_V1_URL } from '../../core/api_config';
 import {
@@ -53,7 +53,6 @@ import {
   formatVoucherShort,
   formatVnd,
   getOrderStatusLabel,
-  getOrderStepIndex,
   isPercentDiscount,
 } from './profile.helpers';
 
@@ -67,6 +66,7 @@ import {
     RouterLink,
     WidgetHeader,
     WidgetLandingFooter,
+    WidgetOrderTracking,
     MediaFrameComponent,
     InputFloatingComponent,
     ButtonOrderComponent,
@@ -84,7 +84,6 @@ import {
     LucideTrash2,
     LucideArrowRight,
     LucideAward,
-    LucideCheck,
     LucideRefreshCw,
     LucideShieldCheck,
   ],
@@ -258,6 +257,14 @@ export class PageProfile implements OnInit {
     const pwToken = this.route.snapshot.queryParamMap.get('pwToken');
     if (pwToken) {
       void this.confirmPasswordToken(pwToken);
+    }
+
+    const vnpay = this.route.snapshot.queryParamMap.get('vnpay');
+    const code = this.route.snapshot.queryParamMap.get('orderCode') ?? '';
+    if (vnpay === 'success' || vnpay === 'failed') {
+      this.activeTab.set('orders');
+      if (vnpay === 'success') this.successMsg.set(`VNPay phản hồi thành công đơn ${code}. Đang đồng bộ trạng thái thanh toán.`);
+      else this.errorMsg.set(`Giao dịch VNPay đơn ${code} chưa hoàn tất hoặc bị hủy.`);
     }
   }
 
@@ -664,8 +671,25 @@ export class PageProfile implements OnInit {
     }
   }
 
+  readonly confirmingReceivedId = signal<number | null>(null);
+
+  async payWithVnPay(orderId: number): Promise<void> {
+    this.errorMsg.set('');
+    try {
+      const url = await this.orderService.createVnPayUrl(orderId);
+      if (url) window.location.href = url;
+    } catch (err: unknown) { this.errorMsg.set(extractHttpErrorMessage(err, 'Không thể khởi tạo VNPay Sandbox.')); }
+  }
+
+  async confirmOrderReceived(orderId: number): Promise<void> {
+    this.confirmingReceivedId.set(orderId);
+    this.errorMsg.set('');
+    try { this.successMsg.set(await this.orderService.confirmOrderReceived(orderId)); }
+    catch (err: unknown) { this.errorMsg.set(extractHttpErrorMessage(err, 'Không thể xác nhận nhận hàng.')); }
+    finally { this.confirmingReceivedId.set(null); }
+  }
+
   readonly orderStatusLabel = getOrderStatusLabel;
-  readonly orderStepIndex = getOrderStepIndex;
   readonly isPercent = isPercentDiscount;
   readonly formatDiscountShort = formatVoucherShort;
   readonly canCancelDirectly = canCancelOrderDirectly;

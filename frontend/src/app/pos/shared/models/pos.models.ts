@@ -132,7 +132,7 @@ export interface PosOnlineOrder {
   customerPhone: string;
   channel: 'Web FiinCoffee' | 'Mang về đặt trước';
   paymentStatus: 'Paid' | 'COD';
-  status: 'Pending' | 'Approved' | 'Completed' | 'Rejected';
+  status: 'Pending' | 'Approved' | 'Delivering' | 'Completed' | 'Rejected';
   rejectReason?: string;
   totalAmount: number;
   createdAt: string;

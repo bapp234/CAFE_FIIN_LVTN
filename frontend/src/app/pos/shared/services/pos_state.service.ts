@@ -1150,6 +1150,27 @@ export class PosStateService {
     });
   }
 
+  startDeliveryOnlineOrder(onlineOrderId: number, distanceKm = 2.5) {
+    if (!this.isOnline()) {
+      this.notify('Đang Offline — Không thể chuyển trạng thái giao hàng.');
+      return;
+    }
+    const target = this.onlineOrders().find((o) => o.orderId === onlineOrderId);
+    if (!target) return;
+
+    this.posApi.respondOnlineOrder(onlineOrderId, 'StartDelivery', undefined, distanceKm).subscribe({
+      next: () => {
+        this.onlineOrders.update((list) =>
+          list.map((o) => (o.orderId === onlineOrderId ? { ...o, status: 'Delivering' } : o))
+        );
+        this.notify(`Đơn ${target.orderCode} đã bàn giao shipper (ước tính ~${distanceKm} km)!`, 'success');
+      },
+      error: (err) => {
+        this.notify(err?.error?.message || 'Không thể bắt đầu giao đơn Online.', 'error');
+      },
+    });
+  }
+
   completeOnlineOrderPayment(onlineOrderId: number) {
     if (!this.isOnline()) {
       this.notify('Đang Offline — Không thể xác nhận thanh toán đơn Online.');

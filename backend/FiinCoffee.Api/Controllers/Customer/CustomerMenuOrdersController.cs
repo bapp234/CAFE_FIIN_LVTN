@@ -109,6 +109,23 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse.Ok("Đã xử lý yêu cầu hủy/trả đơn hàng."));
     }
 
+    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [HttpPost("api/v1/customer/orders/{orderId:int}/confirm-received")]
+    public async Task<IActionResult> ConfirmReceivedOrder(int orderId)
+    {
+        if (CurrentUserId is null) return Unauthorized();
+        if (orderId <= 0) return BadRequest(ApiResponse.Fail("Mã đơn hàng không hợp lệ."));
+        try
+        {
+            var res = await repo.ConfirmOrderReceivedAsync(CurrentUserId.Value, orderId);
+            return Ok(ApiResponse<object>.Ok(res, "Cảm ơn bạn đã xác nhận nhận hàng thành công!"));
+        }
+        catch (Exception ex) when (ex.GetType().Name == "SqlException")
+        {
+            return BadRequest(ApiResponse.Fail(ex.Message));
+        }
+    }
+
     public sealed record AddCartDto(int VariantId, int Quantity = 1, string? Notes = null);
     public sealed record UpdateCartQuantityDto(int Quantity = 1);
     public sealed record PlaceOrderDto(string OrderType = "OnlineDelivery", int? CustomerVoucherId = null, int? BranchId = null);

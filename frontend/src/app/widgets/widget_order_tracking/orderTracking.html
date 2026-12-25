@@ -1,0 +1,88 @@
+@if (order().orderStatus !== 'Cancelled') {
+<section class="tracking-box" aria-label="Tiến độ giao hàng 5 chặng">
+  <ol class="tracking-rail">
+    @for (stage of stages; track stage.key; let i = $index) {
+    <li class="tracking-step"
+      [class.is-done]="currentStepIndex() > i"
+      [class.is-current]="currentStepIndex() === i">
+      <span class="step-marker" aria-hidden="true">
+        @if (currentStepIndex() >= i) {
+          <svg lucideCheck class="step-icon"></svg>
+        } @else {
+          <span class="step-num">{{ i + 1 }}</span>
+        }
+      </span>
+      <span class="step-label">{{ stage.label }}</span>
+    </li>
+    }
+  </ol>
+
+  @if (isDelivering()) {
+  <div class="delivery-live-panel">
+    <div class="delivery-meta-row">
+      <div class="delivery-meta-item">
+        <svg lucideTruck class="meta-icon" aria-hidden="true"></svg>
+        <span>
+          @if (order().branchName) {
+            Từ <strong>{{ order().branchName }}</strong>
+          } @else {
+            Shipper Cà Phê Fiin đang giao
+          }
+        </span>
+      </div>
+
+      @if (order().deliveryDistanceKm; as km) {
+      <div class="delivery-meta-item">
+        <svg lucideMapPin class="meta-icon" aria-hidden="true"></svg>
+        <span>Quãng đường: <strong>{{ km }} km</strong></span>
+      </div>
+      }
+
+      <div class="delivery-meta-item">
+        <svg lucideClock class="meta-icon" aria-hidden="true"></svg>
+        @if (remainingMinutes(); as rem) {
+          @if (rem <= 1) {
+            <strong class="eta-arriving">Shipper sắp tới nơi!</strong>
+          } @else {
+            <span>Dự kiến còn <strong>~{{ rem }} phút</strong></span>
+          }
+        } @else {
+          <span>Đang cập nhật thời gian giao</span>
+        }
+      </div>
+    </div>
+
+    <div class="delivery-progress-track" role="progressbar"
+      [attr.aria-valuenow]="progressPercent()" aria-valuemin="0" aria-valuemax="100">
+      <div class="delivery-progress-fill" [style.width.%]="progressPercent()"></div>
+    </div>
+
+    <div class="delivery-actions-row">
+      <div class="demo-controls">
+        <button type="button" class="btn-demo-ff" (click)="fastForwardDemo()">
+          <svg lucideFastForward class="btn-ico" aria-hidden="true"></svg>
+          <span>Tua nhanh +5p (Demo)</span>
+        </button>
+        @if (demoOffsetMinutes() > 0) {
+        <button type="button" class="btn-demo-reset" (click)="resetDemoOffset()">
+          Đặt lại (+{{ demoOffsetMinutes() }}p)
+        </button>
+        }
+      </div>
+
+      @if (canCustomerConfirm()) {
+      <button type="button" class="btn-confirm-received" [disabled]="confirming()"
+        (click)="onConfirmReceived()">
+        <svg lucidePackageCheck class="btn-ico" aria-hidden="true"></svg>
+        <span>{{ confirming() ? 'Đang xác nhận...' : 'Tôi đã nhận được hàng' }}</span>
+      </button>
+      } @else {
+      <span class="cod-guard-note">
+        Đơn COD · Nhân viên giao hàng sẽ xác nhận thu tiền &amp; hoàn tất đơn
+      </span>
+      }
+    </div>
+  </div>
+  }
+</section>
+}

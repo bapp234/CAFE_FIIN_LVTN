@@ -157,6 +157,12 @@ export interface CustomerOrderDto {
   totalAmount: number;
   cancelReason?: string | null;
   createdAt: string;
+  preparedAt?: string | null;
+  deliveringAt?: string | null;
+  estimatedDeliveryAt?: string | null;
+  deliveredAt?: string | null;
+  deliveryDistanceKm?: number | null;
+  branchName?: string | null;
   itemsSummary: string;
 }
 
@@ -551,6 +557,12 @@ export class CustomerOrderService {
       totalAmount: Number(pick(r, 'totalAmount', 'TotalAmount', 0)),
       cancelReason: pick<string | null>(r, 'cancelReason', 'CancelReason', null),
       createdAt: String(pick(r, 'createdAt', 'CreatedAt', '')),
+      preparedAt: pick<string | null>(r, 'preparedAt', 'PreparedAt', null),
+      deliveringAt: pick<string | null>(r, 'deliveringAt', 'DeliveringAt', null),
+      estimatedDeliveryAt: pick<string | null>(r, 'estimatedDeliveryAt', 'EstimatedDeliveryAt', null),
+      deliveredAt: pick<string | null>(r, 'deliveredAt', 'DeliveredAt', null),
+      deliveryDistanceKm: pick<number | null>(r, 'deliveryDistanceKm', 'DeliveryDistanceKm', null),
+      branchName: pick<string | null>(r, 'branchName', 'BranchName', null),
       itemsSummary: String(pick(r, 'itemsSummary', 'ItemsSummary', '')),
     }));
     this.myOrders.set(list);
@@ -590,5 +602,28 @@ export class CustomerOrderService {
     );
     await this.loadMyOrders();
     return res.message ?? 'Đã xử lý yêu cầu.';
+  }
+
+  async createVnPayUrl(orderId: number): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<{ data: { paymentUrl: string } }>(
+        `${API_BASE}/payments/vnpay/create`,
+        { orderId },
+        { withCredentials: true }
+      )
+    );
+    return res.data?.paymentUrl ?? '';
+  }
+
+  async confirmOrderReceived(orderId: number): Promise<string> {
+    const res = await firstValueFrom(
+      this.http.post<{ message: string }>(
+        `${API_BASE}/customer/orders/${orderId}/confirm-received`,
+        {},
+        { withCredentials: true }
+      )
+    );
+    await this.loadMyOrders();
+    return res.message ?? 'Đã xác nhận nhận hàng thành công.';
   }
 }

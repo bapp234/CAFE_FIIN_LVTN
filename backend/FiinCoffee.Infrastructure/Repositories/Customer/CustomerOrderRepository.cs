@@ -91,6 +91,48 @@ public sealed class CustomerOrderRepository(IDbConnectionFactory connectionFacto
         using var conn = CreateConnection();
         await conn.ExecuteAsync("dbo.sp_CUST_CancelOrReturnOrder", new { UserId = userId, OrderId = orderId, Reason = reason }, commandType: CommandType.StoredProcedure);
     }
+
+    public async Task<CustomerOrderPaymentTargetDto?> GetOrderForPaymentAsync(int userId, int orderId)
+    {
+        using var conn = CreateConnection();
+        const string sql = """
+            SELECT TOP 1 o.OrderId, o.OrderCode, o.TotalAmount, o.OrderStatus, o.PaymentStatus
+            FROM dbo.Orders o
+            INNER JOIN dbo.Customers c ON c.CustomerId = o.CustomerId
+            WHERE c.UserId = @UserId AND o.OrderId = @OrderId;
+            """;
+        return await conn.QueryFirstOrDefaultAsync<CustomerOrderPaymentTargetDto>(sql, new { UserId = userId, OrderId = orderId });
+    }
+
+    public async Task<VnPayIpnResultDto> ConfirmVnPayIpnAsync(
+        string orderCode,
+        decimal amountVnd,
+        string vnpTransactionNo,
+        string? vnpBankCode,
+        string? vnpPayDate)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync<VnPayIpnResultDto>(
+            "dbo.sp_PAYMENT_ConfirmVnPayIpn",
+            new
+            {
+                OrderCode = orderCode,
+                AmountVnd = amountVnd,
+                VnpTransactionNo = vnpTransactionNo,
+                VnpBankCode = vnpBankCode,
+                VnpPayDate = vnpPayDate,
+            },
+            commandType: CommandType.StoredProcedure);
+    }
+
+    public async Task<dynamic> ConfirmOrderReceivedAsync(int userId, int orderId)
+    {
+        using var conn = CreateConnection();
+        return await conn.QueryFirstAsync(
+            "dbo.sp_CUST_ConfirmReceivedOrder",
+            new { UserId = userId, OrderId = orderId },
+            commandType: CommandType.StoredProcedure);
+    }
 }
 
 public sealed class LocationRepository(IDbConnectionFactory connectionFactory)

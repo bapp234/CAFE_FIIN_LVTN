@@ -663,26 +663,11 @@
                 </span>
               </div>
 
-              @if (ord.orderStatus !== 'Cancelled') {
-              <div class="order-step-rail" aria-label="Tiến độ đơn hàng">
-                <span class="step-dot" [class.is-done]="orderStepIndex(ord.orderStatus) >= 1">
-                  <svg lucideCheck class="step-ico" aria-hidden="true"></svg>
-                  <span>Lên món</span>
-                </span>
-                <span class="step-dot" [class.is-done]="orderStepIndex(ord.orderStatus) >= 2">
-                  <svg lucideCheck class="step-ico" aria-hidden="true"></svg>
-                  <span>Pha chế</span>
-                </span>
-                <span class="step-dot" [class.is-done]="orderStepIndex(ord.orderStatus) >= 3">
-                  <svg lucideCheck class="step-ico" aria-hidden="true"></svg>
-                  <span>Giao món</span>
-                </span>
-                <span class="step-dot" [class.is-done]="orderStepIndex(ord.orderStatus) >= 4">
-                  <svg lucideCheck class="step-ico" aria-hidden="true"></svg>
-                  <span>Hoàn thành</span>
-                </span>
-              </div>
-              }
+              <app-order-tracking
+                [order]="ord"
+                [confirming]="confirmingReceivedId() === ord.orderId"
+                (confirmReceived)="confirmOrderReceived($event)">
+              </app-order-tracking>
 
               <p class="order-items-summary">{{ ord.itemsSummary || 'Đơn hàng Cà Phê Fiin' }}</p>
 
@@ -699,8 +684,11 @@
 
                 <div class="order-actions">
                   @if (ord.paymentStatus !== 'Paid' && ord.orderStatus !== 'Cancelled' && ord.orderStatus !== 'Completed') {
-                  <button type="button" class="btn-pay-qr" (click)="openPaymentModal(ord)">
-                    Thanh toán VietQR
+                  <button type="button" class="btn-pay-qr" (click)="payWithVnPay(ord.orderId)">
+                    Thanh toán VNPay
+                  </button>
+                  <button type="button" class="btn-outline" (click)="openPaymentModal(ord)">
+                    VietQR
                   </button>
                   }
                   @if (canCancelDirectly(ord.orderStatus)) {
