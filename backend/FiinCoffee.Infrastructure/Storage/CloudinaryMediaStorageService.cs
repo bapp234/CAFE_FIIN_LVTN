@@ -77,14 +77,16 @@ public sealed class CloudinaryMediaStorageService : IMediaStorageService
         var isRaw = string.Equals(ext, ".pdf", StringComparison.OrdinalIgnoreCase);
         var resourceType = isRaw ? "raw" : "image";
 
+        var assetFolder = $"{_rootFolder}/{cleanFolder}";
         var uniqueId = $"{DateTime.UtcNow:yyyyMMddHHmmss}_{Guid.NewGuid():N}";
         var publicId = isRaw
-            ? $"{_rootFolder}/{cleanFolder}/{uniqueId}{ext.ToLowerInvariant()}"
-            : $"{_rootFolder}/{cleanFolder}/{uniqueId}";
+            ? $"{assetFolder}/{uniqueId}{ext.ToLowerInvariant()}"
+            : $"{assetFolder}/{uniqueId}";
 
         var timestamp = DateTimeOffset.UtcNow.ToUnixTimeSeconds().ToString();
         var signature = ComputeSignature(new SortedDictionary<string, string>(StringComparer.Ordinal)
         {
+            ["asset_folder"] = assetFolder,
             ["public_id"] = publicId,
             ["timestamp"] = timestamp
         });
@@ -100,6 +102,7 @@ public sealed class CloudinaryMediaStorageService : IMediaStorageService
         form.Add(streamContent, "file", Path.GetFileName(originalFileName));
         form.Add(new StringContent(_apiKey), "api_key");
         form.Add(new StringContent(timestamp), "timestamp");
+        form.Add(new StringContent(assetFolder), "asset_folder");
         form.Add(new StringContent(publicId), "public_id");
         form.Add(new StringContent(signature), "signature");
 

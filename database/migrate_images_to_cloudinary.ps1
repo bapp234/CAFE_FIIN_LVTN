@@ -61,10 +61,13 @@ foreach ($f in $files) {
     $relSub = $f.FullName.Substring($wwwrootImages.Length + 1).Replace('\', '/')
     $oldUrl = "/assets/images/$relSub"
     $stem = [System.IO.Path]::ChangeExtension($relSub, $null).TrimEnd('.')
+    $subFolder = ($relSub -split '/')[0].ToLowerInvariant()
+    $assetFolder = "$RootFolder/$subFolder"
     $publicId = "$RootFolder/$stem"
     $timestamp = [DateTimeOffset]::UtcNow.ToUnixTimeSeconds().ToString()
 
     $sig = Get-CloudinarySignature -Params @{
+        asset_folder = $assetFolder
         overwrite = "true"
         public_id = $publicId
         timestamp = $timestamp
@@ -75,6 +78,7 @@ foreach ($f in $files) {
         -F "file=@$($f.FullName)" `
         -F "api_key=$ApiKey" `
         -F "timestamp=$timestamp" `
+        -F "asset_folder=$assetFolder" `
         -F "public_id=$publicId" `
         -F "overwrite=true" `
         -F "signature=$sig"
