@@ -305,9 +305,19 @@
   }
 }
 
+@media (max-width: 767.98px) {
+  .auth-back {
+    display: none;
+  }
+
+  .auth-panel {
+    padding-top: 2rem;
+  }
+}
+
 @media (max-width: 480px) {
   .auth-panel {
-    padding: 3.75rem 1rem 2rem;
+    padding: 2rem 1rem 2rem;
   }
 
   .field-grid {
