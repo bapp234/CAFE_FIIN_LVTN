@@ -8,6 +8,7 @@ import {
   inject,
   input,
   output,
+  signal,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NavigationEnd, Router, RouterLink } from '@angular/router';
@@ -49,15 +50,27 @@ export class WidgetHeaderSubbar {
   readonly toggleSidebar = output<void>();
   readonly closeSidebar = output<void>();
 
-  /** Trang chủ thì dùng sidebar dạng inline/ngăn kéo có sẵn, các trang khác dùng dạng dropdown */
+  /** Màn hình dưới 1024px (mobile/tablet) luôn dùng dropdown ghim theo thanh đỏ sticky giống trang Thực đơn */
+  private readonly isCompactViewport = signal<boolean>(
+    typeof window !== 'undefined' ? window.matchMedia('(max-width: 1023.98px)').matches : false,
+  );
+
+  /** Trang chủ desktop dùng sidebar inline cạnh Hero; mobile/tablet và các trang khác dùng dropdown bám thanh đỏ */
   protected readonly isHome = computed(() => {
     const url = this.router.url.split('?')[0].split('#')[0];
     return url === '' || url === '/' || url === '/home';
   });
 
-  protected readonly isDropdownMode = computed(() => !this.isHome());
+  protected readonly isDropdownMode = computed(() => !this.isHome() || this.isCompactViewport());
 
   constructor() {
+    if (typeof window !== 'undefined') {
+      const mq = window.matchMedia('(max-width: 1023.98px)');
+      const onViewportChange = (ev: MediaQueryListEvent) => this.isCompactViewport.set(ev.matches);
+      mq.addEventListener('change', onViewportChange);
+      this.destroyRef.onDestroy(() => mq.removeEventListener('change', onViewportChange));
+    }
+
     this.router.events
       .pipe(
         filter((e) => e instanceof NavigationEnd),

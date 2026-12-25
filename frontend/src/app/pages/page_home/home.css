@@ -13,6 +13,100 @@
   flex-direction: column;
 }
 
+/* Cụm Header + Thanh danh mục ngang mobile ghim cố định sát nhau (giống trang Thực đơn) */
+.home-sticky-chrome {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  width: 100%;
+}
+
+.home-mobile-category-dock {
+  display: none;
+  position: relative;
+  z-index: 1;
+  background-color: var(--color-trang);
+  border-bottom: 1.5px solid var(--color-vien-co);
+}
+
+.home-dock-row {
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 0.85rem;
+  min-height: 2.85rem;
+  display: flex;
+  align-items: center;
+  box-sizing: border-box;
+}
+
+.home-category-tabs-bar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 0.35rem;
+  width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.home-category-tabs-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.home-cat-tab-pill {
+  height: 2.05rem;
+  padding: 0 0.75rem;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background-color: transparent;
+  color: var(--color-nau-xam);
+  font-family: var(--font-ui);
+  font-size: 0.8rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-shrink: 0;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.home-cat-tab-pill:hover {
+  background-color: var(--color-be-card);
+  color: var(--color-den);
+}
+
+.home-cat-tab-pill:focus-visible {
+  outline: 2px solid var(--color-do);
+  outline-offset: -2px;
+}
+
+.home-cat-tab-pill.is-active {
+  background-color: var(--color-be);
+  color: var(--color-den);
+}
+
+.home-cat-active-dot {
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: var(--radius-sm);
+  background-color: var(--color-do);
+  display: none;
+  flex-shrink: 0;
+}
+
+.home-cat-tab-pill.is-active .home-cat-active-dot {
+  display: inline-block;
+}
+
+@media (max-width: 1023.98px) {
+  .home-mobile-category-dock {
+    display: block;
+  }
+}
+
 .home-main-layout {
   flex: 1;
   padding: 1.5rem 1rem 3rem;

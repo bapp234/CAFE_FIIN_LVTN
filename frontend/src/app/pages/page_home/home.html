@@ -1,16 +1,43 @@
 <div class="home-page-wrapper">
-  <!-- 1. HEADER CHÍNH -->
-  <app-widget-header [isSidebarOpen]="isSidebarOpen()" (toggleSidebar)="toggleSidebar()"></app-widget-header>
+  <!-- 1. CỤM HEADER + THANH DANH MỤC NGANG MOBILE GHIM CỐ ĐỊNH SÁT NHAU KHI CUỘN -->
+  <div class="home-sticky-chrome">
+    <app-widget-header
+      [isSidebarOpen]="isSidebarOpen()"
+      (toggleSidebar)="toggleSidebar()"
+      (closeSidebar)="isSidebarOpen.set(false)"
+    ></app-widget-header>
+
+    <section class="home-mobile-category-dock" aria-label="Danh mục nhanh trên trang chủ">
+      <div class="home-dock-row">
+        <div class="home-category-tabs-bar" role="tablist" aria-label="Danh mục sản phẩm">
+          @for (tab of mobileQuickTabs(); track tab.id) {
+            <button
+              type="button"
+              role="tab"
+              class="home-cat-tab-pill"
+              [class.is-active]="activeMobileTab() === tab.id"
+              [attr.aria-selected]="activeMobileTab() === tab.id"
+              (click)="onMobileQuickTabSelect(tab)"
+            >
+              <span class="home-cat-active-dot" aria-hidden="true"></span>
+              <span class="home-cat-tab-label">{{ tab.label }}</span>
+            </button>
+          }
+        </div>
+      </div>
+    </section>
+  </div>
 
   <!-- 2. BỐ CỤC CHÍNH -->
   <div class="home-main-layout">
     <div class="layout-container">
 
-      <!-- Hàng trên: Sidebar danh mục + Hero Slider -->
+      <!-- Hàng trên: Sidebar danh mục (chỉ desktop >= 1024px) + Hero Slider -->
       <div class="home-top-row">
-        <!-- Widget Sidebar -->
-        <app-widget-home-sidebar [categories]="categories()" [isOpen]="isSidebarOpen()"
-          (closed)="isSidebarOpen.set(false)" />
+        @if (isDesktopViewport()) {
+          <app-widget-home-sidebar [categories]="categories()" [isOpen]="isSidebarOpen()"
+            (closed)="isSidebarOpen.set(false)" />
+        }
 
         <!-- Widget Hero Banner -->
         @if (showHomeSlider()) {

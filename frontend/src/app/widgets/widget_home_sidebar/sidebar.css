@@ -127,10 +127,17 @@
     left: 0;
     z-index: 40;
     width: min(20rem, calc(100vw - 2rem));
-    max-height: calc(100vh - 9rem);
+    max-height: calc(100dvh - 8.5rem);
     overflow-y: auto;
+    overscroll-behavior: contain;
     box-shadow: 0 16px 40px rgba(28, 21, 18, 0.28);
     transform-origin: top left;
+  }
+
+  /* Khi render bên trong dropdown-panel của thanh đỏ sticky: neo thẳng theo khung cha, không bị lệch tọa độ */
+  .sidebar.is-dropdown {
+    position: static;
+    width: min(20rem, calc(100vw - 1.5rem));
   }
 
   .sidebar-inner {

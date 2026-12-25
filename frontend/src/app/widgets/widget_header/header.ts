@@ -57,6 +57,7 @@ export class WidgetHeader {
   readonly isSidebarOpen = input<boolean | undefined>(undefined);
 
   readonly toggleSidebar = output<void>();
+  readonly closeSidebar = output<void>();
   readonly toggleCart = output<void>();
 
   /** Tên & liên kết khu vực tài khoản trên Header (ưu tiên hiển thị FullName khi đã đăng nhập) */
@@ -227,6 +228,9 @@ export class WidgetHeader {
 
   onCloseSidebar(): void {
     this.internalSidebarOpen.set(false);
+    if (this.isHome()) {
+      this.closeSidebar.emit();
+    }
   }
 
   onToggleCart(): void {

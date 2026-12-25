@@ -24,6 +24,12 @@ import type { CartItem, Category, Product, Voucher } from './home_models';
 
 export type { CartItem, Category, Product, Voucher } from './home_models';
 
+export interface HomeMobileQuickTab {
+  id: string;
+  label: string;
+  sectionId: string | null;
+}
+
 const BUILT_IN_HOME_CODES = new Set([
   'HOME_SLIDER',
   'HOME_VOUCHERS',
@@ -77,9 +83,13 @@ export class PageHome implements OnInit {
   readonly pairingHeroImage = signal<string>('');
   readonly customHomeSections = signal<PublicCmsSectionDto[]>([]);
 
+  readonly isDesktopViewport = signal<boolean>(
+    typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
+  );
   readonly isSidebarOpen = signal<boolean>(
     typeof window !== 'undefined' ? window.matchMedia('(min-width: 1024px)').matches : true,
   );
+  readonly activeMobileTab = signal<string>('all');
   readonly currentSlide = signal<number>(0);
 
   readonly selectedProduct = signal<Product | null>(null);
@@ -111,10 +121,31 @@ export class PageHome implements OnInit {
   readonly comboProducts = signal<Product[]>([]);
   readonly heroSlides = signal<HeroSlideItem[]>([]);
 
+  /** Thanh tab danh mục nhanh ghim cố định trên mobile/tablet giống thanh lọc trang Thực đơn */
+  readonly mobileQuickTabs = computed<HomeMobileQuickTab[]>(() => {
+    const tabs: HomeMobileQuickTab[] = [{ id: 'all', label: 'Tất cả', sectionId: null }];
+    if (this.showCoffeeShelf()) {
+      tabs.push({ id: 'ca-phe', label: 'Cà phê', sectionId: 'ca-phe' });
+    }
+    if (this.showPairingBanner()) {
+      tabs.push({ id: 'banh-mi-que', label: 'Điểm tâm', sectionId: 'banh-mi-que' });
+    }
+    if (this.showTeaShelf() && this.teaProducts().length > 0) {
+      tabs.push({ id: 'tra-trai-cay', label: 'Trà', sectionId: 'tra-trai-cay' });
+    }
+    if (this.showComboShelf() && this.comboProducts().length > 0) {
+      tabs.push({ id: 'combo-uu-dai', label: 'Combo', sectionId: 'combo-uu-dai' });
+    }
+    return tabs;
+  });
+
   ngOnInit(): void {
     if (typeof window !== 'undefined') {
       const mq = window.matchMedia('(min-width: 1024px)');
-      const onViewportChange = (ev: MediaQueryListEvent) => this.isSidebarOpen.set(ev.matches);
+      const onViewportChange = (ev: MediaQueryListEvent) => {
+        this.isDesktopViewport.set(ev.matches);
+        this.isSidebarOpen.set(ev.matches);
+      };
       mq.addEventListener('change', onViewportChange);
       this.destroyRef.onDestroy(() => mq.removeEventListener('change', onViewportChange));
     }
@@ -315,6 +346,24 @@ export class PageHome implements OnInit {
   }
 
   toggleSidebar(): void { this.isSidebarOpen.update((v) => !v); }
+
+  onMobileQuickTabSelect(tab: HomeMobileQuickTab): void {
+    this.activeMobileTab.set(tab.id);
+    if (!this.isDesktopViewport() && this.isSidebarOpen()) {
+      this.isSidebarOpen.set(false);
+    }
+    if (typeof window === 'undefined') return;
+    if (!tab.sectionId) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      return;
+    }
+    const target = document.getElementById(tab.sectionId);
+    if (!target) return;
+    const stickyChrome = document.querySelector('.home-sticky-chrome');
+    const offset = (stickyChrome?.getBoundingClientRect().height ?? 136) + 12;
+    const top = Math.max(0, target.getBoundingClientRect().top + window.scrollY - offset);
+    window.scrollTo({ top, behavior: 'smooth' });
+  }
 
   nextSlide(): void {
     const len = this.heroSlides().length;

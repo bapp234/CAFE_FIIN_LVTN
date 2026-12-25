@@ -1,8 +1,11 @@
-<!-- Lớp nền bấm ra ngoài để đóng (chỉ hiện ở dạng khung thả xuống trên màn hình nhỏ) -->
-<div class="backdrop" [class.is-visible]="isOpen()" (click)="onBackdropClick()" aria-hidden="true"></div>
+<!-- Lớp nền bấm ra ngoài để đóng (chỉ hiện khi không nằm trong dropdown của subbar) -->
+@if (!isDropdown()) {
+  <div class="backdrop" [class.is-visible]="isOpen()" (click)="onBackdropClick()" aria-hidden="true"></div>
+}
 
 <aside
   class="sidebar"
+  [class.is-dropdown]="isDropdown()"
   [class.is-hidden]="!isOpen()"
   [class.is-ready]="ready()"
   aria-label="Danh mục sản phẩm"
