@@ -57,11 +57,12 @@ export function resolveBackendUrl(pathOrUrl: string | null | undefined): string 
     return pathOrUrl;
   }
   const normalized = pathOrUrl.startsWith('/') ? pathOrUrl : `/${pathOrUrl}`;
-  // Tài nguyên tĩnh trong thư mục public/ của Frontend (assets, mon, img) giữ nguyên đường dẫn tương đối
+  // Ảnh sản phẩm/CMS/bài viết (/assets/images/...) nằm trong wwwroot của Backend nên phải ghép API_ORIGIN.
+  // Chỉ giữ đường dẫn tương đối cho tài nguyên tĩnh đóng gói riêng trong public/ của Frontend (/mon/, /img/, /icons/).
   if (
-    normalized.startsWith('/assets/') ||
     normalized.startsWith('/mon/') ||
-    normalized.startsWith('/img/')
+    normalized.startsWith('/img/') ||
+    normalized.startsWith('/icons/')
   ) {
     return normalized;
   }
