@@ -3,6 +3,8 @@
 -- - 0 bảng mới: Chỉ mở rộng 5 cột tracking trên dbo.Orders
 -- - Co-Coding Drills: TODO [Middle Drill #1], #3, #4
 -- ============================================================================
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 SET NOCOUNT ON;
 GO
 
@@ -17,6 +19,15 @@ IF COL_LENGTH('dbo.Orders', 'DeliveredAt') IS NULL
     ALTER TABLE dbo.Orders ADD DeliveredAt DATETIME2 NULL;
 IF COL_LENGTH('dbo.Orders', 'DeliveryDistanceKm') IS NULL
     ALTER TABLE dbo.Orders ADD DeliveryDistanceKm DECIMAL(6,2) NULL;
+
+-- Cho phép PaymentMethod = 'VNPay' trong dbo.PaymentTransactions (idempotent)
+IF EXISTS (SELECT 1 FROM sys.check_constraints WHERE name = 'CK_PaymentTransactions_Method' AND parent_object_id = OBJECT_ID('dbo.PaymentTransactions'))
+    ALTER TABLE dbo.PaymentTransactions DROP CONSTRAINT CK_PaymentTransactions_Method;
+ALTER TABLE dbo.PaymentTransactions
+    ADD CONSTRAINT CK_PaymentTransactions_Method CHECK (PaymentMethod IN ('Cash', 'VietQR', 'VNPay'));
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 -- ============================================================================
@@ -83,10 +94,12 @@ BEGIN
         UpdatedAt     = @NowVn
     WHERE OrderId = @OrderId;
 
+    DECLARE @TransactedByUserId INT = ISNULL((SELECT TOP 1 UserId FROM dbo.Customers WHERE CustomerId = @CustomerId), 1);
+
     INSERT INTO dbo.PaymentTransactions
         (OrderId, TransactionType, PaymentMethod, Amount, TransactedBy, ReferenceCode, Notes, VerificationMode)
     VALUES
-        (@OrderId, 'Payment', 'VNPay', @AmountVnd, NULL, @VnpTransactionNo,
+        (@OrderId, 'Payment', 'VNPay', @AmountVnd, @TransactedByUserId, @VnpTransactionNo,
          N'VNPay Sandbox IPN (' + ISNULL(@VnpBankCode, N'VNPAY') + N')', 'Webhook');
 
     IF @CustomerId IS NOT NULL
@@ -102,6 +115,9 @@ BEGIN
     COMMIT TRAN;
     SELECT '00' AS RspCode, 'Confirm Success' AS Message;
 END;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 -- ============================================================================
@@ -269,6 +285,9 @@ BEGIN
     WHERE OrderId = @OrderId;
 END;
 GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
+GO
 
 -- ============================================================================
 -- 4. dbo.sp_CUST_ConfirmReceivedOrder (Khách xác nhận đã nhận hàng — CHẶN COD)
@@ -311,6 +330,9 @@ BEGIN
     FROM dbo.Orders
     WHERE OrderId = @OrderId;
 END;
+GO
+SET ANSI_NULLS ON;
+SET QUOTED_IDENTIFIER ON;
 GO
 
 -- ============================================================================

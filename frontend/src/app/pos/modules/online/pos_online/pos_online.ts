@@ -42,7 +42,7 @@ export class PosOnlineComponent implements OnInit {
     const all = this.pos.onlineOrders();
     return {
       Pending: all.filter((o) => o.status === 'Pending').length,
-      Approved: all.filter((o) => o.status === 'Approved').length,
+      Approved: all.filter((o) => o.status === 'Approved' || o.status === 'Delivering').length,
       Completed: all.filter((o) => o.status === 'Completed').length,
       Rejected: all.filter((o) => o.status === 'Rejected').length,
     };
@@ -52,7 +52,11 @@ export class PosOnlineComponent implements OnInit {
     const tab = this.activeTab();
     const q = this.searchQuery().trim().toLowerCase();
     return this.pos.onlineOrders().filter((o) => {
-      if (o.status !== tab) return false;
+      const matchesTab =
+        tab === 'Approved'
+          ? o.status === 'Approved' || o.status === 'Delivering'
+          : o.status === tab;
+      if (!matchesTab) return false;
       if (!q) return true;
       return (
         o.orderCode.toLowerCase().includes(q) ||

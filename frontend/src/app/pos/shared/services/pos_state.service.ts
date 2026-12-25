@@ -1243,14 +1243,16 @@ export class PosStateService {
         this.onlineOrders.set(
           rows.map((r) => {
             const rawStatus = String(r['orderStatus'] ?? 'Pending');
-            const mappedStatus: 'Pending' | 'Approved' | 'Completed' | 'Rejected' =
+            const mappedStatus: 'Pending' | 'Approved' | 'Delivering' | 'Completed' | 'Rejected' =
               rawStatus === 'Cancelled'
                 ? 'Rejected'
                 : rawStatus === 'Completed'
                   ? 'Completed'
-                  : rawStatus === 'Pending' || rawStatus === 'Confirmed'
-                    ? 'Pending'
-                    : 'Approved';
+                  : rawStatus === 'Delivering'
+                    ? 'Delivering'
+                    : rawStatus === 'Pending' || rawStatus === 'Confirmed'
+                      ? 'Pending'
+                      : 'Approved';
             const rawSummary = String(r['itemsSummary'] ?? '');
             const itemsSummary = rawSummary ? rawSummary.split(' || ').filter(Boolean) : ['Đơn hàng Web'];
             const rawType = String(r['orderType'] ?? 'OnlineDelivery');

@@ -40,7 +40,8 @@
 
       <div class="delivery-meta-item">
         <svg lucideClock class="meta-icon" aria-hidden="true"></svg>
-        @if (remainingMinutes(); as rem) {
+        @let rem = remainingMinutes();
+        @if (rem !== null) {
           @if (rem <= 1) {
             <strong class="eta-arriving">Shipper sắp tới nơi!</strong>
           } @else {
