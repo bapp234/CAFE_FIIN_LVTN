@@ -21,7 +21,8 @@ param(
     [string]$GithubRepo = "bapp234/CAFE_FIIN_LVTN",
     [string]$AdminOrigin = "https://fiincoffee-admin.pages.dev",
     [string]$StorefrontOrigin = "https://fiincoffee-storefront.pages.dev",
-    [switch]$SkipGithubSync
+    [switch]$SkipGithubSync,
+    [switch]$StayAlive
 )
 
 $ErrorActionPreference = "Stop"
@@ -147,3 +148,15 @@ Write-Host " - Logs                   : $logDir"
 Write-Host "========================================================================" -ForegroundColor Yellow
 Write-Host "Luu y: Khong tat may/sleep trong luc demo. Muon dung toan bo, chay:"
 Write-Host "  Stop-Process -Name cloudflared, FiinCoffee.Api -Force"
+
+if ($StayAlive) {
+    Write-Host "Dang giu phien Tunnel + Backend song (nhan Ctrl+C de dung)..." -ForegroundColor Cyan
+    try {
+        while (-not $cfProc.HasExited -and -not $apiProc.HasExited) {
+            Start-Sleep -Seconds 5
+        }
+    } finally {
+        if (-not $cfProc.HasExited) { Stop-Process -Id $cfProc.Id -Force -ErrorAction SilentlyContinue }
+        if (-not $apiProc.HasExited) { Stop-Process -Id $apiProc.Id -Force -ErrorAction SilentlyContinue }
+    }
+}
