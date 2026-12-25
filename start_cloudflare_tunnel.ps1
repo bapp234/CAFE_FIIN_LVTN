@@ -67,7 +67,7 @@ for ($i = 0; $i -lt 30; $i++) {
     Start-Sleep -Seconds 1
     if (Test-Path $cfErrLog) {
         $content = Get-Content $cfErrLog -Raw -ErrorAction SilentlyContinue
-        if ($content -match "https://[a-z0-9-]+\.trycloudflare\.com") {
+        if ($content -match "https://[a-z0-9.-]+\.trycloudflare\.com") {
             $tunnelUrl = $Matches[0]
             break
         }
