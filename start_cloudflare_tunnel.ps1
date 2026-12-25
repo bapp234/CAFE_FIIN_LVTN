@@ -88,6 +88,8 @@ $env:ASPNETCORE_URLS = "http://0.0.0.0:$BackendPort"
 $env:ASPNETCORE_ENVIRONMENT = "Development"
 $env:Auth__CrossSiteCookies = "true"
 $env:Cors__AllowedOriginsCsv = "http://localhost:4200,https://localhost:4200,$AdminOrigin,$StorefrontOrigin"
+$env:EmailSettings__FrontendBaseUrl = $StorefrontOrigin
+$env:EmailSettings__AdminBaseUrl = $AdminOrigin
 $env:VnPay__ReturnUrl = "$tunnelUrl/api/v1/payments/vnpay-return"
 $env:VnPay__FrontendReturnUrl = "$StorefrontOrigin/tai-khoan"
 

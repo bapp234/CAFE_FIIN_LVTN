@@ -7,6 +7,7 @@ public interface IEmailSender
 {
     bool IsSmtpConfigured { get; }
     string FrontendBaseUrl { get; }
+    string AdminBaseUrl { get; }
     Task<bool> SendAsync(string toEmail, string subject, string htmlBody);
 }
 
@@ -21,8 +22,27 @@ public sealed class SmtpEmailSender : IEmailSender
         _logger = logger;
     }
 
-    public string FrontendBaseUrl =>
-        (_configuration["EmailSettings:FrontendBaseUrl"] ?? "http://localhost:4200").TrimEnd('/');
+    public string FrontendBaseUrl
+    {
+        get
+        {
+            var configured = _configuration["EmailSettings:FrontendBaseUrl"]?.Trim();
+            return !string.IsNullOrWhiteSpace(configured)
+                ? configured.TrimEnd('/')
+                : "http://localhost:4200";
+        }
+    }
+
+    public string AdminBaseUrl
+    {
+        get
+        {
+            var configured = _configuration["EmailSettings:AdminBaseUrl"]?.Trim();
+            return !string.IsNullOrWhiteSpace(configured)
+                ? configured.TrimEnd('/')
+                : FrontendBaseUrl;
+        }
+    }
 
     public bool IsSmtpConfigured =>
         !string.IsNullOrWhiteSpace(_configuration["EmailSettings:SenderEmail"]) &&

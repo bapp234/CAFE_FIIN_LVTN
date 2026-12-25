@@ -110,7 +110,7 @@ public partial class AuthController
         var tokenHash = HashToken(rawToken);
         var resolved = await _authRepository.ResolveRecoveryRequestAsync(recoveryId, approverId, true, tokenHash, 15);
 
-        var resetLink = $"{_emailSender.FrontendBaseUrl.TrimEnd('/')}/admin/login?recoveryToken={Uri.EscapeDataString(rawToken)}";
+        var resetLink = $"{_emailSender.AdminBaseUrl.TrimEnd('/')}/admin/login?recoveryToken={Uri.EscapeDataString(rawToken)}";
         var sentViaSmtp = false;
 
         if (!string.IsNullOrWhiteSpace(resolved.Email) && resolved.Email.Contains('@'))
