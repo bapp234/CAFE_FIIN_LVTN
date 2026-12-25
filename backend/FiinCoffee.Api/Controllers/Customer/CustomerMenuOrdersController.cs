@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using FiinCoffee.Api.Extensions;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.Interfaces;
 using Microsoft.AspNetCore.Authorization;
@@ -10,7 +10,7 @@ namespace FiinCoffee.Api.Controllers;
 public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) : ControllerBase
 {
     private int? CurrentUserId =>
-        int.TryParse(User.FindFirstValue(ClaimTypes.NameIdentifier), out var uid) ? uid : null;
+        User.TryGetCustomerUserId(out var uid) ? uid : null;
 
     [AllowAnonymous]
     [HttpGet("api/v1/menu")]
@@ -22,7 +22,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
     public async Task<IActionResult> GetPublicMembershipOverview()
         => Ok(ApiResponse<object>.Ok(await repo.GetPublicMembershipOverviewAsync()));
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpGet("api/v1/customer/cart")]
     public async Task<IActionResult> GetCart()
     {
@@ -30,7 +30,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(await repo.GetCartAsync(CurrentUserId.Value)));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/cart/add")]
     public async Task<IActionResult> AddToCart([FromBody] AddCartDto req)
     {
@@ -39,7 +39,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse.Ok("Đã thêm vào giỏ hàng."));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpDelete("api/v1/customer/cart/{cartItemId:int}")]
     public async Task<IActionResult> RemoveCartItem(int cartItemId)
     {
@@ -48,7 +48,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse.Ok("Đã xóa món khỏi giỏ hàng."));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPut("api/v1/customer/cart/{cartItemId:int}")]
     public async Task<IActionResult> UpdateCartQuantity(int cartItemId, [FromBody] UpdateCartQuantityDto req)
     {
@@ -57,7 +57,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse.Ok("Đã cập nhật số lượng món."));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpGet("api/v1/customer/vouchers")]
     public async Task<IActionResult> GetVoucherWallet()
     {
@@ -65,7 +65,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(await repo.GetVoucherWalletAsync(CurrentUserId.Value)));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/vouchers/{voucherId:int}/redeem")]
     public async Task<IActionResult> RedeemVoucher(int voucherId)
     {
@@ -74,7 +74,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(new { loyaltyPoints = points }, "Đổi Voucher thành công!"));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/orders")]
     public async Task<IActionResult> PlaceOrder([FromBody] PlaceOrderDto req)
     {
@@ -83,7 +83,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(res, "Đặt hàng thành công!"));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/orders/{orderId:int}/pay")]
     public async Task<IActionResult> PayOrder(int orderId, [FromBody] PayOrderDto? req)
     {
@@ -92,7 +92,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(res, "Thanh toán đơn hàng thành công!"));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpGet("api/v1/customer/orders")]
     public async Task<IActionResult> GetMyOrders()
     {
@@ -100,7 +100,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse<object>.Ok(await repo.GetMyOrdersAsync(CurrentUserId.Value)));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/orders/{orderId:int}/cancel")]
     public async Task<IActionResult> CancelOrReturnOrder(int orderId, [FromBody] CancelOrderDto? req)
     {
@@ -109,7 +109,7 @@ public sealed class CustomerMenuOrdersController(ICustomerOrderRepository repo) 
         return Ok(ApiResponse.Ok("Đã xử lý yêu cầu hủy/trả đơn hàng."));
     }
 
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     [HttpPost("api/v1/customer/orders/{orderId:int}/confirm-received")]
     public async Task<IActionResult> ConfirmReceivedOrder(int orderId)
     {

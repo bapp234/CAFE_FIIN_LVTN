@@ -111,9 +111,10 @@ public class EmployeesController : ControllerBase
     }
 
     /// <summary>
-    /// Lấy danh mục các chi nhánh cửa hàng đang hoạt động
+    /// Lấy danh mục các chi nhánh cửa hàng đang hoạt động (dùng chung cho cả Admin và Footer Storefront công khai)
     /// </summary>
     [HttpGet("branches")]
+    [AllowAnonymous]
     [ProducesResponseType(typeof(ApiResponse<IEnumerable<BranchDto>>), StatusCodes.Status200OK)]
     public async Task<IActionResult> GetBranches()
     {

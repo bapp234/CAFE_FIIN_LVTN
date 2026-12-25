@@ -72,6 +72,9 @@ jobs:
           else
             echo "::notice::Variable BACKEND_API_URL chưa đặt — giữ nguyên app-config.js mặc định."
           fi
+          # Chuyển đường dẫn chunk/script tương đối sang root-absolute để Cloudflare Pages Link Early Hints
+          # không resolve sai sang /admin/chunk-*.js trên các route lồng nhau khi F5
+          sed -i -E 's/(href|src)="(chunk-|main-|styles-|polyfills-)/\1="\/\2/g' "$OUT_DIR/index.html"
           printf '/* /index.html 200\n' > "$OUT_DIR/_redirects"
           test -f "$OUT_DIR/.well-known/assetlinks.json"
 

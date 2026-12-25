@@ -254,12 +254,17 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     });
 
 // Chỉ dùng Cookie Nhân viên làm DefaultPolicy để chặn tuyệt đối CustomerCookie gọi vào API nội bộ (ERP/CRM/HRM)
+// Và tách riêng Policy "CustomerOnly" để tránh ASP.NET Core ghép Cookies (Admin) đứng trước CustomerCookie khi mở 2 tab song song
 builder.Services.AddAuthorization(options =>
 {
     options.DefaultPolicy = new AuthorizationPolicyBuilder(
             CookieAuthenticationDefaults.AuthenticationScheme)
         .RequireAuthenticatedUser()
         .Build();
+
+    options.AddPolicy("CustomerOnly", policy =>
+        policy.AddAuthenticationSchemes("CustomerCookie")
+              .RequireAuthenticatedUser());
 });
 builder.Services.AddSingleton<IAuthorizationPolicyProvider, PermissionPolicyProvider>();
 builder.Services.AddSingleton<IAuthorizationHandler, PermissionAuthorizationHandler>();

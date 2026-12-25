@@ -1,5 +1,5 @@
-using System.Security.Claims;
 using System.Text.Json.Serialization;
+using FiinCoffee.Api.Extensions;
 using FiinCoffee.Api.Services;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.Interfaces;
@@ -21,7 +21,7 @@ public sealed class VnPayController(
         [property: JsonPropertyName("Message")] string Message);
 
     [HttpPost("vnpay/create")]
-    [Authorize(AuthenticationSchemes = "CustomerCookie")]
+    [Authorize(Policy = "CustomerOnly")]
     public async Task<IActionResult> CreatePaymentUrl([FromBody] CreateVnPayRequest request)
     {
         if (request.OrderId <= 0)
@@ -116,8 +116,5 @@ public sealed class VnPayController(
     }
 
     private int GetCustomerUserId()
-    {
-        var raw = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        return int.TryParse(raw, out var id) ? id : 0;
-    }
+        => User.TryGetCustomerUserId(out var id) ? id : 0;
 }

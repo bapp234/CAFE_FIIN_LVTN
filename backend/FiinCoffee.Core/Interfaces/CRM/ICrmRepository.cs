@@ -6,9 +6,9 @@ public interface ICrmRepository
 {
     Task<object> GetCustomerFilterOptionsAsync();
     Task<IReadOnlyList<dynamic>> GetCustomersAsync(string? search, string? tier, string? joinOrder, string? segment, string? provinceId, int offset, int limit);
-    Task<IReadOnlyList<dynamic>> GetPointTransactionsAsync(string? search, string? sortOrder, string? balanceFilter);
-    Task<IReadOnlyList<dynamic>> GetVoucherHistoryAsync(string? search, string? sortOrder, string? statusFilter);
-    Task<IReadOnlyList<dynamic>> GetAuditLogsAsync(string? search, string? sortOrder, string? actionFilter);
+    Task<IReadOnlyList<dynamic>> GetPointTransactionsAsync(string? search, string? sortOrder, string? balanceFilter, int offset = 0, int limit = 100);
+    Task<IReadOnlyList<dynamic>> GetVoucherHistoryAsync(string? search, string? sortOrder, string? statusFilter, int offset = 0, int limit = 100);
+    Task<IReadOnlyList<dynamic>> GetAuditLogsAsync(string? search, string? sortOrder, string? actionFilter, int offset = 0, int limit = 100);
     Task<object> GetDashboardSummaryAsync(int year, int month);
     Task<IReadOnlyList<dynamic>> GetOrdersAsync(string? search, string? orderType, string? orderStatus, string? paymentStatus, string? sortOrder, int offset, int limit);
     Task<IReadOnlyList<dynamic>> GetAbandonedCartsAsync(string? search, string? sortOrder);

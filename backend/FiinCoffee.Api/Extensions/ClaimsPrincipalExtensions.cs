@@ -13,4 +13,16 @@ public static class ClaimsPrincipalExtensions
         }
         return userId;
     }
+
+    /// <summary>
+    /// Đọc UserId đích danh từ danh tính CustomerCookie (tránh lấy nhầm UserId Admin khi mở song song 2 tab trên cùng trình duyệt).
+    /// </summary>
+    public static bool TryGetCustomerUserId(this ClaimsPrincipal principal, out int userId)
+    {
+        var customerIdentity = principal.Identities.FirstOrDefault(i =>
+            i.IsAuthenticated &&
+            string.Equals(i.AuthenticationType, "CustomerCookie", StringComparison.Ordinal));
+        var raw = customerIdentity?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        return int.TryParse(raw, out userId) && userId > 0;
+    }
 }

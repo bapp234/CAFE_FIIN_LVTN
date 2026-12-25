@@ -1,4 +1,4 @@
-using System.Security.Claims;
+using FiinCoffee.Api.Extensions;
 using FiinCoffee.Core.Common;
 using FiinCoffee.Core.DTOs.Customer;
 using FiinCoffee.Core.Interfaces;
@@ -10,7 +10,7 @@ namespace FiinCoffee.Api.Controllers;
 [ApiController]
 [Route("api/v1/[controller]")]
 [Produces("application/json")]
-[Authorize(AuthenticationSchemes = "CustomerCookie")]
+[Authorize(Policy = "CustomerOnly")]
 public class CustomerController : ControllerBase
 {
     private readonly ICustomerRepository _customerRepository;
@@ -23,8 +23,7 @@ public class CustomerController : ControllerBase
     [HttpGet("profile")]
     public async Task<IActionResult> GetProfile()
     {
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetCustomerUserId(out var userId))
             return Unauthorized(ApiResponse.Fail("Phiên đăng nhập không hợp lệ."));
 
         var profile = await _customerRepository.GetProfileByUserIdAsync(userId);
@@ -43,8 +42,7 @@ public class CustomerController : ControllerBase
             return BadRequest(ApiResponse.Fail("Thông tin cập nhật không hợp lệ.", errors));
         }
 
-        var userIdClaim = User.FindFirstValue(ClaimTypes.NameIdentifier);
-        if (!int.TryParse(userIdClaim, out var userId))
+        if (!User.TryGetCustomerUserId(out var userId))
             return Unauthorized(ApiResponse.Fail("Phiên đăng nhập không hợp lệ."));
 
         var updated = await _customerRepository.UpdateProfileAsync(userId, request);

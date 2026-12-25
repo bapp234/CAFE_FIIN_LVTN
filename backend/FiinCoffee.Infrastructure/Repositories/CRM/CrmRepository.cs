@@ -39,7 +39,8 @@ public sealed class CrmRepository(IDbConnectionFactory connectionFactory)
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetPointTransactionsAsync(string? search, string? sortOrder, string? balanceFilter)
+    public async Task<IReadOnlyList<dynamic>> GetPointTransactionsAsync(
+        string? search, string? sortOrder, string? balanceFilter, int offset = 0, int limit = 100)
     {
         using var conn = CreateConnection();
         return (await conn.QueryAsync(
@@ -48,12 +49,15 @@ public sealed class CrmRepository(IDbConnectionFactory connectionFactory)
             {
                 Search = NormalizeSearch(search),
                 SortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "newest" : sortOrder,
-                BalanceFilter = NormalizeSearch(balanceFilter)
+                BalanceFilter = NormalizeSearch(balanceFilter),
+                Offset = Math.Max(0, offset),
+                FetchCount = Math.Clamp(limit, 1, 200)
             },
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetVoucherHistoryAsync(string? search, string? sortOrder, string? statusFilter)
+    public async Task<IReadOnlyList<dynamic>> GetVoucherHistoryAsync(
+        string? search, string? sortOrder, string? statusFilter, int offset = 0, int limit = 100)
     {
         using var conn = CreateConnection();
         return (await conn.QueryAsync(
@@ -62,12 +66,15 @@ public sealed class CrmRepository(IDbConnectionFactory connectionFactory)
             {
                 Search = NormalizeSearch(search),
                 SortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "newest" : sortOrder,
-                StatusFilter = NormalizeSearch(statusFilter)
+                StatusFilter = NormalizeSearch(statusFilter),
+                Offset = Math.Max(0, offset),
+                FetchCount = Math.Clamp(limit, 1, 200)
             },
             commandType: CommandType.StoredProcedure)).AsList();
     }
 
-    public async Task<IReadOnlyList<dynamic>> GetAuditLogsAsync(string? search, string? sortOrder, string? actionFilter)
+    public async Task<IReadOnlyList<dynamic>> GetAuditLogsAsync(
+        string? search, string? sortOrder, string? actionFilter, int offset = 0, int limit = 100)
     {
         using var conn = CreateConnection();
         return (await conn.QueryAsync(
@@ -76,7 +83,9 @@ public sealed class CrmRepository(IDbConnectionFactory connectionFactory)
             {
                 Search = NormalizeSearch(search),
                 SortOrder = string.IsNullOrWhiteSpace(sortOrder) ? "newest" : sortOrder,
-                ActionFilter = NormalizeSearch(actionFilter)
+                ActionFilter = NormalizeSearch(actionFilter),
+                Offset = Math.Max(0, offset),
+                FetchCount = Math.Clamp(limit, 1, 200)
             },
             commandType: CommandType.StoredProcedure)).AsList();
     }
