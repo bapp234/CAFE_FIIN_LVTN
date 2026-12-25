@@ -38,6 +38,16 @@ public static class DependencyInjection
         services.AddScoped<IMediaStorageService>(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();
+            var cloudName = config["Storage:Cloudinary:CloudName"];
+            var apiKey = config["Storage:Cloudinary:ApiKey"];
+            var apiSecret = config["Storage:Cloudinary:ApiSecret"];
+            if (!string.IsNullOrWhiteSpace(cloudName) &&
+                !string.IsNullOrWhiteSpace(apiKey) &&
+                !string.IsNullOrWhiteSpace(apiSecret))
+            {
+                return new CloudinaryMediaStorageService(config);
+            }
+
             var blobConn = config["Storage:AzureBlobConnectionString"];
             return !string.IsNullOrWhiteSpace(blobConn)
                 ? new AzureBlobMediaStorageService(config)

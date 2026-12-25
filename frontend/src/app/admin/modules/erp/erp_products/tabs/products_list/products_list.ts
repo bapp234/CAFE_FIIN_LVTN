@@ -21,7 +21,7 @@ import { AdminSearchBoxComponent } from '../../../../../shared/components/admin_
 import { AdminSelectionBarComponent } from '../../../../../shared/components/admin_selection_bar/admin_selection_bar';
 import { AdminSubHeaderComponent } from '../../../../../shared/components/admin_sub_header/admin_sub_header';
 import { AdminToastService } from '../../../../../shared/services/admin_toast_service';
-import { API_V1_URL } from '../../../../../../core/api_config';
+import { API_V1_URL, resolveBackendUrl } from '../../../../../../core/api_config';
 import {
   CategoryOptionDto,
   EditableVariantForm,
@@ -192,7 +192,7 @@ export class ProductsListTab implements OnInit {
           missingRecipe: Boolean(r['missingRecipe'] ?? false),
           categoryId: r['categoryId'] != null ? Number(r['categoryId']) : null,
           categoryName: String(r['categoryName'] ?? 'Chưa phân loại'),
-          imageUrl: String(r['imageUrl'] ?? ''),
+          imageUrl: resolveBackendUrl(String(r['imageUrl'] ?? '')),
           sizeName: String(r['sizeName'] ?? 'Tiêu chuẩn'),
           basePrice: Number(r['basePrice'] ?? 0),
           currentStock: Number(r['totalStock'] ?? r['currentStock'] ?? 0),

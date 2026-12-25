@@ -11,7 +11,7 @@ import {
   LucideX,
 } from '@lucide/angular';
 import { firstValueFrom } from 'rxjs';
-import { API_V1_URL } from '../../../../../../core/api_config';
+import { API_V1_URL, resolveBackendUrl } from '../../../../../../core/api_config';
 import { AdminButtonComponent } from '../../../../../shared/components/admin_button/admin_button';
 import { AdminComboBoxComponent, ComboOption } from '../../../../../shared/components/admin_combo_box/admin_combo_box';
 import { AdminMobileCardListComponent } from '../../../../../shared/components/admin_mobile_card_list/admin_mobile_card_list';
@@ -284,7 +284,7 @@ export class MaterialRecipesTab implements OnInit {
           productCode: String(r['productCode'] ?? ''),
           productName: String(r['productName'] ?? ''),
           categoryName: String(r['categoryName'] ?? 'Chưa phân loại'),
-          imageUrl: String(r['imageUrl'] ?? ''),
+          imageUrl: resolveBackendUrl(String(r['imageUrl'] ?? '')),
           variantCount: Number(r['variantCount'] ?? 1),
           recipeCount: Number(r['recipeCount'] ?? 0),
           missingRecipe: Boolean(r['missingRecipe'] ?? false),
