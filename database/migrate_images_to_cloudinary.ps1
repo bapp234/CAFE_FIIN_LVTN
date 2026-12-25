@@ -1,7 +1,8 @@
 <#
 .SYNOPSIS
-    Di trú toàn bộ ảnh từ wwwroot/assets/images/ lên Cloudinary CDN (idempotent) và cập nhật URL trong CoffeeShopDB.
-    Đọc khóa tự động từ dotnet user-secrets của FiinCoffee.Api (không lưu secret trong Git).
+    Migrate all images from wwwroot/assets/images/ to Cloudinary CDN (idempotent)
+    and update ImageUrl columns in CoffeeShopDB.
+    Reads credentials automatically from dotnet user-secrets of FiinCoffee.Api.
 #>
 param(
     [string]$CloudName = "",
@@ -20,7 +21,6 @@ $srcRoot = Split-Path -Parent $scriptRoot
 $apiProjDir = Join-Path $srcRoot "backend\FiinCoffee.Api"
 $wwwrootImages = Join-Path $apiProjDir "wwwroot\assets\images"
 
-# 1. Đọc khóa từ dotnet user-secrets nếu không truyền tham số
 if (-not $CloudName -or -not $ApiKey -or -not $ApiSecret) {
     $secretsRaw = dotnet user-secrets list --project (Join-Path $apiProjDir "FiinCoffee.Api.csproj") 2>$null
     foreach ($line in $secretsRaw) {
@@ -31,28 +31,28 @@ if (-not $CloudName -or -not $ApiKey -or -not $ApiSecret) {
 }
 
 if (-not $CloudName -or -not $ApiKey -or -not $ApiSecret) {
-    throw "Thiếu Storage:Cloudinary (CloudName, ApiKey, ApiSecret). Hãy nạp bằng dotnet user-secrets trước."
+    throw "Missing Storage:Cloudinary (CloudName, ApiKey, ApiSecret) in dotnet user-secrets."
 }
 
 if (-not (Test-Path $wwwrootImages)) {
-    throw "Không tìm thấy thư mục ảnh nguồn: $wwwrootImages"
+    throw "Source images folder not found: $wwwrootImages"
 }
 
 function Get-CloudinarySignature {
     param([hashtable]$Params, [string]$Secret)
     $sortedKeys = $Params.Keys | Sort-Object
     $pairs = foreach ($k in $sortedKeys) { "$k=$($Params[$k])" }
-    $payload = ($pairs -join "&") + $Secret
+    $payload = ($pairs -join '&') + $Secret
     $sha1 = [System.Security.Cryptography.SHA1]::Create()
     $bytes = $sha1.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($payload))
     return ([BitConverter]::ToString($bytes) -replace '-', '').ToLowerInvariant()
 }
 
 $files = Get-ChildItem -Path $wwwrootImages -Recurse -File | Where-Object {
-    $_.Extension -in @('.png', '.jpg', '.jpeg', '.webp', '.gif')
+    $_.Extension.ToLowerInvariant() -in @('.png', '.jpg', '.jpeg', '.webp', '.gif')
 } | Sort-Object FullName
 
-Write-Host "Tìm thấy $($files.Count) ảnh trong wwwroot/assets/images. Bắt đầu upload lên Cloudinary ($CloudName)..." -ForegroundColor Cyan
+Write-Host "Found $($files.Count) images in wwwroot/assets/images. Uploading to Cloudinary ($CloudName)..." -ForegroundColor Cyan
 
 $urlMap = @{}
 $idx = 0
@@ -84,12 +84,12 @@ foreach ($f in $files) {
         -F "signature=$sig"
 
     if ($LASTEXITCODE -ne 0) {
-        throw "Lỗi curl khi upload $oldUrl"
+        throw "curl upload failed for $oldUrl"
     }
 
     $parsed = $jsonText | ConvertFrom-Json
     if (-not $parsed.secure_url) {
-        throw "Upload $oldUrl thất bại: $jsonText"
+        throw "Cloudinary upload failed for $oldUrl : $jsonText"
     }
 
     $optimizedUrl = $parsed.secure_url -replace '/image/upload/', '/image/upload/f_auto,q_auto/'
@@ -97,7 +97,6 @@ foreach ($f in $files) {
     Write-Host "  [$idx/$($files.Count)] $oldUrl -> OK" -ForegroundColor Green
 }
 
-# 2. Sinh câu lệnh SQL cập nhật toàn bộ bảng chứa ImageUrl trong 1 transaction
 $sqlLines = New-Object System.Collections.Generic.List[string]
 $sqlLines.Add("SET NOCOUNT ON;")
 $sqlLines.Add("SET XACT_ABORT ON;")
@@ -123,12 +122,12 @@ $sqlLines.Add("UNION ALL SELECT 'Articles_Cloudinary', COUNT(*) FROM dbo.CmsArti
 $tmpSql = Join-Path $env:TEMP "fiin_migrate_cloudinary.sql"
 [System.IO.File]::WriteAllText($tmpSql, ($sqlLines -join "`r`n"), [System.Text.UTF8Encoding]::new($false))
 
-Write-Host "Đang cập nhật URL mới vào SQL Server ($SqlServer / $Database)..." -ForegroundColor Cyan
+Write-Host "Updating URLs in SQL Server ($SqlServer / $Database)..." -ForegroundColor Cyan
 sqlcmd -S $SqlServer -d $Database -E -C -I -f 65001 -b -i $tmpSql
 $sqlExit = $LASTEXITCODE
 Remove-Item $tmpSql -ErrorAction SilentlyContinue
 if ($sqlExit -ne 0) {
-    throw "Cập nhật SQL thất bại (exit=$sqlExit)."
+    throw "SQL update failed (exit=$sqlExit)."
 }
 
-Write-Host "HOÀN TẤT DI TRÚ $($urlMap.Count) ẢNH LÊN CLOUDINARY CDN!" -ForegroundColor Yellow
+Write-Host "MIGRATION COMPLETE: $($urlMap.Count) images uploaded to Cloudinary CDN!" -ForegroundColor Yellow
