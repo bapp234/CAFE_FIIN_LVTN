@@ -48,7 +48,11 @@ interface PayrollSlipDetailDto {
   deduction: number;
   advance: number;
   netPay: number;
-  status: string;
+  status?: string;
+  slipStatus?: string;
+  bankName?: string | null;
+  bankAccountNumber?: string | null;
+  bankAccountName?: string | null;
 }
 
 interface PayrollPeriodDetailsResponse {
@@ -205,7 +209,8 @@ export class HrmPayrollApi {
   }
 
   private mapSlip(dto: PayrollSlipDetailDto, periodMonth: string): PayrollSlip {
-    const status = (dto.status || 'draft') as PayrollSlip['status'];
+    const rawStatus = (dto.status || dto.slipStatus || 'draft').toLowerCase();
+    const status = (rawStatus === 'paid' || rawStatus === 'approved' ? rawStatus : 'draft') as PayrollSlip['status'];
     return {
       id: String(dto.slipId),
       period: periodMonth,
@@ -215,6 +220,11 @@ export class HrmPayrollApi {
       branchId: dto.branchCode || '',
       branchName: dto.branchName || 'Mặc định',
       position: dto.position || 'Nhân viên',
+      contractCode: dto.contractCode || undefined,
+      contractName: dto.contractName || undefined,
+      bankName: dto.bankName || undefined,
+      bankAccountNumber: dto.bankAccountNumber || undefined,
+      bankAccountName: dto.bankAccountName || undefined,
       hourlyRate: dto.hourlyRate,
       standardWorkHours: dto.standardHours,
       overtimeHours: dto.overtimeHours,
@@ -231,6 +241,22 @@ export class HrmPayrollApi {
 
   getLastLoadedPeriod(): PayrollPeriod | null {
     return this.lastLoadedPeriod;
+  }
+
+  /**
+   * Lấy phiếu lương cá nhân của chính nhân viên đang đăng nhập theo kỳ YYYY-MM
+   */
+  getMyPayrollSlip(periodMonth: string): Observable<PayrollSlip | null> {
+    const targetPeriod = periodMonth || getCurrentYearMonth();
+    return this.http
+      .get<ApiResponse<PayrollSlipDetailDto | null>>(`${this.baseUrl}/my-slip/${targetPeriod}`)
+      .pipe(
+        map((res) => (res.data ? this.mapSlip(res.data, targetPeriod) : null)),
+        catchError((err) => {
+          const msg = err?.error?.message || err?.message || 'Không thể tải phiếu lương cá nhân';
+          return throwError(() => new Error(msg));
+        })
+      );
   }
 
   getPayrollPeriods(period?: string, branchId?: string): Observable<PayrollPeriod[]> {

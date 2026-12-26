@@ -12,6 +12,7 @@ import {
   LucideDownload,
   LucideEye,
   LucideLock,
+  LucidePrinter,
   LucideRotateCcw,
   LucideSparkles,
   LucideUnlock,
@@ -58,6 +59,7 @@ import {
     LucideDownload,
     LucideEye,
     LucideLock,
+    LucidePrinter,
     LucideUnlock,
     LucideRotateCcw,
     LucideSparkles,
@@ -107,6 +109,14 @@ export class PayrollPayoutList {
   readonly unlockError = signal('');
   readonly isSlipModalOpen = signal(false);
   readonly selectedSlip = signal<PayrollSlip | null>(null);
+  readonly selectedBatchSlips = signal<PayrollSlip[]>([]);
+
+  readonly exportTargetRows = computed<GridRow[]>(() => {
+    const all = this.payoutRows();
+    const chosen = new Set(this.selectedEmployeeCodes());
+    if (chosen.size === 0) return all;
+    return all.filter((r) => chosen.has(String(r['employeeCode'])));
+  });
 
   readonly branchOptions = computed<ComboOption[]>(() => [
     { value: 'all', label: 'Tất cả chi nhánh' },
@@ -514,12 +524,32 @@ export class PayrollPayoutList {
   viewSlipFromRow(row: GridRow): void {
     const slip = row['_raw'] as PayrollSlip | undefined;
     if (!slip) return;
+    this.selectedBatchSlips.set([]);
     this.selectedSlip.set(slip);
     this.isSlipModalOpen.set(true);
   }
 
+  openBatchSlips(onlySelected = false): void {
+    const rows = onlySelected ? this.exportTargetRows() : this.payoutRows();
+    const list = rows
+      .map((r) => r['_raw'] as PayrollSlip | undefined)
+      .filter((s): s is PayrollSlip => Boolean(s));
+    if (list.length === 0) {
+      this.toastService.warning('Chưa có phiếu lương nào để xem và in.');
+      return;
+    }
+    this.selectedSlip.set(list.length === 1 ? list[0] : null);
+    this.selectedBatchSlips.set(list);
+    this.isSlipModalOpen.set(true);
+  }
+
+  closeSlipModal(): void {
+    this.isSlipModalOpen.set(false);
+    this.selectedBatchSlips.set([]);
+  }
+
   openExportConfirm(): void {
-    if (this.payoutRows().length === 0) {
+    if (this.exportTargetRows().length === 0) {
       this.toastService.warning('Không có dữ liệu trả lương để xuất Excel.');
       return;
     }
@@ -527,12 +557,13 @@ export class PayrollPayoutList {
   }
 
   confirmExportPayoutExcel(): void {
-    const rows = this.payoutRows();
+    const rows = this.exportTargetRows();
     if (rows.length === 0) {
       this.isExportConfirmOpen.set(false);
       return;
     }
 
+    // Đồng bộ đầy đủ 100% các cột khớp bảng Trả lương & mẫu Phiếu lương Cafe Saigon Vintage
     const headers = [
       'Mã NV',
       'Họ và tên',
@@ -540,32 +571,51 @@ export class PayrollPayoutList {
       'Chi nhánh',
       'Đơn giá/giờ',
       'Giờ chuẩn',
+      'Lương giờ chuẩn',
       'Giờ OT',
-      'Tiền OT',
+      'Tiền OT (x1.5)',
       'Phụ cấp',
       'Khấu trừ',
+      'Tạm ứng',
+      'Thực lĩnh (NET)',
+      'Tài khoản nhận lương',
+      'Trạng thái',
     ];
 
-    const payloadRows = rows.map((r) => ({
-      'Mã NV': String(r['employeeCode'] ?? ''),
-      'Họ và tên': String(r['employeeName'] ?? ''),
-      'Chức vụ': String(r['position'] ?? ''),
-      'Chi nhánh': String(r['branchName'] ?? ''),
-      'Đơn giá/giờ': Number(r['hourlyRate'] ?? 0),
-      'Giờ chuẩn': Number(r['standardWorkHours'] ?? 0),
-      'Giờ OT': Number(r['overtimeHours'] ?? 0),
-      'Tiền OT': Number(r['overtimePay'] ?? 0),
-      'Phụ cấp': Number(r['allowance'] ?? 0),
-      'Khấu trừ': Number(r['deductions'] ?? 0),
-    }));
+    const payloadRows = rows.map((r) => {
+      const raw = r['_raw'] as PayrollSlip | undefined;
+      const bankParts = [raw?.bankName?.trim(), raw?.bankAccountNumber?.trim()].filter(Boolean);
+      const bankAccount = bankParts.length > 0 ? bankParts.join(' - ') : 'Chưa cập nhật';
 
-    const fileName = `Fiin_HRM_Bang_Tra_Luong_${this.selectedPeriod()}.xlsx`;
+      return {
+        'Mã NV': String(r['employeeCode'] ?? ''),
+        'Họ và tên': String(r['employeeName'] ?? ''),
+        'Chức vụ': String(r['position'] ?? ''),
+        'Chi nhánh': String(r['branchName'] ?? ''),
+        'Đơn giá/giờ': Number(r['hourlyRate'] ?? 0),
+        'Giờ chuẩn': Number(r['standardWorkHours'] ?? 0),
+        'Lương giờ chuẩn': Number(raw?.basePay ?? 0),
+        'Giờ OT': Number(r['overtimeHours'] ?? 0),
+        'Tiền OT (x1.5)': Number(r['overtimePay'] ?? 0),
+        'Phụ cấp': Number(r['allowance'] ?? 0),
+        'Khấu trừ': Number(raw?.deduction ?? 0),
+        'Tạm ứng': Number(raw?.advance ?? 0),
+        'Thực lĩnh (NET)': Number(r['netPay'] ?? 0),
+        'Tài khoản nhận lương': bankAccount,
+        'Trạng thái': this.getStatusLabel(r['status']),
+      };
+    });
+
+    const isSubset = this.selectedEmployeeCodes().length > 0 && rows.length < this.payoutRows().length;
+    const fileName = isSubset
+      ? `Fiin_HRM_Phieu_Luong_${rows.length}NV_${this.selectedPeriod()}.xlsx`
+      : `Fiin_HRM_Bang_Tra_Luong_${this.selectedPeriod()}.xlsx`;
     this.isExporting.set(true);
     this.employeeApi
       .exportStandardExcel({
         templateKey: 'Fiin_HRM_Payouts',
         sheetName: 'Trả lương',
-        reportTitle: `BẢNG CHI TRẢ LƯƠNG NHÂN VIÊN KỲ ${this.selectedPeriod()}`,
+        reportTitle: `BẢNG CHI TRẢ & PHIẾU LƯƠNG NHÂN VIÊN KỲ ${this.selectedPeriod()}`,
         summaryLabel: 'Tổng số nhân viên:',
         fileName,
         headers,
@@ -576,7 +626,9 @@ export class PayrollPayoutList {
           this.isExporting.set(false);
           this.isExportConfirmOpen.set(false);
           this.employeeApi.downloadExcelBlob(blob, fileName);
-          this.toastService.success(`Đã xuất bảng trả lương kỳ ${this.selectedPeriod()} ra tệp Excel!`);
+          this.toastService.success(
+            `Đã xuất ${rows.length} phiếu lương kỳ ${this.selectedPeriod()} ra tệp Excel theo mẫu chuẩn hệ thống!`,
+          );
         },
         error: () => {
           this.isExporting.set(false);

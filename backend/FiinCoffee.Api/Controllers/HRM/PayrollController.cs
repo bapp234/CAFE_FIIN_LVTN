@@ -29,6 +29,61 @@ public class PayrollController : ControllerBase
     }
 
     /// <summary>
+    /// Lấy phiếu lương cá nhân của chính nhân viên đang đăng nhập theo kỳ YYYY-MM
+    /// (lọc theo claim employee_id / employee_code từ Cookie, không thể xem phiếu người khác).
+    /// </summary>
+    [HttpGet("my-slip/{periodMonth:regex(^\\d{{4}}-\\d{{2}}$)}")]
+    [ProducesResponseType(typeof(ApiResponse<PayrollSlipDetailDto?>), StatusCodes.Status200OK)]
+    public async Task<IActionResult> GetMyPayrollSlip([FromRoute] string periodMonth)
+    {
+        var empIdClaim = User.FindFirst("employee_id")?.Value;
+        var empCodeClaim = User.FindFirst("employee_code")?.Value;
+        var branchIdClaim = User.FindFirst("branch_id")?.Value;
+        var username = User.Identity?.Name;
+
+        int? employeeId = int.TryParse(empIdClaim, out var parsedEmpId) && parsedEmpId > 0 ? parsedEmpId : null;
+        int? branchId = int.TryParse(branchIdClaim, out var parsedBranchId) && parsedBranchId > 0 ? parsedBranchId : null;
+
+        if (!employeeId.HasValue && string.IsNullOrWhiteSpace(empCodeClaim))
+        {
+            return Ok(ApiResponse<PayrollSlipDetailDto?>.Ok(
+                null,
+                "Tài khoản hiện tại chưa gắn hồ sơ nhân viên nên chưa có phiếu lương cá nhân."));
+        }
+
+        PayrollSlipDetailDto? FindMine(IEnumerable<PayrollSlipDetailDto> slips) =>
+            slips.FirstOrDefault(s =>
+                (employeeId.HasValue && s.EmployeeId == employeeId.Value) ||
+                (!string.IsNullOrWhiteSpace(empCodeClaim) &&
+                 string.Equals(s.EmployeeCode, empCodeClaim, StringComparison.OrdinalIgnoreCase)));
+
+        var details = await _payrollRepository.GetPayrollPeriodDetailsAsync(
+            periodMonth,
+            branchId,
+            status: null,
+            search: empCodeClaim,
+            currentUsername: username);
+
+        var mySlip = FindMine(details.Slips);
+        if (mySlip is null && branchId.HasValue)
+        {
+            var fallback = await _payrollRepository.GetPayrollPeriodDetailsAsync(
+                periodMonth,
+                branchId: null,
+                status: null,
+                search: empCodeClaim,
+                currentUsername: username);
+            mySlip = FindMine(fallback.Slips);
+        }
+
+        return Ok(ApiResponse<PayrollSlipDetailDto?>.Ok(
+            mySlip,
+            mySlip is null
+                ? $"Chưa có phiếu lương cá nhân cho kỳ {periodMonth}."
+                : $"Lấy phiếu lương cá nhân kỳ {periodMonth} thành công"));
+    }
+
+    /// <summary>
     /// Lấy chi tiết bảng lương tháng (Header kỳ lương + Danh sách phiếu lương nhân sự)
     /// </summary>
     [HttpGet("{periodMonth:regex(^\\d{{4}}-\\d{{2}}$)}")]

@@ -86,6 +86,16 @@
       </app-admin-button>
     }
 
+    <!-- NÚT IN PHIẾU LƯƠNG HÀNG LOẠT -->
+    <app-admin-button
+      title="Xem trước và in hàng loạt phiếu lương A4 khớp mẫu hệ thống"
+      [disabled]="payoutRows().length === 0"
+      (clicked)="openBatchSlips(selectedEmployeeCodes().length > 0)"
+    >
+      <svg lucidePrinter aria-hidden="true"></svg>
+      <span>{{ selectedEmployeeCodes().length > 0 ? 'In phiếu (' + selectedEmployeeCodes().length + ')' : 'In phiếu lương' }}</span>
+    </app-admin-button>
+
     <!-- NÚT XUẤT EXCEL -->
     <app-admin-button
       title="Xuất danh sách trả lương ra tệp Excel (.xlsx)"
@@ -202,7 +212,28 @@
     (deselectAll)="clearSelection()"
     (clear)="clearSelection()"
     (cancel)="clearSelection()"
-  />
+  >
+    <ng-container actions>
+      <app-admin-button
+        title="In phiếu lương A4 cho các nhân sự đã chọn"
+        bgColor="var(--color-nau-dam)"
+        textColor="var(--color-trang)"
+        (clicked)="openBatchSlips(true)"
+      >
+        <svg lucidePrinter aria-hidden="true"></svg>
+        <span>In phiếu ({{ selectedEmployeeCodes().length }})</span>
+      </app-admin-button>
+      <app-admin-button
+        title="Xuất Excel bảng lương cho các nhân sự đã chọn"
+        bgColor="var(--color-xanh-dam)"
+        textColor="var(--color-trang)"
+        (clicked)="openExportConfirm()"
+      >
+        <svg lucideDownload aria-hidden="true"></svg>
+        <span>Xuất Excel ({{ selectedEmployeeCodes().length }})</span>
+      </app-admin-button>
+    </ng-container>
+  </app-admin-selection-bar>
 </div>
 
 <!-- BOTTOM SHEET BỘ LỌC MOBILE -->
@@ -292,18 +323,19 @@
   (cancelled)="isUnlockModalOpen.set(false)"
 />
 
-<!-- MODAL CHI TIẾT PHIẾU LƯƠNG CÁ NHÂN -->
+<!-- MODAL CHI TIẾT / IN HÀNG LOẠT PHIẾU LƯƠNG -->
 <app-hrm-payroll-slip-modal
   [isOpen]="isSlipModalOpen()"
   [slip]="selectedSlip()"
-  (close)="isSlipModalOpen.set(false)"
+  [slips]="selectedBatchSlips()"
+  (close)="closeSlipModal()"
 />
 
 <!-- MODAL XÁC NHẬN XUẤT EXCEL -->
 <app-admin-modal
   [isOpen]="isExportConfirmOpen()"
-  title="Xuất bảng chi trả lương"
-  [message]="'Hệ thống sẽ xuất ' + payoutRows().length + ' phiếu lương kỳ ' + selectedPeriod() + ' ra tệp Excel (.xlsx) theo mẫu chuẩn Café Sài Gòn Vintage. Bạn có muốn tiếp tục?'"
+  title="Xuất bảng chi trả & phiếu lương"
+  [message]="'Hệ thống sẽ xuất ' + exportTargetRows().length + ' phiếu lương kỳ ' + selectedPeriod() + ' ra tệp Excel (.xlsx) theo mẫu chuẩn Café Sài Gòn Vintage. Bạn có muốn tiếp tục?'"
   confirmText="Xuất tệp Excel"
   cancelText="Hủy bỏ"
   variant="primary"

@@ -129,6 +129,24 @@
             <svg lucideSave class="btn-icon" aria-hidden="true"></svg>
             <span>{{ isSubmitting() ? 'Đang lưu...' : 'Lưu' }}</span>
           </button>
+          } @else if (isViewingOwnProfile()) {
+          <app-admin-combo-box
+            [options]="mySlipPeriodOptions"
+            [value]="mySlipPeriod()"
+            width="8.5rem"
+            ariaLabel="Chọn kỳ phiếu lương cá nhân"
+            (valueChange)="mySlipPeriod.set($event)"
+          />
+          <button
+            type="button"
+            class="btn-save-edit"
+            [disabled]="isLoadingMySlip()"
+            (click)="openMyPayrollSlip()"
+            title="Xem và in phiếu lương cá nhân kỳ đã chọn"
+          >
+            <svg lucidePrinter class="btn-icon" aria-hidden="true"></svg>
+            <span>{{ isLoadingMySlip() ? 'Đang tải...' : 'Phiếu lương' }}</span>
+          </button>
           }
         </div>
       </div>
@@ -496,4 +514,11 @@
     </div>
   </div>
   }
+
+  <!-- MODAL XEM & IN PHIẾU LƯƠNG CÁ NHÂN -->
+  <app-hrm-payroll-slip-modal
+    [isOpen]="isMySlipModalOpen()"
+    [slip]="myPayrollSlip()"
+    (close)="isMySlipModalOpen.set(false)"
+  />
 </div>

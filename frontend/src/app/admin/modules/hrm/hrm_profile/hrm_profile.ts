@@ -19,6 +19,7 @@ import {
   LucideMail,
   LucidePencil,
   LucidePhone,
+  LucidePrinter,
   LucideSave,
   LucideSearch,
   LucideUser,
@@ -29,7 +30,15 @@ import { AdminSession } from '../../../core/admin_session';
 import { AdminToastService } from '../../../shared/services/admin_toast_service';
 import { AdminBranchService } from '../../../shared/services/admin_branch_service';
 import { ContractType, CreateEmployeeDto, Employee, EmployeeFullProfile } from '../models/employee';
+import { PayrollSlip } from '../models/payroll';
 import { HrmEmployeeApi, getPositionLevel } from '../services/hrm_employee_api';
+import { HrmPayrollApi } from '../services/hrm_payroll_api';
+import { getCurrentYearMonth } from '../utils/hrm_date_helpers';
+import { HrmPayrollSlipModal } from '../components/hrm_payroll_slip_modal/hrm_payroll_slip_modal';
+import {
+  AdminComboBoxComponent,
+  ComboOption,
+} from '../../../shared/components/admin_combo_box/admin_combo_box';
 import {
   buildUpdateEmployeePayload,
   createHrmProfileEditForm,
@@ -60,11 +69,14 @@ import { HrmProfileCreateComponent } from './components/hrm_profile_create/hrm_p
     LucideAlertCircle,
     LucidePhone,
     LucideMail,
+    LucidePrinter,
     LucideAward,
     LucideSearch,
     LucideChevronDown,
     LucideChevronUp,
     LucideUserCheck,
+    AdminComboBoxComponent,
+    HrmPayrollSlipModal,
     HrmProfileCreateComponent,
   ],
 })
@@ -74,7 +86,25 @@ export class HrmProfile {
   readonly adminSession = inject(AdminSession);
   readonly branchService = inject(AdminBranchService);
   private readonly employeeApi = inject(HrmEmployeeApi);
+  private readonly payrollApi = inject(HrmPayrollApi);
   private readonly toastService = inject(AdminToastService);
+
+  // ---- Phiếu lương cá nhân của nhân viên đang đăng nhập ----
+  readonly mySlipPeriod = signal<string>(getCurrentYearMonth());
+  readonly isLoadingMySlip = signal(false);
+  readonly isMySlipModalOpen = signal(false);
+  readonly myPayrollSlip = signal<PayrollSlip | null>(null);
+
+  readonly mySlipPeriodOptions: ComboOption[] = (() => {
+    const list: ComboOption[] = [];
+    for (const year of [2025, 2026, 2027]) {
+      for (let month = 1; month <= 12; month++) {
+        const mm = String(month).padStart(2, '0');
+        list.push({ value: `${year}-${mm}`, label: `Kỳ ${mm}/${year}` });
+      }
+    }
+    return list;
+  })();
 
   readonly employee = signal<Employee | null>(null);
   readonly fullProfile = signal<EmployeeFullProfile | null>(null);
@@ -559,6 +589,30 @@ export class HrmProfile {
       },
     });
   }
+  // ==========================================
+  // PHIẾU LƯƠNG CÁ NHÂN (NHÂN VIÊN TỰ XEM & IN)
+  // ==========================================
+  openMyPayrollSlip(): void {
+    if (this.isLoadingMySlip()) return;
+    const period = this.mySlipPeriod();
+    this.isLoadingMySlip.set(true);
+    this.payrollApi.getMyPayrollSlip(period).subscribe({
+      next: (slip) => {
+        this.isLoadingMySlip.set(false);
+        if (!slip) {
+          this.toastService.warning(`Chưa có phiếu lương cá nhân của bạn cho kỳ ${period}.`);
+          return;
+        }
+        this.myPayrollSlip.set(slip);
+        this.isMySlipModalOpen.set(true);
+      },
+      error: (err: Error) => {
+        this.isLoadingMySlip.set(false);
+        this.toastService.error(err.message || 'Không thể tải phiếu lương cá nhân.');
+      },
+    });
+  }
+
   // ==========================================
   // BADGE & HELPER FORMATTERS 
   // ==========================================

@@ -24,6 +24,11 @@ export interface PayrollSlip {
   branchId: string;
   branchName: string;
   position: string;
+  contractCode?: string;
+  contractName?: string;
+  bankName?: string;
+  bankAccountNumber?: string;
+  bankAccountName?: string;
   hourlyRate: number;         // Đơn giá lương giờ chuẩn
   standardWorkHours: number;  // Số giờ làm việc chuẩn
   overtimeHours: number;      // Số giờ tăng ca (OT)

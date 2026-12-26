@@ -42,6 +42,7 @@ public class PayrollSlipDetailDto
     public decimal Deduction { get; set; }
     public decimal Advance { get; set; }
     public decimal NetPay { get; set; }
+    public string Status { get; set; } = "draft";
     public string SlipStatus { get; set; } = "draft";
     public string? BankName { get; set; }
     public string? BankAccountNumber { get; set; }

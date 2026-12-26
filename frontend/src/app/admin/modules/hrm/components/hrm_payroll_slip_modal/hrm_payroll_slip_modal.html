@@ -1,21 +1,27 @@
-@if (isOpen() && slip(); as s) {
+@if (isOpen() && activeSlips().length > 0) {
   <div class="slip-overlay" (click)="close.emit()" aria-hidden="true"></div>
 
   <div class="slip-modal-wrapper">
-    <div class="slip-paper" role="dialog" aria-modal="true" aria-label="Phiếu lương chi tiết">
-      <!-- Header -->
-      <header class="slip-header">
-        <div class="slip-brand">
-          <app-brand-logo></app-brand-logo>
-          <div>
-            <span class="slip-brand-name">CÀ PHÊ FIIN</span>
-            <span class="slip-brand-sub">Hệ Thống Quản Trị Chuỗi Cửa Hàng</span>
-          </div>
-        </div>
-
-        <div class="slip-title-box">
-          <h2 class="slip-title">PHIẾU LƯƠNG NHÂN VIÊN</h2>
-          <span class="slip-period">Kỳ lương: Tháng {{ s.period }}</span>
+    <div class="slip-modal-shell" role="dialog" aria-modal="true" aria-label="Phiếu lương nhân viên">
+      <!-- Thanh tiêu đề modal (không xuất hiện khi in) -->
+      <header class="slip-modal-topbar">
+        <div class="topbar-info">
+          <h2 class="topbar-title">
+            @if (isBatchMode()) {
+              Xem trước &amp; In {{ activeSlips().length }} phiếu lương nhân viên
+            } @else {
+              Phiếu lương nhân viên · {{ activeSlips()[0].employeeName }}
+            }
+          </h2>
+          @if (isBatchMode()) {
+            <span class="topbar-sub">
+              Kỳ {{ activeSlips()[0].period }} · Tổng quỹ thực lĩnh: {{ totalBatchNetPay().toLocaleString('vi-VN') }}đ (mỗi nhân viên 1 trang A4)
+            </span>
+          } @else {
+            <span class="topbar-sub">
+              Mã NV: {{ activeSlips()[0].employeeCode }} · Kỳ lương {{ activeSlips()[0].period }} · Mẫu chuẩn Café Sài Gòn Vintage
+            </span>
+          }
         </div>
 
         <button type="button" class="btn-close-slip" (click)="close.emit()" aria-label="Đóng">
@@ -23,135 +29,175 @@
         </button>
       </header>
 
-      <!-- Scrollable Body -->
-      <div class="slip-body">
-        <!-- Employee Information -->
-        <section class="emp-info-grid">
-          <div class="info-item">
-            <span class="label">Mã nhân viên:</span>
-            <strong class="val">{{ s.employeeCode }}</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">Họ và tên:</span>
-            <strong class="val">{{ s.employeeName }}</strong>
-          </div>
-          <div class="info-item">
-            <span class="label">Chi nhánh:</span>
-            <span class="val">{{ s.branchName }}</span>
-          </div>
-          <div class="info-item">
-            <span class="label">Chức vụ:</span>
-            <span class="val">{{ s.position }}</span>
-          </div>
-          <div class="info-item">
-            <span class="label">Đơn giá giờ:</span>
-            <strong class="val text-primary">{{ s.hourlyRate.toLocaleString('vi-VN') }}đ/giờ</strong>
-          </div>
-        </section>
+      <!-- Vùng cuộn chứa 1 hoặc nhiều tờ phiếu lương khớp 100% bảng màu Template Excel hệ thống -->
+      <div class="slip-scroll-canvas">
+        <div id="fiin-payslip-print-source" class="slip-batch-stack">
+          @for (s of activeSlips(); track s.id + '_' + s.employeeCode) {
+            <article class="slip-batch-sheet">
+              <!-- Dòng 1-2: Band thương hiệu (#FAF4E4, chữ #7E2218) khớp FiinExcelTemplateBuilder -->
+              <header class="tpl-brand-band">
+                <div class="tpl-brand-title">CÀ PHÊ FIIN - CHUỖI CỬA HÀNG CÀ PHÊ SÀI GÒN</div>
+                <div class="tpl-brand-sub">
+                  Chi Nhánh: 120 Đinh Tiên Hoàng, Đa Kao, Quận 1, TP. Hồ Chí Minh · Hotline: 0901 234 567
+                </div>
+              </header>
 
-        <!-- Calculation Breakdown Table -->
-        <div class="calc-table-wrap">
-          <table class="calc-table">
-            <thead>
-              <tr>
-                <th>Khoản mục thu nhập & khấu trừ</th>
-                <th style="text-align: center;">Số lượng (Giờ)</th>
-                <th style="text-align: right;">Đơn giá áp dụng</th>
-                <th style="text-align: right;">Thành tiền (VNĐ)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td>
-                  <strong>1. Lương giờ làm việc chuẩn</strong>
-                  <span class="sub-desc">Tính theo tổng số giờ làm việc thực tế trong ca</span>
-                </td>
-                <td style="text-align: center;">{{ s.standardWorkHours }}h</td>
-                <td style="text-align: right;">{{ s.hourlyRate.toLocaleString('vi-VN') }}đ</td>
-                <td style="text-align: right;"><strong>{{ s.basePay.toLocaleString('vi-VN') }}đ</strong></td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>2. Lương tăng ca (Overtime OT x1.5)</strong>
-                  <span class="sub-desc">Hệ số x1.5 theo quy chế chuỗi</span>
-                </td>
-                <td style="text-align: center;">{{ s.overtimeHours }}h</td>
-                <td style="text-align: right;">{{ (s.hourlyRate * 1.5).toLocaleString('vi-VN') }}đ</td>
-                <td style="text-align: right;"><strong class="text-ot">+{{ s.overtimePay.toLocaleString('vi-VN') }}đ</strong></td>
-              </tr>
-              <tr>
-                <td>
-                  <strong>3. Phụ cấp hợp đồng, cơm ca & chuyên cần</strong>
-                  <span class="sub-desc">Phụ cấp cố định theo hợp đồng và chính sách thiết lập lương</span>
-                </td>
-                <td style="text-align: center;">—</td>
-                <td style="text-align: right;">—</td>
-                <td style="text-align: right;"><strong>+{{ s.allowance.toLocaleString('vi-VN') }}đ</strong></td>
-              </tr>
-              @if (s.deduction > 0) {
-                <tr class="row-deduction">
-                  <td>
-                    <strong class="text-danger">4. Khấu trừ bảo hiểm (BHXH/BHYT/BHTN) & vi phạm</strong>
-                    <span class="sub-desc">Trích bảo hiểm bắt buộc theo hợp đồng chính thức và phạt đi trễ/về sớm</span>
-                  </td>
-                  <td style="text-align: center;">—</td>
-                  <td style="text-align: right;">—</td>
-                  <td style="text-align: right;"><strong class="text-danger">-{{ s.deduction.toLocaleString('vi-VN') }}đ</strong></td>
-                </tr>
-              }
-              @if (s.advance > 0) {
-                <tr class="row-deduction">
-                  <td>
-                    <strong class="text-danger">5. Tạm ứng lương trong kỳ</strong>
-                    <span class="sub-desc">Đã nhận trước qua chuyển khoản ngân hàng</span>
-                  </td>
-                  <td style="text-align: center;">—</td>
-                  <td style="text-align: right;">—</td>
-                  <td style="text-align: right;"><strong class="text-danger">-{{ s.advance.toLocaleString('vi-VN') }}đ</strong></td>
-                </tr>
-              }
-            </tbody>
-            <tfoot>
-              <tr class="row-total">
-                <td colspan="3">
-                  <span class="total-title">THỰC LĨNH CHUYỂN KHOẢN (NET PAY):</span>
-                </td>
-                <td style="text-align: right;">
-                  <span class="total-amount">{{ s.netPay.toLocaleString('vi-VN') }}đ</span>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
+              <!-- Dòng 3-4: Band tiêu đề chứng từ (#F2E8D0, chữ #2F5D58) khớp FiinExcelTemplateBuilder -->
+              <div class="tpl-title-band">
+                <h3 class="tpl-doc-title">PHIẾU LƯƠNG NHÂN VIÊN KỲ {{ s.period }}</h3>
+                <div class="tpl-doc-meta">
+                  <span>Chi nhánh làm việc: <strong>{{ s.branchName }}</strong></span>
+                  <span class="meta-dot">·</span>
+                  <span>Trạng thái: <strong>{{ s.statusLabel }}</strong></span>
+                </div>
+              </div>
+
+              <!-- Nội dung chính tờ phiếu lương -->
+              <div class="tpl-sheet-body">
+                <section class="emp-info-grid">
+                  <div class="info-item">
+                    <span class="label">Mã nhân viên</span>
+                    <strong class="val">{{ s.employeeCode }}</strong>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">Họ và tên</span>
+                    <strong class="val">{{ s.employeeName }}</strong>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">Chức vụ</span>
+                    <span class="val">{{ s.position }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">Loại hợp đồng</span>
+                    <span class="val">{{ s.contractName || 'Theo hợp đồng hiện hành' }}</span>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">Đơn giá giờ chuẩn</span>
+                    <strong class="val text-accent">{{ s.hourlyRate.toLocaleString('vi-VN') }}đ/giờ</strong>
+                  </div>
+                  <div class="info-item">
+                    <span class="label">Tài khoản nhận lương</span>
+                    <span class="val">{{ formatBankInfo(s) }}</span>
+                  </div>
+                </section>
+
+                <!-- Bảng chi tiết thu nhập & khấu trừ (Header #9DBFB6 khớp dòng 5 Excel Template) -->
+                <div class="calc-table-wrap">
+                  <table class="calc-table">
+                    <thead>
+                      <tr>
+                        <th style="width: 3rem; text-align: center;">STT</th>
+                        <th>Khoản mục thu nhập &amp; khấu trừ</th>
+                        <th style="width: 6.5rem; text-align: center;">Số lượng</th>
+                        <th style="width: 8rem; text-align: right;">Đơn giá</th>
+                        <th style="width: 9rem; text-align: right;">Thành tiền (VNĐ)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <td style="text-align: center;">1</td>
+                        <td>
+                          <strong>Lương giờ làm việc chuẩn</strong>
+                          <span class="sub-desc">Tổng giờ làm việc thực tế đã chốt bảng công kỳ {{ s.period }}</span>
+                        </td>
+                        <td style="text-align: center;">{{ s.standardWorkHours }} giờ</td>
+                        <td style="text-align: right;">{{ s.hourlyRate.toLocaleString('vi-VN') }}đ</td>
+                        <td style="text-align: right;"><strong>{{ s.basePay.toLocaleString('vi-VN') }}đ</strong></td>
+                      </tr>
+                      <tr>
+                        <td style="text-align: center;">2</td>
+                        <td>
+                          <strong>Lương tăng ca (Overtime OT x1.5)</strong>
+                          <span class="sub-desc">Nhân hệ số 1.5 theo quy chế chuỗi Cà Phê Fiin</span>
+                        </td>
+                        <td style="text-align: center;">{{ s.overtimeHours }} giờ</td>
+                        <td style="text-align: right;">{{ Math.round(s.hourlyRate * 1.5).toLocaleString('vi-VN') }}đ</td>
+                        <td style="text-align: right;"><strong class="text-ot">+{{ s.overtimePay.toLocaleString('vi-VN') }}đ</strong></td>
+                      </tr>
+                      <tr>
+                        <td style="text-align: center;">3</td>
+                        <td>
+                          <strong>Phụ cấp hợp đồng, cơm ca &amp; trợ cấp</strong>
+                          <span class="sub-desc">Áp dụng theo hợp đồng và chính sách thiết lập lương</span>
+                        </td>
+                        <td style="text-align: center;">—</td>
+                        <td style="text-align: right;">—</td>
+                        <td style="text-align: right;"><strong>+{{ s.allowance.toLocaleString('vi-VN') }}đ</strong></td>
+                      </tr>
+                      <tr class="row-deduction">
+                        <td style="text-align: center;">4</td>
+                        <td>
+                          <strong [class.text-danger]="s.deduction > 0">Khấu trừ bảo hiểm (BHXH/BHYT/BHTN) &amp; vi phạm</strong>
+                          <span class="sub-desc">Trích bảo hiểm bắt buộc theo hợp đồng và phạt đi trễ/về sớm</span>
+                        </td>
+                        <td style="text-align: center;">—</td>
+                        <td style="text-align: right;">—</td>
+                        <td style="text-align: right;">
+                          <strong [class.text-danger]="s.deduction > 0">
+                            {{ s.deduction > 0 ? '-' + s.deduction.toLocaleString('vi-VN') + 'đ' : '0đ' }}
+                          </strong>
+                        </td>
+                      </tr>
+                      <tr class="row-deduction">
+                        <td style="text-align: center;">5</td>
+                        <td>
+                          <strong [class.text-danger]="s.advance > 0">Tạm ứng lương trong kỳ</strong>
+                          <span class="sub-desc">Các khoản đã tạm ứng được duyệt khấu trừ vào kỳ {{ s.period }}</span>
+                        </td>
+                        <td style="text-align: center;">—</td>
+                        <td style="text-align: right;">—</td>
+                        <td style="text-align: right;">
+                          <strong [class.text-danger]="s.advance > 0">
+                            {{ s.advance > 0 ? '-' + s.advance.toLocaleString('vi-VN') + 'đ' : '0đ' }}
+                          </strong>
+                        </td>
+                      </tr>
+                    </tbody>
+                    <tfoot>
+                      <tr class="row-total">
+                        <td colspan="4">
+                          <span class="total-title">THỰC LĨNH CHUYỂN KHOẢN (NET PAY):</span>
+                        </td>
+                        <td style="text-align: right;">
+                          <span class="total-amount">{{ s.netPay.toLocaleString('vi-VN') }}đ</span>
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+
+                <!-- Khối chữ ký 3 cột khớp FiinExcelTemplateBuilder -->
+                <footer class="slip-signatures">
+                  <div class="sig-box">
+                    <span class="sig-title">Người lập bảng</span>
+                    <span class="sig-sub">(Ký và ghi rõ họ tên)</span>
+                    <div class="sig-space"></div>
+                  </div>
+                  <div class="sig-box">
+                    <span class="sig-title">Cửa hàng trưởng</span>
+                    <span class="sig-sub">(Ký và ghi rõ họ tên)</span>
+                    <div class="sig-space"></div>
+                  </div>
+                  <div class="sig-box">
+                    <span class="sig-title">Người nhận tiền</span>
+                    <span class="sig-sub">(Ký xác nhận đã nhận đủ)</span>
+                    <div class="sig-space"></div>
+                  </div>
+                </footer>
+              </div>
+            </article>
+          }
         </div>
-
-        <!-- Signatures -->
-        <footer class="slip-signatures">
-          <div class="sig-box">
-            <span class="sig-title">Người lập phiếu</span>
-            <span class="sig-sub">(Ký và ghi rõ họ tên)</span>
-            <div class="sig-space"></div>
-          </div>
-          <div class="sig-box">
-            <span class="sig-title">Trưởng phòng Nhân sự</span>
-            <span class="sig-sub">(Ký duyệt)</span>
-            <div class="sig-space"></div>
-          </div>
-          <div class="sig-box">
-            <span class="sig-title">Người nhận tiền</span>
-            <span class="sig-sub">(Đã nhận đủ lương)</span>
-            <div class="sig-space"></div>
-          </div>
-        </footer>
       </div>
 
-      <!-- Action buttons -->
+      <!-- Thanh hành động chân modal -->
       <div class="slip-modal-actions">
-        <button type="button" class="btn-print" (click)="printSlip()">
-          <svg lucidePrinter class="btn-svg" aria-hidden="true"></svg>
-          <span>In phiếu lương</span>
-        </button>
         <button type="button" class="btn-close-btn" (click)="close.emit()">
           Đóng
+        </button>
+        <button type="button" class="btn-print" (click)="printSlip()">
+          <svg lucidePrinter class="btn-svg" aria-hidden="true"></svg>
+          <span>{{ isBatchMode() ? 'In ' + activeSlips().length + ' phiếu lương (A4)' : 'In phiếu lương (A4)' }}</span>
         </button>
       </div>
     </div>

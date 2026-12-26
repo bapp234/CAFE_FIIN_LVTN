@@ -1006,9 +1006,48 @@ export class PosStateService {
       };
     };
 
+    const paymentMethodLabel =
+      cashPortion > 0 && qrPortion > 0
+        ? `Tiền mặt (${this.fmt(cashPortion)}) + VietQR (${this.fmt(qrPortion)})`
+        : qrPortion > 0
+          ? 'Chuyển khoản VietQR'
+          : 'Tiền mặt';
+    const activeItems = order.items.filter((i) => i.kdsStatus !== 'Voided');
+    const earnedPoints = order.customerPhone ? Math.floor(totals.finalTotal / 10000) : 0;
+    const vatBreakdown = this.calculateVatBreakdown(totals.finalTotal, 8, true);
+
+    const buildReceiptPreview = (
+      code: string,
+      eInvoiceNo?: string,
+      lookupCode?: string,
+    ): PosPrintPreview => ({
+      title: 'HÓA ĐƠN THANH TOÁN',
+      type: 'RECEIPT',
+      orderCode: code,
+      tableName: order.tableName ?? 'Mang về',
+      createdAt: this.nowTime(),
+      cashierName: this.shift().cashierName,
+      customerName: order.customerName ?? undefined,
+      earnedPoints: earnedPoints > 0 ? earnedPoints : undefined,
+      voucherCode: order.voucherCode ?? undefined,
+      paymentMethodLabel,
+      storeTaxCode: '0316891975',
+      netTotal: vatBreakdown.netTotal,
+      vatAmount: vatBreakdown.vatAmount,
+      vatRate: 8,
+      eInvoiceNo: eInvoiceNo || `1C26TFC-${code}`,
+      lookupCode: lookupCode || `FNC-${code}`,
+      items: this.buildReceiptItems(activeItems),
+      lines: activeItems.map((i) => `${i.quantity}x ${i.productName} (${i.sizeName}) — ${this.fmt(this.calcLineTotal(i))}`),
+      totals,
+    });
+
     if (!this.isOnline()) {
       if (order.orderType !== 'Online') {
         this.enqueueOfflineOrder(buildCheckoutPayload());
+      }
+      if (shouldPrintReceipt) {
+        this.printPreview.set(buildReceiptPreview(issuedCode));
       }
     } else if (order.orderType === 'Online' && order.serverOrderId && order.serverOrderId > 0) {
       // Đơn đặt từ Website đã tồn tại trong dbo.Orders -> gọi respondOnlineOrder('PayAndComplete') thay vì checkoutOrder mới (tránh trùng đơn & lỗi FK variantId)
@@ -1023,6 +1062,9 @@ export class PosStateService {
           this.notify(err?.error?.message || 'Lỗi xác nhận thanh toán đơn Online lên máy chủ.', 'error');
         },
       });
+      if (shouldPrintReceipt) {
+        this.printPreview.set(buildReceiptPreview(issuedCode));
+      }
     } else if (this.serverShiftId()) {
       const payload = buildCheckoutPayload();
       this.posApi
@@ -1030,23 +1072,13 @@ export class PosStateService {
         .subscribe({
           next: (res) => {
             const srvId = res?.data?.orderId;
+            const serverCode = res?.data?.orderCode || issuedCode;
             if (srvId && srvId > 0) {
-              const serverCode = res.data?.orderCode || issuedCode;
               this.patchOrder(order.clientOrderId, (o) => ({
                 ...o,
                 serverOrderId: srvId,
                 orderCode: serverCode,
               }));
-              this.printPreview.update((prev) =>
-                prev && prev.orderCode === issuedCode
-                  ? {
-                      ...prev,
-                      orderCode: serverCode,
-                      eInvoiceNo: res.data?.invoiceNumber || prev.eInvoiceNo,
-                      lookupCode: res.data?.lookupCode || prev.lookupCode,
-                    }
-                  : prev,
-              );
               if (allAlreadyReady) {
                 this.posApi.completeHandoff(srvId).subscribe({
                   error: () => { /* non-blocking */ },
@@ -1055,54 +1087,33 @@ export class PosStateService {
                 this.syncKdsQueueFromServer(true);
               }
             }
+            if (shouldPrintReceipt) {
+              this.printPreview.set(
+                buildReceiptPreview(serverCode, res?.data?.invoiceNumber, res?.data?.lookupCode),
+              );
+            }
           },
           error: (err) => {
             if (err?.status === 0) {
               this.isOnline.set(false);
               this.enqueueOfflineOrder(payload);
               this.notify('Mất kết nối — đơn đã lưu hàng đợi Offline và sẽ tự đồng bộ khi có mạng.', 'warning');
+              if (shouldPrintReceipt) {
+                this.printPreview.set(buildReceiptPreview(issuedCode));
+              }
               return;
             }
             this.notify(err?.error?.message || 'Lỗi đồng bộ đơn hàng lên máy chủ.', 'error');
           },
         });
-    } else if (!allAlreadyReady && this.posConfig.enableKds() && this.posConfig.enableAutoKdsSimulation()) {
-      const updatedOrder = this.orders().find((o) => o.clientOrderId === order.clientOrderId);
-      if (updatedOrder) this.scheduleAutoKdsIfEnabled(updatedOrder);
-    }
-
-    const paymentMethodLabel =
-      cashPortion > 0 && qrPortion > 0
-        ? `Tiền mặt (${this.fmt(cashPortion)}) + VietQR (${this.fmt(qrPortion)})`
-        : qrPortion > 0
-          ? 'Chuyển khoản VietQR'
-          : 'Tiền mặt';
-    const activeItems = order.items.filter((i) => i.kdsStatus !== 'Voided');
-    const earnedPoints = order.customerPhone ? Math.floor(totals.finalTotal / 10000) : 0;
-    const vatBreakdown = this.calculateVatBreakdown(totals.finalTotal, 8, true);
-
-    if (shouldPrintReceipt) {
-      this.printPreview.set({
-        title: 'HÓA ĐƠN THANH TOÁN',
-        type: 'RECEIPT',
-        orderCode: issuedCode,
-        tableName: order.tableName ?? 'Mang về',
-        createdAt: this.nowTime(),
-        cashierName: this.shift().cashierName,
-        customerName: order.customerName ?? undefined,
-        earnedPoints: earnedPoints > 0 ? earnedPoints : undefined,
-        voucherCode: order.voucherCode ?? undefined,
-        paymentMethodLabel,
-        storeTaxCode: '0316891975',
-        netTotal: vatBreakdown.netTotal,
-        vatAmount: vatBreakdown.vatAmount,
-        vatRate: 8,
-        eInvoiceNo: `1C26TFC-${issuedCode}`,
-        lookupCode: `FNC-${issuedCode}`,
-        items: this.buildReceiptItems(activeItems),
-        lines: activeItems.map((i) => `${i.quantity}x ${i.productName} (${i.sizeName}) — ${this.fmt(this.calcLineTotal(i))}`),
-        totals,
-      });
+    } else {
+      if (!allAlreadyReady && this.posConfig.enableKds() && this.posConfig.enableAutoKdsSimulation()) {
+        const updatedOrder = this.orders().find((o) => o.clientOrderId === order.clientOrderId);
+        if (updatedOrder) this.scheduleAutoKdsIfEnabled(updatedOrder);
+      }
+      if (shouldPrintReceipt) {
+        this.printPreview.set(buildReceiptPreview(issuedCode));
+      }
     }
 
     this.activeOrderId.set(null);
