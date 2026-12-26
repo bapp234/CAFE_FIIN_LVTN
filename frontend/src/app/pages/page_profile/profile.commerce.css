@@ -712,17 +712,21 @@
 .pay-modal-backdrop {
   position: fixed;
   inset: 0;
-  z-index: 80;
-  background-color: rgba(35, 31, 28, 0.48);
+  z-index: 160;
+  background-color: rgba(35, 31, 28, 0.56);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 1rem;
+  padding: 0.75rem;
+  padding-bottom: calc(0.75rem + env(safe-area-inset-bottom, 0px));
 }
 
 .pay-modal-card {
   width: 100%;
   max-width: 680px;
+  max-height: calc(100dvh - 1.5rem - env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
   background-color: var(--color-trang);
   border: 1px solid var(--color-vien-co);
   border-radius: var(--radius-md);
@@ -730,6 +734,7 @@
 }
 
 .pay-modal-head {
+  flex-shrink: 0;
   padding: 1.15rem 1.4rem;
   background-color: var(--color-be-card);
   color: var(--color-den);
@@ -759,6 +764,7 @@
 .pay-modal-close {
   width: 2rem;
   height: 2rem;
+  flex-shrink: 0;
   background-color: var(--color-trang);
   color: var(--color-den);
   border: 1px solid var(--color-vien-co);
@@ -772,6 +778,10 @@
 }
 
 .pay-modal-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 1.35rem;
   display: grid;
   grid-template-columns: 220px minmax(0, 1fr);
@@ -821,6 +831,7 @@
 }
 
 .pay-modal-foot {
+  flex-shrink: 0;
   padding: 1rem 1.4rem;
   background-color: var(--color-be-card);
   border-top: 1px solid var(--color-vien-co);
@@ -851,6 +862,40 @@
   .checkout-controls,
   .pay-modal-body {
     grid-template-columns: 1fr;
+  }
+
+  .pay-modal-head {
+    padding: 0.85rem 1rem;
+  }
+
+  .pay-modal-title {
+    font-size: 1.02rem;
+  }
+
+  .pay-modal-body {
+    padding: 0.9rem 1rem;
+    gap: 0.85rem;
+    align-items: start;
+  }
+
+  .pay-qr-frame {
+    width: 176px;
+    max-width: 176px;
+    margin: 0 auto;
+  }
+
+  .pay-info-amount strong {
+    font-size: 1.25rem;
+  }
+
+  .pay-modal-foot {
+    padding: 0.8rem 1rem;
+    gap: 0.5rem;
+  }
+
+  .pay-modal-foot button {
+    flex: 1 1 auto;
+    text-align: center;
   }
 
   .order-step-rail {
