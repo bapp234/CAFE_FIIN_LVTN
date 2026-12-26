@@ -2,101 +2,73 @@
 
 :host {
   display: block;
-  /* Dùng biến màu của dự án, có giá trị dự phòng */
+  /* Bảng màu Cafe Saigon Vintage tương phản rõ trên nền tường kem ánh nắng */
   --a-dark: var(--color-nau-dam, #1c1512);
+  --a-muted: var(--color-nau-xam, #5a4b41);
   --a-beige: var(--color-be, #f2e8d0);
-  --a-earth: var(--color-nau-dat, #c0703d);
+  --a-earth: var(--color-nau-dat, #8c4a27);
   --a-red: var(--color-do, #9b2d20);
   --a-red-hover: var(--color-do-hover, #7e2218);
   --a-green: var(--color-xanh-dam, #2f5d58);
+
+  /* Override biến màu cho app-input-floating trên nền tường sáng */
+  --if-text: var(--color-nau-dam, #1c1512);
+  --if-border: rgba(28, 21, 18, 0.28);
+  --if-border-float: rgba(28, 21, 18, 0.5);
+  --if-border-focus: var(--color-do, #9b2d20);
+  --if-label: #5a4b41;
+  --if-label-focus: var(--color-do, #9b2d20);
+  --if-toggle: #5a4b41;
+  --if-toggle-hover: var(--color-do, #9b2d20);
 }
 
 .auth-page {
   display: grid;
-  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   min-height: 100dvh;
-  background-color: var(--a-dark);
-  color: var(--a-beige);
+  background-color: var(--a-beige);
+  background-size: cover;
+  background-position: center center;
+  background-repeat: no-repeat;
+  color: var(--a-dark);
 }
 
-/* ---------- Cột hình ảnh ---------- */
+/* ---------- Cột trái: để trống lộ trọn ảnh quán cà phê ---------- */
 .auth-visual {
   position: relative;
-  overflow: hidden;
   min-height: 100%;
+  pointer-events: none;
 }
 
-.auth-visual-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: 60% center;
-  user-select: none;
-}
-
-.auth-visual-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    180deg,
-    rgba(28, 21, 18, 0.45) 0%,
-    rgba(28, 21, 18, 0.15) 45%,
-    rgba(28, 21, 18, 0.8) 100%
-  );
-}
-
-.auth-visual-text {
-  position: absolute;
-  left: 3rem;
-  right: 3rem;
-  bottom: 3rem;
-}
-
-.auth-visual-brand {
-  font-family: var(--font-heading, serif);
-  font-size: clamp(2rem, 3.4vw, 3.25rem);
-  font-weight: 700;
-  letter-spacing: 0.08em;
-  line-height: 1.1;
-}
-
-.auth-visual-slogan {
-  margin-top: 0.5rem;
-  font-size: clamp(1.05rem, 1.6vw, 1.4rem);
-  opacity: 0.9;
-}
-
-.auth-visual-meta {
-  margin-top: 1.25rem;
-  font-family: var(--font-heading, serif);
-  font-size: 0.8rem;
-  letter-spacing: 0.22em;
-  color: var(--a-earth);
-}
-
-/* ---------- Cột form ---------- */
+/* ---------- Cột form (nằm trên mảng tường kem sáng bên phải ảnh) ---------- */
 .auth-panel {
   position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 5rem 1.5rem 3rem;
+  padding: 5rem 2rem 3rem;
+  background: linear-gradient(
+    90deg,
+    rgba(246, 239, 226, 0.08) 0%,
+    rgba(246, 239, 226, 0.58) 20%,
+    rgba(246, 239, 226, 0.72) 100%
+  );
 }
 
 .auth-back {
   position: absolute;
   top: 1.5rem;
-  left: 1.5rem;
+  right: 2rem;
   font-size: 0.9rem;
-  color: var(--a-beige);
-  opacity: 0.75;
+  font-weight: 600;
+  color: var(--a-dark);
+  opacity: 0.78;
   text-decoration: none;
-  transition: opacity 0.2s;
+  transition: opacity 0.2s, color 0.2s;
 }
 .auth-back:hover {
   opacity: 1;
+  color: var(--a-red);
 }
 
 .auth-card {
@@ -110,16 +82,17 @@
 
 .auth-title {
   font-family: var(--font-heading, serif);
-  font-size: clamp(1.7rem, 3vw, 2.2rem);
+  font-size: clamp(1.75rem, 3vw, 2.25rem);
   font-weight: 700;
   line-height: 1.2;
+  color: var(--a-dark);
 }
 
 .auth-subtitle {
   margin-top: 0.5rem;
   font-size: 0.95rem;
   line-height: 1.5;
-  opacity: 0.75;
+  color: var(--a-muted);
 }
 
 /* ---------- Thông báo ---------- */
@@ -136,15 +109,15 @@
 }
 
 .auth-alert--error {
-  background: color-mix(in srgb, var(--color-do) 22%, transparent);
-  border: 1px solid var(--color-do);
-  color: var(--color-trang);
+  background: rgba(155, 45, 32, 0.12);
+  border: 1px solid var(--color-do, #9b2d20);
+  color: #6e1c13;
 }
 
 .auth-alert--success {
-  background: color-mix(in srgb, var(--color-xanh-dam) 30%, transparent);
-  border: 1px solid var(--color-xanh-nhat);
-  color: var(--color-trang);
+  background: rgba(47, 93, 88, 0.14);
+  border: 1px solid var(--color-xanh-dam, #2f5d58);
+  color: #1f423e;
 }
 
 /* ---------- Form ---------- */
@@ -261,7 +234,7 @@
   width: 1.05rem;
   height: 1.05rem;
   margin-top: 0.12rem;
-  accent-color: var(--a-earth);
+  accent-color: var(--a-red);
   flex-shrink: 0;
 }
 
@@ -270,7 +243,7 @@
   padding: 0;
   border: 0;
   background: none;
-  color: var(--a-earth);
+  color: var(--a-red);
   font-size: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -278,17 +251,17 @@
   text-underline-offset: 3px;
 }
 .link:hover {
-  color: #e08a55;
+  color: var(--a-red-hover);
 }
 
 .auth-switch {
   text-align: center;
   font-size: 0.9rem;
-  opacity: 0.9;
+  color: var(--a-muted);
 }
 
 :focus-visible {
-  outline: 2px solid var(--a-earth);
+  outline: 2px solid var(--a-red);
   outline-offset: 2px;
 }
 
@@ -296,12 +269,14 @@
 @media (max-width: 960px) {
   .auth-page {
     grid-template-columns: 1fr;
+    background-position: 82% center;
   }
   .auth-visual {
     display: none;
   }
   .auth-panel {
     padding-top: 4.5rem;
+    background: rgba(246, 239, 226, 0.84);
   }
 }
 
